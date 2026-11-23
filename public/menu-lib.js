@@ -21,7 +21,7 @@
   };
   const CAT_LABEL = {
     COMBO: { zh: '套餐', en: 'Set', ja: 'セット', ko: '세트' },
-    SERIES: { zh: '系列', en: 'Collections', ja: 'シリーズ', ko: '시리즈' },
+    SERIES: { zh: '在咖啡 X Healing Forest', en: 'at cafe X Healing Forest', ja: '在咖啡 X Healing Forest', ko: 'at cafe X Healing Forest' },
     COFFEE: { zh: '咖啡', en: 'Coffee', ja: 'コーヒー', ko: '커피' },
     TEA: { zh: '台灣茶', en: 'Taiwan Tea', ja: '台湾茶', ko: '대만차' },
     BEVERAGE: { zh: '非咖啡', en: 'Non-Coffee', ja: 'ノンコーヒー', ko: '논커피' },
