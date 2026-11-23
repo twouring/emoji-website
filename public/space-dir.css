@@ -229,6 +229,16 @@
   align-self: center;
 }
 
+.menu-item__series {
+  display: block;
+  margin-bottom: 4px;
+  font-family: var(--latin);
+  font-size: .76rem;
+  font-weight: 600;
+  letter-spacing: .08em;
+  color: var(--muted);
+}
+
 .menu-item__zh {
   font-family: var(--serif);
   font-weight: 500;

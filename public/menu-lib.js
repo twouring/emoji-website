@@ -284,6 +284,7 @@
       note_ja: String(raw.note_ja || '').trim(),
       note_en: String(raw.note_en || '').trim(),
       note_ko: String(raw.note_ko || '').trim(),
+      series: String(raw.series || '').trim().slice(0, 80),
       image: String(raw.image || '').trim(),
       combo: cat === 'COMBO' ? normalizeCombo(raw.combo) : [],   // 套餐內容（只有 COMBO 類別有效）
       options: cat === 'COMBO' ? [] : normalizeOptions(raw.options),   // 自訂選項（辣度、加料…）
@@ -507,6 +508,7 @@
     return '<li class="menu-item' + (item.image ? ' menu-item--img' : '') + '">' +
       (item.image ? '<img class="menu-item__img" src="' + esc(item.image) + '" alt="' + esc(item.zh) + '" loading="lazy">' : '') +
       '<div class="menu-item__names">' +
+      (item.series ? '<span class="menu-item__series">' + esc(item.series) + '</span>' : '') +
       '<span class="menu-item__zh">' + esc(lang === 'ja' && item.ja ? item.ja : item.zh) + '</span>' +
       (lang === 'ja' ? (item.ja ? '<span class="menu-item__en">' + esc(item.zh) + '</span>' : '') : (item.en ? '<span class="menu-item__en">' + esc(item.en) + '</span>' : '')) +
       (function (n) { return n ? '<div class="menu-item__note">' + esc(n) + '</div>' : ''; })(lang === 'ja' && item.note_ja ? item.note_ja : lang === 'en' && item.note_en ? item.note_en : item.note) +
