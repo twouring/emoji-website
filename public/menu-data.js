@@ -14,7 +14,7 @@ window.__MENU_SEED = [
   { venue:"CAFE", cat:"BREAD", zh:"燻鮭魚酪梨蒔蘿奶油開放式三明治", en:"Smoked Salmon & Avocado Open Sandwich", price:320, note:"酸種麵包搭配燻鮭魚、酪梨、綜合堅果、紫蘇、蒔蘿奶油起司抹醬、蜂蜜、黑胡椒、黃檸檬皮與炸酸豆；附蜂蜜柚子油醋沙拉與蜂蜜堅果原味優格。", image:U('1768482303665-ed751d06af5f') },
   { venue:"CAFE", cat:"BREAD", zh:"奶油松露野菇炒蛋開放式三明治", en:"Truffle Mushroom & Egg Open Sandwich", price:300, note:"酸種麵包搭配美式滑蛋、奶油炒菇、紫蘇絲、帕瑪森、黑胡椒與細香蔥；附蜂蜜柚子油醋沙拉與蜂蜜堅果原味優格。", image:U('1631637214648-2c6fd7f947ae') },
   { venue:"CAFE", cat:"BREAD", zh:"無花果核桃蜂蜜奶油貝果", en:"Fig, Walnut & Honey Cream Cheese Bagel", price:150, note:"烤貝果搭配無花果奶油起司抹醬、烤核桃、蜂蜜與海鹽，呈現果香、乳脂與堅果口感。", image:U('1707079408137-cc73e9ef71c2') },
-  { venue:"CAFE", cat:"BREAD", zh:"原味貝果", en:"Plain Bagel", price:80, note:"原味貝果單點供應；可加購奶油起司與果醬，作為簡單早餐、下午茶或外帶選擇。｜奶油起司＋果醬加購 20", image:U('1726733947933-a9e406f84d9a') },
+  { venue:"CAFE", cat:"BREAD", zh:"原味貝果", en:"Plain Bagel", price:80, note:"原味貝果單點供應；可加購奶油起司與果醬，作為簡單早餐、下午茶或外帶選擇。｜奶油起司＋果醬加購 20", options:[{ label:"加購", choices:[{ zh:"不加", add:0 },{ zh:"奶油起司／草莓果醬", add:20 }] }], image:U('1726733947933-a9e406f84d9a') },
   { venue:"CAFE", cat:"BREAD", zh:"柚子胡椒雞腿貝果", en:"Yuzu Kosho Chicken Bagel", price:260, note:"烤貝果搭配柚子胡椒奶油起司抹醬、鹽麴烤雞腿、生菜、大番茄片、紫洋蔥；附蜂蜜柚子油醋沙拉與蜂蜜堅果原味優格。", image:U('1726733860096-34a3fbae77c5') },
   { venue:"CAFE", cat:"BREAD", zh:"明太子美式炒蛋可頌", en:"Mentaiko Scrambled Egg Croissant", price:320, note:"可頌搭配明太子美乃滋、美式炒蛋、細香蔥與細海苔絲；附蜂蜜柚子油醋沙拉與蜂蜜堅果原味優格。", image:U('1771285119294-96a87cd118ab') },
   // ── JAPANESE ──
