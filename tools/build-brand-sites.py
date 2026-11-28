@@ -309,7 +309,7 @@ def atc_faq_items():
         (t('可以外帶嗎？', 'Is takeaway available?', 'テイクアウトはできますか？'),
          t('可以。飲品與餐點都能外帶，店門口有外帶窗口；外帶不適用內用低消。', 'Yes. Drinks and food are available to go from the takeaway window; the dine-in minimum does not apply.', 'はい。ドリンクも料理もテイクアウト窓口で受け取れます。店内の最低利用金額は適用されません。')),
         (t('內用有低消嗎？', 'Is there a minimum spend for dine-in?', '店内利用の最低利用金額は？'),
-         t('平日內用低消每人一杯飲料，週六日內用每人低消 NT$300。', 'Dine-in: one drink per person on weekdays; NT$300 minimum per person on Saturdays and Sundays.', '店内利用は平日お一人様1ドリンク、土日はお一人様 NT$300 から。')),
+         t('平日內用低消每人一杯飲料，週六日內用每人低消 NT$300；內用另加 10% 服務費，外帶不收。', 'Dine-in: one drink per person on weekdays; NT$300 minimum per person on Saturdays and Sundays; plus a 10% service charge. No service charge for takeaway.', '店内利用は平日お一人様1ドリンク、土日はお一人様 NT$300 から。店内飲食は別途サービス料10%、お持ち帰りは不要です。')),
         (t('內用有限時嗎？', 'Is there a time limit?', '利用時間の制限はありますか？'),
          t(f'不限時。營業時間內（{ATC_OPEN}–{ATC_CLOSE}）想坐多久都可以，平日低消每人一杯飲料。', f'No. Stay as long as you like during opening hours ({ATC_OPEN}–{ATC_CLOSE}); one drink per person on weekdays.', f'ありません。営業時間内（{ATC_OPEN}–{ATC_CLOSE}）はお好きなだけどうぞ。平日はお一人様1ドリンクです。')),
         (t('可以帶電腦工作嗎？', 'Can I work here on my laptop?', 'パソコンで仕事をしてもいいですか？'),
@@ -397,7 +397,7 @@ def page_cafe():
         (t('地址', 'Address', '住所'), t('台北市中正區重慶南路一段 11 號（台北車站站前地下街 Z10 出口斜對面）', 'No. 11, Sec. 1, Chongqing S. Rd., Zhongzheng Dist., Taipei (across from Exit Z10, Taipei Main Station underground mall)', '台北市中正区重慶南路一段11号（台北駅地下街 Z10 出口の斜め向かい）')),
         (t('營業時間', 'Hours', '営業時間'), t(f'每日 {ATC_OPEN}–{ATC_CLOSE}，餐點最後點餐 17:00、飲品 17:30', f'Daily {ATC_OPEN}–{ATC_CLOSE}; food last order 17:00, drinks 17:30', f'毎日 {ATC_OPEN}–{ATC_CLOSE}、フードLO 17:00・ドリンク 17:30')),
         (t('價位', 'Prices', '価格帯'), t('早午餐套餐 NT$200–400（含飲品）・咖啡 NT$150–190・單點 NT$80–320', 'Brunch sets NT$200–400 incl. drink · coffee NT$150–190 · à la carte NT$80–320', 'ブランチセット NT$200–400（ドリンク付き）・コーヒー NT$150–190・単品 NT$80–320')),
-        (t('內用', 'Dine-in', '店内利用'), t('不限時；平日低消每人一杯飲料，週六日每人低消 NT$300', 'No time limit; one drink each on weekdays, NT$300 minimum each on weekends', '時間制限なし。平日はお一人様1ドリンク、土日はお一人様 NT$300 から')),
+        (t('內用', 'Dine-in', '店内利用'), t('不限時；平日低消每人一杯飲料，週六日每人低消 NT$300；內用另加 10% 服務費，外帶不收', 'No time limit; one drink each on weekdays, NT$300 minimum each on weekends; plus a 10% service charge for dine-in, none for takeaway', '時間制限なし。平日はお一人様1ドリンク、土日はお一人様 NT$300 から。店内飲食は別途サービス料10%、お持ち帰りは不要')),
         (t('外帶', 'Takeaway', 'テイクアウト'), t('飲品與餐點都可外帶（外帶窗口）', 'Drinks and food to go from the takeaway window', 'ドリンク・料理ともにテイクアウト窓口で')),
     ]
     about_p = t('在咖啡（at cafe）是台北車站旁的早午餐與咖啡店。開放式三明治、可頌、貝果、飯糰與冷蕎麥麵，配一杯義式咖啡；白天也是許多人約人碰面、帶電腦工作的地方。',

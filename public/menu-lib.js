@@ -77,17 +77,19 @@
   function businessDay(now) {
     return new Date((now == null ? Date.now() : +new Date(now)) + (8 - 3) * 3600e3).toISOString().slice(0, 10);
   }
-  /* 三點水服務費與低消（10/19 員工大會 K3；KK 會後確認 11/1 起實施）。POS 畫面與伺服器結帳共用這一份。
-   * - 服務費：三點水內用品項外加 10%，以折扣後金額按比例計、四捨五入到元；在咖啡、外帶不收。
+  /* 內用服務費與低消。POS 畫面與伺服器結帳共用這一份。
+   * - 服務費：各店別自生效日後，內用品項外加 10%，以折扣後金額按比例計、四捨五入到元；外帶不收。
    * - 低消：三點水每人平日 300、週五、週六（以營業日計）600；POS 只提醒差額，不自動補收。
    * 生效日看營業日（凌晨 03:00 前的單算前一天）。 */
   const BAR_POLICY_FROM = '2026-11-01';
   const CAFE_POLICY_FROM = '2026-11-07';
+  const CAFE_SERVICE_FROM = '2026-11-28';
   const SERVICE_RATE = 0.1;
   const MIN_SPEND = { weekday: 300, weekend: 600 };
   const CAFE_MIN_SPEND = 300;
   function barPolicyActive(now) { return businessDay(now) >= BAR_POLICY_FROM; }
   function cafePolicyActive(now) { return businessDay(now) >= CAFE_POLICY_FROM; }
+  function cafeServiceActive(now) { return businessDay(now) >= CAFE_SERVICE_FROM; }
   function minSpendOf(people, now) {
     const n = Math.floor(Number(people));
     if (!barPolicyActive(now) || !(n >= 1)) return null;
@@ -106,12 +108,13 @@
   /* lines：這次要結的行（price 已是實收單價）；discount：整單折扣金額。force＝不看生效日（作廢品項時重算已收的單） */
   function serviceCharge(lines, opts) {
     const o = opts || {};
-    if (o.takeout || (!o.force && !barPolicyActive(o.now))) return null;
-    const goods = (lines || []).filter(l => l && !l.credit_of && !l.prepay && !l.cancelled && !l.tip && !isRetail(l));   // 商店零售品、書籍不收服務費   // 打賞是代收給表演者，不算服務費
+    if (o.takeout) return null;
+    const goods = (lines || []).filter(l => l && !l.credit_of && !l.prepay && !l.cancelled && !l.tip && !isRetail(l));   // 商店零售品、書籍不收服務費；打賞是代收給表演者，不算服務費
     const total = ls => ls.reduce((a, l) => a + (Number(l.price) || 0) * (Number(l.qty) || 0), 0);
-    const gross = total(goods), bar = total(goods.filter(l => l.venue === 'BAR'));
-    if (!(bar > 0) || !(gross > 0)) return null;
-    const base = Math.round(bar * Math.max(0, gross - (Number(o.discount) || 0)) / gross);
+    const gross = total(goods);
+    const charged = total(goods.filter(l => l.venue === 'BAR' ? (o.force || barPolicyActive(o.now)) : l.venue === 'CAFE' && (o.force || cafeServiceActive(o.now))));
+    if (!(charged > 0) || !(gross > 0)) return null;
+    const base = Math.round(charged * Math.max(0, gross - (Number(o.discount) || 0)) / gross);
     const amount = Math.round(base * SERVICE_RATE);
     return amount > 0 ? { rate: SERVICE_RATE, base, amount } : null;
   }
@@ -548,9 +551,9 @@
     }
     if (items.some(it => it.venue === 'CAFE') && cafePolicyActive()) {
       const C = {
-        zh: '在咖啡內用：平日每人低消一杯飲料；週六日每人低消 NT$300。外帶不適用。',
-        en: 'For dine-in at cafe: one drink per person on weekdays; NT$300 minimum spend per person on Saturday and Sunday. Not applicable to takeaway.',
-        ja: '在咖啡の店内利用は、平日お一人様1ドリンク、土日はお一人様 NT$300 の最低利用額です。テイクアウトは対象外です。',
+        zh: cafeServiceActive() ? '在咖啡內用：平日每人低消一杯飲料；週六日每人低消 NT$300；另加 10% 服務費（外帶不收）。' : '在咖啡內用：平日每人低消一杯飲料；週六日每人低消 NT$300。外帶不適用。',
+        en: cafeServiceActive() ? 'For dine-in at cafe: one drink per person on weekdays; NT$300 minimum spend per person on Saturday and Sunday; plus a 10% service charge (not for takeaway).' : 'For dine-in at cafe: one drink per person on weekdays; NT$300 minimum spend per person on Saturday and Sunday. Not applicable to takeaway.',
+        ja: cafeServiceActive() ? '在咖啡の店内利用は、平日お一人様1ドリンク、土日はお一人様 NT$300 の最低利用額に、サービス料 10% を別途頂戴します（お持ち帰りは除く）。' : '在咖啡の店内利用は、平日お一人様1ドリンク、土日はお一人様 NT$300 の最低利用額です。テイクアウトは対象外です。',
       };
       html += '<p class="menu-notice">' + esc(pick(C, lang)) + '</p>';
     }
@@ -569,7 +572,7 @@
   }
 
   global.MenuLib = {
-    CATS, VENUES, ITEM_VENUES, CAT_LABEL, VENUE_LABEL, BAR_CATS, BAR_STATION_CATS, MEMBER_RATE, HUB_PRICE_ON, BAR_POLICY_FROM, CAFE_POLICY_FROM, SERVICE_RATE, MIN_SPEND, CAFE_MIN_SPEND, barPolicyActive, cafePolicyActive, minSpendOf, cafeMinimumOf, serviceCharge, memberPrice, activeVenue, orderWindow, orderableInWindow, businessDay, stationOf, uid, normalizeItem, parseMenuDoc, validateDoc,
+    CATS, VENUES, ITEM_VENUES, CAT_LABEL, VENUE_LABEL, BAR_CATS, BAR_STATION_CATS, MEMBER_RATE, HUB_PRICE_ON, BAR_POLICY_FROM, CAFE_POLICY_FROM, CAFE_SERVICE_FROM, SERVICE_RATE, MIN_SPEND, CAFE_MIN_SPEND, barPolicyActive, cafePolicyActive, cafeServiceActive, minSpendOf, cafeMinimumOf, serviceCharge, memberPrice, activeVenue, orderWindow, orderableInWindow, businessDay, stationOf, uid, normalizeItem, parseMenuDoc, validateDoc,
     normalizeCombo, comboTarget, linkCombo, NONE_CHOICE, isNoneChoice, comboToText, comboFromText, normalizeOptions, optionsToText, optionsFromText, optionChoiceText, optionAdd, upsertItem, removeItem, publishedOnly, orderableOnly, isOrderable, comboChoiceOk, comboOffChoices, comboAvailable, isShop, SPACE_CATS, isBook, isRetail, normalizeIsbn, ISBN13_RE, isShared, isStoreItem, inVenue, forVenue, SHARED_CATS, soldOutToday, stockLeft, shownCat, hasServiceHours, inServiceHours, serviceHoursText, STOCK_MAX, fromSeedRows, stringifyDoc, sortItems, touch, renderMenuHtml,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

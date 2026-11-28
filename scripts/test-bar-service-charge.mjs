@@ -9,17 +9,20 @@ const M = T.MenuLib;
 const E = require('../lib/ezpay-invoice');
 
 const at = s => new Date(s + '+08:00').getTime();
-const NOV_WED = at('2026-11-04T20:00:00'), NOV_SAT = at('2026-11-07T20:00:00'), NOV_SAT_LATE = at('2026-11-08T01:30:00'), OCT = at('2026-10-31T20:00:00');
+const NOV_WED = at('2026-11-04T20:00:00'), NOV_SAT = at('2026-11-07T20:00:00'), NOV_SAT_LATE = at('2026-11-08T01:30:00'), CAFE_LIVE = at('2026-11-28T12:00:00'), OCT = at('2026-10-31T20:00:00');
 const bar = (price, qty = 1, extra = {}) => ({ line: 'l' + Math.random().toString(36).slice(2, 8), venue: 'BAR', cat: 'MAIN', zh: '烏龍麵', price, qty, ...extra });
 const cafe = (price, qty = 1) => ({ line: 'c' + Math.random().toString(36).slice(2, 8), venue: 'CAFE', cat: 'COFFEE', zh: '拿鐵', price, qty });
 
-test('服務費：11/1 起三點水內用外加 10%，四捨五入；10/31 前、外帶、在咖啡不收', () => {
+test('服務費：三點水 11/1 起、在咖啡 11/28 起內用外加 10%，四捨五入；外帶不收', () => {
   assert.deepEqual(M.serviceCharge([bar(320), bar(185)], { now: NOV_WED }), { rate: 0.1, base: 505, amount: 51 });
-  assert.equal(M.serviceCharge([bar(320)], { now: OCT }), null, '10/31 還沒實施');
+  assert.equal(M.serviceCharge([bar(320)], { now: OCT }), null, '10/31 三點水還沒實施');
   assert.equal(M.serviceCharge([bar(320)], { now: NOV_WED, takeout: true }), null, '外帶不收');
-  assert.equal(M.serviceCharge([cafe(180)], { now: NOV_WED }), null, '在咖啡不收');
-  assert.deepEqual(M.serviceCharge([bar(300), cafe(200)], { now: NOV_WED }), { rate: 0.1, base: 300, amount: 30 }, '混桌只算三點水品項');
-  assert.deepEqual(M.serviceCharge([bar(300), cafe(200)], { now: NOV_WED, discount: 100 }), { rate: 0.1, base: 240, amount: 24 }, '整單折扣依比例攤到三點水');
+  assert.equal(M.serviceCharge([cafe(180)], { now: NOV_WED }), null, '在咖啡生效前不收');
+  assert.deepEqual(M.serviceCharge([cafe(180)], { now: CAFE_LIVE }), { rate: 0.1, base: 180, amount: 18 }, '在咖啡生效後收 10%');
+  assert.equal(M.serviceCharge([cafe(180)], { now: CAFE_LIVE, takeout: true }), null, '在咖啡外帶不收');
+  assert.deepEqual(M.serviceCharge([bar(300), cafe(200)], { now: NOV_WED }), { rate: 0.1, base: 300, amount: 30 }, '在咖啡未生效時混桌只算三點水品項');
+  assert.deepEqual(M.serviceCharge([bar(300), cafe(200)], { now: CAFE_LIVE }), { rate: 0.1, base: 500, amount: 50 }, '兩店都生效時混桌全算');
+  assert.deepEqual(M.serviceCharge([bar(300), cafe(200)], { now: CAFE_LIVE, discount: 100 }), { rate: 0.1, base: 400, amount: 40 }, '整單折扣依比例攤到收費品項');
   assert.equal(M.serviceCharge([bar(300, 1, { cancelled: true })], { now: NOV_WED }), null, '取消的品項不算');
 });
 

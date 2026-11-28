@@ -1417,7 +1417,7 @@ async function printTableQr(table,url,info={}){
   /* 在咖啡低消：90mm 已滿（KK 10/27 上限），與「餐具、水自取」併成一條，見下方 cafeMinNote */
   const cafeMin=qv==='CAFE'&&typeof MenuLib!=='undefined'&&MenuLib.cafePolicyActive&&MenuLib.cafePolicyActive();
   const cafeCm=cafeMin&&n&&MenuLib.cafeMinimumOf?MenuLib.cafeMinimumOf(n):null;
-  const cafeMinNote=cafeMin?(cafeCm&&cafeCm.type==='amount'?[`低消每人 ${cafeCm.per}`,`Min. NT$${cafeCm.per} pp`]:cafeCm?['低消每人一杯飲料','Min. 1 drink pp']:[`低消 平日一杯／六日 ${MenuLib.CAFE_MIN_SPEND}`,`Min. 1 drink / NT$${MenuLib.CAFE_MIN_SPEND} wknd`]):null;
+  const cafeMinNote=cafeMin?(cafeCm&&cafeCm.type==='amount'?[`低消每人 ${cafeCm.per}・另加 10% 服務費`,`Min. NT$${cafeCm.per} pp + 10% service`]:cafeCm?['低消每人一杯飲料・另加 10% 服務費','Min. 1 drink pp + 10% service']:[`低消 平日一杯／六日 ${MenuLib.CAFE_MIN_SPEND}・另加 10% 服務費`,`Min. 1 drink / NT$${MenuLib.CAFE_MIN_SPEND} wknd + 10% service`]):null;
   if(qv==='CAFE')notes.push(['最後點餐 餐點 17:00／飲品 17:30','Last order 17:00 food · 17:30 drinks']);
   /* 在咖啡自助（KK 11/2）：餐具與水自取、用餐完自助回收 */
   if(cafeMinNote)notes.push([cafeMinNote[0]+'・餐具水自取回收',cafeMinNote[1]+' · self-serve']);
