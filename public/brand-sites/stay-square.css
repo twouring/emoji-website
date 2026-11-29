@@ -396,8 +396,8 @@
 .bs--stay-square .sq-homehero .sq-eyebrow { color:#c9d4e6; }
 .bs--stay-square .sq-head .sq-lang a:not([aria-current]), .bs--stay-square .sq-footer .sq-lang a:not([aria-current]) { opacity:.88; }
 /* 淺底上的框線按鈕：藍框藍字（.sq-btn--line 預設為深底用的白框白字） */
-.bs--stay-square .sq-cic > section:not(.sq-homehero):not(.sq-pagelead--navy):not(.sq-pillars):not(.sq-photoquote) .sq-btn--line { border-color:#2b4064; color:#2b4064; background:transparent; }
-.bs--stay-square .sq-cic > section:not(.sq-homehero):not(.sq-pagelead--navy):not(.sq-pillars):not(.sq-photoquote) .sq-btn--line:hover { background:#2b4064; color:#fff; }
+.bs--stay-square .sq-cic > section:not(.sq-homehero):not(.sq-pagelead--navy):not(.sq-pillars):not(.sq-photoquote):not(.sq-venuehero) .sq-btn--line { border-color:#2b4064; color:#2b4064; background:transparent; }
+.bs--stay-square .sq-cic > section:not(.sq-homehero):not(.sq-pagelead--navy):not(.sq-pillars):not(.sq-photoquote):not(.sq-venuehero) .sq-btn--line:hover { background:#2b4064; color:#fff; }
 /* 小標再加深：淺底 #3D4F6C（對白 8.29:1）；深藍底說明文字改純白 */
 .bs--stay-square .sq-member .sq-label, .bs--stay-square .sq-book .sq-label, .bs--stay-square .sq-planpages small, .bs--stay-square .sq-buylist span { color:#3d4f6c; }
 .bs--stay-square .sq-pagelead.sq-pagelead--navy > p:last-child, .bs--stay-square .sq-homehero__copy > p:not(.sq-eyebrow) { color:#fff; }
@@ -649,3 +649,167 @@
   .sq-cal__days { grid-template-columns:24px repeat(7,minmax(0,1fr)) 24px; gap:2px; }
   .sq-cal__nav { font-size:1.2rem; padding:0; }
 }
+
+/* ===== 包場頁 UI 改版（KK 11/30「ui 需要改進」）===== */
+/* 首屏：左文右圖、賣點膠囊、流程條貼底 */
+.bs--stay-square .sq-cic > section.sq-venuehero { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); grid-template-areas:"copy img" "flow flow"; gap:48px 64px; align-items:center; padding-top:140px; padding-bottom:0; background:#2b4064; color:#fff; }
+.sq-venuehero__copy { grid-area:copy; }
+.sq-venuehero__copy h1 { margin:12px 0 20px; color:#fff; font-size:clamp(2.6rem,4.6vw,4rem); line-height:1.1; letter-spacing:-.02em; }
+.sq-venuehero__copy > p:not(.sq-eyebrow):not(.sq-venuehero__chip) { max-width:30rem; margin:20px 0 32px; color:#fff; font-size:1.1rem; line-height:1.8; }
+.sq-venuehero__chip { display:inline-flex; align-items:center; gap:8px; margin:0; padding:8px 16px; background:#fff; color:#2b4064; font-weight:700; letter-spacing:.06em; }
+.sq-venuehero__chip::before { content:"✦"; }
+.sq-venuehero__img { grid-area:img; margin:0; align-self:stretch; }
+.sq-venuehero__img img { width:100%; height:100%; min-height:360px; max-height:480px; object-fit:cover; display:block; }
+.bs--stay-square .sq-venuehero .sq-flow { grid-area:flow; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:0; margin:0 calc(-1 * var(--sq-x)); padding:20px var(--sq-x); background:#1f3050; counter-reset:none; }
+.bs--stay-square .sq-venuehero .sq-flow li { display:flex; align-items:center; gap:12px; padding:0 16px; border-left:1px solid rgba(255,255,255,.2); color:#fff; }
+.bs--stay-square .sq-venuehero .sq-flow li:first-child { border-left:0; padding-left:0; }
+.bs--stay-square .sq-venuehero .sq-flow span { flex:none; display:grid; place-items:center; width:32px; height:32px; border:1px solid #c9d4e6; border-radius:50%; font-size:1rem; color:#fff; }
+
+/* 區域：標題區、卡片（字母徽章＋大價格＋CTA）、三欄 */
+.bs--stay-square .sq-cic > section.sq-zonesec { display:grid; gap:48px; padding-top:112px; padding-bottom:112px; background:var(--sq-paper); }
+.sq-zonesec__head { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px 64px; align-items:end; }
+.sq-zonesec__head .sq-eyebrow { grid-column:1/-1; color:#3d4f6c; }
+.sq-zonesec__head h2 { margin:0; color:#2b4064; font-size:clamp(2rem,3.2vw,2.8rem); line-height:1.2; letter-spacing:-.02em; }
+.sq-zonesec__head > p:last-child { margin:0; color:#3d4f6c; line-height:1.8; }
+.bs--stay-square .sq-zonecards { grid-template-columns:repeat(6,minmax(0,1fr)); gap:24px; }
+.bs--stay-square .sq-zonecard { grid-column:span 2; display:flex; flex-direction:column; border:0; background:#fff; box-shadow:0 1px 0 var(--sq-rule), 0 8px 24px rgba(43,64,100,.06); transition:transform .25s ease, box-shadow .25s ease; }
+.bs--stay-square .sq-zonecard:nth-child(4), .bs--stay-square .sq-zonecard:nth-child(5) { grid-column:span 3; }
+.bs--stay-square .sq-zonecard:last-child:nth-child(odd) { grid-column:span 3; grid-template-columns:none; display:flex; }
+.bs--stay-square .sq-zonecard:hover { transform:translateY(-2px); box-shadow:0 1px 0 var(--sq-rule), 0 14px 32px rgba(43,64,100,.12); }
+.sq-zonecard figure { position:relative; margin:0; }
+.bs--stay-square .sq-zonecard img, .bs--stay-square .sq-zonecard:last-child:nth-child(odd) img { width:100%; height:auto; aspect-ratio:3/2; object-fit:cover; display:block; }
+.bs--stay-square .sq-zonecard__code { position:absolute; left:16px; top:16px; display:grid; place-items:center; width:44px; height:44px; background:#2b4064; color:#fff; font-family:var(--sq-latin); font-size:1.3rem; font-weight:700; line-height:1; }
+.bs--stay-square .sq-zonecard > div { flex:1; display:flex; flex-direction:column; padding:24px; }
+.sq-zonecard__meta { display:flex; gap:12px; margin:0 0 8px; color:#3d4f6c; }
+.sq-zonecard__meta span + span::before { content:"·"; margin-right:12px; }
+.bs--stay-square .sq-zonecard h3 { margin:0 0 8px; color:#2b4064; font-size:1.35rem; }
+.bs--stay-square .sq-zonecard > div > p:not(.sq-zonecard__meta) { margin:0 0 20px; color:#3d4f6c; line-height:1.7; }
+.sq-zonecard__foot { margin-top:auto; display:flex; align-items:flex-end; justify-content:space-between; gap:12px; padding-top:16px; border-top:1px solid var(--sq-rule); }
+.sq-zonecard__price { margin:0; display:flex; flex-wrap:wrap; align-items:baseline; gap:4px; color:#2b4064; }
+.sq-zonecard__price b { font-family:var(--sq-latin); font-size:1.6rem; font-weight:700; font-variant-numeric:tabular-nums; }
+.sq-zonecard__price span { color:#3d4f6c; }
+.sq-zonecard__free { flex-basis:100%; font-size:1rem; color:#7a5a12; font-weight:600; }
+.sq-zonecard__go { flex:none; display:inline-flex; align-items:center; min-height:44px; padding:0 16px; border:1px solid #2b4064; color:#2b4064; font-weight:600; white-space:nowrap; transition:background .2s, color .2s; }
+.sq-zonecard__go::after { content:"→"; margin-left:8px; }
+.sq-zonecard__go:hover { background:#2b4064; color:#fff; }
+
+/* 組合包場＋規則提示卡 */
+.sq-zonesec__more { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:24px; align-items:start; }
+.sq-combos { padding:28px; background:#fff; box-shadow:0 1px 0 var(--sq-rule); }
+.sq-combos h3 { margin:0 0 12px; color:#2b4064; font-size:1.2rem; }
+.sq-combos__list { margin:0; padding:0; list-style:none; }
+.sq-combos__list li { display:grid; grid-template-columns:minmax(0,1fr) auto auto 44px; align-items:center; gap:16px; padding:12px 0; border-top:1px solid var(--sq-rule); }
+.sq-combos__list b { font-family:var(--sq-latin); color:#2b4064; }
+.sq-combos__list span { color:#3d4f6c; white-space:nowrap; }
+.sq-combos__list em { font-style:normal; font-family:var(--sq-latin); font-weight:700; color:#2b4064; font-variant-numeric:tabular-nums; }
+.sq-combos__list a { display:grid; place-items:center; width:44px; height:44px; border:1px solid var(--sq-rule); color:#2b4064; }
+.sq-combos__list a:hover { background:#2b4064; border-color:#2b4064; color:#fff; }
+.sq-tips { margin:0; padding:0; list-style:none; display:grid; gap:12px; }
+.sq-tips li { padding:20px 24px; background:#fff; border-left:3px solid #2b4064; box-shadow:0 1px 0 var(--sq-rule); }
+.sq-tips li:first-child { background:#2b4064; color:#fff; border-left-color:#c9d4e6; }
+.sq-tips b { display:block; margin-bottom:4px; color:#2b4064; }
+.sq-tips li:first-child b, .sq-tips li:first-child p { color:#fff; }
+.sq-tips p { margin:0; color:#3d4f6c; line-height:1.7; }
+
+/* 預約：白底有框欄位、人數步進、行事曆在前、區段間距 */
+.bs--stay-square .sq-cic > section.sq-book--steps { padding-top:112px; padding-bottom:112px; background:#fff; }
+.bs--stay-square .sq-book--steps .sq-form { background:var(--sq-paper); }
+.bs--stay-square .sq-book--steps .sq-form input:not([type=checkbox]):not([type=radio]), .bs--stay-square .sq-book--steps .sq-form select, .bs--stay-square .sq-book--steps .sq-form textarea { background:#fff; border:1px solid #b9c1cf; border-radius:0; min-height:48px; padding:10px 14px; }
+.bs--stay-square .sq-book--steps .sq-form :is(input,select,textarea):focus-visible { border-color:#2b4064; outline:2px solid #2b4064; outline-offset:-1px; }
+.bs--stay-square .sq-book--steps .sq-form label { gap:6px; font-weight:500; color:#2b4064; }
+.sq-form__row--3 { grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.2fr); }
+.sq-stepper-num { display:grid; grid-template-columns:48px minmax(0,1fr) 48px; }
+.sq-stepper-num button { border:1px solid #b9c1cf; background:#fff; color:#2b4064; font-size:1.3rem; cursor:pointer; }
+.sq-stepper-num button:first-child { border-right:0; } .sq-stepper-num button:last-child { border-left:0; }
+.sq-stepper-num button:hover { background:#e8edf5; }
+.bs--stay-square .sq-book--steps .sq-stepper-num input { text-align:center; -moz-appearance:textfield; }
+.sq-stepper-num input::-webkit-inner-spin-button, .sq-stepper-num input::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+.sq-cal__top { display:flex; align-items:end; justify-content:space-between; gap:16px; }
+.sq-cal__month { font-size:1.15rem; }
+.bs--stay-square .sq-book--steps .sq-cal__jump { display:flex; align-items:center; gap:8px; color:#3d4f6c; font-weight:400; }
+.bs--stay-square .sq-book--steps .sq-cal__jump input { min-height:40px; padding:6px 10px; width:auto; }
+.sq-cal__nav { min-height:56px; font-size:1.6rem; background:#fff; }
+.sq-cal__day { min-height:56px; }
+.sq-cal__scroll { max-height:520px; }
+.sq-avail[hidden] { display:none; }
+.sq-book--steps .sq-book__head > p:not(.sq-label) { max-width:24rem; }
+
+@media (max-width:900px) {
+  .bs--stay-square .sq-cic > section.sq-venuehero { grid-template-columns:minmax(0,1fr); grid-template-areas:"copy" "img" "flow"; gap:32px; padding-top:112px; }
+  .sq-venuehero__img img { min-height:0; max-height:none; aspect-ratio:4/3; height:auto; }
+  .bs--stay-square .sq-zonecards { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .bs--stay-square .sq-zonecard, .bs--stay-square .sq-zonecard:nth-child(4), .bs--stay-square .sq-zonecard:nth-child(5), .bs--stay-square .sq-zonecard:last-child:nth-child(odd) { grid-column:span 1; }
+  .bs--stay-square .sq-zonecard:last-child:nth-child(odd) { grid-column:1/-1; }
+  .sq-zonesec__more, .sq-zonesec__head { grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width:760px) {
+  .bs--stay-square .sq-venuehero .sq-flow { grid-template-columns:repeat(5,minmax(0,1fr)); padding:16px var(--sq-x); }
+  .bs--stay-square .sq-venuehero .sq-flow li { flex-direction:column; gap:6px; padding:0 4px; border-left:0; text-align:center; font-size:1rem; line-height:1.3; }
+  .bs--stay-square .sq-cic > section.sq-zonesec, .bs--stay-square .sq-cic > section.sq-book--steps { padding-top:72px; padding-bottom:72px; }
+  .bs--stay-square .sq-zonecards { grid-template-columns:minmax(0,1fr); gap:16px; }
+  .bs--stay-square .sq-zonecard:last-child:nth-child(odd) { grid-column:auto; }
+  .sq-combos { padding:20px; }
+  .sq-combos__list li { grid-template-columns:minmax(0,1fr) auto 44px; gap:12px; }
+  .sq-combos__list span { grid-column:1; grid-row:2; margin-top:-8px; }
+  .sq-combos__list em { grid-column:2; grid-row:1 / span 2; }
+  .sq-combos__list a { grid-column:3; grid-row:1 / span 2; }
+  .sq-form__row--3 { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  .sq-form__row--3 > label:first-child { grid-column:1/-1; }
+  .sq-cal__top { flex-direction:column; align-items:flex-start; gap:8px; }
+  .sq-cal__nav { min-height:48px; }
+  .sq-cal__day { min-height:48px; }
+  .bs--stay-square .sq-book--steps .sq-form { margin:0 calc(-1 * var(--sq-x)); padding:24px var(--sq-x); }
+}
+/* 首屏不帶 .sq-pagelead--navy：按鈕、眉標在深藍底要明確設色（11/30 修正主按鈕藍底藍字） */
+.bs--stay-square .sq-cic > section.sq-venuehero .sq-eyebrow { color:#c9d4e6; }
+.bs--stay-square .sq-cic > section.sq-venuehero .sq-btn:not(.sq-btn--line) { background:#fff; border-color:#fff; color:#2b4064; font-weight:700; min-height:56px; padding:14px 32px; }
+.bs--stay-square .sq-cic > section.sq-venuehero .sq-btn:not(.sq-btn--line):hover { background:#d6deea; border-color:#d6deea; color:#2b4064; }
+.bs--stay-square .sq-cic > section.sq-venuehero .sq-btn--line { background:transparent; border-color:rgba(255,255,255,.7); color:#fff; min-height:56px; }
+.bs--stay-square .sq-cic > section.sq-venuehero .sq-btn--line:hover { background:#fff; color:#2b4064; }
+.sq-venuehero__chip { background:transparent; color:#fff; border:1px solid rgba(255,255,255,.5); font-weight:600; }
+.sq-venuehero__chip::before { color:#e2c27a; }
+.bs--stay-square .sq-venuehero .sq-flow span { color:#fff; }
+.bs--stay-square .sq-venuehero .sq-flow li { font-size:1.05rem; }
+/* 卡片：價格與單位同列、按鈕實心並與價格垂直置中；meta 貼近名稱；寬卡文字限寬 */
+.sq-zonecard__foot { align-items:center; }
+.sq-zonecard__price { flex-wrap:wrap; align-items:baseline; column-gap:4px; row-gap:0; }
+.sq-zonecard__price b, .sq-zonecard__price > span { white-space:nowrap; }
+.sq-zonecard__go { background:#2b4064; color:#fff; border-color:#2b4064; }
+.sq-zonecard__go:hover { background:#1a2840; border-color:#1a2840; }
+.sq-zonecard__meta { margin-bottom:4px; }
+.sq-zonecard__meta span::before { content:"👥"; margin-right:6px; filter:grayscale(1); }
+.bs--stay-square .sq-zonecard > div > p:not(.sq-zonecard__meta), .bs--stay-square .sq-zonecard h3 { max-width:34rem; }
+.bs--stay-square .sq-zonecard:nth-child(4) img, .bs--stay-square .sq-zonecard:nth-child(5) img { aspect-ratio:16/9; }
+/* 價格列不換行；空間不足時按鈕整個掉到下一行並撐滿（11/30 量測：價格欄被按鈕擠到 158px，「／時段」換行） */
+.sq-zonecard__foot { flex-wrap:wrap; row-gap:12px; }
+.sq-zonecard__price { flex-wrap:nowrap; flex:1 0 auto; }
+.sq-zonecard__price b { font-size:1.5rem; }
+.sq-zonecard__free { flex-basis:auto; margin-left:8px; }
+.sq-zonecard__price:has(.sq-zonecard__free) { flex-wrap:wrap; }
+.sq-zonecard__price:has(.sq-zonecard__free) .sq-zonecard__free { flex-basis:100%; margin-left:0; }
+@media (max-width:420px) { .sq-zonecard__go { flex:1 1 100%; justify-content:center; } }
+/* 統一：價格一列、按鈕整列撐滿（所有卡片一致） */
+.sq-zonecard__go { flex:1 1 100%; justify-content:center; min-height:48px; }
+/* 下半段欄格與上方一致（1:1）、提示卡降階、卡片內文齊頂 */
+.sq-zonesec__more { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:stretch; }
+.sq-combos { display:flex; flex-direction:column; }
+.sq-tips li:first-child { background:#e8edf5; color:var(--sq-ink); border-left-color:#2b4064; }
+.sq-tips li:first-child b { color:#2b4064; } .sq-tips li:first-child p { color:#3d4f6c; }
+.sq-tips p { text-wrap:pretty; }
+.bs--stay-square .sq-zonecard > div > p:not(.sq-zonecard__meta) { margin-bottom:16px; }
+.sq-zonecard__foot { margin-top:auto; }
+@media (max-width:760px) {
+  /* 手機：首屏間距收緊、流程條改 2 字精簡版並等高、次要按鈕隱藏（下方卡片已可選區） */
+  .bs--stay-square .sq-cic > section.sq-venuehero { gap:24px; }
+  .sq-venuehero__copy > p:not(.sq-eyebrow):not(.sq-venuehero__chip) { margin:16px 0 24px; }
+  .bs--stay-square .sq-cic > section.sq-venuehero .sq-btn--line { display:none; }
+  .bs--stay-square .sq-venuehero .sq-flow li { align-items:center; justify-content:flex-start; min-height:72px; }
+  .bs--stay-square .sq-venuehero .sq-flow li { word-break:keep-all; overflow-wrap:anywhere; }
+}
+.bs--stay-square .sq-cic > section.sq-venuehero .sq-eyebrow { color:#d6deea; }
+/* 免費標籤永遠獨立一行，避免窄螢幕被 nowrap 價格列擠出畫面（320 日文量到溢出） */
+.sq-zonecard__price { flex-wrap:wrap; }
+.sq-zonecard__price .sq-zonecard__free { flex-basis:100%; margin-left:0; white-space:normal; }
+#book, .sq-stepper { scroll-margin-top:80px; }
+.sq-zonecard__price { flex:1 1 auto; min-width:0; }
+.sq-zonecard__foot { min-width:0; }

@@ -149,6 +149,10 @@ for (const [lang, [dir, htmlLang]] of Object.entries(LANGS)) {
     for (const [l, [, hl]] of Object.entries(LANGS)) assert.ok(html.includes(`hreflang="${hl}" href="https://staysquare.emoji.tw${l === 'zh' ? '' : '/' + l}/venue"`), 'hreflang ' + l);
     assert.equal((html.match(/<h1[ >]/g) || []).length, 1, '只有一個 h1');
     for (const z of ['a', 'b', 'c', 'd', 'e']) assert.equal((html.match(new RegExp(`id="zone-${z}"`, 'g')) || []).length, 1, z + ' 區介紹');
+    // UI 改版（KK 11/30）：每張區域卡有「選這區預約」直達表單，組合區另列；首屏有實景照
+    assert.equal((html.match(/class="sq-zonecard__go" href="#book" data-sq-pickzone="[A-E]"/g) || []).length, 5, '五張卡都可直接選區');
+    for (const z of ['AB', 'ABC', 'ABCD', 'ALL']) assert.ok(html.includes(`data-sq-pickzone="${z}"`), z + ' 組合可直接選');
+    assert.ok(html.includes('class="sq-venuehero__img"'), '首屏實景照');
     assert.ok(html.includes(`href="${pre || '/'}#membership"`) || html.includes(`href="${pre}/#membership"`), '導覽連回首頁錨點');
     assert.ok(html.includes('id="book"') && html.includes('data-stay'), '分步預約表單');
     assert.doesNotMatch(body, floors, '不寫樓層');

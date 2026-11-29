@@ -419,6 +419,18 @@
     quote();
     wizard();
     if (stay && $('[data-sq-cal]')) { if (!form.date.value) form.date.value = today; loadAvail(); }
+    if (stay) {
+      // 人數 −／＋
+      $$('[data-sq-dec],[data-sq-inc]', form).forEach(function (b) { b.addEventListener('click', function () {
+        var n = (Number(form.attendees.value) || 0) + (b.hasAttribute('data-sq-inc') ? 1 : -1);
+        form.attendees.value = Math.max(1, Math.min(Number(form.attendees.max) || 59, n)); quote(); }); });
+      // 區域卡片「選這區預約」：帶入區域、捲到預約、回到第 1 步
+      $$('[data-sq-pickzone]').forEach(function (a) { a.addEventListener('click', function (ev) {
+        var z = a.getAttribute('data-sq-pickzone'), o = $('option[value="' + z + '"]', form.zone);
+        if (!o) return; ev.preventDefault(); o.disabled = false; form.zone.value = z;
+        var mx = Number(o.getAttribute('data-max')); if (Number(form.attendees.value) > mx) form.attendees.value = mx;
+        quote(); go(1, false); ($('[data-sq-stepper]') || $('#book')).scrollIntoView({ block: 'start', behavior: 'smooth' }); }); });
+    }
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (stay) for (var k = 1; k < STEPS; k++) if (!stepOkQuiet(k)) { go(k); stepOk(k); return; }  // 前面步驟有缺漏就跳回該步

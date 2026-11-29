@@ -750,15 +750,15 @@ def sq_access():
 
 # 包場頁區域介紹（KK 11/29）：照片為實景或規劃示意，實際配置以現場為準；對外文字不寫樓層
 SQ_ZONE_CARDS = [  # (代碼, 照片, 中, 英, 日 名稱；中, 英, 日 說明)
-    ('A', 'window', ('A 靠窗區', 'Zone A · Window', 'Aエリア・窓側'),
+    ('A', 'window', ('靠窗區', 'Window', '窓側'),
      ('沿窗的長桌區，自然光最好，配大投影幕。適合講座、發表與 15 人內的工作坊。', 'Long tables along the windows with the best daylight and a large screen. Suits talks, showcases and workshops of up to 15.', '窓沿いのロングテーブル。自然光がいちばん入り、大型スクリーン付き。講座、発表、15名までのワークショップに。')),
-    ('B', 'long-table', ('B 區', 'Zone B', 'Bエリア'),
+    ('B', 'long-table', ('中段長桌', 'Long tables', 'ロングテーブル'),
      ('中段長桌區，有投影幕。可與 A 區合併成 30 人的講座場。', 'Central long tables with a projector screen. Combine with Zone A for a talk of up to 30.', '中央のロングテーブル、スクリーン付き。Aエリアと合わせて30名の講座にも。')),
-    ('C', 'real-table', ('C 區', 'Zone C', 'Cエリア'),
+    ('C', 'real-table', ('安靜區', 'Quiet side', '静かな側'),
      ('較安靜的一側，有投影幕。適合小組討論、讀書會與分組工作。', 'The quieter side with a projector screen. For small-group discussion, study groups and breakouts.', '落ち着いた側、スクリーン付き。少人数の議論、読書会、グループワークに。')),
-    ('D', 'loft', ('D 榻榻米區', 'Zone D · Tatami', 'Dエリア・畳'),
+    ('D', 'loft', ('榻榻米閣樓', 'Tatami loft', '畳のロフト'),
      ('閣樓榻榻米，席地而坐，配小投影幕。適合 10 人內的分享、冥想或親密聚會。', 'A tatami loft with seating on mats and a small screen. For sharing sessions, meditation or close gatherings of up to 10.', '畳のロフト。床に座るスタイルで小型スクリーン付き。10名までのシェア会、瞑想、少人数の集まりに。')),
-    ('E', 'meeting', ('E 會議室', 'Room E · Meeting room', 'E会議室'),
+    ('E', 'meeting', ('四人會議室', 'Meeting room', '会議室'),
      ('四人會議室，有電視可投影，門關上就能專心談事。持有效方案免場地費。', 'A four-seat meeting room with a TV for screen sharing; close the door and focus. Free for plan holders.', 'テレビ付きの4名用会議室。扉を閉めて集中できます。有効なプランがあれば会場費無料。')),
 ]
 
@@ -768,29 +768,50 @@ SQ_IMG_DIMS = {'window': (1600, 966), 'long-table': (1600, 969), 'real-table': (
 
 def sq_zone_cards():
     cards = []
-    zones = {c: (fee, mx) for c, _, _, _, fee, mx, _ in SQ_BOOK_ZONES}
+    zones = {c: (fee, mx, free) for c, _, _, _, fee, mx, free in SQ_BOOK_ZONES}
     for code, img, name, desc in SQ_ZONE_CARDS:
-        fee, mx = zones[code]
-        cap = t(f'至多 {mx} 人', f'Up to {mx}', f'最大{mx}名')
-        price = t(f'NT${fee:,}／時段', f'NT${fee:,} per slot', f'NT${fee:,}／枠')
+        fee, mx, free = zones[code]
         w, h = SQ_IMG_DIMS[img]
-        cards.append(f'<article class="sq-zonecard" id="zone-{code.lower()}"><img src="/brand-sites/assets/stay/{img}.webp" alt="{e(t(*name))}" width="{w}" height="{h}" loading="lazy">'
-                     f'<div><span class="sq-zonecard__code">{code}</span><h3>{e(t(*name))}</h3><p>{e(t(*desc))}</p>'
-                     f'<dl><div><dt>{e(t("人數", "Seats", "人数"))}</dt><dd>{e(cap)}</dd></div><div><dt>{e(t("場地費", "Fee", "会場費"))}</dt><dd>{e(price)}</dd></div></dl></div></article>')
+        per = t('／時段', ' / slot', '／枠')
+        note = f'<small class="sq-zonecard__free">{e(t("方案使用者免費", "Free for plan holders", "プラン利用者は無料"))}</small>' if free else ''
+        cards.append(f'<article class="sq-zonecard" id="zone-{code.lower()}">'
+                     f'<figure><img src="/brand-sites/assets/stay/{img}.webp" alt="{e(t(*name))}" width="{w}" height="{h}" loading="lazy"><span class="sq-zonecard__code" aria-hidden="true">{code}</span></figure>'
+                     f'<div><p class="sq-zonecard__meta"><span>{e(t(f"至多 {mx} 人", f"Up to {mx} people", f"最大{mx}名"))}</span></p>'
+                     f'<h3>{e(t(*name))}</h3><p>{e(t(*desc))}</p>'
+                     f'<div class="sq-zonecard__foot"><p class="sq-zonecard__price"><b>NT${fee:,}</b><span>{e(per)}</span>{note}</p>'
+                     f'<a class="sq-zonecard__go" href="#book" data-sq-pickzone="{code}">{e(t("選這區預約", "Book this zone", "このエリアで予約"))}</a></div></div></article>')
     return '<div class="sq-zonecards">' + ''.join(cards) + '</div>'
 
 
+def sq_combos():
+    """組合包場（單區已在卡片，不再重複列表）＋關鍵規則提示卡。"""
+    per = t('人', ' people', '名')
+    rows = ''.join(f'<li><b>{z}</b><span>{n}{per}</span><em>{p}</em><a href="#book" data-sq-pickzone="{z.replace("+", "")}" aria-label="{e(t(f"預約 {z}", f"Book {z}", f"{z}を予約"))}">→</a></li>' for z, n, p in SQ_COMBOS)
+    rows += f'<li><b>{e(t("整體空間", "Whole space", "全体"))}</b><span>44–59{per}</span><em>NT$6,400</em><a href="#book" data-sq-pickzone="ALL" aria-label="{e(t("預約整體空間", "Book the whole space", "全体を予約"))}">→</a></li>'
+    tips = [(t('加購餐飲，免場地費', 'Add food, skip the venue fee', '飲食追加で会場費無料'),
+             t('全體人數加購 buffet 或套餐，場地費全免；自帶外食收清潔費每人 NT$100。', 'Order a buffet or set meal for the whole group and the venue fee is waived. Bringing your own food adds NT$100 per person for cleaning.', '全員分のビュッフェかセットで会場費は無料。持ち込みは清掃費 1名 NT$100。')),
+            (t('平日白天的組合限制', 'Weekday daytime limits', '平日日中の制限'),
+             t('平日 09:00–18:00 只開放單區與 A+B；三區以上與整體空間限平日 18:00 後與假日。', 'Weekdays 09:00–18:00: single zones and A+B only. Three or more zones, or the whole space, are available after 18:00 and on weekends.', '平日 09:00–18:00 は単独エリアと A+B のみ。3エリア以上・全体は平日18:00以降と休日。')),
+            (t('每時段 2 小時', 'Two-hour slots', '1枠2時間'),
+             t('含螢幕、Wi-Fi 與自助吧基本飲品，不因人數加價。人數為有桌椅人數，上限以場地核定為準。', 'Includes screens, Wi-Fi and basic drinks from the self-serve bar; no per-person charge. Capacities are seated; the approved occupancy applies.', 'スクリーン、Wi-Fi、セルフバーの基本ドリンク込み。人数による追加料金なし。人数は着席の目安です。'))]
+    tip = ''.join(f'<li><b>{e(h)}</b><p>{e(x)}</p></li>' for h, x in tips)
+    return (f'<div class="sq-combos"><h3>{e(t("組合包場", "Combined zones", "組み合わせ貸切"))}</h3><ul class="sq-combos__list">{rows}</ul></div>'
+            f'<ul class="sq-tips">{tip}</ul>')
+
+
 def page_venue():
-    lead = (f'<section class="sq-pagelead sq-pagelead--navy sq-venuehero"><p class="sq-eyebrow">Venue hire · Stay Square</p>'
+    steps = [t('時間與區域', 'Time & zone', '日時・エリア'), t('設備', 'Equipment', '機材'), t('餐飲', 'Food', '飲食'),
+             t('外食', 'Outside food', '持ち込み'), t('確認並付款', 'Review & pay', '確認・支払い')]
+    lead = (f'<section class="sq-venuehero"><div class="sq-venuehero__copy"><p class="sq-eyebrow">Venue hire · Stay Square</p>'
             f'<h1>{e(t("等等空間包場", "Hire Stay Square", "等等空間の貸切"))}</h1>'
-            f'<p>{e(t("A–E 五個區域，可單區或組合包場。查空檔、選設備、加購餐飲，線上看到總價後付款；加購餐飲即免場地費。", "Five areas, A–E, hired alone or combined. Check availability, choose equipment, add food and see the total before paying online. Add food and the venue fee is waived.", "A〜Eの5エリアを単独でも組み合わせでも貸切できます。空き確認、機材、飲食の追加まで、合計金額を見てからオンラインでお支払い。飲食を追加すると会場費は無料です。"))}</p>'
-            f'<ol class="sq-flow">' + ''.join(f'<li><span>{i:02d}</span>{e(x)}</li>' for i, x in enumerate([
-                t('選時間與區域', 'Pick time & area', '日時・エリア'), t('選設備', 'Equipment', '機材'), t('加購餐飲', 'Food', '飲食'),
-                t('外食', 'Outside food', '持ち込み'), t('確認並付款', 'Review & pay', '確認・支払い')], 1)) + '</ol>'
-            f'<div class="sq-btns"><a class="sq-btn" href="#book">{e(t("開始預約", "Start booking", "予約へ進む"))}</a><a class="sq-btn sq-btn--line" href="#zones">{e(t("看區域介紹", "See the areas", "エリアを見る"))}</a></div></section>')
-    zones = (sq_lead('zones', 'Areas', t('五個區域，\n各有用途。', 'Five areas,\neach with a use.', '5つのエリア、\nそれぞれの使い方。'),
-                     t('人數為有桌椅的人數；需要撤桌椅請在備註說明。照片為實景或規劃示意，實際配置以現場為準。', 'Capacities are seated with tables; note it if you need tables or chairs removed. Photos show the actual space or concept renderings; the actual layout may differ.', '人数はテーブル・椅子ありの目安です。撤去が必要な場合は備考へ。写真は実景または完成イメージで、実際の配置と異なる場合があります。'))
-             + f'<section class="sq-zonesec">{sq_zone_cards()}<div class="sq-zonerates">{sq_rates()}</div></section>')
+            f'<p class="sq-venuehero__chip">{e(t("加購餐飲，免場地費", "Add food, skip the venue fee", "飲食追加で会場費無料"))}</p>'
+            f'<p>{e(t("台北車站旁，A–E 五個區域可單區或組合包場。線上查空檔、算好總價再付款。", "By Taipei Main Station: hire one of five zones or combine them. Check availability and see the full price before you pay.", "台北駅そば。A〜Eの5エリアを単独でも組み合わせでも。空き確認から合計金額まで、オンラインで。"))}</p>'
+            f'<div class="sq-btns"><a class="sq-btn" href="#book">{e(t("查空檔並預約", "Check dates & book", "空きを見て予約"))}</a><a class="sq-btn sq-btn--line" href="#zones">{e(t("看五個區域", "See the zones", "エリアを見る"))}</a></div></div>'
+            f'<figure class="sq-venuehero__img"><img src="/brand-sites/assets/stay/real-shoji.webp" srcset="/brand-sites/assets/stay/real-shoji-800.webp 800w, /brand-sites/assets/stay/real-shoji.webp 1448w" sizes="(max-width: 760px) 100vw, 50vw" alt="{e(t("等等空間實景：長桌與和紙屏風", "Stay Square: long table and shoji screens", "等等空間の実景：ロングテーブルと障子"))}" width="1448" height="1086" fetchpriority="high"></figure>'
+            f'<ol class="sq-flow">' + ''.join(f'<li><span>{i:02d}</span>{e(x)}</li>' for i, x in enumerate(steps, 1)) + '</ol></section>')
+    zones = (f'<section class="sq-zonesec" id="zones"><header class="sq-zonesec__head"><p class="sq-eyebrow">Zones</p><h2>{e(t("五個區域，各有用途", "Five zones, each with a use", "5つのエリア、それぞれの使い方"))}</h2>'
+             f'<p>{e(t("人數為有桌椅的人數，需要撤桌椅請在備註說明。照片為實景或規劃示意，實際配置以現場為準。", "Capacities are seated with tables; note it if you need them cleared. Photos show the actual space or concept renderings.", "人数はテーブル・椅子ありの目安です。撤去が必要な場合は備考へ。写真は実景または完成イメージです。"))}</p></header>'
+             f'{sq_zone_cards()}<div class="sq-zonesec__more">{sq_combos()}</div></section>')
     body = lead + zones + sq_book()
     return sq_page(t('包場與活動｜等等空間 Stay Square', 'Venue hire | Stay Square', '貸切・イベント｜等等空間 Stay Square'),
                    t('等等空間 A–E 區包場：線上查空檔、選設備、加購 buffet 或套餐（免場地費），看到總價後付款。台北車站旁。', 'Hire Stay Square zones A–E by Taipei Main Station: check availability, pick equipment, add a buffet or set meal (venue fee waived) and pay online.', '台北駅そばの等等空間 A〜Eエリア貸切：空き確認、機材選択、ビュッフェ・セットメニュー追加（会場費無料）、オンライン決済。'),
@@ -877,7 +898,7 @@ def sq_book():
         short = t(f'{nick}｜{mx} 人｜NT${fee:,}', f'{nick} · up to {mx} · NT${fee:,}', f'{nick}｜{mx}名｜NT${fee:,}')
         opts.append(f'<option value="{code}" data-fee="{fee}" data-max="{mx}" data-name="{e(name)}" data-parts="{parts_of[code]}" title="{e(name)}｜{e(price)}｜{e(cap)}"{mf}{day}>{e(short)}</option>')
     starts = ''.join(f'<option value="{h:02d}:00"{" selected" if h == 14 else ""}>{h:02d}:00</option>' for h in range(8, 24))  # 等等空間包場開始時間 08–23（KK 11/24 確認維持時段限制）
-    slots = ''.join(f'<option value="{n}">{e(t(f"{n} 個時段（{n * 2} 小時）", f"{n} slot{"s" if n > 1 else ""} ({n * 2} hours)", f"{n}枠（{n * 2}時間）"))}</option>' for n in range(1, 5))
+    slots = ''.join(f'<option value="{n}">{e(t(f"{n * 2} 小時（{n} 時段）", f"{n * 2} hours ({n} slot{"s" if n > 1 else ""})", f"{n * 2}時間（{n}枠）"))}</option>' for n in range(1, 5))
     equip = ''.join(f'<label class="sq-check"><input type="checkbox" name="equipment" value="{k}"><span>{lbl(zh, en, ja)}</span></label>' for k, zh, en, ja in SQ_EQUIPMENT)
     per = t('／人', ' per person', '／名')
     cater = (f'<label class="sq-check sq-opt"><input type="radio" name="catering" value="" checked><span><b>{lbl("不加購餐飲", "No food", "飲食なし")}</b><small>{lbl("收場地費", "Venue fee applies", "会場費がかかります")}</small></span></label>'
@@ -886,9 +907,9 @@ def sq_book():
     drink = (f'<div class="sq-drink" data-sq-drink role="radiogroup" aria-labelledby="sq-drink-h" hidden><p id="sq-drink-h">{lbl("飲品", "Drinks", "ドリンク")}</p><div class="sq-checks">'
              f'<label class="sq-check"><input type="radio" name="alcohol" value="0" checked><span>{lbl("無酒精", "Soft drinks only", "ソフトドリンクのみ")}</span></label>'
              f'<label class="sq-check"><input type="radio" name="alcohol" value="1"><span>{lbl("含酒精", "With alcohol", "アルコールあり")}</span></label></div></div>')
-    intro = t('五個步驟完成預約，每一步都即時更新合計。最後確認內容、登入言文字帳號並付款，團隊確認檔期後以 Email 通知。',
-              'Five steps to book, with the total updated as you go. Review, sign in with your emoji account and pay; we confirm by email.',
-              '5つのステップで予約。合計は都度更新されます。最後に内容を確認し、言文字アカウントでログインしてお支払いください。日程はメールで確定します。')
+    intro = t('五步完成，金額隨選隨算。付款後團隊確認檔期，以 Email 通知；無法安排全額退費。',
+              'Five steps, with the price updated as you go. After payment we confirm by email; full refund if we cannot host you.',
+              '5ステップで完了。金額はその場で更新。お支払い後にメールで日程を確定し、お受けできない場合は全額返金します。')
     agree_tail = t('。付款後由團隊確認檔期；無法安排時全額退費。', '. We confirm the booking after payment; if we cannot host it, you get a full refund.',
                    '。お支払い後に日程を確定します。お受けできない場合は全額返金します。')
     sep = t('、', ' and ', '、')
@@ -905,23 +926,22 @@ def sq_book():
   <ol class="sq-stepper" data-sq-stepper aria-label="{lbl('預約步驟', 'Booking steps', '予約の手順')}">{stepper}</ol>
 </div>
 <form id="sq-book-form" class="sq-form" data-stay novalidate>
-  <fieldset class="sq-step" data-step="1">{step(1, '時間、人數與區域', 'Time, group size and area', '日時・人数・エリア')}
-  <div class="sq-form__row">
-    <label>{lbl('日期', 'Date', '日付')}<input type="date" name="date" required></label>
-    <label>{lbl('人數', 'People', '人数')}<input type="number" name="attendees" min="1" max="59" value="10" inputmode="numeric" required></label>
+  <fieldset class="sq-step" data-step="1">{step(1, '選日期、時段與區域', 'Pick a date, time and zone', '日付・時間・エリアを選ぶ')}
+  <div class="sq-form__row sq-form__row--3">
+    <label>{lbl('人數', 'People', '人数')}<span class="sq-stepper-num"><button type="button" data-sq-dec aria-label="{lbl('減少人數', 'Fewer people', '人数を減らす')}">−</button><input type="number" name="attendees" min="1" max="59" value="10" inputmode="numeric" required><button type="button" data-sq-inc aria-label="{lbl('增加人數', 'More people', '人数を増やす')}">＋</button></span></label>
     <label>{lbl('開始', 'Start', '開始')}<select name="start" required>{starts}</select></label>
-    <label>{lbl('時段數', 'Slots', '枠数')}<select name="slots" required>{slots}</select></label>
+    <label>{lbl('時長', 'Length', '時間')}<select name="slots" required>{slots}</select></label>
   </div>
   <div class="sq-cal" data-sq-cal hidden>
-    <p class="sq-cal__month" data-sq-month aria-live="polite"></p>
+    <div class="sq-cal__top"><p class="sq-cal__month" data-sq-month aria-live="polite"></p><label class="sq-cal__jump">{lbl('跳到日期', 'Jump to date', '日付へ移動')}<input type="date" name="date" required></label></div>
     <div class="sq-cal__days" data-sq-days role="tablist" aria-label="{lbl('選擇日期', 'Choose a date', '日付を選ぶ')}"></div>
-    <div class="sq-cal__legend"><span class="is-free">{lbl('可預約', 'Open', '予約可')}</span><span class="is-busy">{lbl('已預約', 'Booked', '予約済み')}</span><span class="is-held">{lbl('保留中（待付款）', 'On hold (awaiting payment)', '仮押さえ（支払い待ち）')}</span><span class="is-mine">{lbl('你的預約', 'Your booking', 'あなたの予約')}</span><span class="is-pick">{lbl('你選的時段', 'Your selection', '選択中')}</span></div>
     <div class="sq-cal__scroll"><table class="sq-cal__grid" data-sq-grid><caption class="sq-sr">{lbl('時段與區域預約狀況', 'Bookings by time and area', '時間帯とエリアの予約状況')}</caption></table></div>
-    <p class="sq-cal__hint">{lbl('點空白格子選開始時間與區域；組合區（A+B、整體空間）在下方選單選。', 'Tap an open cell to pick a start time and area; choose combined areas (A+B, whole space) from the menu below.', '空いているマスを押すと開始時間とエリアを選べます。組み合わせ（A+B・全体）は下のメニューから。')}</p>
+    <div class="sq-cal__legend"><span class="is-free">{lbl('可預約', 'Open', '予約可')}</span><span class="is-busy">{lbl('已預約', 'Booked', '予約済み')}</span><span class="is-held">{lbl('保留中', 'On hold', '仮押さえ')}</span><span class="is-mine">{lbl('你的預約', 'Yours', 'あなたの予約')}</span><span class="is-pick">{lbl('你選的', 'Selected', '選択中')}</span></div>
   </div>
-  <label class="sq-zonepick">{lbl('區域', 'Area', 'エリア')}<select name="zone" required>{''.join(opts)}</select></label>
-  <div class="sq-avail" data-sq-avail aria-live="polite"><p>{lbl('選好日期後，這裡會列出各區是否可預約。', 'Pick a date to see which areas are open.', '日付を選ぶと、各エリアの空き状況が表示されます。')}</p></div>
+  <label class="sq-zonepick">{lbl('區域（單區可直接點格子，組合區在這裡選）', 'Zone (tap a cell for a single zone; pick combinations here)', 'エリア（単独はマスを、組み合わせはここで）')}<select name="zone" required>{''.join(opts)}</select></label>
+  <div class="sq-avail" data-sq-avail aria-live="polite" hidden></div>
   </fieldset>
+
   <fieldset class="sq-step" data-step="2">{step(2, '需要的設備（免費借用）', 'Equipment (free to use)', '必要な機材（無料）')}
   <div class="sq-checks">{equip}</div>
   </fieldset>
