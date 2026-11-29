@@ -48,6 +48,7 @@
     <label>時段數<select name="slots" required><option value="1">1 個時段（2 小時）</option><option value="2">2 個時段（4 小時）</option><option value="3">3 個時段（6 小時）</option><option value="4">4 個時段（8 小時）</option></select></label>
   </div>
   <div class="sq-cal" data-sq-cal hidden>
+    <p class="sq-cal__month" data-sq-month aria-live="polite"></p>
     <div class="sq-cal__days" data-sq-days role="tablist" aria-label="選擇日期"></div>
     <div class="sq-cal__legend"><span class="is-free">可預約</span><span class="is-busy">已預約</span><span class="is-held">保留中（待付款）</span><span class="is-mine">你的預約</span><span class="is-pick">你選的時段</span></div>
     <div class="sq-cal__scroll"><table class="sq-cal__grid" data-sq-grid><caption class="sq-sr">時段與區域預約狀況</caption></table></div>

@@ -641,3 +641,11 @@
 .sq-cal__grid td span { width:max-content; max-width:calc(var(--sq-span, 1) * 100%); }
 .sq-cal__day.is-today b { text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:2px; }
 .sq-cal__legend .is-mine::after { content:"★"; margin-left:-2px; }
+.sq-cal__month { margin:0; font-weight:600; color:#2b4064; }
+.sq-cal__day b u { text-decoration:none; }
+@media (max-width:760px) {
+  .sq-cal__day b u { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  .sq-cal__day b { font-size:1.1rem; }
+  .sq-cal__days { grid-template-columns:24px repeat(7,minmax(0,1fr)) 24px; gap:2px; }
+  .sq-cal__nav { font-size:1.2rem; padding:0; }
+}

@@ -229,7 +229,10 @@
   function paintDays() {
     var box = $('[data-sq-days]'); if (!box) return;
     box.textContent = '';
-    var today = ymd(Date.now());
+    var today = ymd(Date.now()), mh = $('[data-sq-month]');
+    if (mh) { var a0 = new Date(weekStart + 'T00:00:00Z'), a6 = new Date(addDays(weekStart, 6) + 'T00:00:00Z');
+      var fmt = function (x) { return L === 'en' ? x.toLocaleString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : x.getUTCFullYear() + (L === 'ja' ? '年' : ' 年 ') + (x.getUTCMonth() + 1) + (L === 'ja' ? '月' : ' 月'); };
+      mh.textContent = fmt(a0) + (a0.getUTCMonth() !== a6.getUTCMonth() ? ' – ' + fmt(a6) : ''); }
     var prev = document.createElement('button'); prev.type = 'button'; prev.className = 'sq-cal__nav'; prev.textContent = '‹'; prev.setAttribute('aria-label', T.calLess);
     prev.disabled = weekStart <= today; prev.addEventListener('click', function () { var s = addDays(weekStart, -7); if (s < today) s = today; pickDate(s, s); });
     box.appendChild(prev);
@@ -239,7 +242,7 @@
       b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(d === form.date.value));
       b.className = 'sq-cal__day' + (d === form.date.value ? ' is-on' : '') + (week.business_days[d] === false ? ' is-off' : '') + (d === today ? ' is-today' : '');
       var w = document.createElement('small'); w.textContent = T.wd[dt.getUTCDay()];
-      var dd = document.createElement('b'); dd.textContent = (dt.getUTCMonth() + 1) + '/' + dt.getUTCDate();
+      var dd = document.createElement('b'), mo = document.createElement('u'); mo.textContent = (dt.getUTCMonth() + 1) + '/'; dd.appendChild(mo); dd.appendChild(document.createTextNode(dt.getUTCDate()));
       var c = document.createElement('i'); c.textContent = n ? n + ' ' + T.calBooked : T.availOpen;
       b.appendChild(w); b.appendChild(dd); b.appendChild(c);
       b.addEventListener('click', function () { pickDate(d); });

@@ -913,6 +913,7 @@ def sq_book():
     <label>{lbl('時段數', 'Slots', '枠数')}<select name="slots" required>{slots}</select></label>
   </div>
   <div class="sq-cal" data-sq-cal hidden>
+    <p class="sq-cal__month" data-sq-month aria-live="polite"></p>
     <div class="sq-cal__days" data-sq-days role="tablist" aria-label="{lbl('選擇日期', 'Choose a date', '日付を選ぶ')}"></div>
     <div class="sq-cal__legend"><span class="is-free">{lbl('可預約', 'Open', '予約可')}</span><span class="is-busy">{lbl('已預約', 'Booked', '予約済み')}</span><span class="is-held">{lbl('保留中（待付款）', 'On hold (awaiting payment)', '仮押さえ（支払い待ち）')}</span><span class="is-mine">{lbl('你的預約', 'Your booking', 'あなたの予約')}</span><span class="is-pick">{lbl('你選的時段', 'Your selection', '選択中')}</span></div>
     <div class="sq-cal__scroll"><table class="sq-cal__grid" data-sq-grid><caption class="sq-sr">{lbl('時段與區域預約狀況', 'Bookings by time and area', '時間帯とエリアの予約状況')}</caption></table></div>
