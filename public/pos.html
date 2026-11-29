@@ -357,6 +357,7 @@ const TABS = [
   { id:'clock', icon:'clock',        label:'打卡' },
   { id:'sales', icon:'receipt',      label:'日結' },
   { id:'analytics', icon:'chart',    label:'分析' },
+  { id:'cctv', icon:'camera',       label:'監視器' },   // 頂欄直接點（KK 11/29）；限店長、管理員
   { id:'settings', icon:'gear',      label:'設定' },
   // group:'settings'＝不放頂欄，從「設定」進入（網址 /pos/<id> 照舊可直接開）
   { id:'content', icon:'pencil',   label:'菜單內容', group:'settings', desc:'品名、價格、說明、照片、上架（內容管理員）' },
@@ -366,7 +367,6 @@ const TABS = [
   { id:'feedback', icon:'chat',    label:'回饋', group:'settings', desc:'客人在桌邊點餐頁留下的意見' },
   { id:'bugs', icon:'search',      label:'找碴', group:'settings', desc:'大家來找碴：審核會員在 App 拍照回報的問題' },
   { id:'logs', icon:'history',      label:'紀錄', group:'settings', desc:'操作紀錄（限店長）' },
-  { id:'cctv', icon:'camera', label:'監視器', group:'settings', desc:'店內 VIGI 即時影像（限店長、管理員）' },
 ];
 // 員工管理（新增／編輯／停用、出勤修正）刻意不放平板：只在 admin.emoji.tw 品牌工作區「排班打卡」，現場人員改不到
 const PANEL = { pos:tabPos, serve:tabServe, members:tabPosMembers, orders:tabOrders, soldout:tabSoldOut, content:tabContent, inventory:tabInventory, reservations:tabReservations, history:tabHistory, logs:tabLogs, sales:tabSales, analytics:tabAnalytics, clock:tabClock, shifts:tabShifts, settings:tabSettings, tips:tabTips, feedback:tabFeedback, bugs:tabBugs, cctv:tabCctv };

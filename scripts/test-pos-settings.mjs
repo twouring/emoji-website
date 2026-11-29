@@ -13,8 +13,8 @@ function tabs() {
 test('頂欄只留常用分頁（點歌已移到 ktv.emoji.tw，KK 11/6），庫存／排班／銷量／客群／紀錄移到設定', () => {
   const T = tabs();
   const top = T.filter(t => !t.group).map(t => t.id);
-  assert.deepEqual(top, ['pos', 'serve', 'soldout', 'reservations', 'members', 'history', 'clock', 'sales', 'analytics', 'settings']);
-  assert.deepEqual(T.filter(t => t.group === 'settings').map(t => t.id).sort(), ['bugs', 'cctv', 'content', 'feedback', 'inventory', 'logs', 'shifts', 'tips']);
+  assert.deepEqual(top, ['pos', 'serve', 'soldout', 'reservations', 'members', 'history', 'clock', 'sales', 'analytics', 'cctv', 'settings']);
+  assert.deepEqual(T.filter(t => t.group === 'settings').map(t => t.id).sort(), ['bugs', 'content', 'feedback', 'inventory', 'logs', 'shifts', 'tips']);
   for (const t of T.filter(t => t.group)) assert.ok(t.desc, t.id + ' 要有設定頁說明');
   assert.match(pos, /TABS\.filter\(t => !t\.group\)\.map/);
   assert.match(pos, /const navTab = TABS\.find\(t => t\.id === TAB\)\?\.group \|\| TAB/);
@@ -78,7 +78,8 @@ test('監視器入口只在店內 POS 主機另開 NVR，不嵌入影像也不�
 });
 test('監視器頁只嵌入已設定的 HTTPS bridge，NVR 帳密與私有 IP 不會進 POS', () => {
   const cctv = read('public/pos-cctv.js'), css = read('public/pos-cctv.css');
-  assert.match(pos, /id:'cctv', icon:'camera', label:'監視器', group:'settings'/);
+  assert.match(pos, /\{ id:'cctv', icon:'camera', +label:'監視器' \}/, '監視器在頂欄，直接點就能看');
+  assert.ok(!tabs().find(t => t.id === 'cctv').group, '監視器不能藏在設定底下');
   assert.match(pos, /cctv:tabCctv/);
   assert.match(pos, /<script src="\/pos-cctv\.js"><\/script>/);
   assert.match(pos, /href="\/pos-cctv\.css"/);
