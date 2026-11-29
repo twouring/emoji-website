@@ -226,7 +226,7 @@ TapPay Pay by Prime 結帳。body：`{ prime, lines?[], name, phone?, email? }`�
 未來 90 天已排定的場地時段與公開活動，回 `{ bookings: [{ venue, kind, starts_at, ends_at }], events: [{ title, slug, location, starts_at, ends_at, venues }] }`。`venues` 為該活動佔用的空間代碼（`1F`／`2F`／`3F`／`4F`）：由場地申請轉成的活動用申請的空間，其餘由 `location` 文字推斷，寫不出樓層視為全棟。`bookings` 只含審核通過的申請時段，不含申請人資料；供申請表與行事曆顯示「已排定」。快取 5 分鐘。
 
 ### GET /api/stay/availability
-等等空間包場查空檔（staysquare.emoji.tw/venue 用，公開、不快取）。query：`date=YYYY-MM-DD`（台灣日期，涵蓋當天 08:00 至隔天 08:00）。回 `{ date, business_day, busy: [{ starts_at, ends_at, parts }] }`：`parts` 為佔用的實體區塊（`A`–`E`，`P`＝電話亭；組合區展開，如 `AB`→`["A","B"]`、`ALL`→全部）。佔用來源：分區申請中已通過、已付款、免費待審，或 30 分鐘內剛送出待付款者；以及管理員直接建立、地點在 3F 的未取消活動（視為整層）。`business_day`＝台灣上班日，前台據此在平日 09:00–18:00 停用三區以上與整體空間。不含申請人資料。日期格式錯誤回 400。
+等等空間包場查空檔（staysquare.emoji.tw/venue 用，公開、不快取）。query：`date=YYYY-MM-DD`（台灣日期，涵蓋當天 08:00 至隔天 08:00）、`days`（1–14，預設 1；行事曆一次取 7 天）。可帶 Bearer token（選填）。回 `{ date, days, business_day, business_days: {YYYY-MM-DD: boolean}, busy: [{ starts_at, ends_at, parts, zone, state, mine?, label?, who?, id? }] }`。`state`：`confirmed`（已通過）、`paid`（已付款待審）、`held`（剛送出待付款，保留 30 分鐘）、`event`（管理員建立的 3F 活動）。行事曆隱私（KK 11/29）：公開只給時段與狀態；登入者自己的申請另回 `mine:true`＋`label`（活動名稱）；管理員另回 `label`、`who`（團體或聯絡人）與申請 `id`：`parts` 為佔用的實體區塊（`A`–`E`，`P`＝電話亭；組合區展開，如 `AB`→`["A","B"]`、`ALL`→全部）。佔用來源：分區申請中已通過、已付款、免費待審，或 30 分鐘內剛送出待付款者；以及管理員直接建立、地點在 3F 的未取消活動（視為整層）。`business_day`＝台灣上班日，前台據此在平日 09:00–18:00 停用三區以上與整體空間。不含申請人資料。日期格式錯誤回 400。
 
 ### Stripe 帳號
 所有結帳、活動付款、退款與 webhook 都必須使用 Stripe「Emoji 言文字」帳號 `acct_1Ts2y95NXMKDsl40`。

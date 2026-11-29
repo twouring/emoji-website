@@ -6326,25 +6326,36 @@ async function fulfillLoungeCheckout(session) {
  * 以及管理員直接建立、地點在 3F 的未取消活動（視為整層）。回傳 [{starts_at, ends_at, parts}]，不含申請人資料。 */
 async function stayBusy(db, from, to) {
   const apps = (await db.query(
-    `SELECT zone,starts_at,ends_at FROM event_applications
+    `SELECT id,user_id,status,deposit_paid_at,title,community_name,contact_name,zone,starts_at,ends_at FROM event_applications
      WHERE zone = ANY($3) AND status<>'rejected' AND starts_at < $2 AND ends_at > $1
        AND (status='approved' OR deposit_paid_at IS NOT NULL OR deposit_twd=0 OR created_at > now() - interval '30 minutes')
        AND NOT EXISTS (SELECT 1 FROM events e WHERE e.id=event_id AND e.status='已取消')`,
     [from, to, Object.keys(venueFees.STAY_ZONES)])).rows;
   const evs = (await db.query(
-    `SELECT location,starts_at,ends_at FROM events e WHERE e.status NOT IN ('已取消','草稿') AND e.starts_at < $2 AND COALESCE(e.ends_at, e.starts_at + interval '2 hours') > $1
+    `SELECT title,location,starts_at,ends_at FROM events e WHERE e.status NOT IN ('已取消','草稿') AND e.starts_at < $2 AND COALESCE(e.ends_at, e.starts_at + interval '2 hours') > $1
        AND NOT EXISTS (SELECT 1 FROM event_applications a WHERE a.event_id=e.id)`, [from, to])).rows;
-  return apps.map(a => ({ starts_at: a.starts_at, ends_at: a.ends_at, parts: venueFees.STAY_PARTS[a.zone] }))
-    .concat(evs.filter(e => venuesOfLocation(e.location).includes('3F')).map(e => ({ starts_at: e.starts_at, ends_at: e.ends_at || new Date(+new Date(e.starts_at) + 7200e3), parts: venueFees.STAY_PARTS.ALL })));
+  return apps.map(a => ({ starts_at: a.starts_at, ends_at: a.ends_at, parts: venueFees.STAY_PARTS[a.zone], zone: a.zone, app: a }))
+    .concat(evs.filter(e => venuesOfLocation(e.location).includes('3F')).map(e => ({ starts_at: e.starts_at, ends_at: e.ends_at || new Date(+new Date(e.starts_at) + 7200e3), parts: venueFees.STAY_PARTS.ALL, zone: 'ALL', ev: e })));
 }
 // 公開：等等空間某日（08:00 起至隔日 08:00）各區已佔用時段，前台查空檔用；business_day＝台灣上班日（平日白天只開單區與 A+B）
-app.get('/api/stay/availability', requireDb, wrap(async (req, res) => {
+/* 行事曆顯示誰預約（KK 11/29）：公開只給「已預約／保留中」；本人看到自己的活動名稱；管理員看到團體、聯絡人、狀態。 */
+app.get('/api/stay/availability', optionalAuth, requireDb, wrap(async (req, res) => {
   const date = String(req.query.date || '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date + 'T00:00:00+08:00'))) return res.status(400).json({ error: '請選擇日期。' });
-  const from = new Date(Date.parse(date + 'T08:00:00+08:00')), to = new Date(+from + 24 * 3600e3);
+  const days = Math.min(14, Math.max(1, Number.parseInt(req.query.days, 10) || 1));  // 行事曆一次取一週（最多 14 天）
+  const from = new Date(Date.parse(date + 'T08:00:00+08:00')), to = new Date(+from + days * 24 * 3600e3);
+  const business_days = {};
+  for (let i = 0; i < days; i++) { const d = new Date(Date.parse(date + 'T00:00:00Z') + i * 864e5).toISOString().slice(0, 10); business_days[d] = venueFees.isTaiwanBusinessDay(d); }
   res.set('Cache-Control', 'no-store');
-  const busy = (await stayBusy(pool, from, to)).map(b => ({ starts_at: new Date(b.starts_at).toISOString(), ends_at: new Date(b.ends_at).toISOString(), parts: b.parts }));
-  res.json({ date, business_day: venueFees.isTaiwanBusinessDay(date), busy });
+  const admin = req.auth?.role === 'admin', me = req.auth?.sub || null;
+  const busy = (await stayBusy(pool, from, to)).map(b => {
+    const a = b.app, out = { starts_at: new Date(b.starts_at).toISOString(), ends_at: new Date(b.ends_at).toISOString(), parts: b.parts, zone: b.zone,
+      state: a ? (a.status === 'approved' ? 'confirmed' : a.deposit_paid_at ? 'paid' : 'held') : 'event' };
+    if (a && me && a.user_id === me) { out.mine = true; out.label = a.title; }
+    if (admin) { out.label = a ? a.title : b.ev.title; if (a) { out.who = a.community_name || a.contact_name; out.id = a.id; } }
+    return out;
+  });
+  res.json({ date, days, business_day: venueFees.isTaiwanBusinessDay(date), business_days, busy });
 }));
 
 // 公開：未來 90 天已排定的場地時段（僅時段與樓層，不含申請人資料）與公開活動

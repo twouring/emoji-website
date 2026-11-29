@@ -75,6 +75,7 @@ for (const dir of ['', 'en/', 'ja/']) {
     assert.equal((html.match(/<li data-goto="\d">/g) || []).length, 5, '步驟條 5 格');
     assert.ok(html.includes('data-sq-wizbar hidden') && html.includes('data-sq-next') && html.includes('data-sq-prev') && html.includes('data-sq-review'));
     assert.ok(html.includes('<button type="submit" class="sq-action">'), '原生送出鈕保留（無 JS 後備）');
+    assert.ok(html.includes('data-sq-cal hidden') && html.includes('data-sq-grid') && html.includes('data-sq-days'), '行事曆（KK 11/29）');
     for (const [zone, z] of Object.entries(STAY_ZONES)) {
       assert.ok(html.includes(`value="${zone}" data-fee="${z.fee}" data-max="${z.max}"`), zone);
     }
@@ -140,7 +141,9 @@ test('平日 09:00–18:00 只開放單區與 A+B', () => {
 });
 
 test('server：空檔查詢 API、重複預約擋下、addons 欄位、包場頁取消付款回 /venue', () => {
-  assert.match(server, /app\.get\('\/api\/stay\/availability', requireDb/);
+  assert.match(server, /app\.get\('\/api\/stay\/availability', optionalAuth, requireDb/, '行事曆：登入者看自己的、管理員看誰預約');
+  assert.match(server, /if \(a && me && a\.user_id === me\) \{ out\.mine = true; out\.label = a\.title; \}/);
+  assert.match(server, /if \(admin\) \{ out\.label = /, '公開只給狀態，不洩漏申請人');
   assert.match(server, /ADD COLUMN IF NOT EXISTS addons JSONB/);
   assert.match(server, /pg_advisory_xact_lock\(hashtext\('stay-hire'\)\)/);
   assert.match(server, /status\(409\)\.json\(\{ error: '這個時段所選區域已有預約/);

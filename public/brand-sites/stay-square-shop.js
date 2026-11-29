@@ -18,6 +18,7 @@
       venueFee: '場地費', waived: '加購餐飲免場地費', orig: '原價', catering: '餐飲', cleaning: '外食清潔費', grand: '應付合計', perP: '／人', soft: '無酒精', alc: '含酒精', buffet: 'Buffet', set: '套餐',
       availLoading: '查詢空檔中…', availOpen: '可預約', availCap: '人數超過上限', availBusy: '已有預約', availEvening: '平日 18:00 前不開放', availFail: '暫時查不到空檔，送出時仍會再檢查。', availPick: '所選時段：', overCap: '人數超過這個區域的上限，請改選較大的區域。', notOpen: '這個區域在所選時段已有預約或不開放，請改選。', endsLabel: '結束 ',
       stepOf: '步驟 ', rvTime: '時間', rvPpl: '人數', rvZone: '區域', rvEquip: '設備', rvFood: '餐飲', rvOut: '外食', none: '無', noFood: '不加購', outYes: '自帶（清潔費）', outNo: '不帶', pickDate: '請先選日期。',
+      calBooked: '已預約', calHeld: '保留中', calEvent: '活動', calMine: '你的預約', calPick: '你選的', calClosed: '平日白天不開放', wd: ['日','一','二','三','四','五','六'], calMore: '後 7 天', calLess: '前 7 天',
       endsNext: '（隔天）' },
     en: { hi: 'Signed in: ', member: 'Active plan: ', none: 'No active plan.', pending: 'Not yet activated: ', until: 'until ', logout: 'Sign out',
       busy: 'Processing…', expired: 'Your sign-in has expired. Please sign in again.', fail: 'Something went wrong. Please try again or email us@emoji.tw.',
@@ -29,6 +30,7 @@
       venueFee: 'Venue fee', waived: 'waived with food', orig: 'was', catering: 'Food', cleaning: 'Outside-food cleaning fee', grand: 'Total due', perP: ' per person', soft: 'soft drinks', alc: 'with alcohol', buffet: 'Buffet', set: 'Set meal',
       availLoading: 'Checking availability…', availOpen: 'Open', availCap: 'Too small for your group', availBusy: 'Booked', availEvening: 'Not before 18:00 on weekdays', availFail: 'Could not load availability; we check again when you submit.', availPick: 'Selected time: ', overCap: 'Too many people for this area. Please choose a larger one.', notOpen: 'This area is booked or not open at that time. Please choose another.', endsLabel: 'ends ',
       stepOf: 'Step ', rvTime: 'Time', rvPpl: 'People', rvZone: 'Area', rvEquip: 'Equipment', rvFood: 'Food', rvOut: 'Outside food', none: 'None', noFood: 'None', outYes: 'Yes (cleaning fee)', outNo: 'No', pickDate: 'Please pick a date first.',
+      calBooked: 'Booked', calHeld: 'On hold', calEvent: 'Event', calMine: 'Yours', calPick: 'Selected', calClosed: 'Not on weekday daytime', wd: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], calMore: 'Next 7 days', calLess: 'Previous 7 days',
       endsNext: ' (next day)' },
     ja: { hi: 'ログイン中：', member: '有効なプラン：', none: '有効なプランはありません。', pending: '未開始：', until: '〜', logout: 'ログアウト',
       busy: '処理中…', expired: 'ログインの有効期限が切れました。もう一度ログインしてください。', fail: '処理できませんでした。時間をおいて再度お試しいただくか、us@emoji.tw までご連絡ください。',
@@ -40,6 +42,7 @@
       venueFee: '会場費', waived: '飲食追加で無料', orig: '通常', catering: '飲食', cleaning: '持ち込み清掃費', grand: 'お支払い合計', perP: '／名', soft: 'ソフトドリンク', alc: 'アルコールあり', buffet: 'ビュッフェ', set: 'セットメニュー',
       availLoading: '空き状況を確認中…', availOpen: '予約可', availCap: '人数が上限超過', availBusy: '予約済み', availEvening: '平日18:00前は不可', availFail: '空き状況を取得できません。送信時に再確認します。', availPick: '選択した時間：', overCap: 'このエリアの上限人数を超えています。広いエリアをお選びください。', notOpen: 'このエリアは選んだ時間に予約済みか利用できません。別のエリアをお選びください。', endsLabel: '終了 ',
       stepOf: 'ステップ ', rvTime: '日時', rvPpl: '人数', rvZone: 'エリア', rvEquip: '機材', rvFood: '飲食', rvOut: '持ち込み', none: 'なし', noFood: '追加なし', outYes: 'あり（清掃費）', outNo: 'なし', pickDate: '先に日付を選んでください。',
+      calBooked: '予約済み', calHeld: '仮押さえ', calEvent: 'イベント', calMine: 'あなたの予約', calPick: '選択中', calClosed: '平日日中は不可', wd: ['日','月','火','水','木','金','土'], calMore: '次の7日', calLess: '前の7日',
       endsNext: '（翌日）' },
   }[L];
   var PLAN = {
@@ -179,7 +182,7 @@
     var mini = $('[data-sq-mini]'); if (mini) mini.textContent = money(b.total);
     review(b, t);
     if (out) { out.textContent = T.grand + '　' + money(b.total); if (when) { var w = document.createElement('small'); w.textContent = when.trim(); out.appendChild(w); } }
-    paintAvail();
+    paintAvail(); if (week) paintGrid();
   }
   // ---- 查空檔：依日期取各區佔用，標出所選時段可預約的區域 ----
   function zoneOpen(opt, t) {
@@ -205,12 +208,105 @@
     box.textContent = ''; box.appendChild(p); box.appendChild(ul);
     if (form.zone.selectedOptions[0] && form.zone.selectedOptions[0].disabled) { var ok = $$('option', form.zone).filter(function (o) { return !o.disabled; })[0]; if (ok) { form.zone.value = ok.value; quote(); } }
   }
+  // ---- 行事曆（KK 11/29）：一週日期列＋當日「時間 × A–E」格子，看得出哪些時段被預約；點空格選開始時間與區域 ----
+  var week = null, weekStart = '';
+  var ZONES = ['A', 'B', 'C', 'D', 'E'], HOURS = []; for (var hh = 8; hh < 24; hh++) HOURS.push(hh);
+  function ymd(ms) { return new Date(ms + 8 * 3600e3).toISOString().slice(0, 10); }
+  function addDays(d, n) { return new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10); }
+  function tokenHdr() { return token ? { Authorization: 'Bearer ' + token } : {}; }
+  function loadWeek(start) {
+    weekStart = start;
+    return fetch('/api/stay/availability?date=' + start + '&days=7', { headers: tokenHdr() }).then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+      .then(function (j) { if (weekStart !== start) return; week = j; dayFilter(); paintDays(); paintGrid(); }, function () { var box = $('[data-sq-avail]'); if (box) box.textContent = T.availFail; });
+  }
+  function dayFilter() {
+    // 從一週資料切出所選日期（08:00–隔天 08:00）給原本的區域檢查用
+    var d = form.date.value; if (!week || !d) { avail = null; return; }
+    var s = Date.parse(d + 'T08:00:00+08:00'), e = s + 864e5;
+    avail = { date: d, business_day: week.business_days[d] !== undefined ? week.business_days[d] : week.business_day,
+      busy: week.busy.filter(function (b) { return Date.parse(b.starts_at) < e && Date.parse(b.ends_at) > s; }) };
+  }
+  function paintDays() {
+    var box = $('[data-sq-days]'); if (!box) return;
+    box.textContent = '';
+    var today = ymd(Date.now());
+    var prev = document.createElement('button'); prev.type = 'button'; prev.className = 'sq-cal__nav'; prev.textContent = '‹'; prev.setAttribute('aria-label', T.calLess);
+    prev.disabled = weekStart <= today; prev.addEventListener('click', function () { var s = addDays(weekStart, -7); if (s < today) s = today; pickDate(s, s); });
+    box.appendChild(prev);
+    for (var i = 0; i < 7; i++) (function (d) {
+      var ds = Date.parse(d + 'T08:00:00+08:00'), b = document.createElement('button'), n = week.busy.filter(function (x) { return Date.parse(x.starts_at) < ds + 864e5 && Date.parse(x.ends_at) > ds; }).length;
+      var dt = new Date(d + 'T00:00:00Z');
+      b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(d === form.date.value));
+      b.className = 'sq-cal__day' + (d === form.date.value ? ' is-on' : '') + (week.business_days[d] === false ? ' is-off' : '') + (d === today ? ' is-today' : '');
+      var w = document.createElement('small'); w.textContent = T.wd[dt.getUTCDay()];
+      var dd = document.createElement('b'); dd.textContent = (dt.getUTCMonth() + 1) + '/' + dt.getUTCDate();
+      var c = document.createElement('i'); c.textContent = n ? n + ' ' + T.calBooked : T.availOpen;
+      b.appendChild(w); b.appendChild(dd); b.appendChild(c);
+      b.addEventListener('click', function () { pickDate(d); });
+      box.appendChild(b);
+    })(addDays(weekStart, i));
+    var next = document.createElement('button'); next.type = 'button'; next.className = 'sq-cal__nav'; next.textContent = '›'; next.setAttribute('aria-label', T.calMore);
+    next.addEventListener('click', function () { var s = addDays(weekStart, 7); pickDate(s, s); });
+    box.appendChild(next);
+  }
+  function pickDate(d, newWeekStart) {
+    form.date.value = d;
+    if (newWeekStart || !week || d < weekStart || d > addDays(weekStart, 6)) { loadWeek(newWeekStart || d); return; }
+    dayFilter(); paintDays(); paintGrid(); quote();
+  }
+  function cellState(d, h, z) {
+    var s = Date.parse(d + 'T' + ('0' + h).slice(-2) + ':00:00+08:00'), e = s + 3600e3;
+    for (var i = 0; i < week.busy.length; i++) { var b = week.busy[i];
+      if (Date.parse(b.starts_at) < e && Date.parse(b.ends_at) > s && b.parts.indexOf(z) >= 0) return b; }
+    return null;
+  }
+  function paintGrid() {
+    var g = $('[data-sq-grid]'), d = form.date.value; if (!g || !week || !d) return;
+    $('[data-sq-cal]').hidden = false;
+    var cap = $('caption', g); g.textContent = ''; if (cap) g.appendChild(cap);
+    var t = slotTimes(), opt = form.zone.selectedOptions[0], pick = (opt && opt.getAttribute('data-parts') || '').split(' ');
+    var ps = t ? Date.parse(t.starts_at + ':00+08:00') : 0, pe = t ? Date.parse(t.ends_at + ':00+08:00') : 0;
+    var thead = document.createElement('thead'), hr = document.createElement('tr'), th0 = document.createElement('th'); th0.scope = 'col'; hr.appendChild(th0);
+    ZONES.forEach(function (z) { var th = document.createElement('th'); th.scope = 'col'; th.textContent = z; hr.appendChild(th); });
+    thead.appendChild(hr); g.appendChild(thead);
+    var tb = document.createElement('tbody'), biz = week.business_days[d];
+    HOURS.forEach(function (h) {
+      var tr = document.createElement('tr'), th = document.createElement('th'); th.scope = 'row'; th.textContent = ('0' + h).slice(-2) + ':00'; tr.appendChild(th);
+      ZONES.forEach(function (z) {
+        var td = document.createElement('td'), b = cellState(d, h, z), s = Date.parse(d + 'T' + ('0' + h).slice(-2) + ':00:00+08:00');
+        var chosen = t && s >= ps && s < pe && pick.indexOf(z) >= 0;
+        if (!b && s < Date.now()) { td.className = 'is-past'; tr.appendChild(td); return; }
+        if (b) {
+          var first = Math.max(Date.parse(b.starts_at), Date.parse(d + 'T08:00:00+08:00')) === s;
+          td.className = 'is-' + (b.mine ? 'mine' : b.state === 'held' ? 'held' : 'busy') + (first ? ' is-first' : '') + (chosen ? ' is-clash' : '');
+          var txt = b.mine ? T.calMine : b.state === 'held' ? T.calHeld : b.state === 'event' ? T.calEvent : T.calBooked;
+          var detail = (b.label ? b.label : '') + (b.who ? '｜' + b.who : '');
+          if (first && ZONES.filter(function (x) { return b.parts.indexOf(x) >= 0; })[0] === z) { var sp = document.createElement('span'); sp.textContent = (b.mine ? '★ ' : '') + (detail || txt); sp.style.setProperty('--sq-span', ZONES.filter(function (x) { return b.parts.indexOf(x) >= 0; }).length); td.appendChild(sp); }  // 跨區預約只在最左欄寫一次
+          td.title = txt + (detail ? '：' + detail : '') + '｜' + hm(b.starts_at) + '–' + hm(b.ends_at);
+        } else {
+          var bt = document.createElement('button'); bt.type = 'button';
+          bt.setAttribute('aria-label', d + ' ' + th.textContent + ' ' + z + ' ' + T.availOpen);
+          td.className = chosen ? 'is-pick' : 'is-free';
+          if (chosen && s === ps) bt.textContent = T.calPick;
+          bt.addEventListener('click', function () {
+            var o = $('option[value="' + z + '"]', form.zone); if (o) { o.disabled = false; form.zone.value = z; }
+            form.start.value = th.textContent; quote(); paintGrid();
+          });
+          td.appendChild(bt);
+        }
+        tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+    g.appendChild(tb);
+  }
   function loadAvail() {
     var box = $('[data-sq-avail]');
     if (!stay || !box || !form.date.value) return;
+    var d = form.date.value;
+    if (week && d >= weekStart && d <= addDays(weekStart, 6)) { dayFilter(); paintDays(); paintGrid(); quote(); return; }
     avail = null; box.textContent = T.availLoading;
-    fetch('/api/stay/availability?date=' + encodeURIComponent(form.date.value)).then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
-      .then(function (j) { if (j.date !== form.date.value) return; avail = j; quote(); }, function () { box.textContent = T.availFail; $$('option', form.zone).forEach(function (o) { o.disabled = false; }); });
+    loadWeek(d).then(function () { quote(); });
   }
   function draft() {
     var o = {};
@@ -319,6 +415,7 @@
     }
     quote();
     wizard();
+    if (stay && $('[data-sq-cal]')) { if (!form.date.value) form.date.value = today; loadAvail(); }
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (stay) for (var k = 1; k < STEPS; k++) if (!stepOkQuiet(k)) { go(k); stepOk(k); return; }  // 前面步驟有缺漏就跳回該步
@@ -340,11 +437,11 @@
       }).then(function (j) {
         var a = j.application;
         if (a.deposit_twd > 0 && !a.deposit_paid_at) return payDeposit(a.id, btn);
-        btn.disabled = false; btn.removeAttribute('aria-busy'); if ($('[data-sq-next]')) $('[data-sq-next]').disabled = false; form.reset(); form.removeAttribute('data-request'); avail = null; reached = 1; quote(); if (stay) go(1, false); say(T.sent); loadApps();
+        btn.disabled = false; btn.removeAttribute('aria-busy'); if ($('[data-sq-next]')) $('[data-sq-next]').disabled = false; form.reset(); form.removeAttribute('data-request'); avail = null; week = null; reached = 1; quote(); if (stay) go(1, false); say(T.sent); loadApps();
       }, function (e) {
         btn.disabled = false; btn.removeAttribute('aria-busy'); if ($('[data-sq-next]')) $('[data-sq-next]').disabled = false;
         if (e.status === 401) return openLogin({ kind: 'book', draft: draft() });
-        if (e.status === 409) loadAvail();
+        if (e.status === 409) { week = null; loadAvail(); }
         say(e.message, true);
       });
     });

@@ -912,6 +912,12 @@ def sq_book():
     <label>{lbl('開始', 'Start', '開始')}<select name="start" required>{starts}</select></label>
     <label>{lbl('時段數', 'Slots', '枠数')}<select name="slots" required>{slots}</select></label>
   </div>
+  <div class="sq-cal" data-sq-cal hidden>
+    <div class="sq-cal__days" data-sq-days role="tablist" aria-label="{lbl('選擇日期', 'Choose a date', '日付を選ぶ')}"></div>
+    <div class="sq-cal__legend"><span class="is-free">{lbl('可預約', 'Open', '予約可')}</span><span class="is-busy">{lbl('已預約', 'Booked', '予約済み')}</span><span class="is-held">{lbl('保留中（待付款）', 'On hold (awaiting payment)', '仮押さえ（支払い待ち）')}</span><span class="is-mine">{lbl('你的預約', 'Your booking', 'あなたの予約')}</span><span class="is-pick">{lbl('你選的時段', 'Your selection', '選択中')}</span></div>
+    <div class="sq-cal__scroll"><table class="sq-cal__grid" data-sq-grid><caption class="sq-sr">{lbl('時段與區域預約狀況', 'Bookings by time and area', '時間帯とエリアの予約状況')}</caption></table></div>
+    <p class="sq-cal__hint">{lbl('點空白格子選開始時間與區域；組合區（A+B、整體空間）在下方選單選。', 'Tap an open cell to pick a start time and area; choose combined areas (A+B, whole space) from the menu below.', '空いているマスを押すと開始時間とエリアを選べます。組み合わせ（A+B・全体）は下のメニューから。')}</p>
+  </div>
   <label class="sq-zonepick">{lbl('區域', 'Area', 'エリア')}<select name="zone" required>{''.join(opts)}</select></label>
   <div class="sq-avail" data-sq-avail aria-live="polite"><p>{lbl('選好日期後，這裡會列出各區是否可預約。', 'Pick a date to see which areas are open.', '日付を選ぶと、各エリアの空き状況が表示されます。')}</p></div>
   </fieldset>
