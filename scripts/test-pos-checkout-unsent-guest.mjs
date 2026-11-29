@@ -8,7 +8,7 @@ const ops=readFileSync(new URL('../public/pos-ops.js',import.meta.url),'utf8');
 test('客人尚未送單的餐點不進結帳畫面、總額或收款 payload',()=>{
   assert.match(ops,/const posDraft=l=>!l\.order_id&&!l\.cancelled&&!l\.placed_at&&!l\.served_at&&!l\.credit_of&&l\.by!=='櫃檯'&&l\.by!=='官網'&&l\.guest!=='posstaff00';/,
     '草稿判斷與伺服器 isDraft 一致');
-  assert.match(ops,/const checkoutLines=cur\.lines\.filter\(l=>!posDraft\(l\)\);/,
+  assert.match(ops,/checkoutLines=cur\.lines\.filter\(l=>!posDraft\(l\)\);/,
     '只有已送單的客人餐點可進結帳；櫃檯代點及預收抵扣維持可結帳');
   assert.match(ops,/const t=posTotals\(\{\.\.\.cur,lines:checkoutLines\}\);/,
     '未送單客人餐點不得計入應收');
@@ -35,4 +35,9 @@ test('伺服器：草稿不擋結清與清桌（KK 11/21）',()=>{
   assert.equal(T.isDraft({...draft,credit_of:'to_1',price:-50}),false);
   assert.deepEqual(T.billable([sent,draft]).map(l=>l.line),['a1']);
   assert.equal(T.billable([{...sent,order_id:'to_1'},draft]).length,0,'只剩草稿＝已結清，可自動清桌');
+});
+
+test('checkoutLines 宣告在 paintPos 函式層級：區塊外的「只結這組」「結帳需求」點擊讀得到（KK 11/29 只結這組沒反應）', () => {
+  assert.match(ops, /let panel='',picked=\[\][^\n]*,checkoutLines=\[\];/);
+  assert.doesNotMatch(ops, /const checkoutLines=/);
 });

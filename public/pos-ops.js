@@ -2053,13 +2053,13 @@ function paintPos(){
   // 櫃檯開桌／外帶：加開固定清單以外的桌號、或外帶單
   // 空桌直接點桌況格就開桌；「加開桌號」＝桌牌上沒有的桌號（點區＋數字鍵）；都不打字
   const opener=`<div class="pos-open"><button type="button" class="btn btn--solid" id="pos-takeout">＋ 外帶</button><button type="button" class="btn btn--ghost" id="pos-open-many">＋ 一次開多桌</button><button type="button" class="btn btn--ghost" id="pos-scan-checkout">掃碼結帳</button></div>`;
-  let panel='',picked=[],subtotal=0,total=0,priceOf=l=>l.price,mixed=false,splitList=[],splitLeft=0,cashDue=0,cash=false,aa=null;
+  let panel='',picked=[],subtotal=0,total=0,priceOf=l=>l.price,mixed=false,splitList=[],splitLeft=0,cashDue=0,cash=false,aa=null,checkoutLines=[]; /* 結帳可收品項：區塊外的「只結這組」「結帳需求」點擊也要讀得到（KK 11/29 只結這組沒反應） */
   const reload=()=>{host.dataset.sig='';return loadPos();};
   if(cur){
     // 客人手機裡尚未按「送出點餐」的是草稿，不可在結帳頁露出或計費；櫃檯代點仍可直接結帳。
     /* 結帳就是結已送的單（KK 11/21）：草稿判斷與伺服器 tableOrders.isDraft 一致（櫃檯／官網建立、預收抵扣、已出的零售品都可結） */
     const posDraft=l=>!l.order_id&&!l.cancelled&&!l.placed_at&&!l.served_at&&!l.credit_of&&l.by!=='櫃檯'&&l.by!=='官網'&&l.guest!=='posstaff00';
-    const checkoutLines=cur.lines.filter(l=>!posDraft(l));
+    checkoutLines=cur.lines.filter(l=>!posDraft(l));
     const unsentGuestLines=cur.lines.filter(posDraft);
     if(POS_PICK)POS_PICK=new Set([...POS_PICK].filter(l=>checkoutLines.some(x=>x.line===l)));
     for(const k of Object.keys(POS_QTY)){const x=checkoutLines.find(l=>l.line===k);if(!x||POS_QTY[k]>=x.qty||POS_QTY[k]<1)delete POS_QTY[k];}
