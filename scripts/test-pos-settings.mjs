@@ -71,9 +71,8 @@ test('只有管理員能用的功能只在 admin，不放 POS（KK 11/2）', () 
 
 test('監視器入口只在店內 POS 主機另開 NVR，不嵌入影像也不保存 NVR 帳密', () => {
   assert.match(set, /id="set-nvr"/);
-  assert.match(set, /href="https:\/\/192\.168\.50\.2\/"/);
-  assert.match(set, /target="_blank"/);
-  assert.match(set, /rel="noopener noreferrer"/);
+  assert.match(set, /data-nvr="https:\/\/192\.168\.50\.2\/"/);
+  assert.match(set, /cctvUnlock\(\)/, 'NVR 原生介面也要先過店長／管理員驗證');
   assert.match(set, /登入資料只留在這台 POS 主機/);
   assert.doesNotMatch(set, /<iframe|NVR_(?:PASS|USER)|nvr(?:_|\w)*password/i, 'POS 不得內嵌 NVR 或保存其登入資料');
 });
@@ -90,6 +89,16 @@ test('監視器頁只嵌入已設定的 HTTPS bridge，NVR 帳密與私有 IP �
   assert.match(cctv, /referrerpolicy="no-referrer"/);
   assert.doesNotMatch(cctv, /192\.168\.50\.2|rtsp:\/\/|NVR_(?:PASS|USER)|password/i);
   assert.match(css, /\.cctv-frame/);
+});
+test('監視器只有店長或管理員能看：超管直接過，其他人要店長識別碼，離開分頁就清掉', () => {
+  const cctv = read('public/pos-cctv.js'), server = read('server.js');
+  assert.match(server, /app\.post\('\/api\/admin\/cctv\/unlock',rateLimit\(\{max:20\}\),auth,adminOnly,requireDb,superOrManagerPin,/);
+  assert.match(server, /'開啟監視器'/, '開啟監視器要記 POS 操作紀錄');
+  assert.match(cctv, /if\(!CCTV_OK\)\{/, '未通過驗證不得畫出 bridge iframe');
+  assert.ok(cctv.indexOf('if(!CCTV_OK){') < cctv.indexOf('<iframe'), '驗證要在 iframe 之前');
+  assert.match(cctv, /DATA\?\.super===true/);
+  assert.match(cctv, /'X-Manager-Pin':pin/);
+  assert.match(pos, /if \(TAB !== 'cctv' && typeof resetCctv === 'function'\) resetCctv\(\);/);
 });
 test('Windows bridge uses NVR Channel-Zero RTSP with low-latency HLS and never exposes NVR directly', () => {
   const installer = read('tools/vigi-pos-bridge/Install-EmojiVigiBridge.ps1'), doc = read('tools/vigi-pos-bridge/README.md');

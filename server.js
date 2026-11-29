@@ -8222,6 +8222,13 @@ app.post('/api/admin/payment-methods',rateLimit({max:20}),auth,adminOnly,require
   await q('INSERT INTO pos_payment_methods(code,label,pm_group,created_by) VALUES($1,$2,$3,$4)',[m.code,m.label,m.group,actorOf(req.auth)||'']);
   res.status(201).json({ok:true,code:m.code,label:m.label,group:m.group,active:true,builtin:false});
 }));
+/* POS 監視器（KK 11/29）：只有店長或管理員能看。超管直接過；其他帳號（品牌子帳號／平板員工）要店長 4 位數識別碼，
+ * 通過後記一筆 POS 操作紀錄（誰、哪個品牌開了監視器）。影像本身走店內 bridge，不經過這裡 */
+app.post('/api/admin/cctv/unlock',rateLimit({max:20}),auth,adminOnly,requireDb,superOrManagerPin,wrap(async(req,res)=>{
+  res.set('Cache-Control','no-store');
+  await recordPosLog(req,'開啟監視器',req.managerPin?{id:req.managerPin.id,name:req.managerPin.name}:null,{detail:req.managerPin?'店長 '+req.managerPin.name:'管理員'});
+  res.json({ok:true,by:req.managerPin?.name||'admin'});
+}));
 app.patch('/api/admin/payment-methods/:code',rateLimit({max:20}),auth,adminOnly,requireDb,superOrManagerPin,wrap(async(req,res)=>{
   const row=(await q('SELECT code,label,active,pm_group AS "group" FROM pos_payment_methods WHERE code=$1',[req.params.code])).rows[0];
   if(!row)return res.status(404).json({error:'找不到這個收款帳戶。'});

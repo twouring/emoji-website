@@ -867,6 +867,9 @@ LINE Pay 與中信刷卡同步都依開關帳時間歸屬店別，保留品牌�
 ### PATCH /api/admin/payment-methods/:code
 改名或停用／恢復一個自訂收款帳戶（權限同 POST：超級管理員，或帶 `X-Manager-Pin` 店長識別碼）；內建付款方式沒有對應的 `:code` 可改。body `{ label? , active? }`，兩者都可選填；`group` 不能改（歷史單據以 code 關聯，要換組就停用後另建）。停用後既有歷史單據的付款方式標籤仍可正常顯示，只是結帳時不再能選它。回 `{ ok, code, label, group, active, builtin:false }`。
 
+### POST /api/admin/cctv/unlock
+POS 監視器解鎖（只有店長或管理員能看，KK 11/29）。超級管理員直接通過；其他帳號（品牌子帳號、平板員工）須帶 header `X-Manager-Pin`＝在職店長的 4 位數識別碼，錯碼 403 `need_manager_pin:true`。body `{ venue? }`。通過後寫一筆 POS 操作紀錄「開啟監視器」（記是哪位店長或管理員），回 `{ ok:true, by }`。影像本身由店內 bridge 提供，不經過此 API；前端通過狀態只留在記憶體，離開監視器分頁即失效。限流每分鐘 20 次。
+
 ### GET /api/admin/staff
 員工名單（排班與打卡用）。員工不綁登入帳號，每位一組不重複的 4 位數識別碼，在共用平板打卡時輸入。query `venue=`。回 `{ staff[]{ id, name, venues（null＝在咖啡與三點水都可）, role, note, active, pin? }, count }`；`pin` 只有言文字管理員看得到，品牌子帳號只看到店別含自己品牌（或不限店別）的員工。停用（`active:false`）的員工排在後面。
 

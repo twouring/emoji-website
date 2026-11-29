@@ -124,11 +124,14 @@ function paintSettings(host){
       <div class="set-links">
         <button type="button" class="set-link" id="set-print-test">${POSIcon('printer')}<span class="set-link-main"><b>測試列印</b><span>${typeof escposReady==='function'&&escposReady()?'已設定 ESC/POS 主機列印，印一張測試單確認紙張與連線':typeof starReady==='function'&&starReady()?'已接 mPOP，印一張測試單確認紙張與連線':'需設定 ESC/POS 主機列印，或用 Star webPRNT Browser 接 mPOP'}</span></span><span class="set-chev" aria-hidden="true">›</span></button>
         <button type="button" class="set-link" id="set-edit-tables">${POSIcon('pencil')}<span class="set-link-main"><b>編輯桌位擺放</b><span>拖到跟現場一樣的位置，全店平板一起套用</span></span><span class="set-chev" aria-hidden="true">›</span></button>
-        <a class="set-link" id="set-nvr" href="https://192.168.50.2/" target="_blank" rel="noopener noreferrer">${POSIcon('camera')}<span class="set-link-main"><b>監視器</b><span>在新分頁開啟 VIGI 即時影像；登入資料只留在這台 POS 主機</span></span><span class="set-chev" aria-hidden="true">›</span></a>
+        <button type="button" class="set-link" id="set-nvr" data-nvr="https://192.168.50.2/">${POSIcon('camera')}<span class="set-link-main"><b>監視器（NVR 原生介面）</b><span>限店長、管理員；在新分頁開啟 VIGI，登入資料只留在這台 POS 主機</span></span><span class="set-chev" aria-hidden="true">›</span></button>
       </div>
       ${ver&&!ver.includes('<')?`<p class="hint">POS 版本 v${esc(ver)}</p>`:''}
     </div>`;
   host.querySelectorAll('[data-set-tab]').forEach(b=>b.onclick=()=>go(b.dataset.setTab));
+  const nvr=host.querySelector('#set-nvr');
+  // 先開空白分頁（避免 iPad Safari 擋非同步 window.open），驗過店長識別碼才導到 NVR；沒過就關掉
+  if(nvr)nvr.onclick=async()=>{const w=window.open('about:blank','_blank');if(w)w.opener=null;const ok=typeof cctvUnlock==='function'&&await cctvUnlock();if(ok){if(w)w.location.href=nvr.dataset.nvr;else window.open(nvr.dataset.nvr,'_blank','noopener,noreferrer');}else if(w)w.close();};
   bindPmSection(host);
   if(typeof bindSpaceSettings==='function')bindSpaceSettings(host);
   const escInputs=()=>({url:host.querySelector('#escpos-url').value.trim().replace(/\/$/,''),printerId:host.querySelector('#escpos-printer').value.trim(),token:host.querySelector('#escpos-token').value.trim()});
