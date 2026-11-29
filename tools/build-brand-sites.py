@@ -783,8 +783,8 @@ def page_venue():
             f'<h1>{e(t("等等空間包場", "Hire Stay Square", "等等空間の貸切"))}</h1>'
             f'<p>{e(t("A–E 五個區域，可單區或組合包場。查空檔、選設備、加購餐飲，線上看到總價後付款；加購餐飲即免場地費。", "Five areas, A–E, hired alone or combined. Check availability, choose equipment, add food and see the total before paying online. Add food and the venue fee is waived.", "A〜Eの5エリアを単独でも組み合わせでも貸切できます。空き確認、機材、飲食の追加まで、合計金額を見てからオンラインでお支払い。飲食を追加すると会場費は無料です。"))}</p>'
             f'<ol class="sq-flow">' + ''.join(f'<li><span>{i:02d}</span>{e(x)}</li>' for i, x in enumerate([
-                t('查空檔', 'Check availability', '空き確認'), t('選設備', 'Equipment', '機材'), t('加購餐飲', 'Food', '飲食'),
-                t('外食', 'Outside food', '持ち込み'), t('確認價格並付款', 'Review and pay', '確認・支払い')], 1)) + '</ol>'
+                t('選時間與區域', 'Pick time & area', '日時・エリア'), t('選設備', 'Equipment', '機材'), t('加購餐飲', 'Food', '飲食'),
+                t('外食', 'Outside food', '持ち込み'), t('確認並付款', 'Review & pay', '確認・支払い')], 1)) + '</ol>'
             f'<div class="sq-btns"><a class="sq-btn" href="#book">{e(t("開始預約", "Start booking", "予約へ進む"))}</a><a class="sq-btn sq-btn--line" href="#zones">{e(t("看區域介紹", "See the areas", "エリアを見る"))}</a></div></section>')
     zones = (sq_lead('zones', 'Areas', t('五個區域，\n各有用途。', 'Five areas,\neach with a use.', '5つのエリア、\nそれぞれの使い方。'),
                      t('人數為有桌椅的人數；需要撤桌椅請在備註說明。照片為實景或規劃示意，實際配置以現場為準。', 'Capacities are seated with tables; note it if you need tables or chairs removed. Photos show the actual space or concept renderings; the actual layout may differ.', '人数はテーブル・椅子ありの目安です。撤去が必要な場合は備考へ。写真は実景または完成イメージで、実際の配置と異なる場合があります。'))
@@ -884,41 +884,50 @@ def sq_book():
     drink = (f'<div class="sq-drink" data-sq-drink role="radiogroup" aria-labelledby="sq-drink-h" hidden><p id="sq-drink-h">{lbl("飲品", "Drinks", "ドリンク")}</p><div class="sq-checks">'
              f'<label class="sq-check"><input type="radio" name="alcohol" value="0" checked><span>{lbl("無酒精", "Soft drinks only", "ソフトドリンクのみ")}</span></label>'
              f'<label class="sq-check"><input type="radio" name="alcohol" value="1"><span>{lbl("含酒精", "With alcohol", "アルコールあり")}</span></label></div></div>')
-    intro = t('依序選好時段與區域、設備、餐飲與外食，下方即時算出總價；登入言文字帳號後送出並付款，團隊確認檔期後以 Email 通知。',
-              'Work through time and area, equipment, food and outside food; the total updates below. Sign in with your emoji account, then submit and pay. We confirm by email.',
-              '日時とエリア、機材、飲食、持ち込みの順に選ぶと、合計が下に表示されます。言文字アカウントでログインして送信・お支払いへ。日程はメールで確定します。')
+    intro = t('五個步驟完成預約，每一步都即時更新合計。最後確認內容、登入言文字帳號並付款，團隊確認檔期後以 Email 通知。',
+              'Five steps to book, with the total updated as you go. Review, sign in with your emoji account and pay; we confirm by email.',
+              '5つのステップで予約。合計は都度更新されます。最後に内容を確認し、言文字アカウントでログインしてお支払いください。日程はメールで確定します。')
     agree_tail = t('。付款後由團隊確認檔期；無法安排時全額退費。', '. We confirm the booking after payment; if we cannot host it, you get a full refund.',
                    '。お支払い後に日程を確定します。お受けできない場合は全額返金します。')
     sep = t('、', ' and ', '、')
+    names = [t('時間與區域', 'Time & area', '日時・エリア'), t('設備', 'Equipment', '機材'), t('餐飲', 'Food', '飲食'),
+             t('外食', 'Outside food', '持ち込み'), t('確認並付款', 'Review & pay', '確認・支払い')]
+    stepper = ''.join(f'<li data-goto="{i}"><button type="button" disabled><span><i>{i:02d}</i></span><em>{e(x)}</em></button></li>' for i, x in enumerate(names, 1))
+    nav = (f'<div class="sq-wizbar" data-sq-wizbar hidden><div class="sq-wizbar__sum"><span>{lbl("目前合計", "Running total", "現在の合計")}</span><b data-sq-mini>NT$0</b></div>'
+           f'<div class="sq-wizbar__btns"><button type="button" class="sq-wizback" data-sq-prev aria-label="{lbl("上一步", "Back", "戻る")}"><span aria-hidden="true">‹</span><em>{lbl("上一步", "Back", "戻る")}</em></button>'
+           f'<button type="button" class="sq-action" data-sq-next>{lbl("下一步", "Next", "次へ")}</button></div></div>')
+    edit = lbl('修改', 'Edit', '変更')
     return f'''<section class="sq-book sq-book--steps" id="book" aria-labelledby="book-h"><div class="sq-book__head">
   {sq_label('', 'Booking')}<h2 id="book-h">{lbl('包場預約', 'Book the venue', '貸切の予約')}</h2>
   <p>{e(intro)}</p>
+  <ol class="sq-stepper" data-sq-stepper aria-label="{lbl('預約步驟', 'Booking steps', '予約の手順')}">{stepper}</ol>
 </div>
 <form id="sq-book-form" class="sq-form" data-stay novalidate>
-  <fieldset class="sq-step">{step(1, '查詢空檔：日期、人數、區域', 'Availability: date, group size, area', '空き確認：日付・人数・エリア')}
+  <fieldset class="sq-step" data-step="1">{step(1, '時間、人數與區域', 'Time, group size and area', '日時・人数・エリア')}
   <div class="sq-form__row">
     <label>{lbl('日期', 'Date', '日付')}<input type="date" name="date" required></label>
     <label>{lbl('人數', 'People', '人数')}<input type="number" name="attendees" min="1" max="59" value="10" inputmode="numeric" required></label>
     <label>{lbl('開始', 'Start', '開始')}<select name="start" required>{starts}</select></label>
     <label>{lbl('時段數', 'Slots', '枠数')}<select name="slots" required>{slots}</select></label>
   </div>
+  <label class="sq-zonepick">{lbl('區域', 'Area', 'エリア')}<select name="zone" required>{''.join(opts)}</select></label>
   <div class="sq-avail" data-sq-avail aria-live="polite"><p>{lbl('選好日期後，這裡會列出各區是否可預約。', 'Pick a date to see which areas are open.', '日付を選ぶと、各エリアの空き状況が表示されます。')}</p></div>
-  <label>{lbl('區域', 'Area', 'エリア')}<select name="zone" required>{''.join(opts)}</select></label>
   </fieldset>
-  <fieldset class="sq-step">{step(2, '需要的設備（免費借用）', 'Equipment (free to use)', '必要な機材（無料）')}
+  <fieldset class="sq-step" data-step="2">{step(2, '需要的設備（免費借用）', 'Equipment (free to use)', '必要な機材（無料）')}
   <div class="sq-checks">{equip}</div>
   </fieldset>
-  <fieldset class="sq-step">{step(3, '加購餐飲（全體人數，加購即免場地費）', 'Add food for the whole group (venue fee waived)', '飲食の追加（全員分・会場費無料）')}
+  <fieldset class="sq-step" data-step="3">{step(3, '加購餐飲（全體人數，加購即免場地費）', 'Add food for the whole group (venue fee waived)', '飲食の追加（全員分・会場費無料）')}
   <div class="sq-opts">{cater}</div>{drink}
   </fieldset>
-  <fieldset class="sq-step">{step(4, '是否自帶外食', 'Bringing outside food?', '飲食の持ち込み')}
-  <label class="sq-check"><input type="checkbox" name="outside_food"><span>{lbl(f'會自帶外食（清潔費 NT${SQ_OUTSIDE_FOOD_FEE}／人）', f'Yes, we will bring food (cleaning fee NT${SQ_OUTSIDE_FOOD_FEE} per person)', f'持ち込みあり（清掃費 NT${SQ_OUTSIDE_FOOD_FEE}／名）')}</span></label>
+  <fieldset class="sq-step" data-step="4">{step(4, '是否自帶外食', 'Bringing outside food?', '飲食の持ち込み')}
+  <div class="sq-opts"><label class="sq-check sq-opt"><input type="radio" name="outside" value="0" checked><span><b>{lbl('不帶外食', 'No outside food', '持ち込みなし')}</b></span></label>
+  <label class="sq-check sq-opt"><input type="radio" name="outside" value="1"><span><b>{lbl('會自帶外食', 'We will bring food', '持ち込みあり')}</b><small>{lbl(f'清潔費 NT${SQ_OUTSIDE_FOOD_FEE}／人', f'Cleaning fee NT${SQ_OUTSIDE_FOOD_FEE} per person', f'清掃費 NT${SQ_OUTSIDE_FOOD_FEE}／名')}</small></span></label></div>
+  <input type="checkbox" name="outside_food" hidden tabindex="-1" aria-hidden="true">
   </fieldset>
-  <fieldset class="sq-step">{step(5, '價格', 'Price', '料金')}
+  <fieldset class="sq-step" data-step="5">{step(5, '確認內容並付款', 'Review and pay', '内容の確認と支払い')}
+  <dl class="sq-review" data-sq-review data-edit="{edit}"></dl>
   <dl class="sq-bill" data-sq-bill></dl>
   <p class="sq-total" data-sq-total aria-live="polite"></p>
-  </fieldset>
-  <fieldset class="sq-step">{step(6, '活動與聯絡資料', 'Event and contact details', 'イベント・連絡先')}
   <label>{lbl('活動名稱', 'Event name', 'イベント名')}<input name="title" maxlength="160" required></label>
   <label>{lbl('活動內容', 'What you will do', '内容')}<textarea name="description" rows="3" maxlength="5000" required></textarea></label>
   <label>{lbl('其他需求（選填）', 'Other needs (optional)', 'その他のご要望（任意）')}<textarea name="requirements" rows="2" maxlength="2000"></textarea></label>
@@ -931,6 +940,7 @@ def sq_book():
   <label class="sq-check"><input type="checkbox" name="consent" required><span>{lbl('我已閱讀並同意', 'I agree to the', '次に同意します：')} <a href="{www('/terms')}">{lbl('服務條款', 'Terms', '利用規約')}</a>{sep}<a href="{www('/refund')}">{lbl('退費政策', 'Refund policy', '返金ポリシー')}</a>{e(agree_tail)}</span></label>
   <button type="submit" class="sq-action">{lbl('送出並付款', 'Submit and pay', '送信して支払う')}</button>
   </fieldset>
+  {nav}
 </form>
 <div class="sq-apps" data-sq-apps hidden><h3>{lbl('我的包場申請', 'My venue bookings', '貸切の申請状況')}</h3><ul></ul></div>
 </section>'''

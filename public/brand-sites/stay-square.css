@@ -484,3 +484,101 @@
 .bs--stay-square .sq-book--steps .sq-form select[name=zone] { white-space:normal; text-overflow:ellipsis; }
 .sq-book--steps .sq-total small { display:block; font-size:1rem; font-weight:400; color:#3d4f6c; }
 .sq-bill dd { white-space:normal; }
+
+/* 分步精靈（KK 11/29「流程感要做強」）：JS 加 .is-wiz 後一次只顯示一步；左欄步驟條、底部固定合計列 */
+.sq-stepper { list-style:none; margin:var(--sq-s8) 0 0; padding:0; display:grid; gap:0; counter-reset:none; }
+.sq-stepper li { position:relative; }
+.sq-stepper li + li::before { content:""; position:absolute; left:19px; top:-12px; width:2px; height:24px; background:var(--sq-rule); }
+.sq-stepper li.is-done + li::before, .sq-stepper li.is-done + li.is-cur::before { background:#2b4064; }
+.sq-stepper button { display:flex; align-items:center; gap:14px; width:100%; min-height:52px; padding:6px 0; border:0; background:none; color:#5c5a55; font:inherit; letter-spacing:.06em; text-align:left; cursor:pointer; }
+.sq-stepper button:disabled { cursor:default; }
+.sq-stepper span { flex:none; display:grid; place-items:center; width:40px; height:40px; border:2px solid var(--sq-rule); border-radius:50%; background:var(--sq-paper); font-family:var(--sq-latin); font-weight:700; color:#5c5a55; }
+.sq-stepper li.is-done button { color:#2b4064; }
+.sq-stepper li.is-done span { border-color:#2b4064; color:#2b4064; }
+.sq-stepper li.is-cur button { color:#2b4064; font-weight:700; }
+.sq-stepper li.is-cur span { border-color:#2b4064; background:#2b4064; color:#fff; }
+.sq-stepper em { font-style:normal; }
+.sq-stepper li.is-done:not(.is-cur) span i { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+.sq-stepper li.is-done:not(.is-cur) span::after { content:"✓"; font-size:1.1rem; }
+.sq-form.is-wiz .sq-step[hidden] { display:none; }
+.sq-form.is-wiz .sq-step { border-bottom:0; padding-bottom:0; animation:sq-stepin .28s ease; }
+@keyframes sq-stepin { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+.sq-form.is-wiz .sq-step legend { font-size:1.45rem; }
+.sq-wizbar { position:sticky; bottom:0; z-index:5; display:flex; align-items:center; justify-content:space-between; gap:var(--sq-s5); margin:var(--sq-s5) calc(-1 * var(--sq-s8)) calc(-1 * var(--sq-s8)); padding:var(--sq-s4) var(--sq-s8); background:#2b4064; color:#fff; }
+.sq-wizbar[hidden] { display:none; }
+.sq-wizbar__sum { display:grid; gap:2px; }
+.sq-wizbar__sum em, .sq-wizbar__sum span { font-style:normal; color:#d6deea; }
+.sq-wizbar__sum b { font-family:var(--sq-latin); font-size:1.5rem; font-variant-numeric:tabular-nums; }
+.sq-wizbar__btns { display:flex; gap:var(--sq-s3); }
+.bs--stay-square .sq-wizbar .sq-action { background:#fff; border-color:#fff; color:#2b4064; }
+.bs--stay-square .sq-wizbar .sq-action:hover { background:#d6deea; border-color:#d6deea; color:#2b4064; }
+.sq-wizback { min-height:52px; padding:12px 20px; border:1px solid #fff; background:transparent; color:#fff; font:inherit; letter-spacing:.08em; cursor:pointer; }
+.sq-wizback[hidden], .sq-wizbar .sq-action[hidden] { display:none; }
+.sq-review { margin:0 0 var(--sq-s3); display:grid; grid-template-columns:auto minmax(0,1fr); gap:0 var(--sq-s5); border-top:1px solid var(--sq-ink); }
+.sq-review dt, .sq-review dd { padding:var(--sq-s3) 0; border-bottom:1px solid var(--sq-rule); }
+.sq-review dt { color:#3d4f6c; }
+.sq-review dd { margin:0; display:flex; justify-content:space-between; gap:var(--sq-s4); }
+.sq-review .sq-linkbtn { flex:none; min-height:0; padding:0; border:0; background:none; color:#2b4064; font:inherit; text-decoration:underline; text-underline-offset:4px; cursor:pointer; }
+@media (max-width:760px) {
+  .sq-stepper { grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); margin-top:var(--sq-s5); }
+  .sq-stepper li + li::before { left:-50%; top:19px; width:100%; height:2px; }
+  .sq-stepper button { flex-direction:column; gap:6px; min-height:0; text-align:center; font-size:1rem; }
+  .sq-stepper button { position:relative; z-index:1; }
+  .sq-stepper li:not(.is-cur) em { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  .sq-wizbar { position:fixed; left:0; right:0; margin:0; padding:var(--sq-s3) var(--sq-s4) calc(var(--sq-s3) + env(safe-area-inset-bottom)); }
+  .sq-form.is-wiz { padding-bottom:calc(var(--sq-s5) + 96px); }
+  .sq-wizbar__sum b { font-size:1.25rem; }
+  .sq-wizback { padding:12px 14px; }
+  .bs--stay-square .sq-wizbar .sq-action { width:auto; padding:12px 20px; }
+  .sq-review { grid-template-columns:minmax(0,1fr); } .sq-review dt { padding-bottom:0; border-bottom:0; }
+}
+@media (prefers-reduced-motion: reduce) { .sq-form.is-wiz .sq-step { animation:none; } }
+/* 精靈模式：提示框浮在底部合計列上方，不擋「下一步」；表單底部留足空間 */
+.bs--stay-square .sq-flash { bottom:calc(24px + var(--sq-wizbar-h, 0px)); }
+.bs--stay-square.has-wiz .sq-flash { --sq-wizbar-h:96px; }
+@media (max-width:760px) { .bs--stay-square .sq-flash { left:16px; right:16px; max-width:none; } .bs--stay-square.has-wiz .sq-flash { --sq-wizbar-h:88px; } }
+.sq-form.is-wiz { padding-bottom:var(--sq-s5); }
+@media (max-width:760px) { .sq-form.is-wiz { padding-bottom:calc(var(--sq-s5) + 104px); } }
+.sq-stepper li:not(.is-done):not(.is-cur) button, .sq-stepper li:not(.is-done):not(.is-cur) span { color:#5c5a55; border-color:#a8a499; }
+/* 合計列壓成兩行：「步驟 3／5・目前合計」一行、金額一行 */
+.sq-wizbar__sum { grid-template-columns:auto auto; justify-content:start; column-gap:8px; }
+.sq-wizbar__sum b { grid-column:1 / -1; }
+.sq-wizbar__sum em::after { content:"・"; }
+.sq-stepper { scroll-margin-top:84px; }
+/* 第 5 步：底部列主按鈕直接「送出並付款」；表單內原送出鈕在精靈模式隱藏（無 JS 時仍在） */
+.sq-form.is-wiz .sq-wizsubmit { display:none; }
+.bs--stay-square .sq-wizbar .sq-action:disabled { opacity:.6; cursor:progress; }
+.sq-review .sq-linkbtn { min-height:44px; display:inline-flex; align-items:center; }
+@media (max-width:760px) {
+  .sq-stepper li.is-cur button { white-space:nowrap; }
+  .sq-stepper li:first-child.is-cur button { align-items:flex-start; }
+  .sq-stepper li:last-child.is-cur button { align-items:flex-end; }
+}
+/* 手機底部列：只留金額、按鈕不折行；第 5 步主按鈕最醒目 */
+.sq-wizbar .sq-action, .sq-wizback { white-space:nowrap; }
+.bs--stay-square .sq-wizbar .sq-action.is-pay { background:#fff; border-color:#fff; color:#2b4064; font-weight:700; }
+.bs--stay-square .sq-wizbar .sq-action:disabled { opacity:1; }
+@media (max-width:760px) {
+  .sq-wizbar { gap:var(--sq-s3); }
+  .sq-wizbar__sum { min-width:0; }
+  .sq-wizbar__sum em, .sq-wizbar__sum span { display:none; }
+  .sq-wizbar__btns { flex:none; gap:8px; }
+  .sq-wizback { padding:12px; min-width:0; border-color:rgba(255,255,255,.7); }
+  .bs--stay-square .sq-wizbar .sq-action { padding:12px 16px; letter-spacing:.04em; }
+  .bs--stay-square .sq-wizbar .sq-action::after { display:none; }
+}
+.sq-wizback em { font-style:normal; }
+.sq-wizback span { display:none; }
+@media (max-width:374px) {
+  .sq-wizback { width:48px; padding:0; display:grid; place-items:center; }
+  .sq-wizback span { display:inline; font-size:1.6rem; line-height:1; }
+  .sq-wizback em { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  .bs--stay-square .sq-wizbar .sq-action { padding:12px 12px; }
+}
+@media (max-width:374px) {
+  .sq-wizbar { padding-left:12px; padding-right:12px; gap:8px; }
+  .sq-wizbar__sum b { font-size:1.05rem; letter-spacing:0; }
+  .sq-wizbar__btns { gap:6px; }
+  .sq-wizback { width:44px; }
+  .bs--stay-square .sq-wizbar .sq-action { padding:10px 10px; letter-spacing:0; }
+}

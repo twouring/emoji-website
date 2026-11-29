@@ -17,6 +17,7 @@
       st: { pending: '待確認', approved: '已確認', rejected: '未通過' }, unpaid: '尚未付款', payNow: '付款', paidTag: '已付款', freeTag: '免場地費', ppl: ' 人',
       venueFee: '場地費', waived: '加購餐飲免場地費', orig: '原價', catering: '餐飲', cleaning: '外食清潔費', grand: '應付合計', perP: '／人', soft: '無酒精', alc: '含酒精', buffet: 'Buffet', set: '套餐',
       availLoading: '查詢空檔中…', availOpen: '可預約', availCap: '人數超過上限', availBusy: '已有預約', availEvening: '平日 18:00 前不開放', availFail: '暫時查不到空檔，送出時仍會再檢查。', availPick: '所選時段：', overCap: '人數超過這個區域的上限，請改選較大的區域。', notOpen: '這個區域在所選時段已有預約或不開放，請改選。', endsLabel: '結束 ',
+      stepOf: '步驟 ', rvTime: '時間', rvPpl: '人數', rvZone: '區域', rvEquip: '設備', rvFood: '餐飲', rvOut: '外食', none: '無', noFood: '不加購', outYes: '自帶（清潔費）', outNo: '不帶', pickDate: '請先選日期。',
       endsNext: '（隔天）' },
     en: { hi: 'Signed in: ', member: 'Active plan: ', none: 'No active plan.', pending: 'Not yet activated: ', until: 'until ', logout: 'Sign out',
       busy: 'Processing…', expired: 'Your sign-in has expired. Please sign in again.', fail: 'Something went wrong. Please try again or email us@emoji.tw.',
@@ -27,6 +28,7 @@
       st: { pending: 'Awaiting confirmation', approved: 'Confirmed', rejected: 'Declined' }, unpaid: 'Unpaid', payNow: 'Pay', paidTag: 'Paid', freeTag: 'No venue fee', ppl: ' people',
       venueFee: 'Venue fee', waived: 'waived with food', orig: 'was', catering: 'Food', cleaning: 'Outside-food cleaning fee', grand: 'Total due', perP: ' per person', soft: 'soft drinks', alc: 'with alcohol', buffet: 'Buffet', set: 'Set meal',
       availLoading: 'Checking availability…', availOpen: 'Open', availCap: 'Too small for your group', availBusy: 'Booked', availEvening: 'Not before 18:00 on weekdays', availFail: 'Could not load availability; we check again when you submit.', availPick: 'Selected time: ', overCap: 'Too many people for this area. Please choose a larger one.', notOpen: 'This area is booked or not open at that time. Please choose another.', endsLabel: 'ends ',
+      stepOf: 'Step ', rvTime: 'Time', rvPpl: 'People', rvZone: 'Area', rvEquip: 'Equipment', rvFood: 'Food', rvOut: 'Outside food', none: 'None', noFood: 'None', outYes: 'Yes (cleaning fee)', outNo: 'No', pickDate: 'Please pick a date first.',
       endsNext: ' (next day)' },
     ja: { hi: 'ログイン中：', member: '有効なプラン：', none: '有効なプランはありません。', pending: '未開始：', until: '〜', logout: 'ログアウト',
       busy: '処理中…', expired: 'ログインの有効期限が切れました。もう一度ログインしてください。', fail: '処理できませんでした。時間をおいて再度お試しいただくか、us@emoji.tw までご連絡ください。',
@@ -37,6 +39,7 @@
       st: { pending: '確認中', approved: '確定', rejected: '不可' }, unpaid: '未払い', payNow: '支払う', paidTag: '支払い済み', freeTag: '会場費なし', ppl: '名',
       venueFee: '会場費', waived: '飲食追加で無料', orig: '通常', catering: '飲食', cleaning: '持ち込み清掃費', grand: 'お支払い合計', perP: '／名', soft: 'ソフトドリンク', alc: 'アルコールあり', buffet: 'ビュッフェ', set: 'セットメニュー',
       availLoading: '空き状況を確認中…', availOpen: '予約可', availCap: '人数が上限超過', availBusy: '予約済み', availEvening: '平日18:00前は不可', availFail: '空き状況を取得できません。送信時に再確認します。', availPick: '選択した時間：', overCap: 'このエリアの上限人数を超えています。広いエリアをお選びください。', notOpen: 'このエリアは選んだ時間に予約済みか利用できません。別のエリアをお選びください。', endsLabel: '終了 ',
+      stepOf: 'ステップ ', rvTime: '日時', rvPpl: '人数', rvZone: 'エリア', rvEquip: '機材', rvFood: '飲食', rvOut: '持ち込み', none: 'なし', noFood: '追加なし', outYes: 'あり（清掃費）', outNo: 'なし', pickDate: '先に日付を選んでください。',
       endsNext: '（翌日）' },
   }[L];
   var PLAN = {
@@ -48,7 +51,8 @@
   var store = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: function (k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
   var flash = $('[data-sq-flash]');
-  function say(msg, bad) { if (!flash) return; flash.textContent = msg; flash.hidden = !msg; flash.classList.toggle('is-bad', !!bad); if (msg) flash.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  var flashT = 0;
+  function say(msg, bad, quiet) { if (!flash) return; flash.textContent = msg; flash.hidden = !msg; flash.classList.toggle('is-bad', !!bad); clearTimeout(flashT); if (quiet) { flashT = setTimeout(function () { flash.hidden = true; }, 4000); return; } if (msg) flash.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   function money(n) { return 'NT$' + Number(n).toLocaleString('en-US'); }
   function day(iso) { var d = new Date(+new Date(iso) + 8 * 3600e3); return d.getUTCFullYear() + '/' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); }
   function hm(iso) { var d = new Date(+new Date(iso) + 8 * 3600e3); return ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2); }
@@ -115,7 +119,7 @@
     if (!token) return openLogin({ kind: 'plan', plan: plan });
     if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
     api('/api/me/plans/checkout', { plan: plan, return_host: location.hostname, lang: L }).then(function (j) { location.href = j.url; }, function (e) {
-      if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); }
+      if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); if ($('[data-sq-next]')) $('[data-sq-next]').disabled = false; }
       if (e.status === 401) return openLogin({ kind: 'plan', plan: plan });
       say(e.message, true);
     });
@@ -172,6 +176,8 @@
       if (b.a.catering) row(dl, T.catering, T[b.a.catering] + LP + (b.a.alcohol ? T.alc : T.soft) + RP + '\n' + money(b.unit) + T.perP + ' × ' + b.ppl + ' = ' + money(b.food));
       if (b.a.outside_food) row(dl, T.cleaning, money(100) + T.perP + ' × ' + b.ppl + ' = ' + money(b.clean));
     }
+    var mini = $('[data-sq-mini]'); if (mini) mini.textContent = money(b.total);
+    review(b, t);
     if (out) { out.textContent = T.grand + '　' + money(b.total); if (when) { var w = document.createElement('small'); w.textContent = when.trim(); out.appendChild(w); } }
     paintAvail();
   }
@@ -222,7 +228,82 @@
       var x = form.elements[k]; if (!x) return;
       if (x.type === 'checkbox') x.checked = o[k] === true; else x.value = o[k];
     });
+    if (form.outside_food) form.outside_food.checked = o.outside === '1' || o.outside_food === true;
     loadAvail(); quote();
+    if (stay) { reached = STEPS; go(STEPS, false); }
+  }
+  // ---- 分步精靈（KK 11/29「流程感要做強」）：一次一步、進度條、上一步／下一步、底部合計；沒有 JS 時整張表單照常顯示 ----
+  var cur = 1, reached = 1, STEPS = 5, nextLabel = '', nextPay = '';
+  function review(b, t) {
+    var dl = $('[data-sq-review]');
+    if (!dl) return;
+    dl.textContent = '';
+    var opt = form.zone.selectedOptions[0], eq = checked('equipment').map(function (x) { return x.nextElementSibling.textContent; });
+    var items = [
+      [1, T.rvTime, t ? form.date.value + ' ' + form.start.value + '–' + t.ends_at.slice(11) + (t.nextDay ? T.endsNext : '') : '—'],
+      [1, T.rvPpl, (form.attendees.value || '—') + T.ppl],
+      [1, T.rvZone, opt ? opt.getAttribute('data-name') : '—'],
+      [2, T.rvEquip, eq.length ? eq.join('、') : T.none],
+      [3, T.rvFood, b.a.catering ? T[b.a.catering] + LP + (b.a.alcohol ? T.alc : T.soft) + RP : T.noFood],
+      [4, T.rvOut, b.a.outside_food ? T.outYes : T.outNo]];
+    items.forEach(function (it) {
+      var dt = document.createElement('dt'), dd = document.createElement('dd'), s = document.createElement('span'), btn = document.createElement('button');
+      dt.textContent = it[1]; s.textContent = it[2];
+      btn.type = 'button'; btn.className = 'sq-linkbtn'; btn.textContent = dl.getAttribute('data-edit');
+      btn.addEventListener('click', function () { go(it[0]); });
+      dd.appendChild(s); dd.appendChild(btn); dl.appendChild(dt); dl.appendChild(dd);
+    });
+  }
+  function stepOk(n) {
+    var fs = $('[data-step="' + n + '"]', form);
+    if (!fs) return true;
+    if (n === 1) {
+      if (!form.date.value) { say(T.pickDate, true, true); form.date.focus(); return false; }
+      var o = form.zone.selectedOptions[0];
+      if (o && o.disabled) { say(T.notOpen, true, true); form.zone.focus(); return false; }
+      if (Number(form.attendees.value) > Number(o && o.getAttribute('data-max'))) { say(T.overCap, true, true); form.attendees.focus(); return false; }
+    }
+    var bad = $$('input,select,textarea', fs).filter(function (x) { return !x.disabled && x.willValidate && !x.checkValidity(); })[0];
+    if (bad) { bad.reportValidity(); return false; }
+    return true;
+  }
+  function stepOkQuiet(n) {
+    var fs = $('[data-step="' + n + '"]', form), o = form.zone.selectedOptions[0];
+    if (n === 1 && (!form.date.value || (o && o.disabled) || Number(form.attendees.value) > Number(o && o.getAttribute('data-max')))) return false;
+    return !$$('input,select,textarea', fs).some(function (x) { return !x.disabled && x.willValidate && !x.checkValidity(); });
+  }
+  function go(n, focus) {
+    cur = Math.max(1, Math.min(STEPS, n)); reached = Math.max(reached, cur);
+    $$('[data-step]', form).forEach(function (fs) { fs.hidden = Number(fs.getAttribute('data-step')) !== cur; });
+    $$('[data-sq-stepper] li').forEach(function (li) {
+      var k = Number(li.getAttribute('data-goto')), b = $('button', li);
+      li.className = k === cur ? 'is-cur' : k < cur || k <= reached ? 'is-done' : '';
+      b.disabled = k > reached; if (k === cur) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    });
+    var prev = $('[data-sq-prev]'), next = $('[data-sq-next]'), cnt = $('[data-sq-count]');
+    if (prev) prev.hidden = cur === 1;
+    if (next) { next.textContent = cur === STEPS ? nextPay : nextLabel; next.classList.toggle('is-pay', cur === STEPS); }
+    if (cnt) cnt.textContent = T.stepOf + cur + '／' + STEPS;
+    if (flash && !flash.classList.contains('is-bad')) flash.hidden = true;
+    if (focus !== false) { var lg = $('[data-step="' + cur + '"] legend', form); ($('[data-sq-stepper]') || $('#book')).scrollIntoView({ block: 'start', behavior: 'smooth' }); if (lg) { lg.tabIndex = -1; lg.focus({ preventScroll: true }); } }
+  }
+  function wizard() {
+    if (!stay) return;
+    form.classList.add('is-wiz'); document.body.classList.add('has-wiz');
+    var bar = $('[data-sq-wizbar]'); if (bar) bar.hidden = false;
+    var sum = $('.sq-wizbar__sum'); if (sum && !$('[data-sq-count]')) { var c = document.createElement('em'); c.setAttribute('data-sq-count', ''); sum.insertBefore(c, sum.firstChild); }
+    var nb = $('[data-sq-next]'), sb = $('button[type=submit]', form);
+    nextLabel = nb.textContent; nextPay = sb.textContent;
+    if (sb) sb.classList.add('sq-wizsubmit');
+    nb.addEventListener('click', function () {
+      if (flash) { flash.hidden = true; flash.classList.remove('is-bad'); }
+      if (cur === STEPS) { if (form.requestSubmit) form.requestSubmit(sb); else sb.click(); return; }
+      if (stepOk(cur)) go(cur + 1);
+    });
+    $('[data-sq-prev]').addEventListener('click', function () { go(cur - 1); });
+    $$('[data-sq-stepper] li').forEach(function (li) { $('button', li).addEventListener('click', function () { var k = Number(li.getAttribute('data-goto')); if (k <= reached) go(k); }); });
+    $$('input[name="outside"]', form).forEach(function (x) { x.addEventListener('change', function () { form.outside_food.checked = x.value === '1' && x.checked; quote(); }); });
+    go(1, false);
   }
   function payDeposit(id, btn) {
     return api('/api/event-applications/' + encodeURIComponent(id) + '/deposit/checkout', { return_host: location.hostname, lang: L, return_path: stay ? 'venue' : '' }).then(function (j) { location.href = j.url; }, function (e) { if (btn) btn.disabled = false; say(e.message, true); });
@@ -237,15 +318,17 @@
       $$('input[type=radio], input[type=checkbox]', form).forEach(function (x) { x.addEventListener('change', quote); });
     }
     quote();
+    wizard();
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      if (stay) for (var k = 1; k < STEPS; k++) if (!stepOkQuiet(k)) { go(k); stepOk(k); return; }  // 前面步驟有缺漏就跳回該步
       if (!form.reportValidity()) return;
       if (!token) { say(T.loginFirst, true); return openLogin({ kind: 'book', draft: draft() }); }
       var t = slotTimes(), btn = $('button[type=submit]', form);
       if (!t) return;
       if (stay && form.zone.selectedOptions[0] && form.zone.selectedOptions[0].disabled) { say(T.notOpen, true); return; }
       var extra = stay ? addons() : {};
-      btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+      btn.disabled = true; btn.setAttribute('aria-busy', 'true'); if ($('[data-sq-next]')) $('[data-sq-next]').disabled = true;
       var rid = form.getAttribute('data-request') || (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, function (c) { return (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16); }));
       form.setAttribute('data-request', rid);
       api('/api/event-applications', {
@@ -257,9 +340,9 @@
       }).then(function (j) {
         var a = j.application;
         if (a.deposit_twd > 0 && !a.deposit_paid_at) return payDeposit(a.id, btn);
-        btn.disabled = false; btn.removeAttribute('aria-busy'); form.reset(); form.removeAttribute('data-request'); avail = null; quote(); say(T.sent); loadApps();
+        btn.disabled = false; btn.removeAttribute('aria-busy'); if ($('[data-sq-next]')) $('[data-sq-next]').disabled = false; form.reset(); form.removeAttribute('data-request'); avail = null; reached = 1; quote(); if (stay) go(1, false); say(T.sent); loadApps();
       }, function (e) {
-        btn.disabled = false; btn.removeAttribute('aria-busy');
+        btn.disabled = false; btn.removeAttribute('aria-busy'); if ($('[data-sq-next]')) $('[data-sq-next]').disabled = false;
         if (e.status === 401) return openLogin({ kind: 'book', draft: draft() });
         if (e.status === 409) loadAvail();
         say(e.message, true);

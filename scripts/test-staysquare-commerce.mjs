@@ -70,6 +70,11 @@ for (const dir of ['', 'en/', 'ja/']) {
     for (const [k, c] of Object.entries(STAY_CATERING)) assert.ok(html.includes(`value="${k}" data-soft="${c.soft}" data-alcohol="${c.alcohol}"`), k + ' 餐飲價與後端一致');
     for (const k of Object.keys(STAY_EQUIPMENT)) assert.ok(html.includes(`name="equipment" value="${k}"`), k);
     assert.ok(html.includes(`NT$${OUTSIDE_FOOD_FEE}`) && html.includes('name="outside_food"'));
+    // 分步精靈（KK 11/29「流程感要做強」）：5 步 fieldset、步驟條、底部合計列；無 JS 時整張表單仍可送出
+    assert.equal((html.match(/data-step="\d"/g) || []).length, 5, '5 個步驟');
+    assert.equal((html.match(/<li data-goto="\d">/g) || []).length, 5, '步驟條 5 格');
+    assert.ok(html.includes('data-sq-wizbar hidden') && html.includes('data-sq-next') && html.includes('data-sq-prev') && html.includes('data-sq-review'));
+    assert.ok(html.includes('<button type="submit" class="sq-action">'), '原生送出鈕保留（無 JS 後備）');
     for (const [zone, z] of Object.entries(STAY_ZONES)) {
       assert.ok(html.includes(`value="${zone}" data-fee="${z.fee}" data-max="${z.max}"`), zone);
     }
@@ -87,6 +92,8 @@ test('前端只在本站存 token、結帳帶 return_host', () => {
   assert.match(js, /SSO\.silent\(KEY\)/, '沒 token 先向 SSO 靜默取');
   assert.match(js, /SSO && ssoOk \? SSO\.wrap\(u\) : u/, '登入鈕經 SSO callback；SSO 連不上退回本站登入');
   assert.ok(!/innerHTML/.test(js), '不用 innerHTML 塞使用者資料');
+  assert.match(js, /function stepOk\(/, '下一步前逐步驗證');
+  assert.match(js, /form\.requestSubmit/, '第 5 步底部按鈕直接送出');
 });
 
 // 包場加購（KK 2026-11-29）：buffet 500／750、套餐 750／1,000（每人、全體人數）；加購餐飲免場地費；自帶外食清潔費 100／人
