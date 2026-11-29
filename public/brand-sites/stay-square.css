@@ -412,3 +412,75 @@
 .bs--stay-square .sq-homehero>img { object-position:60% 55%; }
 .bs--stay-square .sq-homehero .sq-homehero__veil { background:linear-gradient(90deg,rgba(43,64,100,.88) 0%,rgba(43,64,100,.72) 38%,rgba(43,64,100,.2) 66%,rgba(43,64,100,0) 82%); }
 @media(max-width:640px){ .bs--stay-square .sq-homehero .sq-homehero__veil { background:linear-gradient(0deg,rgba(43,64,100,.92) 0%,rgba(43,64,100,.78) 48%,rgba(43,64,100,.1) 78%,rgba(43,64,100,0)); } }
+
+/* 包場獨立頁（KK 11/29）：/venue 首屏＋A–E 區介紹＋分步預約表單 */
+.bs--stay-square .sq-pagelead.sq-venuehero { margin-top:0; padding-top:160px; padding-bottom:96px; }
+.bs--stay-square .sq-venuehero h1 { margin:12px 0 24px; font-size:clamp(2.6rem,5vw,4.4rem); line-height:1.12; letter-spacing:-.02em; }
+.bs--stay-square .sq-venuehero > p:not(.sq-eyebrow) { max-width:40rem; color:#fff; line-height:1.9; }
+.bs--stay-square .sq-flow { display:flex; flex-wrap:wrap; gap:12px 28px; margin:36px 0 32px; padding:0; list-style:none; }
+.bs--stay-square .sq-flow li { display:flex; align-items:baseline; gap:10px; color:#fff; }
+.bs--stay-square .sq-flow span { font-family:var(--sq-latin); font-weight:600; color:#c9d4e6; }
+.bs--stay-square .sq-venuepts { margin:0 0 32px; padding-left:1.2em; display:grid; gap:12px; line-height:1.8; }
+.bs--stay-square .sq-zonesec { display:grid; gap:64px; padding-top:48px; padding-bottom:96px; }
+.bs--stay-square .sq-zonecards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:32px; }
+.bs--stay-square .sq-zonecard { display:grid; grid-template-rows:auto 1fr; background:#fff; border:1px solid var(--sq-rule); }
+.bs--stay-square .sq-zonecard:last-child:nth-child(odd) { grid-column:1/-1; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:none; }
+.bs--stay-square .sq-zonecard img { width:100%; height:auto; aspect-ratio:16/10; object-fit:cover; }
+.bs--stay-square .sq-zonecard:last-child:nth-child(odd) img { height:100%; }
+.bs--stay-square .sq-zonecard > div { padding:28px 28px 24px; display:flex; flex-direction:column; }
+.bs--stay-square .sq-zonecard__code { font-family:var(--sq-latin); font-size:1.6rem; font-weight:700; color:#2b4064; line-height:1; }
+.bs--stay-square .sq-zonecard h3 { margin:8px 0 12px; font-size:1.35rem; color:#2b4064; }
+.bs--stay-square .sq-zonecard p { margin:0 0 20px; line-height:1.8; color:#3d4f6c; }
+.bs--stay-square .sq-zonecard dl { margin:auto 0 0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border-top:1px solid var(--sq-rule); }
+.bs--stay-square .sq-zonecard dl > div { padding-top:12px; }
+.bs--stay-square .sq-zonecard dt { color:#3d4f6c; }
+.bs--stay-square .sq-zonecard dd { margin:4px 0 0; font-weight:600; font-variant-numeric:tabular-nums; }
+.bs--stay-square .sq-book--steps { grid-template-columns:minmax(0,4fr) minmax(0,8fr); }
+.bs--stay-square .sq-book--steps .sq-book__head { position:sticky; top:100px; }
+.sq-step { margin:0; padding:0 0 var(--sq-s6); border:0; border-bottom:1px solid var(--sq-rule); display:grid; gap:var(--sq-s5); min-width:0; }
+.sq-step:last-of-type { border-bottom:0; padding-bottom:0; }
+.sq-step legend { display:flex; align-items:baseline; gap:12px; padding:0; margin-bottom:var(--sq-s4); font-weight:600; font-size:1.15rem; color:#2b4064; }
+.sq-step legend span { font-family:var(--sq-latin); color:#3d4f6c; }
+.sq-checks { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--sq-s3) var(--sq-s5); }
+.sq-form .sq-check input[type=radio] { width:20px; height:20px; margin-top:6px; accent-color:var(--sq-navy); }
+.sq-avail { padding:var(--sq-s4); background:var(--sq-paper); border-left:3px solid #2b4064; }
+.sq-avail p { margin:0; color:#3d4f6c; }
+.sq-avail ul { margin:var(--sq-s3) 0 0; padding:0; list-style:none; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px var(--sq-s5); }
+.sq-avail li { padding-left:1.4em; position:relative; }
+.sq-avail li::before { position:absolute; left:0; font-weight:700; }
+.sq-avail li.is-open::before { content:"○"; color:#2b4064; }
+.sq-avail li.is-off { color:#5c5a55; }
+.sq-avail li.is-off::before { content:"×"; color:#8a3b2e; }
+.sq-avail li.is-open { font-weight:600; }
+.sq-bill { margin:0; display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px var(--sq-s5); font-variant-numeric:tabular-nums; }
+.sq-bill dt { color:#3d4f6c; }
+.sq-bill dd { margin:0; text-align:right; }
+.sq-book--steps .sq-total { font-size:1.25rem; color:#2b4064; }
+@media (max-width:760px) {
+  .bs--stay-square .sq-book--steps { grid-template-columns:minmax(0,1fr); }
+  .bs--stay-square .sq-book--steps .sq-book__head { position:static; }
+  .bs--stay-square .sq-zonecards, .sq-checks, .sq-avail ul { grid-template-columns:minmax(0,1fr); }
+  .bs--stay-square .sq-zonecard:last-child:nth-child(odd) { grid-template-columns:minmax(0,1fr); grid-template-rows:auto 1fr; }
+  .bs--stay-square .sq-zonecard:last-child:nth-child(odd) img { height:auto; }
+  .bs--stay-square .sq-pagelead.sq-venuehero { padding-top:112px; padding-bottom:64px; }
+  .sq-bill { grid-template-columns:minmax(0,1fr); gap:2px; }
+  .sq-bill dd { text-align:left; margin-bottom:8px; }
+}
+.sq-opts { display:grid; gap:var(--sq-s3); }
+.sq-form .sq-opt { padding:var(--sq-s4); background:var(--sq-paper); border:1px solid var(--sq-rule); }
+.sq-form .sq-opt:has(input:checked) { border-color:#2b4064; box-shadow:inset 3px 0 0 #2b4064; }
+.sq-opt span { display:grid; gap:2px; }
+.sq-opt b { font-weight:600; color:#2b4064; }
+.sq-opt small { font-size:1rem; color:#3d4f6c; word-break:keep-all; overflow-wrap:anywhere; }
+.sq-form .sq-check input { margin-top:4px; }
+.sq-drink { display:grid; gap:var(--sq-s3); padding:var(--sq-s4); border-left:3px solid #2b4064; background:var(--sq-paper); }
+.sq-drink[hidden] { display:none; }
+.sq-drink > p { margin:0; font-weight:600; color:#2b4064; }
+.sq-bill dt { color:#3d4f6c; }
+.sq-book--steps .sq-total { font-weight:700; }
+.sq-step legend, .sq-avail li, .sq-checks label { word-break:keep-all; overflow-wrap:anywhere; }
+.bs--stay-square .sq-book--steps .sq-form label { color:#232323; }
+.sq-step legend span { flex:none; white-space:nowrap; }
+.bs--stay-square .sq-book--steps .sq-form select[name=zone] { white-space:normal; text-overflow:ellipsis; }
+.sq-book--steps .sq-total small { display:block; font-size:1rem; font-weight:400; color:#3d4f6c; }
+.sq-bill dd { white-space:normal; }

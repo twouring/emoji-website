@@ -891,6 +891,7 @@ function paintApplications(){
       <dt>預估人數</dt><dd>${esc(a.attendees)} 人</dd>
       <dt>活動說明</dt><dd>${esc(a.description)}</dd>
       <dt>場地與設備需求</dt><dd>${esc(a.requirements || '未填寫')}</dd>
+      ${a.addons?`<dt>包場加購</dt><dd>${esc([a.addons.catering?`餐飲：${a.addons.catering==='set'?'套餐':'Buffet'}（${a.addons.alcohol?'有酒精':'無酒精'}）× ${a.attendees} 人（場地費全免）`:'',a.addons.outside_food?`自帶外食：清潔費 NT$100 × ${a.attendees} 人`:'',(a.addons.equipment||[]).length?`設備：${a.addons.equipment.map(k=>({screen:'投影幕／電視',hdmi:'HDMI／USB-C 轉接線',mic:'麥克風與喇叭',whiteboard:'白板',power:'延長線'})[k]||k).join('、')}`:''].filter(Boolean).join('；')||'無')}｜應付 NT$${Number(a.deposit_twd).toLocaleString('en-US')}</dd>`:''}
       <dt>申請時間</dt><dd>${esc(applicationTime(a.created_at))}（台灣時間）</dd>
       ${a.status!=='pending'?`<dt>審核時間</dt><dd>${esc(applicationTime(a.reviewed_at))}（台灣時間）</dd><dt>審核回覆</dt><dd>${esc(a.review_note || '—')}</dd>`:''}
     </dl>

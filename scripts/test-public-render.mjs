@@ -244,9 +244,14 @@ test('HTTP：子品牌站 robots／sitemap／llms.txt（KK 11/10 SEO／GEO），
   assert.match(sm.headers.get('content-type'), /^application\/xml/);
   for (const loc of ['https://staysquare.emoji.tw/', 'https://staysquare.emoji.tw/en', 'https://staysquare.emoji.tw/ja'])
     assert.ok(sm.body.includes(`<loc>${loc}</loc>`), loc);
-  assert.equal((sm.body.match(/<url>/g) || []).length, 3, '等等空間一頁式（KK 11/17）：sitemap 只列三語首頁');
-  const old = await get('/ja/venue', { host: 'staysquare.emoji.tw' });
-  assert.equal(old.status, 301); assert.equal(old.headers.get('location'), '/ja#venue', '舊子頁 301 到錨點');
+  assert.equal((sm.body.match(/<url>/g) || []).length, 6, '等等空間：三語首頁＋三語包場頁（KK 11/29）');
+  assert.ok(sm.body.includes('<loc>https://staysquare.emoji.tw/ja/venue</loc>'));
+  const old = await get('/ja/access', { host: 'staysquare.emoji.tw' });
+  assert.equal(old.status, 301); assert.equal(old.headers.get('location'), '/ja#access', '舊子頁 301 到錨點');
+  const venue = await get('/ja/venue', { host: 'staysquare.emoji.tw' });
+  assert.equal(venue.status, 200, '包場獨立頁（KK 11/29）'); assert.match(venue.body, /id="sq-book-form"/);
+  const slash = await get('/ja/venue/', { host: 'staysquare.emoji.tw' });
+  assert.equal(slash.status, 301); assert.equal(slash.headers.get('location'), '/ja/venue');
   const small = await get('/sitemap.xml', { host: 'restbook.emoji.tw' });
   assert.equal((small.body.match(/<url>/g) || []).length, 3);
   const llms = await get('/llms.txt', { host: 'restbook.emoji.tw' });

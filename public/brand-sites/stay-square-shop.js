@@ -15,6 +15,8 @@
       saved: '已登入，請確認內容後按「送出並付款」。', total: '場地費合計', free: '會員免費（以送出時的有效方案為準）', slot: '時段',
       pay: '送出並付款', submit: '送出申請', loginFirst: '送出前請先登入言文字帳號。', apps: '我的包場申請',
       st: { pending: '待確認', approved: '已確認', rejected: '未通過' }, unpaid: '尚未付款', payNow: '付款', paidTag: '已付款', freeTag: '免場地費', ppl: ' 人',
+      venueFee: '場地費', waived: '加購餐飲免場地費', orig: '原價', catering: '餐飲', cleaning: '外食清潔費', grand: '應付合計', perP: '／人', soft: '無酒精', alc: '含酒精', buffet: 'Buffet', set: '套餐',
+      availLoading: '查詢空檔中…', availOpen: '可預約', availCap: '人數超過上限', availBusy: '已有預約', availEvening: '平日 18:00 前不開放', availFail: '暫時查不到空檔，送出時仍會再檢查。', availPick: '所選時段：', overCap: '人數超過這個區域的上限，請改選較大的區域。', notOpen: '這個區域在所選時段已有預約或不開放，請改選。', endsLabel: '結束 ',
       endsNext: '（隔天）' },
     en: { hi: 'Signed in: ', member: 'Active plan: ', none: 'No active plan.', pending: 'Not yet activated: ', until: 'until ', logout: 'Sign out',
       busy: 'Processing…', expired: 'Your sign-in has expired. Please sign in again.', fail: 'Something went wrong. Please try again or email us@emoji.tw.',
@@ -23,6 +25,8 @@
       saved: 'You are signed in. Check the details and select “Submit and pay”.', total: 'Venue fee', free: 'Free for members (checked on submission)', slot: 'slot',
       pay: 'Submit and pay', submit: 'Submit request', loginFirst: 'Please sign in with your emoji account first.', apps: 'My venue bookings',
       st: { pending: 'Awaiting confirmation', approved: 'Confirmed', rejected: 'Declined' }, unpaid: 'Unpaid', payNow: 'Pay', paidTag: 'Paid', freeTag: 'No venue fee', ppl: ' people',
+      venueFee: 'Venue fee', waived: 'waived with food', orig: 'was', catering: 'Food', cleaning: 'Outside-food cleaning fee', grand: 'Total due', perP: ' per person', soft: 'soft drinks', alc: 'with alcohol', buffet: 'Buffet', set: 'Set meal',
+      availLoading: 'Checking availability…', availOpen: 'Open', availCap: 'Too small for your group', availBusy: 'Booked', availEvening: 'Not before 18:00 on weekdays', availFail: 'Could not load availability; we check again when you submit.', availPick: 'Selected time: ', overCap: 'Too many people for this area. Please choose a larger one.', notOpen: 'This area is booked or not open at that time. Please choose another.', endsLabel: 'ends ',
       endsNext: ' (next day)' },
     ja: { hi: 'ログイン中：', member: '有効なプラン：', none: '有効なプランはありません。', pending: '未開始：', until: '〜', logout: 'ログアウト',
       busy: '処理中…', expired: 'ログインの有効期限が切れました。もう一度ログインしてください。', fail: '処理できませんでした。時間をおいて再度お試しいただくか、us@emoji.tw までご連絡ください。',
@@ -31,6 +35,8 @@
       saved: 'ログインしました。内容を確認して「送信して支払う」を押してください。', total: '会場費合計', free: '会員は無料（送信時の有効プランで判定）', slot: '枠',
       pay: '送信して支払う', submit: '申請を送信', loginFirst: '送信する前に言文字アカウントでログインしてください。', apps: '貸切の申請状況',
       st: { pending: '確認中', approved: '確定', rejected: '不可' }, unpaid: '未払い', payNow: '支払う', paidTag: '支払い済み', freeTag: '会場費なし', ppl: '名',
+      venueFee: '会場費', waived: '飲食追加で無料', orig: '通常', catering: '飲食', cleaning: '持ち込み清掃費', grand: 'お支払い合計', perP: '／名', soft: 'ソフトドリンク', alc: 'アルコールあり', buffet: 'ビュッフェ', set: 'セットメニュー',
+      availLoading: '空き状況を確認中…', availOpen: '予約可', availCap: '人数が上限超過', availBusy: '予約済み', availEvening: '平日18:00前は不可', availFail: '空き状況を取得できません。送信時に再確認します。', availPick: '選択した時間：', overCap: 'このエリアの上限人数を超えています。広いエリアをお選びください。', notOpen: 'このエリアは選んだ時間に予約済みか利用できません。別のエリアをお選びください。', endsLabel: '終了 ',
       endsNext: '（翌日）' },
   }[L];
   var PLAN = {
@@ -131,24 +137,105 @@
     var end = start + Number(form.slots.value) * hrs * 3600e3;
     return { starts_at: fmtLocal(start), ends_at: fmtLocal(end), nextDay: fmtLocal(end).slice(0, 10) !== form.date.value };
   }
+  var stay = form && form.hasAttribute('data-stay'), avail = null;  // 等等空間分步表單（KK 11/29）：查空檔、設備、餐飲、外食、試算
+  function checked(name) { return $$('input[name="' + name + '"]', form).filter(function (x) { return x.checked; }); }
+  function addons() {
+    var c = checked('catering')[0], cat = c ? c.value : '';
+    return { catering: cat, alcohol: !!cat && (checked('alcohol')[0] || {}).value === '1', outside_food: !!form.outside_food.checked,
+      equipment: checked('equipment').map(function (x) { return x.value; }) };
+  }
+  function bill() {
+    var opt = form.zone.selectedOptions[0], n = Number(form.slots.value) || 1, ppl = Math.max(0, Number(form.attendees.value) || 0);
+    var fee = (Number(opt && opt.getAttribute('data-fee')) || 0) * n, a = addons(), c = a.catering && $('input[name="catering"][value="' + a.catering + '"]', form);
+    var unit = c ? Number(c.getAttribute(a.alcohol ? 'data-alcohol' : 'data-soft')) : 0, food = unit * ppl, clean = a.outside_food ? 100 * ppl : 0;
+    var venue = a.catering ? 0 : fee;
+    return { list: fee, venue: venue, unit: unit, food: food, clean: clean, total: venue + food + clean, ppl: ppl, a: a };
+  }
+  var LP = L === 'en' ? ' (' : '（', RP = L === 'en' ? ')' : '）';
+  function row(dl, k, v) { var dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; v.split('\n').forEach(function (x, i) { if (i) dd.appendChild(document.createElement('br')); dd.appendChild(document.createTextNode(x)); }); dl.appendChild(dt); dl.appendChild(dd); }
   function quote() {
     if (!form) return;
     var opt = form.zone.selectedOptions[0], out = $('[data-sq-total]'), n = Number(form.slots.value) || 1;
     var fee = Number(opt && opt.getAttribute('data-fee')) || 0, free = opt && opt.hasAttribute('data-member-free');
     var max = Number(opt && opt.getAttribute('data-max')) || 0, t = slotTimes();
-    form.attendees.max = max || '';
-    if (out) out.textContent = T.total + '　' + money(fee * n) + '（' + money(fee) + ' × ' + n + ' ' + T.slot + '）' + (free ? '　' + T.free : '') +
-      (t ? '　' + form.start.value + '–' + t.ends_at.slice(11) + (t.nextDay ? T.endsNext : '') : '');
+    var when = t ? '　' + form.start.value + '–' + t.ends_at.slice(11) + (t.nextDay ? T.endsNext : '') : '';
+    if (!stay) {
+      form.attendees.max = max || '';
+      if (out) out.textContent = T.total + '　' + money(fee * n) + '（' + money(fee) + ' × ' + n + ' ' + T.slot + '）' + (free ? '　' + T.free : '') + when;
+      return;
+    }
+    var b = bill(), dl = $('[data-sq-bill]'), drink = $('[data-sq-drink]');
+    if (drink) drink.hidden = !b.a.catering;
+    if (dl) {
+      dl.textContent = '';
+      row(dl, T.venueFee, b.a.catering ? money(0) + '\n' + T.waived + LP + T.orig + ' ' + money(b.list) + RP : money(fee) + ' × ' + n + ' ' + T.slot + ' = ' + money(b.list) + (free ? '　' + T.free : ''));
+      if (b.a.catering) row(dl, T.catering, T[b.a.catering] + LP + (b.a.alcohol ? T.alc : T.soft) + RP + '\n' + money(b.unit) + T.perP + ' × ' + b.ppl + ' = ' + money(b.food));
+      if (b.a.outside_food) row(dl, T.cleaning, money(100) + T.perP + ' × ' + b.ppl + ' = ' + money(b.clean));
+    }
+    if (out) { out.textContent = T.grand + '　' + money(b.total); if (when) { var w = document.createElement('small'); w.textContent = when.trim(); out.appendChild(w); } }
+    paintAvail();
   }
-  function draft() { var o = {}; $$('input,select,textarea', form).forEach(function (x) { if (x.name) o[x.name] = x.type === 'checkbox' ? x.checked : x.value; }); return o; }
-  function restore(o) { Object.keys(o || {}).forEach(function (k) { var x = form.elements[k]; if (!x) return; if (x.type === 'checkbox') x.checked = o[k] === true; else x.value = o[k]; }); quote(); }
+  // ---- 查空檔：依日期取各區佔用，標出所選時段可預約的區域 ----
+  function zoneOpen(opt, t) {
+    if (!avail || !t) return true;
+    var s = Date.parse(t.starts_at + ':00+08:00'), e = Date.parse(t.ends_at + ':00+08:00'), parts = (opt.getAttribute('data-parts') || '').split(' ');
+    if (opt.hasAttribute('data-evening') && avail.business_day) for (var h = s; h < e; h += 3600e3) { var hr = new Date(h + 8 * 3600e3).getUTCHours(); if (hr >= 9 && hr < 18) return 'evening'; }
+    for (var i = 0; i < avail.busy.length; i++) { var b = avail.busy[i];
+      if (Date.parse(b.starts_at) < e && Date.parse(b.ends_at) > s && b.parts.some(function (p) { return parts.indexOf(p) >= 0; })) return 'busy'; }
+    return true;
+  }
+  function paintAvail() {
+    var box = $('[data-sq-avail]'), t = slotTimes(), ppl = Number(form.attendees.value) || 0;
+    if (!box || !avail || !t) return;
+    var ul = document.createElement('ul'), p = document.createElement('p');
+    p.textContent = T.availPick + form.date.value + ' ' + form.start.value + '–' + t.ends_at.slice(11) + (t.nextDay ? T.endsNext : '');
+    $$('option', form.zone).forEach(function (o) {
+      var st = zoneOpen(o, t), big = ppl > Number(o.getAttribute('data-max'));
+      o.disabled = st !== true || big;
+      var li = document.createElement('li'); li.className = st === true && !big ? 'is-open' : 'is-off';
+      li.textContent = o.getAttribute('data-name') + '｜' + (st === 'busy' ? T.availBusy : st === 'evening' ? T.availEvening : big ? T.availCap : T.availOpen);
+      ul.appendChild(li);
+    });
+    box.textContent = ''; box.appendChild(p); box.appendChild(ul);
+    if (form.zone.selectedOptions[0] && form.zone.selectedOptions[0].disabled) { var ok = $$('option', form.zone).filter(function (o) { return !o.disabled; })[0]; if (ok) { form.zone.value = ok.value; quote(); } }
+  }
+  function loadAvail() {
+    var box = $('[data-sq-avail]');
+    if (!stay || !box || !form.date.value) return;
+    avail = null; box.textContent = T.availLoading;
+    fetch('/api/stay/availability?date=' + encodeURIComponent(form.date.value)).then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+      .then(function (j) { if (j.date !== form.date.value) return; avail = j; quote(); }, function () { box.textContent = T.availFail; $$('option', form.zone).forEach(function (o) { o.disabled = false; }); });
+  }
+  function draft() {
+    var o = {};
+    $$('input,select,textarea', form).forEach(function (x) {
+      if (!x.name) return;
+      if (x.type === 'radio') { if (x.checked) o[x.name] = x.value; }
+      else if (x.type === 'checkbox' && x.name === 'equipment') { (o.equipment = o.equipment || []); if (x.checked) o.equipment.push(x.value); }
+      else o[x.name] = x.type === 'checkbox' ? x.checked : x.value;
+    });
+    return o;
+  }
+  function restore(o) {
+    Object.keys(o || {}).forEach(function (k) {
+      if (k === 'equipment') { $$('input[name="equipment"]', form).forEach(function (x) { x.checked = o.equipment.indexOf(x.value) >= 0; }); return; }
+      var x = form.elements[k]; if (!x) return;
+      if (x.type === 'checkbox') x.checked = o[k] === true; else x.value = o[k];
+    });
+    loadAvail(); quote();
+  }
   function payDeposit(id, btn) {
-    return api('/api/event-applications/' + encodeURIComponent(id) + '/deposit/checkout', { return_host: location.hostname, lang: L }).then(function (j) { location.href = j.url; }, function (e) { if (btn) btn.disabled = false; say(e.message, true); });
+    return api('/api/event-applications/' + encodeURIComponent(id) + '/deposit/checkout', { return_host: location.hostname, lang: L, return_path: stay ? 'venue' : '' }).then(function (j) { location.href = j.url; }, function (e) { if (btn) btn.disabled = false; say(e.message, true); });
   }
   if (form) {
     var today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
     form.date.min = today;
     ['zone', 'slots', 'date', 'start'].forEach(function (k) { form.elements[k].addEventListener('change', quote); });
+    if (stay) {
+      form.date.addEventListener('change', loadAvail);
+      form.attendees.addEventListener('input', quote);
+      $$('input[type=radio], input[type=checkbox]', form).forEach(function (x) { x.addEventListener('change', quote); });
+    }
     quote();
     form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -156,6 +243,8 @@
       if (!token) { say(T.loginFirst, true); return openLogin({ kind: 'book', draft: draft() }); }
       var t = slotTimes(), btn = $('button[type=submit]', form);
       if (!t) return;
+      if (stay && form.zone.selectedOptions[0] && form.zone.selectedOptions[0].disabled) { say(T.notOpen, true); return; }
+      var extra = stay ? addons() : {};
       btn.disabled = true; btn.setAttribute('aria-busy', 'true');
       var rid = form.getAttribute('data-request') || (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, function (c) { return (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16); }));
       form.setAttribute('data-request', rid);
@@ -164,13 +253,15 @@
         starts_at: t.starts_at, ends_at: t.ends_at, attendees: String(form.attendees.value),
         community_name: form.community_name.value.trim() || form.contact_name.value.trim(), contact_name: form.contact_name.value, contact_email: form.contact_email.value,
         contact_phone: form.contact_phone.value, title: form.title.value, description: form.description.value, requirements: form.requirements.value, consent: form.consent.checked,
+        catering: extra.catering, alcohol: extra.alcohol, outside_food: extra.outside_food, equipment: extra.equipment,
       }).then(function (j) {
         var a = j.application;
         if (a.deposit_twd > 0 && !a.deposit_paid_at) return payDeposit(a.id, btn);
-        btn.disabled = false; btn.removeAttribute('aria-busy'); form.reset(); form.removeAttribute('data-request'); quote(); say(T.sent); loadApps();
+        btn.disabled = false; btn.removeAttribute('aria-busy'); form.reset(); form.removeAttribute('data-request'); avail = null; quote(); say(T.sent); loadApps();
       }, function (e) {
         btn.disabled = false; btn.removeAttribute('aria-busy');
         if (e.status === 401) return openLogin({ kind: 'book', draft: draft() });
+        if (e.status === 409) loadAvail();
         say(e.message, true);
       });
     });

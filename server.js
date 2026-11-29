@@ -67,7 +67,7 @@ const eventQuestions = require('./lib/event-questions');
 const { eventSlug, normalizeEventInput, localizeEvent, normalizeAttribution } = require('./lib/events');
 const { zoneSlots: zoneSlotsOf } = require('./lib/event-applications');
 const entities = require('./lib/entities');
-const { normalizeEventApplication, safeHttpUrl, applicationDeposit, approvalVenueFee, venueLabel, applicationVenueText, venuesOfLocation } = require('./lib/event-applications');
+const { addonsText, normalizeEventApplication, safeHttpUrl, applicationDeposit, approvalVenueFee, venueLabel, applicationVenueText, venuesOfLocation } = require('./lib/event-applications');
 const venueFees = require('./lib/venue-fees');
 const partnersLib = require('./lib/partners');
 const { sendMail, sendMailQuietly, NOTIFY_EMAIL } = require('./lib/mail');
@@ -715,6 +715,8 @@ async function migrate() {
   // refund_policy 同步寫入 events.registration_settings.refund_policy；source_url 為匯入來源網址（選填）。
   // 等等空間分區包場（staysquare.emoji.tw）：A–E 單區或組合，NULL＝舊式依人數級距
   await q(`ALTER TABLE event_applications ADD COLUMN IF NOT EXISTS zone TEXT`);
+  // 等等空間包場加購（KK 11/29）：{ catering, alcohol, outside_food, equipment[] }；NULL＝舊申請或其他品牌
+  await q(`ALTER TABLE event_applications ADD COLUMN IF NOT EXISTS addons JSONB`);
   await q(`ALTER TABLE event_applications ADD COLUMN IF NOT EXISTS refund_policy TEXT NOT NULL DEFAULT 'accept',
     ADD COLUMN IF NOT EXISTS source_url TEXT NOT NULL DEFAULT ''`);
   // 每筆報名／加購內含的場地茶飲費（元，150×張數；平台自建活動為 0）與參加者自行退票扣下的 10% 手續費（元）
@@ -1679,7 +1681,7 @@ async function userContact(userId) {
  * 後台收件通知仍即時寄出，失敗只記 log。 */
 function notifyAdminApplication(a) {
   sendMailQuietly({ to: NOTIFY_EMAIL, subject: `[後台] 新${appKind(a)}申請：${a.title}（${appVenue(a)}）`,
-    text: `${appKind(a)}｜${appVenue(a)}\n單位：${a.community_name}\n聯絡：${a.contact_name} ${a.contact_email} ${a.contact_phone || ''}\n時段：${fmtTaipei(a.starts_at)} – ${fmtTaipei(a.ends_at)}\n人數：${a.attendees}\n\n${a.description}\n\n需求：${a.requirements || '—'}\n\n審核：${ADMIN_BASE}/admin/events`, replyTo: a.contact_email });
+    text: `${appKind(a)}｜${appVenue(a)}\n單位：${a.community_name}\n聯絡：${a.contact_name} ${a.contact_email} ${a.contact_phone || ''}\n時段：${fmtTaipei(a.starts_at)} – ${fmtTaipei(a.ends_at)}\n人數：${a.attendees}\n\n${a.description}\n\n需求：${a.requirements || '—'}${a.addons ? '\n\n加購：\n' + (addonsText(a) || '—') + '\n應付合計：NT$' + Number(a.deposit_twd).toLocaleString('en-US') : ''}\n\n審核：${ADMIN_BASE}/admin/events`, replyTo: a.contact_email });
 }
 const applicationMail = require('./lib/event-application-mail');
 let applicationMailDraining = false;
@@ -1888,12 +1890,12 @@ app.use((req, res, next) => {
 app.use(require('./lib/lang-pref').langPrefMiddleware({
   applies: req => { const h = String(req.hostname || '').toLowerCase(); return !!BRAND_HOSTS[h] || (h === SITE_HOST && !ADMIN_MODE); },
   localized: (req, p) => BRAND_HOSTS[String(req.hostname || '').toLowerCase()]
-    ? /^\/(index\.html|cis\/?)?$/.test(p)
+    ? /^\/(index\.html|cis\/?)?$/.test(p) || (String(req.hostname || '').toLowerCase() === 'staysquare.emoji.tw' && /^\/venue\/?$/.test(p))
     : p === '/' || /^\/(events|event-application|halloween-2026|space|menu|at-cafe|3am|stay-square)\/?$/.test(p) || !!resolvePublicHtml(path.join(PUB, 'en'), p),
 }));
 // 子品牌 sitemap：首頁（＋等等空間子頁）× 三語，loc 與各頁 canonical 一致，每筆附 xhtml:link hreflang
 function brandSitemap(slug, host) {
-  const subs = [''];  // 等等空間 11/17 改一頁式，不再列子頁
+  const subs = [''].concat(slug === 'stay-square' ? ['venue'] : []);  // 等等空間一頁式（11/17）＋包場獨立頁（11/29）
   const loc = (lang, sub) => `https://${host}` + (lang === 'zh' ? (sub ? '/' + sub : '/') : '/' + lang + (sub ? '/' + sub : ''));
   const alts = sub => ['zh', 'en', 'ja'].map(l => `    <xhtml:link rel="alternate" hreflang="${l === 'zh' ? 'zh-Hant' : l}" href="${loc(l, sub)}"/>`).join('\n') + `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${loc('zh', sub)}"/>`;
   const urls = subs.flatMap(sub => ['zh', 'en', 'ja'].map(lang => `  <url>\n    <loc>${loc(lang, sub)}</loc>\n${alts(sub)}\n  </url>`));
@@ -1912,9 +1914,16 @@ app.use((req, res, next) => {
   }
   // 三語：/ 中文、/en、/ja，以及等等空間 CIC 式子頁；內容依語系伺服器端填入
   const staySub = slug === 'stay-square' && /^(?:\/(en|ja))?\/(about|spaces|membership|venue|access)\/?$/.exec(req.path);
-  if (staySub) {  // KK 11/17 改一頁式：舊子頁 301 到首頁對應錨點
+  if (staySub && staySub[2] !== 'venue') {  // KK 11/17 改一頁式：舊子頁 301 到首頁對應錨點
     const lang = staySub[1] || 'zh', sub = staySub[2];
     return res.redirect(301, (lang === 'zh' ? '/' : '/' + lang) + '#' + sub);
+  }
+  if (staySub) {  // KK 11/29：包場獨立頁 /venue、/en/venue、/ja/venue
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    const lang = staySub[1] || 'zh', wanted = (lang === 'zh' ? '' : '/' + lang) + '/venue';
+    if (req.path !== wanted) return res.redirect(301, wanted);
+    const file = path.join(PUB, 'brand-sites', lang === 'zh' ? '' : lang, 'stay-square-venue.html');
+    return publicSnapshot().then(snapshot => { publicPageCache(req, res); sendPage(res, file, '/' + slug, html => publicRender.renderSpace(html, snapshot, lang, slug)); }, next);
   }
   const langM = /^\/(?:index\.html|(en|ja)\/?(?:index\.html)?)?$/.exec(req.path);
   if (langM) {
@@ -3275,10 +3284,11 @@ app.delete('/api/admin/updates/:id', auth, adminOnly, requireDb, wrap(async (req
 
 /* ---- 場地與活動統一申請，通過後建立對應活動 ---- */
 const APPLICATION_FIELDS = `id,user_id,kind,venue,visibility,registration_mode,registration_url,event_id,community_name,contact_name,contact_email,contact_phone,
-  title,description,starts_at,ends_at,attendees,requirements,status,review_note,created_at,reviewed_at,deposit_twd,deposit_paid_at,refund_policy,source_url,zone`;
+  title,description,starts_at,ends_at,attendees,requirements,status,review_note,created_at,reviewed_at,deposit_twd,deposit_paid_at,refund_policy,source_url,zone,addons`;
 
 /** 申請的場地費試算（顯示用）：舊申請沒有 visibility 時視為公開外部。 */
 function applicationVenueQuote(a) {
+  if (a.zone && a.addons && venueFees.STAY_ZONES[a.zone]) return { ...venueFees.quoteStayHire({ zone: a.zone, slots: zoneSlotsOf(a), attendees: Number(a.attendees), ...a.addons }), fee_twd: a.deposit_twd, payer: 'organizer', due: 'submission' };
   if (a.zone) return { ...venueFees.quoteZoneFee({ zone: a.zone, slots: zoneSlotsOf(a) }), fee_twd: a.deposit_twd, payer: 'organizer', due: 'submission' };
   // 舊申請（11/17 前的 2F 交誼廳、未分區 3F 包場）：試算規則已停用，顯示送件時定額的場地費
   if (a.visibility === 'private' && a.venue !== '1F') return { venue: a.venue, visibility: 'private', attendees: Number(a.attendees), fee_twd: a.deposit_twd, slot_hours: venueFees.SLOT_HOURS, payer: 'organizer', due: 'submission', registration_mode: 'closed' };
@@ -3331,14 +3341,23 @@ app.post('/api/event-applications', auth, requireDb, wrap(async (req, res) => {
       await client.query('ROLLBACK');
       return res.status(429).json({ error: '申請送出過於頻繁，請稍後再試。' });
     }
+    // 等等空間分區包場：同一時段、共用區塊的申請不重複收件（全站序列化，避免兩人同時付款搶同一檔）
+    if (v.zone && venueFees.STAY_ZONES[v.zone]) {
+      await client.query(`SELECT pg_advisory_xact_lock(hashtext('stay-hire'))`);
+      const parts = venueFees.STAY_PARTS[v.zone];
+      if ((await stayBusy(client, v.starts_at, v.ends_at)).some(b => b.parts.some(x => parts.includes(x)))) {
+        await client.query('ROLLBACK');
+        return res.status(409).json({ error: '這個時段所選區域已有預約，請改選其他時段或區域。' });
+      }
+    }
     const application = (await client.query(
       `INSERT INTO event_applications
        (id,user_id,request_id,request_hash,community_name,contact_name,contact_email,contact_phone,
-        title,description,starts_at,ends_at,attendees,requirements,kind,venue,visibility,registration_mode,registration_url,deposit_twd,refund_policy,source_url,zone)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23) RETURNING ${APPLICATION_FIELDS}`,
+        title,description,starts_at,ends_at,attendees,requirements,kind,venue,visibility,registration_mode,registration_url,deposit_twd,refund_policy,source_url,zone,addons)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24) RETURNING ${APPLICATION_FIELDS}`,
       [uid('ea_'),req.auth.sub,requestId,hash,v.community_name,v.contact_name,v.contact_email,v.contact_phone,
         v.title,v.description,v.starts_at,v.ends_at,v.attendees,v.requirements,v.kind,v.venue,v.visibility||null,v.registration_mode||null,v.registration_url||'',
-        applicationDeposit(v,{member:zoneMember}),v.refund_policy||'accept',v.source_url||'',v.zone||null])).rows[0];
+        applicationDeposit(v,{member:zoneMember}),v.refund_policy||'accept',v.source_url||'',v.zone||null,v.addons?JSON.stringify(v.addons):null])).rows[0];
     // 收件確認與狀態同一交易寫入佇列：申請成立就一定有對應通知，寄送由背景工作保證完成。
     await createApplicationEvent(client, application);
     const update = await queueApplicationUpdate(client, { application, kind: 'submitted', actor: req.auth.sub });
@@ -3366,13 +3385,13 @@ async function fulfillApplicationDeposit(session) {
 
 app.post('/api/event-applications/:id/deposit/checkout', auth, requireDb, wrap(async (req, res) => {
   if (!stripe) return res.status(503).json({ error: '線上付款尚未開通，請來信 us@emoji.tw 安排場地費付款。' });
-  const a = (await q(`SELECT id,title,status,visibility,deposit_twd,deposit_paid_at,contact_email,zone FROM event_applications WHERE id=$1 AND user_id=$2`, [req.params.id, req.auth.sub])).rows[0];
+  const a = (await q(`SELECT id,title,status,visibility,deposit_twd,deposit_paid_at,contact_email,zone,addons FROM event_applications WHERE id=$1 AND user_id=$2`, [req.params.id, req.auth.sub])).rows[0];
   if (!a) return res.status(404).json({ error: '找不到這筆申請。' });
   if (!a.deposit_twd || a.deposit_paid_at || a.status === 'rejected') return res.status(409).json({ error: '這筆申請目前不需要支付場地費。' });
   const base = ['en','ja'].includes(req.body?.lang) ? '/' + req.body.lang : '';
   const session = await stripe.checkout.sessions.create({
     mode: 'payment', payment_method_types: ['card'], customer_email: a.contact_email,
-    line_items: [{ price_data: { currency: 'twd', product_data: { name: `${a.zone ? (venueFees.hireZone(a.zone)?.brand || '言文字') + '包場場地費' : a.visibility === 'private' ? '言文字包場活動場地費' : '言文字場地茶飲費'}｜${a.title}`.slice(0, 250) }, unit_amount: a.deposit_twd * 100 }, quantity: 1 }],
+    line_items: [{ price_data: { currency: 'twd', product_data: { name: `${a.zone ? (venueFees.hireZone(a.zone)?.brand || '言文字') + (a.addons ? '包場費用' : '包場場地費') : a.visibility === 'private' ? '言文字包場活動場地費' : '言文字場地茶飲費'}｜${a.title}`.slice(0, 250) }, unit_amount: a.deposit_twd * 100 }, quantity: 1 }],
     success_url: appPaidUrl(req.body, 'deposit_paid={CHECKOUT_SESSION_ID}'),
     cancel_url: brandReturnBase(req.body) ? `${brandReturnBase(req.body)}?deposit_canceled=1` : `${SITE_BASE}${base}/events?apply=1`,
     metadata: { kind: 'application-deposit', application_id: a.id, user_id: req.auth.sub },
@@ -6134,7 +6153,9 @@ function appPaidUrl(body, query) {
 function brandReturnBase(body) {
   const host = String(body?.return_host || '').toLowerCase();
   if (!BRAND_HOSTS[host] || !WEB_ORIGINS.includes('https://' + host)) return null;
-  return 'https://' + host + (['en', 'ja'].includes(body?.lang) ? '/' + body.lang : '/');
+  const pre = ['en', 'ja'].includes(body?.lang) ? '/' + body.lang : '';
+  if (body?.return_path === 'venue' && BRAND_HOSTS[host] === 'stay-square') return 'https://' + host + pre + '/venue';  // 包場頁取消付款回 /venue
+  return 'https://' + host + (pre || '/');
 }
 // 會員摘要（子品牌站登入後顯示姓名與會籍狀態用；不含點數與活動）
 app.get('/api/me/summary', auth, requireDb, wrap(async (req, res) => {
@@ -6300,6 +6321,31 @@ async function fulfillLoungeCheckout(session) {
   } catch (e) { await client.query('ROLLBACK').catch(() => {}); if (e.code === '23505') return { already: true }; throw e; } finally { client.release(); }
   return out;
 }
+
+/* 等等空間包場佔用（KK 11/29）：已通過、已付款、免費待審，或 30 分鐘內剛送出待付款的分區申請，
+ * 以及管理員直接建立、地點在 3F 的未取消活動（視為整層）。回傳 [{starts_at, ends_at, parts}]，不含申請人資料。 */
+async function stayBusy(db, from, to) {
+  const apps = (await db.query(
+    `SELECT zone,starts_at,ends_at FROM event_applications
+     WHERE zone = ANY($3) AND status<>'rejected' AND starts_at < $2 AND ends_at > $1
+       AND (status='approved' OR deposit_paid_at IS NOT NULL OR deposit_twd=0 OR created_at > now() - interval '30 minutes')
+       AND NOT EXISTS (SELECT 1 FROM events e WHERE e.id=event_id AND e.status='已取消')`,
+    [from, to, Object.keys(venueFees.STAY_ZONES)])).rows;
+  const evs = (await db.query(
+    `SELECT location,starts_at,ends_at FROM events e WHERE e.status NOT IN ('已取消','草稿') AND e.starts_at < $2 AND COALESCE(e.ends_at, e.starts_at + interval '2 hours') > $1
+       AND NOT EXISTS (SELECT 1 FROM event_applications a WHERE a.event_id=e.id)`, [from, to])).rows;
+  return apps.map(a => ({ starts_at: a.starts_at, ends_at: a.ends_at, parts: venueFees.STAY_PARTS[a.zone] }))
+    .concat(evs.filter(e => venuesOfLocation(e.location).includes('3F')).map(e => ({ starts_at: e.starts_at, ends_at: e.ends_at || new Date(+new Date(e.starts_at) + 7200e3), parts: venueFees.STAY_PARTS.ALL })));
+}
+// 公開：等等空間某日（08:00 起至隔日 08:00）各區已佔用時段，前台查空檔用；business_day＝台灣上班日（平日白天只開單區與 A+B）
+app.get('/api/stay/availability', requireDb, wrap(async (req, res) => {
+  const date = String(req.query.date || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date + 'T00:00:00+08:00'))) return res.status(400).json({ error: '請選擇日期。' });
+  const from = new Date(Date.parse(date + 'T08:00:00+08:00')), to = new Date(+from + 24 * 3600e3);
+  res.set('Cache-Control', 'no-store');
+  const busy = (await stayBusy(pool, from, to)).map(b => ({ starts_at: new Date(b.starts_at).toISOString(), ends_at: new Date(b.ends_at).toISOString(), parts: b.parts }));
+  res.json({ date, business_day: venueFees.isTaiwanBusinessDay(date), busy });
+}));
 
 // 公開：未來 90 天已排定的場地時段（僅時段與樓層，不含申請人資料）與公開活動
 app.get('/api/venue/schedule', requireDb, wrap(async (_req, res) => {

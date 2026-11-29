@@ -74,8 +74,9 @@ for (const [lang, [dir]] of Object.entries(LANGS)) {
       assert.ok(html.includes(`href="#${id}"`), id + ' 導覽錨點');
     }
     assert.equal((html.match(/<h1[ >]/g) || []).length, 1, '只有一個 h1');
-    assert.doesNotMatch(html, /href="(?:\/(?:en|ja))?\/(?:about|spaces|membership|venue|access)"/, '不連舊子頁');
-    for (const id of SQ_SECTIONS) assert.ok(!fs.existsSync(`public/brand-sites/${dir}stay-square-${id}.html`), id + ' 子頁檔已移除');
+    assert.doesNotMatch(html, /href="(?:\/(?:en|ja))?\/(?:about|spaces|membership|access)"/, '不連舊子頁');
+    for (const id of SQ_SECTIONS.filter(x => x !== 'venue')) assert.ok(!fs.existsSync(`public/brand-sites/${dir}stay-square-${id}.html`), id + ' 子頁檔已移除');
+    assert.ok(html.includes(`href="${dir ? '/' + dir.slice(0, -1) : ''}/venue"`), '首頁連到包場獨立頁（KK 11/29）');
   });
 }
 
@@ -138,3 +139,21 @@ test('約書旅價目（KK 2026-11-11）：兩層 24 小時同價，入場 150�
     for (const k of [/手沖咖啡|[Pp]our-over|ハンドドリップ/, /零食|snack|スナック/, /100 吋|100-inch|100インチ/, /劇院音響|theatre sound|シアター音響/, /Switch/, /桌遊|board games|ボードゲーム/, /漫畫|manga|マンガ/, /雜誌|magazines|雑誌/]) assert.match(text, k, `${f}: ${k}`);
   }
 });
+
+// 包場獨立頁（KK 2026-11-29）：/venue 三語，介紹 A–E 區＋分步預約；canonical／hreflang 指向 /venue，導覽連回首頁錨點
+for (const [lang, [dir, htmlLang]] of Object.entries(LANGS)) {
+  test(`stay-square/${lang}：包場獨立頁 /venue`, () => {
+    const html = fs.readFileSync(`public/brand-sites/${dir}stay-square-venue.html`, 'utf8');
+    const body = text(html), pre = lang === 'zh' ? '' : '/' + lang;
+    assert.ok(html.includes(`<link rel="canonical" href="https://staysquare.emoji.tw${pre}/venue">`), 'canonical');
+    for (const [l, [, hl]] of Object.entries(LANGS)) assert.ok(html.includes(`hreflang="${hl}" href="https://staysquare.emoji.tw${l === 'zh' ? '' : '/' + l}/venue"`), 'hreflang ' + l);
+    assert.equal((html.match(/<h1[ >]/g) || []).length, 1, '只有一個 h1');
+    for (const z of ['a', 'b', 'c', 'd', 'e']) assert.equal((html.match(new RegExp(`id="zone-${z}"`, 'g')) || []).length, 1, z + ' 區介紹');
+    assert.ok(html.includes(`href="${pre || '/'}#membership"`) || html.includes(`href="${pre}/#membership"`), '導覽連回首頁錨點');
+    assert.ok(html.includes('id="book"') && html.includes('data-stay'), '分步預約表單');
+    assert.doesNotMatch(body, floors, '不寫樓層');
+    assert.doesNotMatch(body, /淋浴|交誼廳|膠囊|約書旅|Rest Book|會籍/i);
+    assert.doesNotMatch(body, /9\u00a0?折|10% off/, '包場改加購餐飲免場地費，不再寫 9 折');
+    assert.ok(!/style="/.test(html));
+  });
+}

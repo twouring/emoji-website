@@ -225,6 +225,9 @@ TapPay Pay by Prime 結帳。body：`{ prime, lines?[], name, phone?, email? }`�
 ### GET /api/venue/schedule
 未來 90 天已排定的場地時段與公開活動，回 `{ bookings: [{ venue, kind, starts_at, ends_at }], events: [{ title, slug, location, starts_at, ends_at, venues }] }`。`venues` 為該活動佔用的空間代碼（`1F`／`2F`／`3F`／`4F`）：由場地申請轉成的活動用申請的空間，其餘由 `location` 文字推斷，寫不出樓層視為全棟。`bookings` 只含審核通過的申請時段，不含申請人資料；供申請表與行事曆顯示「已排定」。快取 5 分鐘。
 
+### GET /api/stay/availability
+等等空間包場查空檔（staysquare.emoji.tw/venue 用，公開、不快取）。query：`date=YYYY-MM-DD`（台灣日期，涵蓋當天 08:00 至隔天 08:00）。回 `{ date, business_day, busy: [{ starts_at, ends_at, parts }] }`：`parts` 為佔用的實體區塊（`A`–`E`，`P`＝電話亭；組合區展開，如 `AB`→`["A","B"]`、`ALL`→全部）。佔用來源：分區申請中已通過、已付款、免費待審，或 30 分鐘內剛送出待付款者；以及管理員直接建立、地點在 3F 的未取消活動（視為整層）。`business_day`＝台灣上班日，前台據此在平日 09:00–18:00 停用三區以上與整體空間。不含申請人資料。日期格式錯誤回 400。
+
 ### Stripe 帳號
 所有結帳、活動付款、退款與 webhook 都必須使用 Stripe「Emoji 言文字」帳號 `acct_1Ts2y95NXMKDsl40`。
 
@@ -1230,6 +1233,7 @@ body：`{ request_id, visibility, registration_mode, registration_url?, refund_p
 
 - `visibility`：`public` 或 `private`。僅為重試舊草稿相容，允許省略 visibility。
 - `zone`（等等空間分區包場，staysquare.emoji.tw 使用）：`A` `B` `C` `D` `E` `AB` `ABC` `ABCD` `ALL`，只限 `venue:'3F'`＋`visibility:'private'`。開始須整點、長度為 2 小時倍數（最多 6 時段），人數不得超過該區有桌椅上限（A–C 15、D 10、E 4、AB 30、ABC 45、ABCD 55、ALL 59）。場地費＝每時段單價（A 1,800／B、C 1,400／D 1,200／E 600／AB 3,000／ABC 4,200／ABCD 5,200／ALL 6,400）× 時段數；E 會議室送出時有有效會籍免費（`deposit_twd=0`）。場地費付款 `POST /api/event-applications/:id/deposit/checkout` 帶 `return_host` 時回該站 `?deposit_paid=<session>`。
+- 等等空間加購（KK 2026-11-29，只限 `zone` 為 A–E／組合）：`catering`（`''`、`buffet`、`set`）、`alcohol`（boolean，只在有 catering 時有效）、`outside_food`（boolean）、`equipment`（`screen`、`hdmi`、`mic`、`whiteboard`、`power` 的陣列，免費、只記錄需求）。存在 `application.addons`。應付金額 `deposit_twd`＝場地費（有加購餐飲則為 0）＋餐飲（buffet 無酒精 500／有酒精 750、套餐 無酒精 750／有酒精 1,000，× 人數）＋自帶外食清潔費（100 × 人數）。平日（台灣上班日）09:00–18:00 只收單區與 `AB`，其餘回 400。所選區塊與既有佔用（定義同 `GET /api/stay/availability`）重疊回 409。付款取消帶 `return_path:'venue'` 時回 `/venue?deposit_canceled=1`。
 - 公開活動 `registration_mode`：`native`（透過言文字售票，不存外部網址；審核通過後活動為 `報名中`，每張票自動加收場地茶飲費 NT$150 由參加者付）或 `external`（前往其他售票平台，必填不含帳密的 HTTP(S) `registration_url`，最多 2000 字）。未指定時視為 `external`（舊表單相容）。私人強制 `closed`、清除連結。
 - `refund_policy`：言文字售票的參加者退票政策，`accept`（預設，活動開始前 8 日前可自行退票，扣票價 10%）或 `none`（不可退、可轉票），寫入活動 `registration_settings.refund_policy`。`source_url`：從其他平台匯入時的原網址（選填，HTTP(S)）。
 - `deposit_twd`（主辦人應付場地費，規格 v2 §4.6）：私人活動送件時依空間與人數定額（三樓 1–10 人 5,000／11–20 人 10,000／21–30 人 15,000／31–40 人 20,000／41 人以上每人 500；二樓 10,000；一樓包場 30,000），取代舊訂金 NT$1,000，付款後才可審核通過。公開活動送件時為 0；外部售票在審核通過時設定為 150×預估人數。回應另含 `venue_fee`（同 `GET /api/venue-fee/quote` 的試算，含三樓 >60 人的 `warning`）。

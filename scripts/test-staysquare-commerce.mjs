@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { STAY_ZONES, quoteZoneFee } = require('../lib/venue-fees.js');
-const { normalizeEventApplication, applicationDeposit, applicationVenueText } = require('../lib/event-applications.js');
+const { STAY_ZONES, quoteZoneFee, quoteStayHire, stayHireTimeError, STAY_CATERING, STAY_EQUIPMENT, OUTSIDE_FOOD_FEE } = require('../lib/venue-fees.js');
+const { normalizeEventApplication, applicationDeposit, applicationVenueText, addonsText } = require('../lib/event-applications.js');
 const { PLAN_PRICE_TWD } = require('../lib/plans.js');
 
 const base = {
@@ -65,7 +65,11 @@ for (const dir of ['', 'en/', 'ja/']) {
       assert.ok(m, plan);
       assert.equal(Number(m[1].replace(/,/g, '')), PLAN_PRICE_TWD[plan], plan + ' 價格');
     }
-    html = fs.readFileSync(`public/brand-sites/${dir}stay-square.html`, 'utf8');
+    html = fs.readFileSync(`public/brand-sites/${dir}stay-square-venue.html`, 'utf8');  // 包場表單在 /venue（KK 11/29）
+    assert.ok(html.includes('<script src="/sso-client.js" defer></script>\n<script src="/brand-sites/stay-square-shop.js" defer></script>'));
+    for (const [k, c] of Object.entries(STAY_CATERING)) assert.ok(html.includes(`value="${k}" data-soft="${c.soft}" data-alcohol="${c.alcohol}"`), k + ' 餐飲價與後端一致');
+    for (const k of Object.keys(STAY_EQUIPMENT)) assert.ok(html.includes(`name="equipment" value="${k}"`), k);
+    assert.ok(html.includes(`NT$${OUTSIDE_FOOD_FEE}`) && html.includes('name="outside_food"'));
     for (const [zone, z] of Object.entries(STAY_ZONES)) {
       assert.ok(html.includes(`value="${zone}" data-fee="${z.fee}" data-max="${z.max}"`), zone);
     }
@@ -83,4 +87,55 @@ test('前端只在本站存 token、結帳帶 return_host', () => {
   assert.match(js, /SSO\.silent\(KEY\)/, '沒 token 先向 SSO 靜默取');
   assert.match(js, /SSO && ssoOk \? SSO\.wrap\(u\) : u/, '登入鈕經 SSO callback；SSO 連不上退回本站登入');
   assert.ok(!/innerHTML/.test(js), '不用 innerHTML 塞使用者資料');
+});
+
+// 包場加購（KK 2026-11-29）：buffet 500／750、套餐 750／1,000（每人、全體人數）；加購餐飲免場地費；自帶外食清潔費 100／人
+test('加購價格與免場地費規則', () => {
+  assert.deepEqual(Object.fromEntries(Object.entries(STAY_CATERING).map(([k, c]) => [k, [c.soft, c.alcohol]])), { buffet: [500, 750], set: [750, 1000] });
+  assert.equal(OUTSIDE_FOOD_FEE, 100);
+  const plain = quoteStayHire({ zone: 'AB', slots: 2, attendees: 20 });
+  assert.equal(plain.fee_twd, 6000, '沒加購＝場地費');
+  const buffet = quoteStayHire({ zone: 'AB', slots: 2, attendees: 20, catering: 'buffet' });
+  assert.equal(buffet.venue_twd, 0); assert.equal(buffet.venue_waived, true); assert.equal(buffet.fee_twd, 10000, 'buffet 無酒精 500×20，免場地費');
+  assert.equal(quoteStayHire({ zone: 'AB', slots: 2, attendees: 20, catering: 'buffet', alcohol: true }).fee_twd, 15000);
+  assert.equal(quoteStayHire({ zone: 'A', slots: 1, attendees: 10, catering: 'set' }).fee_twd, 7500);
+  assert.equal(quoteStayHire({ zone: 'A', slots: 1, attendees: 10, catering: 'set', alcohol: true }).fee_twd, 10000);
+  assert.equal(quoteStayHire({ zone: 'A', slots: 1, attendees: 10, alcohol: true }).fee_twd, 1800, '沒選餐飲時酒精選項無效');
+  assert.equal(quoteStayHire({ zone: 'A', slots: 1, attendees: 10, outside_food: true }).fee_twd, 2800, '場地費＋清潔費 100×10');
+  assert.equal(quoteStayHire({ zone: 'A', slots: 1, attendees: 10, catering: 'buffet', outside_food: true }).fee_twd, 6000, '餐飲＋清潔費，免場地費');
+  assert.ok(quoteStayHire({ zone: 'A', slots: 1, attendees: 10, catering: 'toString' }).error);
+  assert.ok(quoteStayHire({ zone: 'A', slots: 1, attendees: 16 }).error, '人數上限照舊');
+});
+
+test('分區包場申請帶加購：存 addons、應付金額含餐飲與清潔費', () => {
+  const v = normalizeEventApplication({ ...base, zone: 'A', attendees: '10', catering: 'set', alcohol: true, outside_food: true, equipment: ['mic', 'hdmi', 'mic'] }).value;
+  assert.deepEqual(v.addons, { catering: 'set', alcohol: true, outside_food: true, equipment: ['mic', 'hdmi'] });
+  assert.equal(applicationDeposit(v), 11000, '套餐含酒 1,000×10＋清潔費 100×10，免場地費');
+  assert.match(addonsText(v), /套餐（有酒精）× 10 人/);
+  assert.match(addonsText(v), /麥克風與喇叭/);
+  const none = normalizeEventApplication({ ...base, zone: 'A', attendees: '10' }).value;
+  assert.deepEqual(none.addons, { catering: '', alcohol: false, outside_food: false, equipment: [] });
+  assert.equal(applicationDeposit(none), 1800);
+  assert.ok(normalizeEventApplication({ ...base, zone: 'A', attendees: '10', catering: 'x' }).error);
+  assert.ok(normalizeEventApplication({ ...base, zone: 'A', attendees: '10', equipment: ['laser'] }).error);
+  assert.ok(normalizeEventApplication({ ...base, zone: 'A', attendees: '10', outside_food: 'yes' }).error);
+  assert.equal(applicationDeposit(normalizeEventApplication({ ...base, zone: 'E', attendees: '4', catering: 'buffet' }).value, { member: true }), 2000, 'E 會議室方案使用者：場地費本來就 0，餐飲照收');
+});
+
+test('平日 09:00–18:00 只開放單區與 A+B', () => {
+  // 2099-06-22 是週一（非國定假日清單年份，只排除週六日）
+  assert.match(stayHireTimeError('ABC', '2099-06-22T06:00:00.000Z', '2099-06-22T08:00:00.000Z'), /平日 09:00–18:00/);
+  assert.equal(stayHireTimeError('AB', '2099-06-22T06:00:00.000Z', '2099-06-22T08:00:00.000Z'), null);
+  assert.equal(stayHireTimeError('ALL', '2099-06-22T10:00:00.000Z', '2099-06-22T12:00:00.000Z'), null, '平日 18:00 後可');
+  assert.match(stayHireTimeError('ALL', '2099-06-22T09:00:00.000Z', '2099-06-22T11:00:00.000Z'), /平日/, '跨進 17:00 也擋');
+  assert.equal(stayHireTimeError('ALL', '2099-06-20T06:00:00.000Z', '2099-06-20T08:00:00.000Z'), null, '週六可');
+  assert.match(normalizeEventApplication({ ...base, zone: 'ABC', attendees: '30', starts_at: '2099-06-22T14:00', ends_at: '2099-06-22T16:00' }).error, /平日/);
+});
+
+test('server：空檔查詢 API、重複預約擋下、addons 欄位、包場頁取消付款回 /venue', () => {
+  assert.match(server, /app\.get\('\/api\/stay\/availability', requireDb/);
+  assert.match(server, /ADD COLUMN IF NOT EXISTS addons JSONB/);
+  assert.match(server, /pg_advisory_xact_lock\(hashtext\('stay-hire'\)\)/);
+  assert.match(server, /status\(409\)\.json\(\{ error: '這個時段所選區域已有預約/);
+  assert.match(server, /return_path === 'venue'/);
 });
