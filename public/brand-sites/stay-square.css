@@ -813,3 +813,9 @@
 #book, .sq-stepper { scroll-margin-top:80px; }
 .sq-zonecard__price { flex:1 1 auto; min-width:0; }
 .sq-zonecard__foot { min-width:0; }
+/* 不要雙滾軸（KK 11/30）：行事曆格子不設高度、不內捲，表頭改黏在頁面導覽列下方 */
+.sq-cal__scroll, .bs--stay-square .sq-cal__scroll { max-height:none; overflow:visible; }
+.sq-cal__grid thead th { top:76px; }
+@media (max-width:640px) { .sq-cal__grid thead th { top:64px; } }
+.sq-cal__grid td { height:36px; }
+.sq-cal__grid td button { min-height:36px; }
