@@ -421,9 +421,8 @@
     const cat = String(item?.cat || '');
     if (cat === 'COMBO') return [];   // 套餐的選項由 comboGroups 依內容產生
     const ML = global.MenuLib;
-    // 店家自訂選項（menu-lib normalizeOptions）：接在系統規格後面；in combo＝套餐內選品只列不加價的組（套餐價不含選項加價）
+    // 店家自訂選項（menu-lib normalizeOptions）：接在系統規格後面；套餐內選品也列出（含加價組，KK 11/30：晨光貝果套餐選原味貝果要能加醬料／配料），加價由伺服器 comboParts 依 part 備註計算
     const custom = () => (ML && ML.normalizeOptions ? ML.normalizeOptions(item && item.options) : [])
-      .filter(g => !(ctx && ctx.inCombo && g.choices.some(c => c.add)))
       .map((g, i) => ({ key: 'x' + i, label: g.label, choices: g.choices.map(ML.optionChoiceText), custom: true }));
     if (item && item.auto_options === false) return custom();
     const title = [item?.zh, item?.en].filter(Boolean).join(' ').toLowerCase();

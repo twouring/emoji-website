@@ -18,13 +18,13 @@ test('文字格式解析：名稱 ≤6 字、至少 2 選項、加價 0–1000�
   assert.equal(ML.normalizeOptions([{ label: '這個名稱太長了啦', choices: ['a', 'b'] }])[0].label, '這個名稱太長');
 });
 
-test('optionGroups：自訂選項接在系統規格後；auto_options:false 只剩自訂；套餐內選品不列有加價的組', () => {
+test('optionGroups：自訂選項接在系統規格後；auto_options:false 只剩自訂；套餐內選品也列加價組', () => {
   const it = { cat: 'MAIN', zh: '咖哩飯', options: [{ label: '辣度', choices: [{ zh: '不辣' }, { zh: '大辣' }] }, { label: '加料', choices: [{ zh: '不加' }, { zh: '加蛋', add: 20 }] }] };
   const g = OL.optionGroups(it, 'zh');
   assert.deepEqual(g.map(x => x.label), ['飯量', '辣度', '加料']);
   assert.deepEqual(g[2].choices, ['不加', '加蛋 +$20']);
   assert.deepEqual(OL.optionGroups({ ...it, auto_options: false }, 'en').map(x => x.label), ['辣度', '加料']);
-  assert.deepEqual(OL.optionGroups(it, 'zh', { inCombo: true }).map(x => x.label), ['飯量', '辣度']);
+  assert.deepEqual(OL.optionGroups(it, 'zh', { inCombo: true }).map(x => x.label), ['飯量', '辣度', '加料'], '套餐內選品也列出加價組（KK 11/30）');
   assert.deepEqual(OL.optionGroups({ cat: 'COFFEE', zh: '拿鐵', auto_options: false }, 'zh'), [], '關掉系統選項且沒自訂＝沒有選項');
 });
 
@@ -65,4 +65,28 @@ test('接線：MCP pos_menu_save 收 options_text／auto_options；POS 菜單內
   const pc = read('public/pos-content.js');
   assert.match(pc, /id="mc-options"/); assert.match(pc, /id="mc-auto"/); assert.match(pc, /body\.options_text=g\('#mc-options'\)\.value/);
   assert.match(read('public/admin.html'), /options: \(MENU_DOC\.items\.find/);
+});
+
+test('套餐內選原味貝果：帶出醬料／配料，伺服器把選項加價算進套餐（KK 11/30）', () => {
+  const bagel = ML.normalizeItem({ id: 'b1', venue: 'CAFE', cat: 'BREAD', zh: '原味貝果', price: 80, published: true, auto_options: false, options: ML.optionsFromText('醬料：不加、奶油起司＋草莓果醬+20、無花果醬+20\n配料：不加、美式炒蛋+35、酪梨+40') });
+  const fig = ML.normalizeItem({ id: 'b2', venue: 'CAFE', cat: 'BREAD', zh: '無花果核桃蜂蜜奶油貝果', price: 150, published: true });
+  const am = ML.normalizeItem({ id: 'd1', venue: 'CAFE', cat: 'COFFEE', zh: '美式咖啡', price: 150, published: true });
+  const set = ML.normalizeItem({ id: 'c1', venue: 'CAFE', cat: 'COMBO', zh: '晨光貝果套餐', price: 200, published: true, combo: ML.comboFromText('貝果：原味貝果、無花果核桃蜂蜜奶油貝果+50\n飲品：美式咖啡') });
+  const items = [bagel, fig, am, set];
+  const g = OL.comboGroups(set, items, 'zh');
+  const subs = g.filter(x => x.sub && x.sub.zh === '原味貝果').map(x => x.label);
+  assert.deepEqual(subs, ['原味貝果・醬料', '原味貝果・配料']);
+  const picks = { main: '原味貝果' };
+  const sauce = g.find(x => x.label === '原味貝果・醬料'), top = g.find(x => x.label === '原味貝果・配料');
+  picks[sauce.key] = sauce.choices[1]; picks[top.key] = top.choices[2];
+  const pay = OL.comboPayload(g, picks);
+  assert.equal(pay.main.note, '醬料：奶油起司＋草莓果醬 +$20；配料：酪梨 +$40');
+  const menu = new Map(items.map(x => [x.id, x]));
+  const line = T.addLine([], menu, { item_id: 'c1', qty: 1, guest: 'abcdefgh1', combo: pay })[0];
+  assert.equal(line.price, 260, '200 + 醬料 20 + 酪梨 40');
+  assert.equal(line.parts[0].note, '醬料：奶油起司＋草莓果醬 +$20；配料：酪梨 +$40');
+  const plain = T.addLine([], menu, { item_id: 'c1', qty: 1, guest: 'abcdefgh1', combo: OL.comboPayload(g, { main: '原味貝果' }) })[0];
+  assert.equal(plain.price, 200, '不加＝原價');
+  const figLine = T.addLine([], menu, { item_id: 'c1', qty: 1, guest: 'abcdefgh1', combo: { main: { zh: '無花果核桃蜂蜜奶油貝果' }, drink: { zh: '美式咖啡' } } })[0];
+  assert.equal(figLine.price, 250);
 });
