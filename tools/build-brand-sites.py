@@ -283,7 +283,6 @@ ATC_COFFEE = [
     (190, ('黑糖拿鐵', 'Brown Sugar Latte', '黒糖ラテ'), ('黑糖焦香配濃縮與鮮奶。', 'Caramelized brown sugar with espresso and milk.', '黒糖の香ばしさにエスプレッソとミルク。')),
     (180, ('西西里咖啡', 'Espresso Romano', 'シチリアコーヒー'), ('濃縮、檸檬、氣泡水，酸甜清爽。', 'Espresso, lemon and sparkling water; bright and tart.', 'エスプレッソ、レモン、炭酸水。甘酸っぱく爽やか。')),
     (180, ('柚子美式', 'Yuzu Americano', '柚子アメリカーノ'), ('柚子果漿加美式，微酸回甘。', 'Yuzu purée with Americano; lightly tart.', '柚子ピューレとアメリカーノ。ほのかな酸味。')),
-    (180, ('維也納咖啡', 'Vienna Coffee', 'ウィンナーコーヒー'), ('濃縮覆上鮮奶油與可可粉。', 'Espresso under whipped cream and cocoa.', 'エスプレッソに生クリームとココア。')),
 ]
 
 
