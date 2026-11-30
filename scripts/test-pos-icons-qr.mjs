@@ -89,7 +89,7 @@ test('桌號 QR 單：不印桌號（KK 11/14）；印人數、單號、開桌�
   {const {context,texts}=mk('BAR',false);await context.printTableQr('B2','url',{});
     assert.ok(!texts.some(t=>t.includes('低消')||t.includes('服務費')),'11/1 前不印低消、服務費');}
   {const {context,texts}=mk('CAFE');await context.printTableQr('A1','url',{party_size:2});
-    assert.ok(texts.includes('最後點餐 餐點 17:00／飲品 17:30'));assert.ok(texts.includes('低消每人一杯飲料・另加 10% 服務費・餐具水自取回收'),texts.join('|'));assert.ok(texts.some(t=>t.includes('服務費')),'在咖啡印 10% 服務費');
+    assert.ok(texts.includes('最後點餐 餐點 17:00／飲品 17:30'));assert.ok(texts.includes('低消每人一杯飲料・另加 10% 服務費・餐具水自取'),texts.join('|'));assert.ok(texts.includes('用餐完請自助回收'),'自助回收獨立一條（11/30）');assert.ok(texts.some(t=>t.includes('服務費')),'在咖啡印 10% 服務費');
     assert.ok(texts.includes('大人 2　・　小孩 0'));}
 });
 
@@ -101,8 +101,17 @@ test('桌號 QR 單印 Wi-Fi 名稱與密碼（KK 11/1），字級最小 16 點�
   for(const m of fn.matchAll(/(?:line|wrap)\([^;]*?,(\d+),(?:true|false)/g))assert.ok(Number(m[1])>=16,'字太小：'+m[0]);
 });
 
-test('在咖啡 QR 單印自助規則：餐具、水自取・用餐完自助回收（KK 11/2）',()=>{
+test('在咖啡 QR 單印自助規則：餐具、水自取；用餐完自助回收獨立放大（KK 11/2、11/30）',()=>{
   const src=fs.readFileSync(new URL('../public/pos-ops.js',import.meta.url),'utf8');
-  assert.match(src,/else if\(qv==='CAFE'\)notes\.push\(\['餐具、水自取・用餐完自助回收'/,'低消未生效時照舊');
-  assert.match(src,/notes\.push\(\[cafeMinNote\[0\]\+'・餐具水自取回收'/,'在咖啡低消與自助規則併一條（90mm 已滿，KK 11/7）');
+  assert.match(src,/else if\(qv==='CAFE'\)notes\.push\(\['餐具、水自取'/,'低消未生效時照舊');
+  assert.match(src,/notes\.push\(\[cafeMinNote\[0\]\+'・餐具水自取'/,'在咖啡低消與餐具水自取併一條');
+  assert.match(src,/if\(qv==='CAFE'\)notes\.push\(\['用餐完請自助回收','Please return your dishes',30\]\)/,'自助回收獨立一條、放大到 30 點（11/30）');
+});
+
+test('在咖啡 QR 單（低消生效＋鼓勵小語）：自助回收 30 點粗體，整張仍壓在 90mm 內（11/30）',async()=>{
+  const r=qrContext({venue:'CAFE'});
+  r.context.MenuLib={orderWindow:()=>({venue:'CAFE'}),barPolicyActive:()=>false,cafePolicyActive:()=>true,CAFE_MIN_SPEND:300,SERVICE_RATE:0.1,cafeMinimumOf:n=>({type:'amount',people:n,per:300,total:300*n,weekend:true})};
+  await r.context.printTableQr('A12','https://example.test/order?s=1&k=x',{people:4,opened_at:'2026-11-30T03:00:00Z'});
+  assert.ok(r.texts.includes('用餐完請自助回收'));
+  const out=r.canvases.at(-1);assert.ok(out.height-200<=720,'留白以下 '+(out.height-200)+' 點超過 90mm');
 });
