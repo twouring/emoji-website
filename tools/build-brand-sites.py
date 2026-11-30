@@ -260,7 +260,7 @@ ATC_SETS = [
      ('原味貝果，或換無花果核桃蜂蜜奶油貝果（+50）。趕時間的早上剛好。',
       'A plain bagel, or the fig, walnut & honey cream cheese bagel (+50). Right for a quick morning.',
       'プレーンベーグル、またはいちじく・くるみ・はちみつクリームチーズ（+50）。急ぐ朝にちょうどいい。')),
-    ('set-onigiri', 300, ('和風飯糰套餐', 'Japanese Onigiri Set', '和風おにぎりセット'),
+    ('set-onigiri', 320, ('和風飯糰套餐', 'Japanese Onigiri Set', '和風おにぎりセット'),
      ('海苔馬告豬肉時雨煮飯糰，或鹽烤雞腿昆布飯糰（+20）。附沙拉與柴魚醬油冷豆腐。',
       'Nori onigiri with maqaw pork shigureni, or salt-grilled chicken & kombu (+20). With salad and chilled tofu.',
       '海苔おにぎり（馬告豚のしぐれ煮）、または塩焼きチキンと昆布（+20）。サラダと冷奴付き。')),
