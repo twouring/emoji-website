@@ -1886,6 +1886,16 @@ app.use((req, res, next) => {
   if (!srcOf(req)) res.cookie('src', [source, medium, campaign].join('|'), { maxAge: 30 * 86400e3, httpOnly: true, sameSite: 'lax', secure: SITE_BASE.startsWith('https://'), path: '/', domain: srcCookieDomain(req) });
   next();
 });
+// 官網上的子品牌頁一律轉到各自的子品牌官網（KK 12/1）：/at-cafe、/3am、/stay-square、/rest-book（含 /en、/ja、結尾斜線、.html）
+// → https://<子網域>{,/en,/ja}；保留查詢字串（utm）。排在語系中介層之前，中文網址只跳一次。用 302，日後要改回不會被瀏覽器永久記住。
+const WWW_BRAND_PAGES = { 'at-cafe': 'atcafe.emoji.tw', '3am': '3am.emoji.tw', 'stay-square': 'staysquare.emoji.tw', 'rest-book': 'restbook.emoji.tw' };
+app.use((req, res, next) => {
+  if ((req.method !== 'GET' && req.method !== 'HEAD') || ADMIN_MODE || String(req.hostname || '').toLowerCase() !== SITE_HOST) return next();
+  const m = /^(?:\/(en|ja))?\/(at-cafe|3am|stay-square|rest-book)(?:\.html|\/)?$/.exec(req.path);
+  if (!m) return next();
+  const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
+  res.redirect(302, `https://${WWW_BRAND_PAGES[m[2]]}${m[1] ? '/' + m[1] : '/'}${qs}`);
+});
 // 語系預設（KK 11/5）：官網與子品牌站從外部進入中文網址時，依上次選擇（cookie）→ 瀏覽器語系導向 /en、/ja；瀏覽器沒設定就英文
 app.use(require('./lib/lang-pref').langPrefMiddleware({
   applies: req => { const h = String(req.hostname || '').toLowerCase(); return !!BRAND_HOSTS[h] || (h === SITE_HOST && !ADMIN_MODE); },

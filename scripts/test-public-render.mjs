@@ -195,7 +195,7 @@ async function server(t) {
 
 test('HTTP：首頁與空間頁 200、gzip、public max-age=60；內容已伺服器端渲染且無 layout 標記；utm_source 維持 no-store', async t => {
   const get = await server(t);
-  for (const url of ['/', '/en/', '/ja', '/space', '/en/at-cafe', '/ja/3am', '/stay-square']) {
+  for (const url of ['/', '/en/', '/ja', '/space']) {
     const res = await get(url, { 'accept-encoding': 'gzip' });
     assert.equal(res.status, 200, url);
     assert.equal(res.headers.get('content-encoding'), 'gzip', url);
@@ -208,8 +208,18 @@ test('HTTP：首頁與空間頁 200、gzip、public max-age=60；內容已伺服
   assert.match(home.body, /<a href="\/events\/ai-night"[^>]*>生成式 AI 之夜<\/a>/);
   assert.match(home.body, /創始名額 &lt;倒數&gt;/);
   assert.match(home.body, /"@type":"ItemList"/);
-  const cafe = await get('/en/at-cafe');
-  assert.match(cafe.body, /Latte/); assert.match(cafe.body, /"@type":"CafeOrCoffeeShop"/);
+  // 官網子品牌頁一律轉子品牌官網（KK 12/1），保留語系與 utm
+  const redirects = {
+    '/at-cafe': 'https://atcafe.emoji.tw/', '/en/at-cafe': 'https://atcafe.emoji.tw/en', '/ja/3am/': 'https://3am.emoji.tw/ja',
+    '/stay-square': 'https://staysquare.emoji.tw/', '/en/stay-square.html': 'https://staysquare.emoji.tw/en',
+    '/rest-book': 'https://restbook.emoji.tw/', '/ja/rest-book': 'https://restbook.emoji.tw/ja',
+    '/3am?utm_source=ig&utm_medium=bio': 'https://3am.emoji.tw/?utm_source=ig&utm_medium=bio',
+  };
+  for (const [url, to] of Object.entries(redirects)) {
+    const res = await get(url);
+    assert.equal(res.status, 302, url); assert.equal(res.headers.get('location'), to, url);
+  }
+  assert.notEqual((await get('/at-cafe-menu')).status, 302, '只比對完整路徑');
   const utm = await get('/?utm_source=ig', { 'accept-encoding': 'gzip' });
   assert.equal(utm.status, 200); assert.equal(utm.headers.get('cache-control'), 'no-store');
   assert.match(utm.headers.get('set-cookie')?.[0] || '', /^src=ig/);
