@@ -252,7 +252,7 @@ ATC_OPEN, ATC_CLOSE = '09:00', '18:00'
 ATC_GEO = (25.046198, 121.51342)
 # 早午餐套餐（照片, 價格, 名稱 zh/en/ja, 內容 zh/en/ja）
 ATC_SETS = [
-    ('set-salmon', 380, ('慢享早午餐套餐', 'Slow Brunch Set', 'スローブランチセット'),
+    ('set-salmon', 400, ('慢享早午餐套餐', 'Slow Brunch Set', 'スローブランチセット'),
      ('開放式三明治或可頌三選一：松露野菇炒蛋、燻鮭魚酪梨（+20）、明太子炒蛋可頌（+20）。附沙拉與蜂蜜堅果優格。',
       'Pick one: truffle mushroom & egg open sandwich, smoked salmon & avocado (+20) or mentaiko egg croissant (+20). With salad and honey-nut yogurt.',
       'オープンサンドかクロワッサンを一つ：トリュフきのこ玉子、スモークサーモンとアボカド（+20）、明太子玉子クロワッサン（+20）。サラダとはちみつナッツヨーグルト付き。')),
