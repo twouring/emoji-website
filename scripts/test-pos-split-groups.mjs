@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
+// 在咖啡 11/28 起內用收 10% 服務費（test-bar-service-charge 專測）；這份測的是結帳／分攤本身，時間固定在生效前。
+import { mock as __mock } from 'node:test'; __mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-20T04:00:00Z') });
 const require = createRequire(import.meta.url);
 const T = require('../lib/table-orders.js');
 const read = p => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
