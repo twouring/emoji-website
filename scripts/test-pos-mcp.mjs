@@ -131,9 +131,16 @@ test('員工登入：寫入要 X-Staff-Pin、驗 staffByPin（限自己品牌）
   assert.match(body, /operator_staff_id: staff\.id/);
   assert.match(body, /req\.body\.operator_id = staff\.id/);
   assert.match(body, /posMcp\.pinLocked\(mcpVenue\)/);
-  // notOperator 看 operator_staff_id：員工管理對 MCP 也擋
-  assert.match(server, /function notOperator[\s\S]{0,120}req\.auth\.operator_staff_id/);
-  assert.match(server, /app\.post\('\/api\/admin\/staff',auth,adminOnly,notOperator/);
+  // 員工管理授權店長（KK 12/1）：識別碼身分要職稱含「店長」，範圍限自己品牌、不能設店長、不能改自己的出勤
+  assert.match(server, /async function managerOrAdmin[\s\S]{0,400}req\.auth\.operator_staff_id[\s\S]{0,300}includes\('店長'\)/);
+  for (const ep of ["app.post('/api/admin/staff',auth,adminOnly,managerOrAdmin,", "app.patch('/api/admin/staff/:id',auth,adminOnly,managerOrAdmin,", "app.patch('/api/admin/attendance/:id',auth,adminOnly,managerOrAdmin,", "app.delete('/api/admin/attendance/:id',auth,adminOnly,managerOrAdmin,"]) assert.ok(server.includes(ep), ep);
+  assert.match(server, /managerRoleBlocked\(req\.auth,s\.role\)/);
+  assert.match(server, /managerRoleBlocked\(req\.auth,cur\.role,s\.role\)/);
+  assert.match(server, /ownBrandOnly\(req\.auth,cur\.venues\)/);
+  assert.equal((server.match(/String\(r\.staff_id\)===String\(req\.auth\.operator_staff_id\)/g) || []).length, 2, '店長不能改／刪自己的出勤');
+  // MCP：staff_pin 是店長就過 superOrManagerPin（不必另帶 manager_pin）；重開帳本開放店長
+  assert.match(server, /req\.auth\.mcp&&req\.auth\.operator_staff_id&&!req\.get\('x-manager-pin'\)/);
+  assert.ok(server.includes("app.post('/api/admin/registers/:id/reopen',rateLimit({max:20}),auth,adminOnly,requireDb,superOrManagerPin,"));
   assert.match(server, /'pos-mcp:' \+ req\.auth\.mcp \+ \(req\.auth\.operator_staff_id \? ':' \+ req\.auth\.name/);
 });
 
@@ -146,4 +153,26 @@ test('員工識別碼防猜：同品牌錯 10 次鎖 15 分鐘，成功清零，
   assert.equal(M.pinLocked('STAY', t0), 0);
   assert.equal(M.pinLocked('REST', t0 + 16 * 60e3), 0, '過 15 分鐘解鎖');
   M.pinFail('REST', t0); M.pinOk('REST'); assert.equal(M.pinLocked('REST', t0), 0);
+});
+
+test('店長工具（KK 12/1）：員工名單／新增／修改、出勤查詢／修正都走既有 API、品牌鎖死、帶 X-Staff-Pin', async () => {
+  for (const n of ['pos_staff_list', 'pos_staff_add', 'pos_staff_update', 'pos_attendance', 'pos_attendance_fix']) assert.ok(M.TOOLS.find(t => t.name === n), n);
+  for (const n of ['pos_staff_add', 'pos_staff_update', 'pos_attendance_fix']) assert.ok(M.TOOLS.find(t => t.name === n).inputSchema.required.includes('staff_pin'), n);
+  const calls = [];
+  const fake = () => ({ status: 200, data: { ok: true, staff: [{ id: 's1', name: '甲', role: '外場', active: true, pin: '9999' }, { id: 's2', name: '乙', active: false }] } });
+  const run = (name, args) => M.handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }, ctx('BAR', calls, fake));
+  const list = await run('pos_staff_list', { venue: 'CAFE' });
+  assert.equal(calls[0][1], '/api/admin/staff?venue=BAR');
+  assert.equal(list.result.structuredContent.count, 1, '預設不含停用');
+  assert.equal(list.result.structuredContent.staff[0].pin, undefined, '不列識別碼');
+  await run('pos_staff_add', { name: '新人', role: '外場', staff_pin: '1234', venue: 'CAFE' });
+  assert.deepEqual(calls[1], ['POST', '/api/admin/staff', { name: '新人', role: '外場', venues: ['BAR'] }, { 'X-Staff-Pin': '1234' }]);
+  await run('pos_staff_update', { staff_id: 's1', active: false, staff_pin: '1234' });
+  assert.deepEqual(calls[2], ['PATCH', '/api/admin/staff/s1', { active: false, venue: 'BAR' }, { 'X-Staff-Pin': '1234' }]);
+  await run('pos_attendance_fix', { attendance_id: 'a1', clock_out: '2026-12-01T22:00:00+08:00', staff_pin: '1234' });
+  assert.deepEqual(calls[3], ['PATCH', '/api/admin/attendance/a1', { clock_out: '2026-12-01T22:00:00+08:00', venue: 'BAR' }, { 'X-Staff-Pin': '1234' }]);
+  await run('pos_attendance_fix', { attendance_id: 'a1', delete: true, staff_pin: '1234' });
+  assert.equal(calls[4][0], 'DELETE'); assert.equal(calls[4][1], '/api/admin/attendance/a1?venue=BAR');
+  const empty = await run('pos_staff_update', { staff_id: 's1', staff_pin: '1234' });
+  assert.equal(empty.result.isError, true);
 });

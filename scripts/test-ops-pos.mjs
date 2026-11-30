@@ -384,7 +384,7 @@ test('server.js 接線：改品項、換桌、查單、結帳回找零；交班�
   // 開關帳：品牌 × 營業日一本；結帳前檢查；只有超管能重開
   assert.match(server, /CREATE TABLE IF NOT EXISTS pos_registers/); assert.match(server, /CREATE TABLE IF NOT EXISTS pos_cash_moves/);
   assert.equal((server.match(/CREATE TABLE IF NOT EXISTS pos_registers/g) || []).length, 1, '建表不可重複');
-  for (const r of ["app.get('/api/admin/registers'", "app.post('/api/admin/registers/open'", "app.get('/api/admin/registers/:id'", "app.post('/api/admin/registers/:id/cash'", "app.post('/api/admin/registers/:id/count'", "app.post('/api/admin/registers/:id/close'", "app.post('/api/admin/registers/:id/reopen',auth,adminOnly,superOnly"]) assert.ok(server.includes(r), r);
+  for (const r of ["app.get('/api/admin/registers'", "app.post('/api/admin/registers/open'", "app.get('/api/admin/registers/:id'", "app.post('/api/admin/registers/:id/cash'", "app.post('/api/admin/registers/:id/count'", "app.post('/api/admin/registers/:id/close'", "app.post('/api/admin/registers/:id/reopen',rateLimit({max:20}),auth,adminOnly,requireDb,superOrManagerPin"]) assert.ok(server.includes(r), r);
   assert.match(server, /CREATE TABLE IF NOT EXISTS pos_register_counts/, '小結點驗留痕表');
   assert.match(server, /ADD COLUMN IF NOT EXISTS opening_denominations JSONB/, '開帳面額欄位要有 ALTER 給既有 DB');
   assert.match(server, /posRegister\.checkoutAllowed\(out\.lines/, '結帳前檢查帳本');

@@ -2234,13 +2234,15 @@ function doorAuth(req, res, next) {
    「權限管理」「系統設定」「操作紀錄」刻意不在這裡，維持言文字管理員專屬。 */
 const FOOD_API = /^\/api\/admin\/(orders|tables|content|menu|reservations|sales|analytics|registers|staff|shifts|attendance|payment-methods|pos-devices|yan|reservation-hours|inventory)(\/|$)/;
 const SHARED_API = /^\/api\/admin\/(updates|commitments|events|event-applications|social|ads|upload\/social|x\/compose|ig)(\/|$)/;
+/* FOOD_API 以外、品牌 POS 也能用的路徑：抽屜事件；操作紀錄（每次都要店長識別碼，KK 12/1 開給品牌帳號與 MCP） */
+const POS_EXTRA_PATHS = new Set(['/api/admin/pos/drawer-events', '/api/admin/pos-logs']);
 const BRAND_API = { CAFE: FOOD_API, BAR: FOOD_API, STAY: FOOD_API, REST: FOOD_API };   // KK 11/4：等等空間、約書旅各自有 POS
 const ADMIN_BRANDS = Object.keys(BRAND_API);
 // SPACE 僅為相容舊資料（2026-10 前的等等空間子帳號），不再是獨立工作區／品牌，也不可再被指派
 const KNOWN_BRANDS = [...ADMIN_BRANDS, 'SPACE'];
 // users.admin_brand（逗號分隔）→ 品牌陣列；空＝null＝言文字管理員
 const parseBrands = v => { const b = KNOWN_BRANDS.filter(x => String(v || '').split(',').includes(x)); return b.length ? b : null; };
-const brandDenied = req => !!req.auth.brands && !req.auth.brands.some(b => BRAND_API[b]?.test(req.path) || (BRAND_API[b] === FOOD_API && req.path === '/api/admin/pos/drawer-events')) && !SHARED_API.test(req.path);
+const brandDenied = req => !!req.auth.brands && !req.auth.brands.some(b => BRAND_API[b]?.test(req.path) || (BRAND_API[b] === FOOD_API && POS_EXTRA_PATHS.has(req.path))) && !SHARED_API.test(req.path);
 const eventAdmin = req => req.auth.role === 'admin';
 function adminOnly(req, res, next) {
   if (req.auth.role !== 'admin' && req.auth.content_editor && menuContent.CONTENT_API.test(req.path)) {
@@ -2284,6 +2286,22 @@ function notOperator(req, res, next) {
   if (req.auth.operator_staff_id) return res.status(403).json({ error: '員工管理請用管理員帳號到後台（admin.emoji.tw）操作。' });
   next();
 }
+/* 員工管理授權店長（KK 12/1）：識別碼身分（平板 PIN 登入／MCP staff_pin）職稱含「店長」可新增／修改／停用員工、修正／刪除出勤，
+   範圍＝自己品牌（brands 已鎖）；跨品牌員工與自己的出勤仍要後台管理員（路由內另擋）。非店長照舊 403。 */
+async function managerOrAdmin(req, res, next) {
+  if (!req.auth.operator_staff_id) return next();
+  try {
+    const role = (await q('SELECT role FROM pos_staff WHERE id=$1 AND active', [req.auth.operator_staff_id])).rows[0]?.role;
+    if (!String(role || '').includes('店長')) return res.status(403).json({ error: '員工管理要店長的識別碼（職稱含「店長」）；或請管理員到後台（admin.emoji.tw）操作。', need_manager_pin: true });
+    req.auth.manager = true;
+    if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) req.body.operator_id = req.auth.operator_staff_id;   // 操作紀錄記店長本人（不是被新增／修改的員工）
+    next();
+  } catch (e) { next(e); }
+}
+/* 店長只能動「只屬於自己品牌」的員工（不限店別或跨品牌的員工由後台管理員管） */
+const ownBrandOnly = (auth, venues) => !auth.operator_staff_id || (Array.isArray(venues) && venues.length > 0 && venues.every(v => (auth.brands || []).includes(v)));
+/* 店長不能新增／指派「店長」職稱，也不能改別的店長（防自行擴權），店長人事由後台管理員處理 */
+const managerRoleBlocked = (auth, ...roles) => !!auth.operator_staff_id && roles.some(r => isManagerRole(r));
 const wrap = fn => (req, res) => fn(req, res).catch(e => {
   if(e?.code==='55P03'&&/^LINEPAY_(PAYMENT_LOCK|REFUND_REQUIRED):/.test(e.message||''))return res.status(423).json({error:e.message,code:'LINEPAY_LOCKED'});
   const paymentUnavailable = e && (e.code === 'api_key_expired' ||
@@ -8197,8 +8215,8 @@ app.post('/api/admin/registers/:id/close',auth,adminOnly,requireDb,wrap(async(re
   if(!u.rowCount)return res.status(409).json({error:'這本帳已經關過了。'});
   res.json({ok:true,id:r.id,...c,report});
 }));
-/* 重開（補單）：只有言文字管理員；關帳紀錄保留，另開一本新帳接著記 */
-app.post('/api/admin/registers/:id/reopen',auth,adminOnly,superOnly,requireDb,wrap(async(req,res)=>{
+/* 重開（補單）：言文字管理員，或帶店長識別碼（X-Manager-Pin，KK 12/1 授權店長）；關帳紀錄保留，另開一本新帳接著記 */
+app.post('/api/admin/registers/:id/reopen',rateLimit({max:20}),auth,adminOnly,requireDb,superOrManagerPin,wrap(async(req,res)=>{
   const r=await loadOpenRegister(req,res);if(!r)return;
   if(!r.closed_at)return res.status(409).json({error:'這本帳還開著。'});
   const open=(await q('SELECT id,venue FROM pos_registers WHERE venue=$1 AND closed_at IS NULL AND day>=$2 ORDER BY opened_at LIMIT 1',[r.venue,liveFloor()])).rows[0];
@@ -8228,6 +8246,10 @@ async function activePaymentCodes(groups=null){
 async function superOrManagerPin(req,res,next){
   try{
     if(req.auth.super===true||req.auth.agent)return next();
+    if(req.auth.mcp&&req.auth.operator_staff_id&&!req.get('x-manager-pin')){   // MCP：staff_pin 本身就是店長，不必再帶 manager_pin（KK 12/1）
+      const me=(await q('SELECT id,name,role FROM pos_staff WHERE id=$1 AND active',[req.auth.operator_staff_id])).rows[0];
+      if(me&&isManagerRole(me.role)){if(req.body&&typeof req.body==='object')req.body.operator_id=me.id;req.managerPin=me;return next();}
+    }
     const pin=String(req.get('x-manager-pin')||'').trim();
     if(!/^\d{4}$/.test(pin))return res.status(403).json({error:'請輸入店長識別碼。',need_manager_pin:true});
     const mgr=await staffByPin(pin,pinVenue(req,req.body?.venue||req.query?.venue));
@@ -8350,8 +8372,9 @@ app.get('/api/admin/staff',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   res.json({staff:rows,count:rows.length});
 }));
 /* 新增員工：body { name, pin?, venues?, role?, note? }；沒給識別碼就抽一組沒人用的 */
-app.post('/api/admin/staff',auth,adminOnly,notOperator,requireDb,wrap(async(req,res)=>{
+app.post('/api/admin/staff',auth,adminOnly,managerOrAdmin,requireDb,wrap(async(req,res)=>{
   let s;try{s=posStaff.staffInput(req.body,{own:req.auth.brands});}catch(e){return res.status(e.status||400).json({error:e.message});}
+  if(managerRoleBlocked(req.auth,s.role))return res.status(403).json({error:'新增店長請管理員到後台操作。'});
   // 識別碼同品牌不可重複、跨品牌可重複（KK 11/4）
   const others=(await q('SELECT id,pin,venues,active FROM pos_staff WHERE active')).rows;
   if(s.pin&&posStaff.pinTaken(s.pin,s.venues,others))return res.status(409).json({error:'這組識別碼在同品牌已有人使用，請換一組。'});
@@ -8369,9 +8392,11 @@ async function loadStaff(req,res){
   return s;
 }
 /* 編輯員工：部分更新 { name?, pin?, venues?, role?, note?, active? }；active:false＝停用（離職），識別碼釋出 */
-app.patch('/api/admin/staff/:id',auth,adminOnly,notOperator,requireDb,wrap(async(req,res)=>{
+app.patch('/api/admin/staff/:id',auth,adminOnly,managerOrAdmin,requireDb,wrap(async(req,res)=>{
   const cur=await loadStaff(req,res);if(!cur)return;
+  if(!ownBrandOnly(req.auth,cur.venues))return res.status(403).json({error:'這位員工跨品牌（或不限店別），請管理員到後台修改。'});
   let s;try{s=posStaff.staffInput(req.body,{own:req.auth.brands,existing:cur});}catch(e){return res.status(e.status||400).json({error:e.message});}
+  if(managerRoleBlocked(req.auth,cur.role,s.role))return res.status(403).json({error:'店長的資料（或改成店長）請管理員到後台修改。'});
   // 改碼、改品牌、重新啟用都要檢查：同品牌內不可撞碼（KK 11/4）
   const others=(await q('SELECT id,pin,venues,active FROM pos_staff WHERE active AND id<>$1',[cur.id])).rows;
   if(s.active&&posStaff.pinTaken(s.pin||cur.pin,s.venues,others,cur.id))return res.status(409).json({error:s.pin&&s.pin!==cur.pin?'這組識別碼在同品牌已有人使用，請換一組。':'原識別碼在同品牌已被別人使用，請同時指定新識別碼。'});
@@ -8524,21 +8549,23 @@ app.get('/api/admin/attendance',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   res.json({from,to,rows:rows2,working:working2,summary:posStaff.attendanceSummary(rows2),csv:posStaff.attendanceCsv(rows2)});
 }));
 /* 修正出勤（補打卡／忘了下班）：body { clock_in?, clock_out?, note? }（ISO 時間）；記修改人 */
-app.patch('/api/admin/attendance/:id',auth,adminOnly,notOperator,requireDb,wrap(async(req,res)=>{
+app.patch('/api/admin/attendance/:id',auth,adminOnly,managerOrAdmin,requireDb,wrap(async(req,res)=>{
   if(!ORDER_ID_RE.test(String(req.params.id||'')))return res.status(404).json({error:'找不到這筆出勤。'});
   const r=(await q('SELECT a.id,a.staff_id,a.day,a.venue,a.clock_in,a.clock_out,a.break_minutes,a.note,p.venues AS staff_venues FROM pos_attendance a JOIN pos_staff p ON p.id=a.staff_id WHERE a.id=$1',[req.params.id])).rows[0];
   const venues=posScope(req);
   if(!r||(venues&&!venues.includes(r.venue)))return res.status(404).json({error:'找不到這筆出勤。'});
+  if(req.auth.operator_staff_id&&String(r.staff_id)===String(req.auth.operator_staff_id))return res.status(403).json({error:'自己的出勤請另一位店長或管理員修正。'});
   let f;try{f=posStaff.attendanceFix(req.body,r);}catch(e){return res.status(e.status||400).json({error:e.message});}
   await q('UPDATE pos_attendance SET clock_in=$2,clock_out=$3,minutes=$4,note=$5,day=$6,edited_by=$7,edited_at=now(),break_minutes=$8 WHERE id=$1',[r.id,f.clock_in,f.clock_out,f.minutes,f.note,f.day,actorOf(req.auth)||'',f.break_minutes]);
   res.json({ok:true,id:r.id,day:f.day,clock_in:f.clock_in,clock_out:f.clock_out,minutes:f.minutes,hours:f.minutes==null?null:posStaff.hoursDecimal(f.minutes),break_minutes:f.break_minutes,note:f.note});
 }));
 /* 刪一筆出勤（誤打） */
-app.delete('/api/admin/attendance/:id',auth,adminOnly,notOperator,requireDb,wrap(async(req,res)=>{
+app.delete('/api/admin/attendance/:id',auth,adminOnly,managerOrAdmin,requireDb,wrap(async(req,res)=>{
   if(!ORDER_ID_RE.test(String(req.params.id||'')))return res.status(404).json({error:'找不到這筆出勤。'});
-  const r=(await q('SELECT a.id,a.venue,p.venues AS staff_venues FROM pos_attendance a JOIN pos_staff p ON p.id=a.staff_id WHERE a.id=$1',[req.params.id])).rows[0];
+  const r=(await q('SELECT a.id,a.staff_id,a.venue,p.venues AS staff_venues FROM pos_attendance a JOIN pos_staff p ON p.id=a.staff_id WHERE a.id=$1',[req.params.id])).rows[0];
   const venues=posScope(req);
   if(!r||(venues&&!venues.includes(r.venue)))return res.status(404).json({error:'找不到這筆出勤。'});
+  if(req.auth.operator_staff_id&&String(r.staff_id)===String(req.auth.operator_staff_id))return res.status(403).json({error:'自己的出勤請另一位店長或管理員處理。'});
   await q('DELETE FROM pos_attendance WHERE id=$1',[r.id]);
   res.json({ok:true,id:r.id});
 }));

@@ -126,7 +126,7 @@ PY
 回目前部署的版本號 `{ version }`，格式為台北日期＋當日流水號（如 `20261018-03`）；由 CI 部署時寫入 `VERSION`，本機開發為 `dev`。POS 左上角「POS」下方顯示同一個值。
 
 ### POST /api/mcp
-POS MCP 伺服器（Model Context Protocol，Streamable HTTP 無狀態模式，JSON-RPC 2.0，單筆或批次；回 `application/json`，通知回 202）。給各品牌（子租戶）的 AI 代理串接自己品牌的 POS。`Authorization: Bearer <金鑰>`：品牌金鑰 `pmk_<cafe|bar|stay|rest>_…`（由 `APP_SECRET`＋`POS_MCP_KEY_VERSION` 衍生，產生方式 `node scripts/pos-mcp-keys.mjs`；換版本＝全部作廢）等同該品牌的 POS 帳號（`brands:[品牌]`），可用 POS 全部功能（`FOOD_API`＋抽屜事件，SSE `orders/live` 除外），POS 以外的 API 一律 403；工具的 `venue` 一律被鎖成自己品牌。`ADMIN_API_KEY` 也可用，需自帶 `venue`。**員工登入（KK 11/5）**：查詢（GET）只要品牌金鑰；任何寫入都要帶 `X-Staff-Pin`（工具參數 `staff_pin`，員工 4 位數識別碼），伺服器以 `staffByPin(pin, 品牌)` 驗證，通過＝等同平板上用 PIN 登入的那位員工（`operator_staff_id`），body 的 `operator_id` 會被覆寫成該員工防冒名，操作紀錄 actor 記 `pos-mcp:<品牌>:<員工名>`；員工管理（新增／修改員工、修正出勤，`notOperator`）與平板一樣不能做。缺碼或錯碼 403 `{need_staff_pin:true}`；同品牌 15 分鐘錯 10 次鎖 15 分鐘（429）。店長功能另帶 `X-Manager-Pin`（`manager_pin`）。方法：`initialize`、`ping`、`tools/list`、`tools/call`。常用工具：`pos_status`、`pos_tables`、`pos_sales`、`pos_orders`、`pos_analytics`、`pos_reservations`、`pos_menu`、`pos_inventory`、`pos_feedback`、`pos_set_sold_out`；全功能：`pos_endpoints`（列出執行中 Express 實際註冊、符合 `FOOD_API` 的路由，附 `lib/pos-mcp-catalog.json` 說明，可用 `keyword` 篩）＋`pos_call {method,path,query,body,manager_pin}`（呼叫任一 POS API，`manager_pin` 轉成 `X-Manager-Pin`）。POS 新增 API 自動出現在 `pos_endpoints`；說明目錄要跑 `node scripts/build-pos-mcp-catalog.mjs` 同步（`test-pos-mcp` 會擋未同步或缺說明）。工具結果放 `content[0].text`（JSON，超過 200KB 截斷）與 `structuredContent`；失敗回 `isError:true`。
+POS MCP 伺服器（Model Context Protocol，Streamable HTTP 無狀態模式，JSON-RPC 2.0，單筆或批次；回 `application/json`，通知回 202）。給各品牌（子租戶）的 AI 代理串接自己品牌的 POS。`Authorization: Bearer <金鑰>`：品牌金鑰 `pmk_<cafe|bar|stay|rest>_…`（由 `APP_SECRET`＋`POS_MCP_KEY_VERSION` 衍生，產生方式 `node scripts/pos-mcp-keys.mjs`；換版本＝全部作廢）等同該品牌的 POS 帳號（`brands:[品牌]`），可用 POS 全部功能（`FOOD_API`＋抽屜事件，SSE `orders/live` 除外），POS 以外的 API 一律 403；工具的 `venue` 一律被鎖成自己品牌。`ADMIN_API_KEY` 也可用，需自帶 `venue`。**員工登入（KK 11/5）**：查詢（GET）只要品牌金鑰；任何寫入都要帶 `X-Staff-Pin`（工具參數 `staff_pin`，員工 4 位數識別碼），伺服器以 `staffByPin(pin, 品牌)` 驗證，通過＝等同平板上用 PIN 登入的那位員工（`operator_staff_id`），body 的 `operator_id` 會被覆寫成該員工防冒名，操作紀錄 actor 記 `pos-mcp:<品牌>:<員工名>`；員工管理（新增／修改／停用員工、修正出勤）與重開帳本等店長功能：`X-Staff-Pin` 那位員工職稱含「店長」即可（`managerOrAdmin`／`superOrManagerPin`，不必另帶 `X-Manager-Pin`），範圍限自己品牌；非店長 403（KK 12/1）。缺碼或錯碼 403 `{need_staff_pin:true}`；同品牌 15 分鐘錯 10 次鎖 15 分鐘（429）。店長功能另帶 `X-Manager-Pin`（`manager_pin`）。方法：`initialize`、`ping`、`tools/list`、`tools/call`。常用工具：`pos_staff_list`、`pos_staff_add`、`pos_staff_update`、`pos_attendance`、`pos_attendance_fix`（員工與出勤，寫入要店長 staff_pin）、`pos_status`、`pos_tables`、`pos_sales`、`pos_orders`、`pos_analytics`、`pos_reservations`、`pos_menu`、`pos_inventory`、`pos_feedback`、`pos_set_sold_out`；全功能：`pos_endpoints`（列出執行中 Express 實際註冊、符合 `FOOD_API` 的路由，附 `lib/pos-mcp-catalog.json` 說明，可用 `keyword` 篩）＋`pos_call {method,path,query,body,manager_pin}`（呼叫任一 POS API，`manager_pin` 轉成 `X-Manager-Pin`）。POS 新增 API 自動出現在 `pos_endpoints`；說明目錄要跑 `node scripts/build-pos-mcp-catalog.mjs` 同步（`test-pos-mcp` 會擋未同步或缺說明）。工具結果放 `content[0].text`（JSON，超過 200KB 截斷）與 `structuredContent`；失敗回 `isError:true`。
 
 ### GET /api/mcp
 固定回 405（本伺服器不提供 SSE 串流，只收 POST）。
@@ -856,7 +856,7 @@ POS 每 5 秒輪詢。回 `{ pending:[{id,session_id,table,by,amount,sfx,perform
 LINE Pay 與中信刷卡同步都依開關帳時間歸屬店別，保留品牌篩選、分店明細與 CSV。兩者保留為參考與原操作，不自動當作逐項已確認實收。關帳後該品牌當日不可再結帳與記臨時收支。
 
 ### POST /api/admin/registers/:id/reopen
-重開補單（僅超級管理員）。關帳紀錄保留，以留存金為零用金另開一本新帳接著記；當日任何品牌還有開著的帳回 409（另一品牌開著時訊息會說要先關誰）。回 `{ ok, id, day, venue, opening_cash }`（201）。
+重開補單：超級管理員，或帶店長識別碼（`X-Manager-Pin`；MCP 的 staff_pin 是店長即可，KK 12/1）。關帳紀錄保留，以留存金為零用金另開一本新帳接著記；當日任何品牌還有開著的帳回 409（另一品牌開著時訊息會說要先關誰）。回 `{ ok, id, day, venue, opening_cash }`（201）。
 
 ### GET /api/admin/payment-methods
 收款帳戶清單（管理員與品牌子帳號皆可讀）。query `venue=`（品牌 POS 自動帶）→ 只回該品牌所屬組的自訂帳戶；不帶＝全部。回 `{ groups:{FNB,SPACE}, payment_methods[]{ code, label, group?, active, builtin } }`。自訂帳戶分兩組共用（KK 11/5）：`FNB`＝在咖啡＋三點水、`SPACE`＝等等空間＋約書旅；內建付款方式（`builtin:true`）全部品牌共用、沒有 `group`。
@@ -874,10 +874,10 @@ POS 監視器解鎖（只有店長或管理員能看，KK 11/29）。超級管�
 員工名單（排班與打卡用）。員工不綁登入帳號，每位一組不重複的 4 位數識別碼，在共用平板打卡時輸入。query `venue=`。回 `{ staff[]{ id, name, venues（null＝在咖啡與三點水都可）, role, note, active, pin? }, count }`；`pin` 只有言文字管理員看得到，品牌子帳號只看到店別含自己品牌（或不限店別）的員工。停用（`active:false`）的員工排在後面。
 
 ### POST /api/admin/staff
-新增員工。body `{ name, pin?, venues?:['CAFE'|'BAR'], role?, note? }`。識別碼不填由系統抽一組沒人用的（避開 0000／1234 之類）；自填須 4 位數且未被使用中的員工占用（409）。品牌子帳號只能建自己店別的員工（403）。只給 Gmail／Email 登入的管理員：平板上用四位數密碼登入的現場人員（`operator_staff_id` token）回 403，員工管理請到 admin.emoji.tw 品牌工作區「排班打卡」。回 `{ ok, id, name, pin, venues, role, active }`（201）。
+新增員工。body `{ name, pin?, venues?:['CAFE'|'BAR'], role?, note? }`。識別碼不填由系統抽一組沒人用的（避開 0000／1234 之類）；自填須 4 位數且未被使用中的員工占用（409）。品牌子帳號只能建自己店別的員工（403）。Email 登入的管理員；識別碼身分（平板 PIN 登入／MCP `X-Staff-Pin`）只有職稱含「店長」可新增，店別鎖自己品牌，且不能新增「店長」職稱（403，店長人事由後台管理員處理）；非店長 403 `need_manager_pin`（KK 12/1）。回 `{ ok, id, name, pin, venues, role, active }`（201）。
 
 ### PATCH /api/admin/staff/:id
-編輯員工（部分更新）。body `{ name?, pin?, venues?, role?, note?, active? }`；`active:false`＝停用（離職），識別碼釋出可給新人；重新啟用時若原識別碼已被占用回 409，請同時指定新識別碼。四位數密碼登入的現場人員回 403（同 POST）。回 `{ ok, id, name, pin?, venues, role, note, active }`。
+編輯員工（部分更新）。body `{ name?, pin?, venues?, role?, note?, active? }`；`active:false`＝停用（離職），識別碼釋出可給新人；重新啟用時若原識別碼已被占用回 409，請同時指定新識別碼。店長（識別碼身分）只能改只屬於自己品牌的員工，跨品牌／不限店別的員工、店長本人、改成店長職稱回 403（KK 12/1）。回 `{ ok, id, name, pin?, venues, role, note, active }`。
 
 ### POST /api/admin/staff/verify
 認人（不是登入）：平板已用品牌管理員帳號登入，這支只是疊一層「現在是誰在操作」，供開桌／結帳記錄經手人，記在 `table_sessions.opened_by_staff_*` 與結帳的 `payer.operator_id/operator_name`。body `{ pin }`。識別碼找不到或停用一律回 404「識別碼不正確」（不透露是否存在），子帳號只認得到自己店別的員工。每台裝置每分鐘最多 12 次（防猜碼，同打卡）。回 `{ ok, id, name }`。
@@ -919,10 +919,10 @@ POS 監視器解鎖（只有店長或管理員能看，KK 11/29）。超級管�
 出勤紀錄依品牌過濾；品牌帳號只能看本品牌，言文字管理員可看全部。query `from=`／`to=`（營業日，預設最近 7 天，最多 93 天）、`staff_id=`。回 `{ from, to, rows[]{ id, staff_id, name, day, venue:'TTH'|'CAFE'|'BAR'|'STAY'|'REST', shift_id, shift_start, shift_end, clock_in, clock_out, minutes, breaks[], break_minutes, on_break, break_since, continuous_minutes, needs_break, late_minutes, early_minutes, note, edited_by }, working[]（目前還在上班中的，不限區間）, summary[]{ staff_id, name, shifts, minutes, hours, break_minutes, late, open, days }, csv[][] }`；`minutes`／`hours` 已扣休息；上班中的 `continuous_minutes` 是從上班（或上次休息結束）起連續工作幾分鐘，滿 240 分鐘 `needs_break:true`（平板「上班中」名單標紅）。`csv` 為每筆出勤一列（含休息分鐘）＋每人合計（總工時、遲到次數、未打下班卡），直接交會計算時薪。`PATCH /api/admin/attendance/:id` 另可帶 `break_minutes` 修正休息分鐘，工時跟著重算。
 
 ### PATCH /api/admin/attendance/:id
-修正出勤（補打卡／忘了下班）。body `{ clock_in?, clock_out?（null＝清掉）, note? }`，ISO 時間；下班須晚於上班且一班不超過 24 小時。營業日依新的上班時間重算，記修改人。四位數密碼登入的現場人員回 403（只能在 admin 後台修正）。回 `{ ok, id, day, clock_in, clock_out, minutes, hours, note }`。
+修正出勤（補打卡／忘了下班）。body `{ clock_in?, clock_out?（null＝清掉）, note? }`，ISO 時間；下班須晚於上班且一班不超過 24 小時。營業日依新的上班時間重算，記修改人。識別碼身分（平板 PIN／MCP staff_pin）只有職稱含「店長」可修正自己品牌的出勤，且不能改自己的（403）；非店長 403 `need_manager_pin`（KK 12/1）。回 `{ ok, id, day, clock_in, clock_out, minutes, hours, note }`。
 
 ### DELETE /api/admin/attendance/:id
-刪一筆誤打的出勤。四位數密碼登入的現場人員回 403。回 `{ ok, id }`。
+刪一筆誤打的出勤。權限同 PATCH（店長可刪自己品牌、不能刪自己的）。回 `{ ok, id }`。
 
 ### POST /api/admin/sales/linepay/sync
 從 LINE Pay 商家後台抓實收明細寫入 `linepay_transactions`（以交易號碼 upsert）。body 可帶 `{ start, end }`（YYYY-MM-DD，最多 400 天），預設最近 7 天（退款會回補到幾天前的交易）。伺服器背景每 5 分鐘自動抓昨天～今天營業日（正在同步就跳過），每日 04:30（台北）另抓最近 7 天；未設定 `LINEPAY_MERCHANT_ID` / `LINEPAY_MERCHANT_PW` 回 503，正在同步中回 409。回 `{ ok, start, end, count }`。
