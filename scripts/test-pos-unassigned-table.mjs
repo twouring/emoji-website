@@ -36,10 +36,10 @@ test('未指定桌號可同時開多組：首組原名，後續取最小可用�
 
   const server = read('server.js');
   const open = server.slice(server.indexOf("app.post('/api/admin/orders/sessions',"), server.indexOf('async function issueEzpayForOrder'));
-  assert.match(open, /isUnassignedTable\(table\)&&table!==tableOrders\.UNSPECIFIED_TABLE/, 'API 不可直接指定流水號跳號');
-  assert.match(open, /請選「未指定桌號」，系統會自動編號/);
-  assert.match(open, /nextUnassignedTable\(used\)/, '開桌端點要為未指定桌號自動分配下一組');
+  assert.match(open, /if\(autoBase&&table!==autoBase\)return res\.status\(400\)/, 'API 不可直接指定流水號跳號');
+  assert.match(open, /請選「\$\{autoBase\}」，系統會自動編號/);
+  assert.match(open, /nextAutoTable\(autoBase,used\)/, '開桌端點要為未指定桌號自動分配下一組');
   assert.match(open, /venue IS NOT DISTINCT FROM \$3/, '已用號碼只看同一品牌，與鎖範圍一致');
-  assert.match(open, /tableLock\(unassigned\?tableOrders\.UNSPECIFIED_TABLE:table,venue\)/, '同品牌未指定桌開桌共用一把鎖');
+  assert.match(open, /tableLock\(table,venue\)/, '同品牌同系列開桌共用一把鎖（配號前 table＝系列名）');
   assert.match(open, /let s=\(takeout\|\|unassigned\)\?null:pickVenueSession/, '未指定桌每次開新場，不併進已開的桌');
 });

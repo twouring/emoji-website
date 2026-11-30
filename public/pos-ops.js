@@ -201,14 +201,15 @@ function pickFrom({title,hint='',options=[],other=null,cols=4}){
   });
 }
 // 加開桌號：先點區再點號碼；未分配實體桌位時可選「未指定桌號」（固定桌號在桌況格直接點）；exclude＝不能選的桌（自己）
-function pickTableNo({title='開哪一桌？',hint='',exclude=[]}={}){
+function pickTableNo({title='開哪一桌？',hint='',exclude=[],hub=false}={}){
   return new Promise(resolve=>{
     let zone=TABLE_ZONES[0],no='';
-    const {ov,close}=pickOverlay(`<h3>${esc(title)}${hint?tipIcon(esc(hint)):''}</h3><div class="pos-tno"><b id="pos-tno-show">—</b></div><div class="reason-chips pos-tno-zones" role="group" aria-label="區">${TABLE_ZONES.map(z=>`<button type="button" data-zone="${z}">${z} 區</button>`).join('')}</div><div class="clock-keys pos-tno-keys">${['1','2','3','4','5','6','7','8','9','⌫','0','確定'].map(k=>`<button type="button" class="clock-key" data-key="${k}">${k}</button>`).join('')}</div><div class="pos-move-foot"><button type="button" class="btn btn--ghost" data-unspecified-table>未指定桌號</button><button type="button" class="btn btn--ghost" data-cancel>取消</button></div>`,title);
+    const {ov,close}=pickOverlay(`<h3>${esc(title)}${hint?tipIcon(esc(hint)):''}</h3><div class="pos-tno"><b id="pos-tno-show">—</b></div><div class="reason-chips pos-tno-zones" role="group" aria-label="區">${TABLE_ZONES.map(z=>`<button type="button" data-zone="${z}">${z} 區</button>`).join('')}</div><div class="clock-keys pos-tno-keys">${['1','2','3','4','5','6','7','8','9','⌫','0','確定'].map(k=>`<button type="button" class="clock-key" data-key="${k}">${k}</button>`).join('')}</div><div class="pos-move-foot"><span class="pos-tno-special"><button type="button" class="btn btn--ghost" data-unspecified-table>未指定桌號</button>${hub?'<button type="button" class="btn btn--ghost" data-hub-table>聚落桌</button>':''}</span><button type="button" class="btn btn--ghost" data-cancel>取消</button></div>`,title);
     const done=v=>{close();resolve(v);};
     ov.onclick=e=>{if(e.target===ov)done(null);};
     const paint=()=>{ov.querySelector('#pos-tno-show').textContent=zone+(no||'—');ov.querySelectorAll('[data-zone]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.zone===zone)));};
     ov.querySelector('[data-unspecified-table]').onclick=()=>done('未指定桌號');
+    const hb=ov.querySelector('[data-hub-table]');if(hb)hb.onclick=()=>done('聚落桌');/* 聚落桌（KK 12/1）：後台會計對帳另列營收，給拆帳 */
     ov.querySelectorAll('[data-zone]').forEach(b=>b.onclick=()=>{zone=b.dataset.zone;paint();});
     ov.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>{const k=b.dataset.key;
       if(k==='⌫')no=no.slice(0,-1);
@@ -2177,7 +2178,7 @@ function paintPos(){
       const TK=['tk-c1','tk-c2','tk-c3','tk-c4','tk-c5','tk-c6','tk-c7'];a.c.classList.remove(...TK);for(const k of TK){if(need()<=px+1)break;a.c.classList.add(k);}}};
     fit();if(typeof requestAnimationFrame==='function')requestAnimationFrame(fit);if(typeof ResizeObserver==='function'){let w=0;new ResizeObserver(()=>{const x=fl.getBoundingClientRect();const k=x.width+'x'+x.height;if(k!==w){w=k;fit();}}).observe(fl);}}
   // 加開桌號：點區＋號碼，不打字（桌牌上有的桌號直接點桌況格或「開桌」）
-  host.querySelector('#pos-open-extra').onclick=async()=>{const t=await pickTableNo({title:'加開桌號',hint:'桌牌上沒有的桌號、戶外或臨時桌才用這裡；已開著的桌會直接切過去。'});if(t)openSession({table_no:t});};
+  host.querySelector('#pos-open-extra').onclick=async()=>{const t=await pickTableNo({title:'加開桌號',hint:'桌牌上沒有的桌號、戶外或臨時桌才用這裡；已開著的桌會直接切過去。聚落合作的客人開「聚落桌」，後台會另列營收給拆帳。',hub:true});if(t)openSession({table_no:t});};
   host.querySelector('#pos-takeout').onclick=()=>openSession({takeout:true});
   host.querySelector('#pos-scan-checkout').onclick=()=>posScanCheckout(reload);
   host.querySelector('#pos-open-many').onclick=()=>openManyTables(slots.filter(x=>x.empty&&!x.takeout&&!otherBusy.has(x.table)).map(x=>x.table),reload);

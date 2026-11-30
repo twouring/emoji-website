@@ -438,6 +438,7 @@ tr.lp-refund td{color:var(--danger)}
 .pos-move-opt.busy{background:var(--warn-soft);border-color:var(--warn)}
 .pos-party-grid{grid-template-columns:repeat(5,1fr)}.pos-party-grid[data-row]{grid-template-columns:repeat(6,1fr);margin:6px 0 12px}.pos-move-box h3+.hint{margin-top:12px}.pos-party-grid .pos-move-opt.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}.pos-party-grid .pos-move-opt.on small{color:var(--paper)}
 .pos-move-foot{display:flex;justify-content:space-between;gap:8px}
+.pos-tno-special{display:flex;flex-wrap:wrap;gap:8px}
 
 /* 混合付款：各方式各收多少 */
 .pos-split{display:flex;flex-wrap:wrap;gap:8px 12px;width:100%;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--paper-alt)}
