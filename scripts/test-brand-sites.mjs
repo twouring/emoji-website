@@ -44,6 +44,11 @@ for (const [slug, [host, color, venue]] of Object.entries(SITES)) {
       const parent = { zh: '言文字｜台灣人才聚落', en: 'emoji — Taiwan Talent Hub', ja: '言文字｜台湾タレントハブ' }[lang];
       assert.equal(body.split(parent).length - 1, 1, '母品牌名稱只在頁尾法律行出現一次');
       for (const h of others) assert.ok(!html.includes(h), `不連到其他子品牌 ${h}`);
+      // 頁首與頁尾都要能回言文字官網（KK 12/1）
+      const wwwHref = `href="https://www.emoji.tw${{ zh: '', en: '/en', ja: '/ja' }[lang]}"`;
+      const headEnd = html.search(/<\/header>/), footStart = html.search(/<footer/);
+      assert.ok(headEnd > 0 && html.slice(0, headEnd).includes(wwwHref), '頁首有 emoji.tw 連結');
+      assert.ok(footStart > 0 && html.slice(footStart).includes(wwwHref), '頁尾有 emoji.tw 連結');
       assert.ok(!html.includes('bs-sisters'), '沒有姊妹品牌區塊');
       assert.doesNotMatch(body, floors, '不寫樓層');
       assert.doesNotMatch(body.replace(/不提供住宿|not accommodation|宿泊施設ではありません|過夜或住宿|stay overnight|宿泊はできますか/g, ''), stay, '不寫住宿');

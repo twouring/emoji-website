@@ -161,3 +161,4 @@ html[lang="ja"] .bs--3am .tam-hero .bs-hero__lede{word-break:normal}
 .bs--3am .tam-hero .bs-hero__meta span{color:#c9d1cf}
 .bs--3am .tam-keep{white-space:nowrap}
 @media(min-width:1101px){.bs--3am .tam-hero__photo{left:37%}.bs--3am .tam-hero::after{left:37%}}
+.bs--3am .bs-parent{color:var(--paper);border-color:rgba(238,240,234,.4)}.bs--3am .bs-parent:hover{color:var(--blue-light);border-color:var(--blue-light)}

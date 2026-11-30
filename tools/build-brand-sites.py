@@ -26,6 +26,7 @@ COMPANY = {'zh': '言文字股份有限公司 統一編號 93537055', 'en': 'emo
 ADDRESS = {'zh': '台北市中正區重慶南路一段 11 號', 'en': 'No. 11, Sec. 1, Chongqing S. Rd., Zhongzheng Dist., Taipei', 'ja': '台北市中正区重慶南路一段11号'}
 MAP_HL = {'zh': 'zh-TW', 'en': 'en', 'ja': 'ja'}
 LANG_NAME = {'zh': '中文', 'en': 'English', 'ja': '日本語'}
+LANG_SHORT = {'zh': '中', 'en': 'EN', 'ja': '日'}  # 手機頁首空間不足時顯示（KK 12/1 加 emoji.tw 連結後）
 
 BRANDS = {
     'at-cafe': dict(host='atcafe.emoji.tw', zh='在咖啡', en='at cafe', color='#984C37', ig='emoji.atcafe',
@@ -53,6 +54,15 @@ def www(path):
     return WWW + ('' if L == 'zh' else '/' + L) + path
 
 
+def parent_link(cls='bs-parent'):
+    """連回言文字官網（KK 12/1：所有子品牌站頁首／頁尾都要能回 emoji.tw）。文字用網域，不重複母品牌全名。"""
+    return f'<a class="{cls}" href="{www('')}" aria-label="{t("回言文字官網 emoji.tw", "Back to emoji.tw", "言文字公式サイト emoji.tw へ")}">emoji.tw</a>'
+
+
+def parent_legal():
+    return f'<a href="{www("")}">{e(PARENT[L])}</a>'
+
+
 def app_url():
     return APP if L == 'zh' else APP + '?lang=' + L
 
@@ -65,7 +75,7 @@ def page_url(host, lang, sub=None):
 
 def lang_switch(host, cls=''):
     links = ''.join(
-        f'<a href="{page_url(host, l)}" hreflang="{HTML_LANG[l]}" lang="{HTML_LANG[l]}"{" aria-current=\"page\"" if l == L else ""}>{LANG_NAME[l]}</a>'
+        f'<a href="{page_url(host, l)}" hreflang="{HTML_LANG[l]}" lang="{HTML_LANG[l]}"{" aria-current=\"page\"" if l == L else ""} aria-label="{LANG_NAME[l]}"><span class="bs-lang__full">{LANG_NAME[l]}</span><span class="bs-lang__short" aria-hidden="true">{LANG_SHORT[l]}</span></a>'
         for l in LANGS)
     return f'<nav class="lang-switch bs-lang{cls}" aria-label="{t("語言", "Language", "言語を切り替え")}">{links}</nav>'
 
@@ -150,7 +160,7 @@ def header(slug, nav):
     return f'''<header class="bs-head"><div class="wrap bs-head__in">
   <a class="bs-head__logo" href="{page_url(b['host'], L)}" aria-label="{e(home)}"><img src="/brand-sites/assets/{slug}-logo-h.webp" alt="{e(b['alt'][L])}" decoding="async"></a>
   <nav class="bs-head__nav" aria-label="{t('主選單', 'Main navigation', 'メインナビゲーション')}">{links}<a class="bs-btn" href="{h}">{x}</a></nav>
-  {lang_switch(b['host'])}
+  <div class="bs-head__end">{parent_link()}{lang_switch(b['host'])}</div>
 </div></header>
 '''
 
@@ -190,15 +200,15 @@ def footer_html(slug, dock):
     if slug in HIRE:
         more_links += '<li><a href="#hire">' + t('線上包場', 'Private hire', '貸切の予約') + '</a></li>'
     tail = hire_tail() if slug in HIRE else ''
-    legal = f'© 2026 {b["zh"]} {b["en"]} · {COMPANY[L]} · {PARENT[L]}'
+    legal = f'© 2026 {e(b["zh"])} {e(b["en"])} · {e(COMPANY[L])} · {parent_legal()}'
     ig_li = f'<li><a href="https://www.instagram.com/{b["ig"]}" target="_blank" rel="noopener">Instagram @{b["ig"]}</a></li>' if b['ig'] else ''
     return f'''<footer class="bs-foot"><div class="wrap">
   <div class="bs-foot__grid">
     <div class="bs-foot__brand"><img src="/brand-sites/assets/{slug}-logo.webp" alt="{e(b['alt'][L])}" loading="lazy" decoding="async"></div>
     <div><h4>{t('聯絡', 'Contact', 'お問い合わせ')}</h4><ul><li>{e(ADDRESS[L])}</li><li><a href="{TEL_HREF}">{e(TEL_TEXT)}</a></li><li><a href="mailto:us@emoji.tw">us@emoji.tw</a></li>{ig_li}</ul></div>
-    <div><h4>{t('更多', 'More', 'その他')}</h4><ul>{more_links}{'' if slug == 'rest-book' else f'<li><a href="{app_url()}">' + t('會員 App', 'Member app', '会員アプリ') + '</a></li>'}<li><a href="{www('/terms')}">{t('服務條款', 'Terms', '利用規約')}</a></li><li><a href="{www('/privacy')}">{t('隱私權政策', 'Privacy', 'プライバシー')}</a></li><li><a href="{www('/refund')}">{t('退費政策', 'Refunds', '返金ポリシー')}</a></li></ul></div>
+    <div><h4>{t('更多', 'More', 'その他')}</h4><ul><li><a href="{www('')}">{t('言文字官網 emoji.tw', 'emoji.tw', '言文字公式サイト')}</a></li>{more_links}{'' if slug == 'rest-book' else f'<li><a href="{app_url()}">' + t('會員 App', 'Member app', '会員アプリ') + '</a></li>'}<li><a href="{www('/terms')}">{t('服務條款', 'Terms', '利用規約')}</a></li><li><a href="{www('/privacy')}">{t('隱私權政策', 'Privacy', 'プライバシー')}</a></li><li><a href="{www('/refund')}">{t('退費政策', 'Refunds', '返金ポリシー')}</a></li></ul></div>
   </div>
-  <div class="bs-foot__bottom"><p class="bs-foot__legal">{e(legal)}</p>{lang_switch(b['host'], ' bs-lang--foot')}</div>
+  <div class="bs-foot__bottom"><p class="bs-foot__legal">{legal}</p>{lang_switch(b['host'], ' bs-lang--foot')}</div>
 </div></footer>
 <nav class="bs-dock" aria-label="{t('快速動作', 'Quick actions', 'クイック操作')}">{dock_html}</nav>
 {tail}<script>(function(){{var n=document.querySelector('.bs-head');if(!n)return;function f(){{n.classList.toggle('is-scrolled',scrollY>8)}}addEventListener('scroll',f,{{passive:true}});f()}})()</script>
@@ -686,18 +696,18 @@ def sq_nav():
 
 def sq_langs():
     b = BRANDS['stay-square']
-    return ''.join(f'<a href="{page_url(b["host"], l, SUB)}" hreflang="{HTML_LANG[l]}" lang="{HTML_LANG[l]}"{" aria-current=\"page\"" if l == L else ""}>{LANG_NAME[l]}</a>' for l in LANGS)
+    return ''.join(f'<a href="{page_url(b["host"], l, SUB)}" hreflang="{HTML_LANG[l]}" lang="{HTML_LANG[l]}"{" aria-current=\"page\"" if l == L else ""} aria-label="{LANG_NAME[l]}"><span class="bs-lang__full">{LANG_NAME[l]}</span><span class="bs-lang__short" aria-hidden="true">{LANG_SHORT[l]}</span></a>' for l in LANGS)
 
 def sq_header(cta='membership'):
     b = BRANDS['stay-square']
     nav = ''.join(f'<a href="{sq_anchor(k)}">{e(x)}</a>' for k, x in sq_nav())
     langs = sq_langs()
     label = dict(sq_nav())[cta]
-    return f"""<header class="sq-head"><a class="sq-head__logo" href="{sq_path()}"><img src="/brand-sites/assets/stay-square-logo-h-white.webp" alt="{e(b['alt'][L])}"></a><nav class="sq-head__nav" aria-label="{t('主選單','Main navigation','メインナビゲーション')}">{nav}</nav><div class="sq-head__right"><nav class="lang-switch bs-lang sq-lang" aria-label="{t('語言','Language','言語を切り替え')}">{langs}</nav><a class="sq-head__cta" href="{sq_anchor(cta)}">{e(label)}</a></div></header>"""
+    return f"""<header class="sq-head"><a class="sq-head__logo" href="{sq_path()}"><img src="/brand-sites/assets/stay-square-logo-h-white.webp" alt="{e(b['alt'][L])}"></a><nav class="sq-head__nav" aria-label="{t('主選單','Main navigation','メインナビゲーション')}">{nav}</nav><div class="sq-head__right">{parent_link('sq-parent')}<nav class="lang-switch bs-lang sq-lang" aria-label="{t('語言','Language','言語を切り替え')}">{langs}</nav><a class="sq-head__cta" href="{sq_anchor(cta)}">{e(label)}</a></div></header>"""
 
 def sq_footer():
     nav = ''.join(f'<li><a href="{sq_anchor(k)}">{e(x)}</a></li>' for k,x in sq_nav())
-    return f"""<footer class="sq-footer"><div class="sq-footer__in"><div><img src="/brand-sites/assets/stay-square-logo-h-white.webp" alt="Stay Square" loading="lazy"><p>{e(t('在台北車站旁，讓工作、相遇與下一段行程接得起來。','By Taipei Main Station, where work, meetings and the next thing connect.','台北駅のそばで、仕事と出会い、次の予定をつなぐ場所。'))}</p></div><nav><ul>{nav}</ul></nav><address><b>{e(t('來訪與洽詢','Visit & contact','アクセス・お問い合わせ'))}</b><span>{e(ADDRESS[L])}</span><a href="mailto:us@emoji.tw">us@emoji.tw</a><a href="{MAP}" target="_blank" rel="noopener">Google Maps</a></address></div><div class="sq-footer__legal"><p>© 2026 等等空間 Stay Square · {e(COMPANY[L])} · {e(PARENT[L])}</p><nav class="lang-switch bs-lang sq-lang" aria-label="{t('語言','Language','言語を切り替え')}">{sq_langs()}</nav></div></footer>"""
+    return f"""<footer class="sq-footer"><div class="sq-footer__in"><div><img src="/brand-sites/assets/stay-square-logo-h-white.webp" alt="Stay Square" loading="lazy"><p>{e(t('在台北車站旁，讓工作、相遇與下一段行程接得起來。','By Taipei Main Station, where work, meetings and the next thing connect.','台北駅のそばで、仕事と出会い、次の予定をつなぐ場所。'))}</p></div><nav><ul>{nav}</ul></nav><address><b>{e(t('來訪與洽詢','Visit & contact','アクセス・お問い合わせ'))}</b><span>{e(ADDRESS[L])}</span><a href="mailto:us@emoji.tw">us@emoji.tw</a><a href="{MAP}" target="_blank" rel="noopener">Google Maps</a></address></div><div class="sq-footer__legal"><p>© 2026 等等空間 Stay Square · {e(COMPANY[L])} · {parent_legal()}</p><nav class="lang-switch bs-lang sq-lang" aria-label="{t('語言','Language','言語を切り替え')}">{sq_langs()}</nav></div></footer>"""
 
 def sq_scripts():
     return """<script src="/sso-client.js" defer></script>

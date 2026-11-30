@@ -208,3 +208,15 @@
   .bs-head__logo img { height: 28px; } /* 在咖啡橫式標誌最寬（137px@34px），320px 要縮到 28px 才不超出 */
 }
 @media (prefers-reduced-motion: reduce) { .bs-btn { transition: none; } .bs-btn:hover { transform: none; } }
+
+/* 回言文字官網（KK 12/1）：頁首右側語言切換前的 emoji.tw 連結 */
+.bs-head__end { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.bs-parent { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 10px; font-size: 1rem; color: var(--ink-soft); white-space: nowrap; border: 1px solid var(--line); border-radius: var(--radius-sm); line-height: 1; }
+.bs-parent:hover { color: var(--ink); border-color: var(--ink-soft); }
+@media (max-width: 760px) { .bs-parent { padding: 6px 8px; } }
+@media (max-width: 380px) { .bs-head__end { gap: 0; } .bs-parent { padding: 6px 5px; border: 0; text-decoration: underline; text-underline-offset: 4px; } }
+.bs-lang__short { display: none; }
+@media (max-width: 760px) { .bs-head .bs-lang__full { display: none; } .bs-head .bs-lang__short { display: inline; } .bs-head .bs-lang a { min-width: 32px; justify-content: center; } }
+@media (max-width: 380px) { .bs-head__in { gap: 8px; } .bs-head .bs-lang a { min-width: 28px; padding: 6px 2px; } }
+@media (max-width: 1100px) { .bs-head .bs-lang__full { display: none; } .bs-head .bs-lang__short { display: inline; } .bs-head .bs-lang a { min-width: 32px; justify-content: center; } }
+@media (min-width: 761px) and (max-width: 1000px) { .bs.bs .bs-head__nav a:not(.bs-btn) { display: none; } } /* 平板：英日選單過長會撐出頁首，只留主按鈕 */
