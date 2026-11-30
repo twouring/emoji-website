@@ -101,3 +101,12 @@ test('one row per portion, one ticket per submit; set name small, set items big 
  assert.ok(food.some(x=>x.text==='廚房單 共 4 件')&&drink.some(x=>x.text==='吧台單 共 3 件'));
  assert.ok(!food.concat(drink).some(x=>String(x.right||'').startsWith('×')),'不再印 ×N');
 });
+test('在咖啡出餐單：加購／規格放大加粗加框（11/30）；三點水維持原字級',()=>{
+ const {c}=ctx();
+ const spec=(venue,extra={})=>JSON.parse(JSON.stringify(vm.runInContext(`kitchenTicketSpec(${JSON.stringify({table_no:'A1',items:[{zh:'原味貝果',qty:1,cat:'BREAD',venue,note:'醬料：奶油起司＋草莓果醬 +$20；配料：酪梨 +$40',...extra}]})},'food',1)`,c)));
+ const cafe=spec('CAFE').filter(x=>x.kind==='box');
+ assert.ok(cafe.length&&cafe.every(x=>x.size>=34&&x.bold),JSON.stringify(cafe));
+ assert.ok(cafe.some(x=>x.texts.join('').includes('酪梨')));
+ const bar=spec('BAR').filter(x=>x.kind==='box');
+ assert.ok(bar.every(x=>x.size===24),'三點水不變');
+});

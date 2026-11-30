@@ -886,6 +886,8 @@ function ticketParts(o){
   const kinds=['food','drink'].filter(k=>s[k].length);
   return kinds.map(k=>({kind:k,total:kinds.length,order:{...o,stations:null,items:s[k]}}));
 }
+/* 在咖啡出餐單的加購／規格（醬料、配料等）放大加粗加框（11/30），三點水維持原字級 */
+const ADDON_CAFE=34;
 function kitchenTicketSpec(o,kind,total=1){
   const takeout=isTakeoutNo(o.table_no),K=TICKET_KIND[kind];
   const spec=K?[{kind:'edge',style:K.banner},{kind:'center',text:'出餐單',size:22,bold:true},{kind:'banner',text:K.label,size:40,style:K.banner}]:[{kind:'center',text:'出餐單',size:22,bold:true}];
@@ -903,14 +905,14 @@ function kitchenTicketSpec(o,kind,total=1){
         const nth=n>1?`${i}/${n}`:'';
         if(ps.length){
           spec.push({kind:'row',left:`${l.zh}${comp}`,right:[nth,ordererOf(l)].filter(Boolean).join('　'),size:20});
-          for(const p of ps){spec.push({kind:'wrap',text:'□ '+p.zh,size:48,bold:true});count++;if(p.note){const pp=specParts({cat:p.cat,zh:p.zh,note:p.note}),hi=pp.filter(isIceHot).map(x=>x.text),rest=pp.filter(x=>!isIceHot(x)).map(x=>x.text);if(hi.length)spec.push({kind:'tags',texts:hi,size:40,indent:34});if(rest.length)spec.push({kind:'wrap',text:'　　'+rest.join('／'),size:26});}}
+          for(const p of ps){spec.push({kind:'wrap',text:'□ '+p.zh,size:48,bold:true});count++;if(p.note){const pp=specParts({cat:p.cat,zh:p.zh,note:p.note}),hi=pp.filter(isIceHot).map(x=>x.text),rest=pp.filter(x=>!isIceHot(x)).map(x=>x.text);if(hi.length)spec.push({kind:'tags',texts:hi,size:40,indent:34});if(rest.length)spec.push(l.venue==='CAFE'?{kind:'box',texts:[rest.join('／')],size:ADDON_CAFE,bold:true}:{kind:'wrap',text:'　　'+rest.join('／'),size:26});}}
         }else{
           spec.push({kind:'row',left:`□ ${l.zh}${comp}`,right:nth,size:48,bold:true});count++;
           if(ordererOf(l))spec.push({kind:'left',text:'　'+ordererOf(l),size:16});
         }
         // 冰／熱反白大字標籤；其餘規格一行、自由需求各自一行加 ※，整組備註加框
         if(hot.length)spec.push({kind:'tags',texts:hot,size:40});
-        if(notes.length)spec.push({kind:'box',texts:notes,size:24,bold:true});
+        if(notes.length)spec.push({kind:'box',texts:notes,size:l.venue==='CAFE'?ADDON_CAFE:24,bold:true});
       }
     }
   }
