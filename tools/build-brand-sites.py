@@ -453,7 +453,7 @@ def page_cafe():
     {sec_h2('coffee-h', '咖啡', 'Coffee', 'コーヒー')}
     <p class="atc-coffee__lede">{e(coffee_lede)}</p>
     <ul class="atc-coffee__list">{rows}</ul>
-    <p class="atc-note">{t('不喝咖啡：抹茶牛乳 NT$220、紅烏龍拿鐵 NT$250、氣泡飲 NT$160。', 'Not coffee: matcha milk NT$220, red oolong latte NT$250, sparkling drinks NT$160.', 'コーヒー以外：抹茶ミルク NT$220、紅烏龍ラテ NT$250、スパークリング NT$160。')}</p>
+    <p class="atc-note">{t('不喝咖啡：抹茶牛乳 NT$220、紅烏龍牛乳 NT$250、氣泡飲 NT$160。', 'Not coffee: matcha milk NT$220, red oolong milk NT$250, sparkling drinks NT$160.', 'コーヒー以外：抹茶ミルク NT$220、紅烏龍ミルク NT$250、スパークリング NT$160。')}</p>
   </div>
 </div></section>
 '''
