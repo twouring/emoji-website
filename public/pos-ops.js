@@ -2698,9 +2698,9 @@ async function loadReservations(){
 // 開帳零用金預設承接同品牌上一本的留存金（不承接另一店）
 const regHandover=v=>REG_DATA?.handover?.[v]||null;
 /* 錢櫃開班一定是空的，從錢盒拿開班現金放進來（KK 11/17）；舊帳有留存金才承接。
- * 開班現金依品牌（KK 12/1）：在咖啡／三點水 3,000、等等空間／約書旅 1,000，伺服器 drawer_float 為準 */
+ * 開班現金依品牌（KK 12/1）：在咖啡／三點水 10,000、等等空間／約書旅 1,000，伺服器 drawer_float 為準 */
 const DRAWER_FLOAT=3000;
-const DRAWER_FLOATS={CAFE:3000,BAR:3000,STAY:1000,REST:1000};
+const DRAWER_FLOATS={CAFE:10000,BAR:10000,STAY:1000,REST:1000};
 const drawerFloat=v=>Number(REG_DATA?.drawer_float?.[v]??DRAWER_FLOATS[v]??DRAWER_FLOAT);
 const regDefaultCash=v=>Number(regHandover(v)?.keep_cash)>0?Number(regHandover(v).keep_cash):drawerFloat(v);
 const regOpenTables=v=>REG_DATA?.open_tables_by?.[v]||[];
@@ -2714,7 +2714,7 @@ function readCount(form,directSel){const denoms={};let d=0,invalid=false,any=fal
 function openRegisterForm(venue){
   const h=regHandover(venue),def=regDefaultCash(venue);
   return `<div class="reg-open-form" data-venue="${esc(venue)}"><div class="ops-head"><h4>${esc(BRAND_LABEL[venue]||venue)} 開帳</h4>${tipIcon(`錢櫃開班一定是空的：把錢盒的 ${num(drawerFloat(venue))} 放進錢櫃，`+'按面額填張數或直接填總額。零錢由各店自備。'+(h&&Number(h.keep_cash)>0?`預設承接本店 ${esc(clockText(h.closed_at))} 關帳的留存金 NT$${num(h.keep_cash)}，點過抽屜不符請改。`:''))}</div>${denomGrid()}
-    <div class="a-form"><label>開班現金（錢盒）<input id="reg-open-total" type="number" inputmode="numeric" min="0" step="1" placeholder="或直接填" value="${def}"></label>${fillChips('reg-open-total',[...new Set([Number(def)||0,1000,2000,3000,5000].filter(n=>n>0))].map(n=>[n,(n===Number(def)?'承接 ':'')+'$'+num(n)]))}</div>
+    <div class="a-form"><label>開班現金（錢盒）<input id="reg-open-total" type="number" inputmode="numeric" min="0" step="1" placeholder="或直接填" value="${def}"></label>${fillChips('reg-open-total',[...new Set([Number(def)||0,1000,3000,5000,10000].filter(n=>n>0))].map(n=>[n,(n===Number(def)?'承接 ':'')+'$'+num(n)]))}</div>
     <div class="reg-close-sum"><span>放進錢櫃 <b id="reg-open-show">NT$${num(def)}</b></span></div>
     <div class="a-toolbar"><button type="button" class="btn btn--solid" id="reg-open-go">確認開帳</button><button type="button" class="btn btn--ghost" id="reg-open-cancel">取消</button></div></div>`;
 }
@@ -3021,7 +3021,7 @@ function registerBlock(d){
       ${cashForm}${countForm}${closeForm}${done&&r.petty_split?`<div class="reg-step reg-step-last"><div class="reg-step-head"><span class="reg-step-no">03</span><div><h4>錢櫃清空</h4><p>剩下 <b>NT$${num(petty)}</b> 放回錢盒，下一班從錢盒放回錢櫃開班。</p></div></div></div>`:done?`<div class="reg-step reg-step-last"><div class="reg-step-head"><span class="reg-step-no">03</span><div><h4>收零用金</h4><p>零用金 <b>NT$${num(petty)}</b>＋零用金單＋發票憑證，一起放錢櫃。</p></div></div><button type="button" class="btn btn--solid" data-reg-petty="${esc(r.id)}">印零用金單</button></div>`:''}${done&&REG_OPEN_FORM===v&&REG_DATA?.can_open?.[v]?openRegisterForm(v):''}
       ${!REG_CASH_OPEN&&!REG_CLOSE_OPEN&&!REG_COUNT_OPEN?`<div class="a-toolbar reg-actions">${done?`${REG_DATA?.can_open?.[v]?`<button type="button" class="btn btn--solid" data-reg-open="${esc(v)}">開帳</button>`:''}<button type="button" class="btn btn--ghost" data-reg-print="${esc(r.id)}" data-kind="關帳單">重印關帳單</button>${DATA?.super&&!onPosPage()?`<button type="button" class="btn btn--ghost" data-reg-reopen="${esc(r.id)}">重開補單</button>`:''}`:`<button type="button" class="btn btn--ghost" data-reg-cash="${esc(r.id)}">＋ 臨時收支</button><button type="button" class="btn btn--ghost" data-reg-count="${esc(r.id)}">小結點驗</button><button type="button" class="btn btn--ghost" data-reg-print="${esc(r.id)}" data-kind="小結單">印小結單</button><button type="button" class="btn btn--solid" data-reg-close="${esc(r.id)}">關帳並印關帳單</button>`}</div>`:''}
     </div>`;}).join('');
-  return `<section class="reg-step" id="close-step-2"><div class="reg-step-head"><span class="reg-step-no">02</span><div><h3>收現金、關帳</h3><p>帳戶都核對完，按「關帳」：現金營收＋關帳單放夾鏈袋進保險箱，錢櫃剩下的開班現金清空放回錢盒。</p></div></div><div class="ops-head"><h3>開關帳</h3>${opsHelp('各品牌各自開關帳。開班錢櫃一定是空的：錢盒開班現金（在咖啡／三點水 3,000、等等空間／約書旅 1,000）放進錢櫃按「開帳」；臨時收支只用零用金袋（要拍發票，不開錢櫃）；打烊按「關帳」。錢櫃應有＝開班現金＋現金營收。')}</div><div class="reg-cards">${cards}</div></section>`;
+  return `<section class="reg-step" id="close-step-2"><div class="reg-step-head"><span class="reg-step-no">02</span><div><h3>收現金、關帳</h3><p>帳戶都核對完，按「關帳」：現金營收＋關帳單放夾鏈袋進保險箱，錢櫃剩下的開班現金清空放回錢盒。</p></div></div><div class="ops-head"><h3>開關帳</h3>${opsHelp('各品牌各自開關帳。開班錢櫃一定是空的：錢盒開班現金（在咖啡／三點水 10,000、等等空間／約書旅 1,000）放進錢櫃按「開帳」；臨時收支只用零用金袋（要拍發票，不開錢櫃）；打烊按「關帳」。錢櫃應有＝開班現金＋現金營收。')}</div><div class="reg-cards">${cards}</div></section>`;
 }
 function bindRegisterBlock(host,reload){
   bindOpenForm(host,reload);bindReasonChips(host);bindFillChips(host);

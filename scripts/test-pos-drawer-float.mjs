@@ -35,7 +35,7 @@ test('舊帳（11/17 前）照舊：臨時收支算錢櫃，零用金＝開帳�
 
 test('server 依帳本營業日套新規則；前端開帳預設錢盒 3,000、臨時收支不開錢櫃', () => {
   assert.match(srv, /expectedCash\(\{[^}]*split:posRegister\.pettySplit\(regDayStr\)/);
-  assert.match(ui, /const DRAWER_FLOATS=\{CAFE:3000,BAR:3000,STAY:1000,REST:1000\};/);
+  assert.match(ui, /const DRAWER_FLOATS=\{CAFE:10000,BAR:10000,STAY:1000,REST:1000\};/);
   assert.match(ui, /regDefaultCash=v=>Number\(regHandover\(v\)\?\.keep_cash\)>0\?[^:]+:drawerFloat\(v\)/);
   assert.match(srv, /drawer_float:posRegister\.DRAWER_FLOATS/);
   assert.match(ui, /if\(!out\.petty_split\)await manualCashDrawer\('臨時'/);
@@ -49,7 +49,7 @@ test('零用金袋餘額：起始＋收－支；打賞支付不算；日結頂�
   assert.equal(R.pettyBalance('CAFE', moves), 5000 - 300 + 100);
   assert.equal(R.pettyBalance('STAY', moves), 5000 - 300 + 100);
   assert.equal(R.pettyBalance('XX', moves), null);
-  assert.deepEqual([R.drawerFloat('CAFE'), R.drawerFloat('BAR'), R.drawerFloat('STAY'), R.drawerFloat('REST')], [3000, 3000, 1000, 1000], 'KK 12/1 開班現金');
+  assert.deepEqual([R.drawerFloat('CAFE'), R.drawerFloat('BAR'), R.drawerFloat('STAY'), R.drawerFloat('REST')], [10000, 10000, 1000, 1000], 'KK 12/1 開班現金');
   assert.match(srv, /petty_balance:pettyBy/);
   assert.match(ui, /function cashPotsHtml\(v,r\)/);
   assert.match(ui, /<span>錢櫃<\/span>/); assert.match(ui, /<span>零用金袋<\/span>/);
