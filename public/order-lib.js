@@ -433,7 +433,7 @@
     // 不再提供去冰（11/18 拔除）；OPT.ice 第 3 個「去冰（有小碎冰）」只留給舊單據的 optionZh 翻譯。
     const ice = conditional => groups.push({ key: 'ice', label: labels.ice, choices: OPT[l].ice.slice(0, 2), ...(conditional ? { when: { key: 'temperature', value: OPT[l].temp[0] } } : {}) });
     const fixedHot = cat === 'TEA' && /（壺）|\(pot\)|熱水|hot water/.test(name);
-    const fixedCold = cat === 'SPARKLING' || /西西里|柚子美式|氣泡|sparkling|romano/.test(name);
+    const fixedCold = cat === 'SPARKLING' || /西西里|柚子美式|氣泡|sparkling|romano|宇治抹茶草莓牛乳|strawberry milk/.test(name);
     if ((cat === 'COFFEE' || cat === 'BEVERAGE' || cat === 'TEA') && !fixedHot && !fixedCold) {
       temperature();
       ice(true);
