@@ -67,11 +67,11 @@
       mBar.parentNode.removeChild(mBar);
     } else {
       document.body.classList.add('has-m-bar');
-      // 菜單鍵：17:00 前連在咖啡、17:00 起連三點水（台北時間）
+      // 菜單鍵：18:00 前連在咖啡、18:00 起連三點水（台北時間）
       var menuLink = mBar.querySelector('[data-menu-day]');
       try {
         var h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Taipei', hour: '2-digit', hour12: false }).format(new Date())) % 24;
-        if (menuLink && (h >= 17 || h < 3)) menuLink.setAttribute('href', menuLink.getAttribute('data-menu-night'));
+        if (menuLink && (h >= 18 || h < 3)) menuLink.setAttribute('href', menuLink.getAttribute('data-menu-night'));
       } catch (e) {}
       var showBar = function () { mBar.classList.toggle('show', scrollY > 240); };
       addEventListener('scroll', showBar, { passive: true });

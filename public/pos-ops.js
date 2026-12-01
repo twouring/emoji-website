@@ -2542,7 +2542,7 @@ function bindHoursPanel(host){
     const openList=isW?(H.weekly[id]||ALL):(H.dates[id]||H.weekly[new Date(id+'T12:00:00Z').getUTCDay()]||ALL);
     const off=new Set(ALL.filter(t=>!openList.includes(t)));   // off＝不可訂位
     const title=isW?`每週${WD[id]}`:`${id}（${WD[new Date(id+'T12:00:00Z').getUTCDay()]}）`;
-    const cafe=ALL.filter(t=>t>='08:00'&&t<'17:00'),bar=ALL.filter(t=>!(t>='08:00'&&t<'17:00'));
+    const cafe=ALL.filter(t=>t>='08:00'&&t<'18:00'),bar=ALL.filter(t=>!(t>='08:00'&&t<'18:00'));
     const chip=t=>`<button type="button" class="rh-chip" data-t="${t}" aria-pressed="${off.has(t)}">${t}</button>`;
     const ov=document.createElement('div');ov.className='op-overlay rh-ov';
     ov.innerHTML=`<div class="op-card rh-card" role="dialog" aria-label="${esc(title)}">
@@ -2551,7 +2551,7 @@ function bindHoursPanel(host){
         <p class="hint hint--tight">點選不可訂位的時段（紅色＝不可訂位）</p>
         <div class="rh-presets"><button type="button" class="btn btn--ghost btn-sm" data-rh-set="none">全部可訂</button><button type="button" class="btn btn--ghost btn-sm" data-rh-set="all">整天不可訂（公休）</button><button type="button" class="btn btn--ghost btn-sm" data-rh-set="cafe">在咖啡不可訂</button><button type="button" class="btn btn--ghost btn-sm" data-rh-set="bar">三點水不可訂</button></div>
         <div class="rh-group"><div class="rh-group-h">在咖啡 <span>08:00–16:30</span></div><div class="rh-slots" id="rh-cafe">${cafe.map(chip).join('')}</div></div>
-        <div class="rh-group"><div class="rh-group-h">三點水 <span>17:00–02:30</span></div><div class="rh-slots" id="rh-bar">${bar.map(chip).join('')}</div></div>
+        <div class="rh-group"><div class="rh-group-h">三點水 <span>18:00–02:30</span></div><div class="rh-slots" id="rh-bar">${bar.map(chip).join('')}</div></div>
       </div>
       <div class="rh-card-actions"><button type="button" class="btn btn--solid" id="rh-save">儲存</button> <button type="button" class="btn btn--ghost" id="rh-cancel">取消</button> ${isW?'<button type="button" class="btn btn--ghost" id="rh-reset">改回無限制</button>':'<button type="button" class="btn btn--ghost btn--danger" id="rh-del">移除這天的設定</button>'}</div>
     </div>`;
@@ -2652,7 +2652,7 @@ async function loadReservations(){
   }).join('')||'<tr><td colspan="7" class="a-empty">這段期間沒有訂位或包場</td></tr>';
   // 櫃檯登記（電話／現場）：時段依店別 30 分鐘一格；Email 可留空（留了才寄確認信）
   const slotOf=(from,to)=>{const o=[];for(let m=from;m<to;m+=30)o.push(`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`);return o;};
-  const slotGroups=[['CAFE',slotOf(8*60,17*60)],['BAR',slotOf(17*60,24*60).concat(slotOf(0,3*60))]];   // 訂位不分店別，兩個時段都能登記
+  const slotGroups=[['CAFE',slotOf(8*60,17*60)],['BAR',slotOf(18*60,24*60).concat(slotOf(0,3*60))]];   // 訂位不分店別，兩個時段都能登記
   const addForm=`<div class="resv-panel" id="resv-add"${RESV_ADD_OPEN?'':' hidden'}>
     <form class="a-form" id="resv-form" autocomplete="off">
       <label>日期<input name="date" id="resv-new-date" type="date" required value="${esc(RESV_FROM)}"></label>${fillChips('resv-new-date',dayChoices())}
@@ -3268,7 +3268,7 @@ const mondayOf=day=>addDaysStr(day,-((new Date(day+'T12:00:00Z').getUTCDay()+6)%
 const hoursText=m=>m==null?'—':`${Math.floor(m/60)} 時${m%60?` ${m%60} 分`:''}`;
 const localStamp=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleString('sv-SE',{timeZone:'Asia/Taipei',hour12:false}).slice(0,16);};
 // 現在是哪家店在營業（08–17 在咖啡，其餘三點水）；有選店別就用店別
-const venueNow=()=>{if(SCOPE)return SCOPE;const h=Number(new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Taipei',hour12:false,hour:'2-digit'}).slice(0,2));return h>=8&&h<17?'CAFE':'BAR';};
+const venueNow=()=>{if(SCOPE)return SCOPE;const h=Number(new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Taipei',hour12:false,hour:'2-digit'}).slice(0,2));return h>=8&&h<18?'CAFE':'BAR';};
 
 /* 打卡：大數字鍵盤輸入識別碼 → 上班／下班；結果用大字卡片顯示幾秒；下方列目前在班上的人 */
 async function loadClock(){
@@ -3459,9 +3459,9 @@ async function loadShifts(host){
   const form=SHIFT_FORM.day?`<div class="a-form shift-new"><label>員工<select id="sh-staff">${staff.map(s=>`<option value="${esc(s.id)}" ${s.id===SHIFT_FORM.staff_id?'selected':''}>${esc(s.name)}${s.role?'（'+esc(s.role)+'）':''}</option>`).join('')}</select></label><label>營業日<input type="date" id="sh-day" value="${esc(SHIFT_FORM.day)}"></label>
       ${SCOPE?'':`<label>店別<select id="sh-venue">${Object.keys(BRAND_LABEL).map(v=>`<option value="${v}" ${v===venue?'selected':''}>${esc(BRAND_LABEL[v])}</option>`).join('')}</select></label>`}
       <label>開始<input type="time" id="sh-start" value="${esc(VENUE_HOURS[venue][0])}"></label><label>結束<input type="time" id="sh-end" value="${esc(VENUE_HOURS[venue][1])}"></label><label class="shift-note">備註<input id="sh-note" maxlength="80" placeholder="例：代班"></label>
-      <div class="reason-chips reason-chips--inline" role="group" aria-label="常用班別">${[['08:00','13:00','咖啡早班'],['12:00','17:00','咖啡午班'],['08:00','17:00','咖啡全日'],['17:00','22:00','三點水前段'],['21:00','03:00','三點水後段'],['17:00','03:00','三點水全日']].map(([s,e,l])=>`<button type="button" data-shift-quick="${s}-${e}">${l} ${s}–${e}</button>`).join('')}</div>${noteChips('sh-note',['代班','新人跟班','活動支援','半天'])}
+      <div class="reason-chips reason-chips--inline" role="group" aria-label="常用班別">${[['08:00','13:00','咖啡早班'],['12:00','17:00','咖啡午班'],['08:00','17:00','咖啡全日'],['18:00','22:00','三點水前段'],['21:00','03:00','三點水後段'],['18:00','03:00','三點水全日']].map(([s,e,l])=>`<button type="button" data-shift-quick="${s}-${e}">${l} ${s}–${e}</button>`).join('')}</div>${noteChips('sh-note',['代班','新人跟班','活動支援','半天'])}
       <button type="button" class="btn btn--solid" id="sh-save">加入</button><button type="button" class="btn btn--ghost" id="sh-cancel">取消</button></div>`:'';
-  host.innerHTML=`<div class="ops-head"><h2>排班表</h2>${staff.length?opsHelp('員工先按「排休」填不能上班的日子；店長按「自動排班」一鍵排整週（排休日不排、依勞基法規則），再手動調整。三點水排到凌晨直接填 17:00–03:00，算開始那天的營業日。'):''}</div>${staff.length?'':'<p class="hint">還沒有員工，請先到後台（admin.emoji.tw）「排班打卡」新增員工。</p>'}
+  host.innerHTML=`<div class="ops-head"><h2>排班表</h2>${staff.length?opsHelp('員工先按「排休」填不能上班的日子；店長按「自動排班」一鍵排整週（排休日不排、依勞基法規則），再手動調整。三點水排到凌晨直接填 18:00–03:00，算開始那天的營業日。'):''}</div>${staff.length?'':'<p class="hint">還沒有員工，請先到後台（admin.emoji.tw）「排班打卡」新增員工。</p>'}
     <div class="a-toolbar"><button class="btn btn--ghost btn-sm" id="sh-prev">上週</button><b class="shift-week">${esc(d.from)} ～ ${esc(d.to)}</b><button class="btn btn--ghost btn-sm" id="sh-next">下週</button><button class="btn btn--ghost btn-sm" id="sh-this">本週</button><button class="btn btn--solid btn-sm" id="sh-auto">自動排班</button><button class="btn btn--ghost btn-sm" id="sh-staffing">人力需求</button><button class="btn btn--ghost btn-sm" id="sh-csv">匯出 CSV</button></div>
     ${warn}${form}${offForm}${staffingForm}<div class="shift-week-grid">${cols}</div>`;
   const reload=()=>loadShifts(host);

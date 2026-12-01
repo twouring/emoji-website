@@ -66,7 +66,7 @@ BRANDS = [
         "slug": "3am", "no": "02", "zh": "三點水", "latin": "3AM", "logo_latin": "3am… Bistro",
         "nav": {"zh": "三點水", "en": "3AM", "ja": "三點水"},
         "role": {"zh": "深夜食堂與餐酒館", "en": "Late-night diner & bistro", "ja": "深夜食堂・ビストロ"},
-        "hours": {"zh": "17:00–27:00", "en": "17:00–03:00 next day", "ja": "17:00–27:00"},
+        "hours": {"zh": "18:00–27:00", "en": "18:00–03:00 next day", "ja": "18:00–27:00"},
         "who": {"zh": "所有訪客，不需會員", "en": "All visitors, no membership needed", "ja": "どなたでも。会員登録は不要"},
         "site": {"zh": "https://3am.emoji.tw/", "en": "https://3am.emoji.tw/en", "ja": "https://3am.emoji.tw/ja"},
         "lede": {

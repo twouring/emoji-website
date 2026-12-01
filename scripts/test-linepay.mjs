@@ -62,9 +62,9 @@ test('reconcile：只算 POS 登記 linepay 的成立單；LINE Pay 實收扣退
   const fromDb = L.reconcile(orders, txs.map(t => ({ ...t, paid_at: new Date(t.paid_at) })));
   assert.equal(fromDb.rows[0].paid_at, '2025-10-15T05:05:32.000Z'); assert.equal(fromDb.diff, -180);
   assert.equal(L.csvRows(fromDb.rows)[1][0], '2025-10-15');
-  // 店別：交易時間 08–17 歸在咖啡、17 點後到凌晨歸三點水；兩側都依店別範圍過濾
+  // 店別：交易時間 08–18 歸在咖啡、18 點後到凌晨歸三點水；兩側都依店別範圍過濾
   assert.equal(L.venueOfTime('2026-10-16T01:00:00+08:00'), 'BAR'); assert.equal(L.venueOfTime('2026-10-16T08:00:00+08:00'), 'CAFE');
-  assert.equal(L.venueOfTime('2026-10-16T16:59:00+08:00'), 'CAFE'); assert.equal(L.venueOfTime('2026-10-16T17:00:00+08:00'), 'BAR');
+  assert.equal(L.venueOfTime('2026-10-16T17:59:00+08:00'), 'CAFE'); assert.equal(L.venueOfTime('2026-10-16T18:00:00+08:00'), 'BAR');
   assert.equal(L.venueOfTime('2026-10-17T02:30:00+08:00'), 'BAR');
   // 有開關帳紀錄時以開帳～關帳時間為準（pg 回 Date 物件）；關帳後到下一店開帳前算下一本帳（提早付款）；最後一本帳關帳後算輪到的另一店；還沒關帳的視為開到現在
   const regs = [

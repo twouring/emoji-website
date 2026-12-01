@@ -883,7 +883,7 @@ POS 監視器解鎖（只有店長或管理員能看，KK 11/29）。超級管�
 認人（不是登入）：平板已用品牌管理員帳號登入，這支只是疊一層「現在是誰在操作」，供開桌／結帳記錄經手人，記在 `table_sessions.opened_by_staff_*` 與結帳的 `payer.operator_id/operator_name`。body `{ pin }`。識別碼找不到或停用一律回 404「識別碼不正確」（不透露是否存在），子帳號只認得到自己店別的員工。每台裝置每分鐘最多 12 次（防猜碼，同打卡）。回 `{ ok, id, name }`。
 
 ### GET /api/admin/shifts
-排班表。query `from=YYYY-MM-DD`（營業日，預設本週一）、`to=`（預設 from＋6 天，最多 93 天）、`venue=`、`staff_id=`。回 `{ from, to, days[], shifts[]{ id, staff_id, name, day, venue, start_time, end_time, minutes, note }, staff[]（在職員工）, csv[][] }`。三點水 17:00–03:00 這種跨日班屬開始那天的營業日。
+排班表。query `from=YYYY-MM-DD`（營業日，預設本週一）、`to=`（預設 from＋6 天，最多 93 天）、`venue=`、`staff_id=`。回 `{ from, to, days[], shifts[]{ id, staff_id, name, day, venue, start_time, end_time, minutes, note }, staff[]（在職員工）, csv[][] }`。三點水 18:00–03:00 這種跨日班屬開始那天的營業日。
 
 ### POST /api/admin/shifts
 排一班。body `{ staff_id, day, venue:'CAFE'|'BAR', start:'HH:MM', end:'HH:MM', note? }`；`end ≤ start` 視為跨日，一班最多 16 小時；同一位員工時間重疊回 409；員工店別不含該店回 400。回 `{ ok, id, staff_id, name, day, venue, start_time, end_time, minutes, note, warnings[] }`（201）。`warnings` 是勞基法提醒（不擋，管理者自行負責）：同一天已有班、與前後班間隔不足 11 小時（第 34 條）、這週已排 5 天（第 36 條）、週正常工時超過 40 小時（第 30 條）、日工時超過 12 小時或月加班超過 46 小時（第 32 條）、這天有排休。
@@ -901,7 +901,7 @@ POS 監視器解鎖（只有店長或管理員能看，KK 11/29）。超級管�
 取消一筆排休。回 `{ ok, id }`。
 
 ### GET /api/admin/shifts/staffing
-人力需求（自動排班目標）：各店各時段要幾個人。沒設過回預設（在咖啡 08:00–17:00 一人、三點水 17:00–03:00 一人）。回 `{ staffing[]{ venue, start, end, headcount } }`。
+人力需求（自動排班目標）：各店各時段要幾個人。沒設過回預設（在咖啡 08:00–17:00 一人、三點水 18:00–03:00 一人）。回 `{ staffing[]{ venue, start, end, headcount } }`。
 
 ### PUT /api/admin/shifts/staffing
 整組覆寫人力需求。body `{ staffing[]{ venue, start, end, headcount:0–9 } }`，最多 20 列；品牌子帳號只能改自己店別的列（其他店別的保留）。回 `{ ok, staffing[] }`。

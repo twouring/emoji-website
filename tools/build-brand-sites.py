@@ -553,9 +553,9 @@ def page_3am():
     out = head(s, t('三點水 3AM｜台北車站旁的深夜食堂與餐酒館',
                     '三點水 3AM | Late-night diner and bistro by Taipei Main Station',
                     '三點水 3AM｜台北駅そばの深夜食堂・ビストロ'),
-               t('三點水（3AM）是台北車站旁的深夜食堂與餐酒館，17:00–翌日 03:00。晚餐、宵夜、餐食佐酒，有人服務到凌晨三點，不需會員。台北車站站前地下街 Z10 出口斜對面。',
-                 '3AM is the late-night diner and bistro by Taipei Main Station, 17:00–03:00 next day. Dinner, late-night food and meals with drinks, staffed until 3 a.m. No membership needed. Diagonally across from Exit Z10.',
-                 '三點水（3AM）は台北駅そばの深夜食堂・ビストロ。17:00–翌03:00。夕食、夜食、お酒に合う料理を、深夜3時までスタッフが対応します。会員登録不要。台北駅地下街 Z10 出口の斜め向かい。'))
+               t('三點水（3AM）是台北車站旁的深夜食堂與餐酒館，18:00–翌日 03:00。晚餐、宵夜、餐食佐酒，有人服務到凌晨三點，不需會員。台北車站站前地下街 Z10 出口斜對面。',
+                 '3AM is the late-night diner and bistro by Taipei Main Station, 18:00–03:00 next day. Dinner, late-night food and meals with drinks, staffed until 3 a.m. No membership needed. Diagonally across from Exit Z10.',
+                 '三點水（3AM）は台北駅そばの深夜食堂・ビストロ。18:00–翌03:00。夕食、夜食、お酒に合う料理を、深夜3時までスタッフが対応します。会員登録不要。台北駅地下街 Z10 出口の斜め向かい。'))
     out += header(s, [(t('料理', 'Food', '料理'), '#food'), (t('菜單', 'Menu', 'メニュー'), '#menu'), (t('用餐須知', 'Before you come', 'ご利用案内'), '#policy'), (t('怎麼來', 'Visit', 'アクセス'), '#visit'), (t('訂位', 'Reserve', '予約'), reserve)])
     plates = ''.join(tam_plate(*p) for p in TAM_PLATES)
     out += f'''<main id="content">
@@ -570,7 +570,7 @@ def page_3am():
       <p class="bs-hero__lede">{t('台北車站旁的深夜餐酒館。<span class="tam-keep">日式 fusion 料理</span>配一杯清酒或梅酒，營業到凌晨三點。', 'A late-night bistro by Taipei Main Station. Japanese fusion plates with sake or umeshu, until 3 a.m.', '台北駅そばの深夜ビストロ。和のフュージョン料理に日本酒や梅酒を一杯。深夜3時まで。')}</p>
       <div class="bs-hero__actions"><a class="bs-btn" href="{reserve}">{t('訂一張桌', 'Book a table', '予約する')}</a><a class="bs-text-link" href="#food">{t('看今晚的料理', 'See tonight’s plates', '今夜の料理を見る')}</a></div>
     </div>
-    <p class="bs-hero__meta"><b>17:00–03:00</b><span>{t('每天 · 台北車站 Z10 出口斜對面', 'Daily · across from Exit Z10', '毎日 · Z10出口の斜め向かい')}</span></p>
+    <p class="bs-hero__meta"><b>18:00–03:00</b><span>{t('每天 · 台北車站 Z10 出口斜對面', 'Daily · across from Exit Z10', '毎日 · Z10出口の斜め向かい')}</span></p>
   </div>
 </section>
 
@@ -584,7 +584,7 @@ def page_3am():
     out += f'''<section id="about" aria-labelledby="about-h"><div class="wrap">
   <div class="bs-sec__head">{sec_h2('about-h', '入夜之後', 'After dark', '日が暮れてから')}</div>
   {facts([(t('用途', 'Use', '用途'), t('晚餐、深夜熱食與餐食佐酒', 'Dinner, late-night hot food and meals with drinks', '夕食、深夜の温かい食事、お酒に合う料理')),
-          (t('時段', 'Hours', '営業時間'), t('17:00–翌日 03:00', '17:00–03:00 next day', '17:00–翌03:00')),
+          (t('時段', 'Hours', '営業時間'), t('18:00–翌日 03:00', '18:00–03:00 next day', '18:00–翌03:00')),
           (t('使用資格', 'Access', '利用条件'), t('所有訪客，不需會員', 'Open to everyone; no membership required', 'どなたでも利用可。会員登録不要')),
           (t('費用', 'Price', '料金'), t('依菜單', 'See menu', 'メニュー参照'))])}
   <ol class="tam-bites">
@@ -640,8 +640,8 @@ def page_3am():
   <div class="bs-menu__cta"><a class="bs-btn" href="{reserve}">{t('立即訂位', 'Book a table', '席を予約')}</a></div>
 </div></section>
 '''
-    out += hire_section(t('包場時段不對外營業；開始時間 17:00–23:00，可連續訂多個時段（可跨午夜）。', 'We close to other guests during your slots. Start between 17:00 and 23:00; book several slots in a row, past midnight if you like.', '貸切中は一般営業を休止します。開始は 17:00–23:00、連続した枠（深夜をまたいでも可）も予約できます。'))
-    out += visit([(t('營業時間', 'Hours', '営業時間'), t('每日 17:00–翌日 03:00', 'Daily 17:00–03:00 next day', '毎日 17:00–翌03:00')),
+    out += hire_section(t('包場時段不對外營業；開始時間 18:00–23:00，可連續訂多個時段（可跨午夜）。', 'We close to other guests during your slots. Start between 18:00 and 23:00; book several slots in a row, past midnight if you like.', '貸切中は一般営業を休止します。開始は 18:00–23:00、連続した枠（深夜をまたいでも可）も予約できます。'))
+    out += visit([(t('營業時間', 'Hours', '営業時間'), t('每日 18:00–翌日 03:00', 'Daily 18:00–03:00 next day', '毎日 18:00–翌03:00')),
                   (t('最後點餐', 'Last orders', 'ラストオーダー'), t('以現場公告為準', 'As posted on site', '店内の案内に準じます'))], s)
     out += '</main>\n'
     out += footer_html(s, [(t('訂位', 'Book', '予約'), reserve), (t('查看菜單', 'View menu', 'メニュー'), '#menu')])
@@ -1001,7 +1001,7 @@ def sq_login(account=False):
 # 價格與 lib/venue-fees.js HIRE_ZONES 一致（test-brand-hire 比對）。線上訂位只開放在咖啡、三點水。
 HIRE = {  # slug: (zone, 中, 英, 日, 場地費／時段, 人數上限, 開始時間)；每時段時數見 HIRE_HOURS
     'at-cafe': ('CAFE', '在咖啡 at cafe 整間包場', 'Whole of at cafe', '在咖啡 at cafe 貸切', 30000, 50, range(8, 16)),
-    '3am': ('BAR', '三點水 3AM 整間包場', 'Whole of 3AM', '三點水 3AM 貸切', 30000, 50, range(17, 24)),
+    '3am': ('BAR', '三點水 3AM 整間包場', 'Whole of 3AM', '三點水 3AM 貸切', 30000, 50, range(18, 24)),
     'rest-book': ('LOUNGE', '約書旅交誼廳', 'Rest Book lounge', '約書旅ラウンジ', 5000, 10, range(0, 24)),
 }
 HIRE_HOURS = {'rest-book': 3}  # KK 11/24：約書旅交誼廳每時段 3 小時 NT$5,000；其餘 2 小時（lib/venue-fees.js zoneSlotHours）
@@ -1322,12 +1322,12 @@ GEO = {'@type': 'GeoCoordinates', 'latitude': 25.046198, 'longitude': 121.51342}
 DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 BIZ = {  # schema 類型、營業時間（opens, closes；closes 小於 opens 表示跨夜）、og 圖
     'at-cafe': (['CafeOrCoffeeShop'], ('09:00', '18:00'), 'brand-sites/assets/atcafe/latte-1080.webp'),
-    '3am': (['BarOrPub', 'Restaurant'], ('17:00', '03:00'), 'brand-sites/assets/3am/spread-1440.webp'),
+    '3am': (['BarOrPub', 'Restaurant'], ('18:00', '03:00'), 'brand-sites/assets/3am/spread-1440.webp'),
     'stay-square': (['LocalBusiness'], None, 'brand-sites/assets/stay-square-avatar.webp'),
     'rest-book': (['BookStore'], ('00:00', '23:59'), 'brand-sites/assets/rest-book-avatar.webp'),
 }
 HOURS_TXT = {'at-cafe': ('每日 09:00–18:00（餐點最後點餐 17:00、飲品最後點餐 17:30）', 'Daily 09:00–18:00 (food last order 17:00, drinks 17:30)'),
-             '3am': ('每日 17:00–翌日 03:00', 'Daily 17:00–03:00 next day'),
+             '3am': ('每日 18:00–翌日 03:00', 'Daily 18:00–03:00 next day'),
              'stay-square': None,
              'rest-book': ('24 小時', '24 hours')}
 

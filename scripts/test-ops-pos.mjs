@@ -189,7 +189,7 @@ test('櫃檯登記訂位：Email 可空、30 分鐘內時段可登；客人自�
 });
 
 test('訂位：依時段歸店別；狀態機；確認／婉拒才寄信且要有 Email', () => {
-  assert.equal(T.reservationVenue('08:00'), 'CAFE'); assert.equal(T.reservationVenue('16:59'), 'CAFE'); assert.equal(T.reservationVenue('17:00'), 'BAR'); assert.equal(T.reservationVenue('00:30'), 'BAR');
+  assert.equal(T.reservationVenue('08:00'), 'CAFE'); assert.equal(T.reservationVenue('17:59'), 'CAFE'); assert.equal(T.reservationVenue('18:00'), 'BAR'); assert.equal(T.reservationVenue('00:30'), 'BAR');
   assert.equal(T.reservationTransition('new', 'confirmed'), 'confirmed');
   assert.equal(T.reservationTransition('confirmed', 'arrived'), 'arrived');
   assert.equal(T.reservationTransition('confirmed', 'no_show'), 'no_show');

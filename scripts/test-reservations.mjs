@@ -104,8 +104,8 @@ test('reservation frontend follows <html lang>, renders 30-minute slots per bran
   assert.match(js, /en:\{cafe:'at cafe',bar:'3AM'/);
   assert.match(js, /ja:\{cafe:'在咖啡 at cafe',bar:'三點水 3AM'/);
   assert.match(js, /lang:LANG/, '送出帶 lang 讓後端回同語言錯誤與確認信');
-  // 時段依時間帶分組（早上／中午／下午＝在咖啡；晚餐／晚上／深夜＝三點水），合起來仍是 08:00–17:00＋17:00–03:00
-  for (const r of [/slots\(8\*60,11\*60\)/, /slots\(11\*60,14\*60\)/, /slots\(14\*60,17\*60\)/, /slots\(17\*60,21\*60\)/, /slots\(21\*60,24\*60\)/, /slots\(0,3\*60\)/]) assert.match(js, r);
+  // 時段依時間帶分組（早上／中午／下午＝在咖啡；晚餐／晚上／深夜＝三點水），合起來仍是 08:00–17:00＋18:00–03:00
+  for (const r of [/slots\(8\*60,11\*60\)/, /slots\(11\*60,14\*60\)/, /slots\(14\*60,17\*60\)/, /slots\(18\*60,21\*60\)/, /slots\(21\*60,24\*60\)/, /slots\(0,3\*60\)/]) assert.match(js, r);
   assert.match(js, /timeZone:'Asia\/Taipei'/);
   assert.match(js, /absMins\(t\)<=now\.minutes\+30/, '今天已過（含 30 分鐘準備）的時段不列');
   assert.match(js, /fetch\('\/api\/reservations'/);
@@ -135,10 +135,10 @@ test('reservation API confirms immediately, stores email and lang, mails guest i
 test('reservation slots: fixed 30-minute grid, brand derived from time, past slots rejected', () => {
   const { SLOTS, normalizeReservation, holdUntil, HOLD_MINUTES } = reservations;
   assert.equal(HOLD_MINUTES, 10);
-  assert.equal(SLOTS.size, 18 + 14 + 6);
+  assert.equal(SLOTS.size, 18 + 12 + 6, "在咖啡 08:00–16:30、三點水 18:00–23:30、凌晨 00:00–02:30");
   assert.equal(SLOTS.get('08:00'), '在咖啡');
   assert.equal(SLOTS.get('16:30'), '在咖啡');
-  assert.equal(SLOTS.get('17:00'), '三點水');
+  assert.equal(SLOTS.get('17:00'), undefined); assert.equal(SLOTS.get('18:00'), '三點水');
   assert.equal(SLOTS.get('23:30'), '三點水');
   assert.equal(SLOTS.get('02:30'), '三點水');
   assert.equal(SLOTS.get('03:00'), undefined);

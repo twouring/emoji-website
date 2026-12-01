@@ -16,8 +16,8 @@ test('時段：08:00–23:45 每 15 分鐘，今天剔除 20 分鐘內；凌晨�
   assert.equal(today.at(-1).time, '23:45'); assert.equal(today.at(-1).venue, 'BAR');
   assert.ok(!today.some(s => s.time === '10:15'), '10:15 在 20 分鐘內');
   const tomorrow = pickup.slotsFor('2026-10-21', now);
-  assert.equal(tomorrow[0].time, '08:00'); assert.equal(tomorrow.length, 16 * 4);
-  assert.equal(pickup.venueOfTime('02:00'), null); assert.equal(pickup.venueOfTime('16:45'), 'CAFE'); assert.equal(pickup.venueOfTime('17:00'), 'BAR');
+  assert.equal(tomorrow[0].time, '08:00'); assert.equal(tomorrow.length, 15 * 4, '17:00–17:45 不開放');
+  assert.equal(pickup.venueOfTime('02:00'), null); assert.equal(pickup.venueOfTime('16:45'), 'CAFE'); assert.equal(pickup.venueOfTime('17:00'), null); assert.equal(pickup.venueOfTime('18:00'), 'BAR');
 });
 
 test('normalizePickup：日期／時間／品項驗證', () => {

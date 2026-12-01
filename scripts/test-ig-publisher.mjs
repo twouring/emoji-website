@@ -8,14 +8,14 @@ const hits = caption => ig.checkBanned({ caption, pages: [] });
 
 test('禁用字：舊名、夜間業態、作廢時段要擋', () => {
   for (const s of ['二樓可以居住', 'Emoji Cafe & Bar', 'Talent Lounge', '三點水是酒吧', 'meet at the bar', 'バーで一杯',
-    '在咖啡 08:00–17:30', '三點水 18:00–翌日 03:00', '每日 11:00 ~ 03:00']) {
+    '在咖啡 08:00–17:30', '三點水 17:00–翌日 03:00', '三點水 17:00–27:00', '每日 11:00 ~ 03:00']) {
     assert.ok(hits(s).length, `應擋：${s}`);
   }
 });
 
 test('禁用字：合法寫法不誤擋', () => {
   for (const s of ['メンバー限定', 'カバーする', 'bars need company', 'our barista', '吧檯小酌',
-    '在咖啡 08:00–17:00・三點水 17:00–27:00', 'open overnight']) {
+    '在咖啡 08:00–17:00・三點水 18:00–27:00', '三點水 18:00–翌日 03:00', 'open overnight']) {
     assert.deepEqual(hits(s), [], `不應擋：${s}`);
   }
 });
