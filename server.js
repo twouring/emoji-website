@@ -8085,7 +8085,7 @@ app.get('/api/admin/registers',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   // 品牌各自獨立（KK 11/4）：總覽只看看得到的品牌，開關帳不受另一店影響
   const all=(await q('SELECT id,venue,opened_at,closed_at,keep_cash FROM pos_registers WHERE day=$1 OR ($2 AND closed_at IS NULL AND day>=$3)',[day,today,liveFloor()])).rows.filter(r=>!venues||venues.includes(r.venue));
   const tablesBy={};for(const v of posRegister.VENUES){if(!venues||venues.includes(v))tablesBy[v]=await openTablesBlockingClose(v);}
-  res.json({day,registers:out,current:byVenue,petty_balance:pettyBy,petty_fund:posRegister.PETTY_FUND,active_venue:tableOrders.MenuLib.activeVenue(),open_tables_by:tablesBy,open_tables:[...new Set(Object.values(tablesBy).flat())],...posRegister.registerOverview(all)});
+  res.json({day,registers:out,current:byVenue,petty_balance:pettyBy,petty_fund:posRegister.PETTY_FUND,drawer_float:posRegister.DRAWER_FLOATS,active_venue:tableOrders.MenuLib.activeVenue(),open_tables_by:tablesBy,open_tables:[...new Set(Object.values(tablesBy).flat())],...posRegister.registerOverview(all)});
 }));
 /* 開帳：body { venue, opening_cash?, note?, day? }；同品牌當日還有開著的帳回 409（另一品牌開著不影響，KK 11/4）；沒填零用金就承接同品牌上一本的留存金 */
 app.post('/api/admin/registers/open',auth,adminOnly,requireDb,wrap(async(req,res)=>{
