@@ -77,7 +77,7 @@ test('桌號 QR 單留白以下壓在 90mm 內（QR_BODY_MAX=720 點），插圖
 });
 
 test('桌號 QR 單：不印桌號（KK 11/14）；印人數、單號、開桌時間；三點水印低消與服務費、各店印停止點餐時間',async()=>{
-  const mk=(venue,active=true)=>{const r=qrContext({venue});r.context.MenuLib={orderWindow:()=>({venue}),barPolicyActive:()=>active,MIN_SPEND:{weekday:300,weekend:600},SERVICE_RATE:0.1,minSpendOf:n=>({per:600,people:n,total:600*n,weekend:true}),cafePolicyActive:()=>active,CAFE_MIN_SPEND:300,cafeMinimumOf:n=>({type:'drink',people:n,required:n,weekend:false})};return r;};
+  const mk=(venue,active=true)=>{const r=qrContext({venue});r.context.MenuLib={orderWindow:()=>({venue}),barPolicyActive:()=>active,MIN_SPEND:{weekday:300,weekend:600},SERVICE_RATE:0.1,minSpendOf:n=>({per:600,people:n,total:600*n,weekend:true}),cafePolicyActive:()=>active,cafeServiceActive:()=>false,CAFE_MIN_SPEND:300,cafeMinimumOf:n=>({type:'drink',people:n,required:n,weekend:false})};return r;};
   {const {context,texts,calls}=mk('BAR');
     assert.equal(await context.printTableQr('B2','url',{party_size:4,kids:1,no:'ABC123',opened_at:'2026-11-01T10:06:47Z'}),true);
     assert.ok(!texts.includes('B2')&&!texts.includes('桌號 Table'),'QR 單不印桌號（KK 11/14）');
@@ -89,7 +89,7 @@ test('桌號 QR 單：不印桌號（KK 11/14）；印人數、單號、開桌�
   {const {context,texts}=mk('BAR',false);await context.printTableQr('B2','url',{});
     assert.ok(!texts.some(t=>t.includes('低消')||t.includes('服務費')),'11/1 前不印低消、服務費');}
   {const {context,texts}=mk('CAFE');await context.printTableQr('A1','url',{party_size:2});
-    assert.ok(texts.includes('最後點餐 餐點 17:00／飲品 17:30'));assert.ok(texts.includes('低消每人一杯飲料・另加 10% 服務費・餐具水自取'),texts.join('|'));assert.ok(texts.includes('用餐完請自助回收'),'自助回收獨立一條（11/30）');assert.ok(texts.some(t=>t.includes('服務費')),'在咖啡印 10% 服務費');
+    assert.ok(texts.includes('最後點餐 餐點 17:00／飲品 17:30'));assert.ok(texts.includes('低消每人一杯飲料・餐具水自取'),texts.join('|'));assert.ok(!texts.some(t=>t.includes('服務費')),'在咖啡服務費暫停（12/1 起）不印');assert.ok(texts.includes('用餐完請自助回收'),'自助回收獨立一條（11/30）');
     assert.ok(texts.includes('大人 2　・　小孩 0'));}
 });
 

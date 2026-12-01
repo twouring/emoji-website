@@ -9,7 +9,7 @@ const M = T.MenuLib;
 const E = require('../lib/ezpay-invoice');
 
 const at = s => new Date(s + '+08:00').getTime();
-const NOV_WED = at('2026-11-04T20:00:00'), NOV_SAT = at('2026-11-07T20:00:00'), NOV_SAT_LATE = at('2026-11-08T01:30:00'), CAFE_LIVE = at('2026-11-28T12:00:00'), OCT = at('2026-10-31T20:00:00');
+const NOV_WED = at('2026-11-04T20:00:00'), NOV_SAT = at('2026-11-07T20:00:00'), NOV_SAT_LATE = at('2026-11-08T01:30:00'), CAFE_LIVE = at('2026-11-28T12:00:00'), CAFE_LAST = at('2026-11-30T17:00:00'), CAFE_OFF = at('2026-12-01T12:00:00'), OCT = at('2026-10-31T20:00:00');
 const bar = (price, qty = 1, extra = {}) => ({ line: 'l' + Math.random().toString(36).slice(2, 8), venue: 'BAR', cat: 'MAIN', zh: '烏龍麵', price, qty, ...extra });
 const cafe = (price, qty = 1) => ({ line: 'c' + Math.random().toString(36).slice(2, 8), venue: 'CAFE', cat: 'COFFEE', zh: '拿鐵', price, qty });
 
@@ -24,6 +24,12 @@ test('服務費：三點水 11/1 起、在咖啡 11/28 起內用外加 10%，四
   assert.deepEqual(M.serviceCharge([bar(300), cafe(200)], { now: CAFE_LIVE }), { rate: 0.1, base: 500, amount: 50 }, '兩店都生效時混桌全算');
   assert.deepEqual(M.serviceCharge([bar(300), cafe(200)], { now: CAFE_LIVE, discount: 100 }), { rate: 0.1, base: 400, amount: 40 }, '整單折扣依比例攤到收費品項');
   assert.equal(M.serviceCharge([bar(300, 1, { cancelled: true })], { now: NOV_WED }), null, '取消的品項不算');
+  // 在咖啡服務費暫停（12/1 起）：11/28–11/30 照收，12/1 起在咖啡不收；三點水照收
+  assert.deepEqual(M.serviceCharge([cafe(180)], { now: CAFE_LAST }), { rate: 0.1, base: 180, amount: 18 }, '11/30 仍收');
+  assert.equal(M.serviceCharge([cafe(180)], { now: CAFE_OFF }), null, '12/1 起在咖啡不收');
+  assert.equal(M.cafeServiceActive(CAFE_OFF), false);
+  assert.deepEqual(M.serviceCharge([bar(300), cafe(200)], { now: CAFE_OFF }), { rate: 0.1, base: 300, amount: 30 }, '12/1 起混桌只算三點水');
+  assert.deepEqual(M.serviceCharge([cafe(200)], { now: CAFE_OFF, force: true }), { rate: 0.1, base: 200, amount: 20 }, '作廢重算 11/28–30 已收的單仍用 force');
 });
 
 test('低消：週日至週四每人 300、週五週六（營業日）600；凌晨的單算前一天；10/31 前不檢查', () => {

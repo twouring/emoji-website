@@ -84,12 +84,13 @@
   const BAR_POLICY_FROM = '2026-11-01';
   const CAFE_POLICY_FROM = '2026-11-07';
   const CAFE_SERVICE_FROM = '2026-11-28';
+  const CAFE_SERVICE_UNTIL = '2026-11-30';   // 在咖啡服務費暫停（12/1 起不收）；11/28–11/30 已收的單照舊，恢復時改這裡或清空
   const SERVICE_RATE = 0.1;
   const MIN_SPEND = { weekday: 300, weekend: 600 };
   const CAFE_MIN_SPEND = 300;
   function barPolicyActive(now) { return businessDay(now) >= BAR_POLICY_FROM; }
   function cafePolicyActive(now) { return businessDay(now) >= CAFE_POLICY_FROM; }
-  function cafeServiceActive(now) { return businessDay(now) >= CAFE_SERVICE_FROM; }
+  function cafeServiceActive(now) { const d = businessDay(now); return d >= CAFE_SERVICE_FROM && (!CAFE_SERVICE_UNTIL || d <= CAFE_SERVICE_UNTIL); }
   function minSpendOf(people, now) {
     const n = Math.floor(Number(people));
     if (!barPolicyActive(now) || !(n >= 1)) return null;
@@ -572,7 +573,7 @@
   }
 
   global.MenuLib = {
-    CATS, VENUES, ITEM_VENUES, CAT_LABEL, VENUE_LABEL, BAR_CATS, BAR_STATION_CATS, MEMBER_RATE, HUB_PRICE_ON, BAR_POLICY_FROM, CAFE_POLICY_FROM, CAFE_SERVICE_FROM, SERVICE_RATE, MIN_SPEND, CAFE_MIN_SPEND, barPolicyActive, cafePolicyActive, cafeServiceActive, minSpendOf, cafeMinimumOf, serviceCharge, memberPrice, activeVenue, orderWindow, orderableInWindow, businessDay, stationOf, uid, normalizeItem, parseMenuDoc, validateDoc,
+    CATS, VENUES, ITEM_VENUES, CAT_LABEL, VENUE_LABEL, BAR_CATS, BAR_STATION_CATS, MEMBER_RATE, HUB_PRICE_ON, BAR_POLICY_FROM, CAFE_POLICY_FROM, CAFE_SERVICE_FROM, CAFE_SERVICE_UNTIL, SERVICE_RATE, MIN_SPEND, CAFE_MIN_SPEND, barPolicyActive, cafePolicyActive, cafeServiceActive, minSpendOf, cafeMinimumOf, serviceCharge, memberPrice, activeVenue, orderWindow, orderableInWindow, businessDay, stationOf, uid, normalizeItem, parseMenuDoc, validateDoc,
     normalizeCombo, comboTarget, linkCombo, NONE_CHOICE, isNoneChoice, comboToText, comboFromText, normalizeOptions, optionsToText, optionsFromText, optionChoiceText, optionAdd, upsertItem, removeItem, publishedOnly, orderableOnly, isOrderable, comboChoiceOk, comboOffChoices, comboAvailable, isShop, SPACE_CATS, isBook, isRetail, normalizeIsbn, ISBN13_RE, isShared, isStoreItem, inVenue, forVenue, SHARED_CATS, soldOutToday, stockLeft, shownCat, hasServiceHours, inServiceHours, serviceHoursText, STOCK_MAX, fromSeedRows, stringifyDoc, sortItems, touch, renderMenuHtml,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

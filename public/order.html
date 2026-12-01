@@ -228,7 +228,7 @@ input.f{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:
       <button class="song-card hidden" type="button" id="tip-open"><svg class="ico lg" aria-hidden="true"><use href="#i-gift"></use></svg><span class="n"><b data-i18n="tip_title">打賞</b><small id="tip-card-sub"></small><small class="tip-card-st" id="tip-card-st" hidden></small></span></button>
       <div id="menu"></div>
       <p class="notice" id="bar-policy-notice" data-i18n="bar_policy" hidden>三點水低消每人週日至週四 NT$300、週五週六 NT$600，另加 10% 服務費（外帶不收）。</p>
-      <p class="notice" id="cafe-policy-notice" data-i18n="cafe_policy" hidden>在咖啡內用：平日每人低消一杯飲料；週六日每人低消 NT$300；另加 10% 服務費（外帶不收）。</p>
+      <p class="notice" id="cafe-policy-notice" data-i18n="cafe_policy" hidden>在咖啡內用：平日每人低消一杯飲料；週六日每人低消 NT$300。外帶不適用。</p>
       <p class="notice" id="alcohol-notice" data-i18n="alcohol" hidden>未滿十八歲禁止飲酒。禁止酒駕。</p>
       <div class="card install-card" id="install-card" hidden><b data-i18n="inst_title">把言文字 App 加到主畫面</b><p data-i18n="inst_sub">會員卡、點數、訂位都在這裡，下次點餐也從這裡開。</p><div class="row inst-actions"><button class="btn y" type="button" id="inst-go"><span data-i18n="inst_btn">加到主畫面</span></button><button class="btn ghost" type="button" id="inst-later"><span data-i18n="inst_later">稍後</span></button></div></div>
     </div>
@@ -584,10 +584,10 @@ input.f{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:
   function renderMinBar(){var v=policyVenue(),t=v&&policyToday(v),el=$('#min-bar');if(!el)return;el.hidden=!t;if(t)$('#min-bar-text').innerHTML=tr(v==='BAR'?'min_bar_bar':'min_bar_cafe').split('|').map(function(x){return '<i>'+esc(x.replace('{v}',t))+'</i>';}).join(' ');}   // 「|」是斷行點，各段不拆行
   function policyKey(){return 'tth_policy_'+(policyVenue()||'')+'_'+(S&&S.id||'');}
   function needPolicy(){if(!policyVenue())return false;try{return !sessionStorage.getItem(policyKey())&&!localStorage.getItem(policyKey());}catch(e){return true;}}
-  function showPolicy(){var v=policyVenue();if(!v)return;var bar=v==='BAR',service=bar||(v==='CAFE'&&MenuLib.cafeServiceActive&&MenuLib.cafeServiceActive()),M=MenuLib.MIN_SPEND||{weekday:300,weekend:600},t=policyToday(v);
+  function showPolicy(){var v=policyVenue();if(!v)return;var bar=v==='BAR',M=MenuLib.MIN_SPEND||{weekday:300,weekend:600},t=policyToday(v);
     $('#policy-title').textContent=tr(bar?'policy_title':'policy_title_cafe');
     $('#policy-min').textContent=bar?tr('policy_min_v').replace('{wd}',M.weekday).replace('{we}',M.weekend):tr('policy_min_v_cafe').replace('{n}',MenuLib.CAFE_MIN_SPEND||300);
-    $('#policy-svc').textContent=tr(service?'policy_svc':'policy_takeout');$('#policy-svc-v').textContent=tr(service?'policy_svc_v':'policy_takeout_v');
+    $('#policy-svc').textContent=tr(bar?'policy_svc':'policy_takeout');$('#policy-svc-v').textContent=tr(bar?'policy_svc_v':'policy_takeout_v');
     $('#policy-today-box').hidden=!t;$('#policy-today-v').textContent=t;
     $('#policy-today').textContent=tr(bar?'policy_note_bar':'policy_note_cafe');
     $('#policy').classList.remove('hidden');document.body.classList.add('party-on');}
