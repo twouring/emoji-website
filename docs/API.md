@@ -835,7 +835,7 @@ POS 每 5 秒輪詢。回 `{ pending:[{id,session_id,table,by,amount,sfx,perform
 小結點驗：核對目前抽屜現金，**不關帳**、可多次記錄。body `{ counted_cash?, denominations?:{ "1000":3, … }, note? }`，點鈔可填總額或按面額填張數；`diff = counted − expected`，差額非 0 不擋、`note` 選填；關帳後 409。回 `{ ok, id, counted_cash, expected_cash, diff, denominations, note, counted_by, report }`（201），`report` 為帶上這次點驗的小結單。
 
 ### POST /api/admin/registers/:id/cash
-臨時收支需 `multipart/form-data`：`type:'in'|'out'`, `amount`（正整數）, `reason`（必填）, `receipt`（必拍 JPEG／PNG／WebP，至多 8 MB）。先將照片存入媒體儲存，成功才記帳；未附、格式錯誤或儲存失敗均不記帳。關帳後 409。回 `{ ok, id, type, amount, reason, receipt_photo, staff, created_at, venue, day, expected_cash }`（201）；`GET /api/admin/registers` 的 `moves[]` 也含 `receipt_photo`。錢櫃選「臨時收入／支出」會在成功記帳後印憑單並開櫃。列印失敗不重送記帳。
+臨時收支需 `multipart/form-data`：`type:'in'|'out'`, `amount`（正整數）, `reason`（必填）, `receipt`（必拍 JPEG／PNG／WebP，至多 8 MB）。另可帶 `drawer:true`（補錢櫃／開班現金，算進錢櫃應有、不算零用金袋；KK 12/1）；不帶＝零用金袋。先將照片存入媒體儲存，成功才記帳；未附、格式錯誤或儲存失敗均不記帳。關帳後 409。回 `{ ok, id, type, amount, reason, receipt_photo, staff, created_at, venue, day, expected_cash }`（201）；`GET /api/admin/registers` 的 `moves[]` 也含 `receipt_photo`。錢櫃選「臨時收入／支出」會在成功記帳後印憑單並開櫃。列印失敗不重送記帳。
 
 ### PATCH /api/admin/registers/:id/cash/:moveId
 修改既有收支，`multipart/form-data`：`type`, `amount`, `reason`, `receipt?`；舊紀錄沒有照片時修改必須補拍，已有照片可沿用或替換。只限開帳中、打賞現金支出不得改。回 `{ ok, id, type, amount, reason, receipt_photo, before, staff, created_at, venue, day, expected_cash }`，操作前後寫 POS 紀錄。

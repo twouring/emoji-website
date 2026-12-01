@@ -26,7 +26,7 @@ test('臨時收支 API：照片驗證與媒體儲存成功後才寫帳，失敗�
   stored=false;assert.equal((await invoke({buffer:Buffer.from('test')})).status,503);assert.equal(writes.length,0);
   stored=true;const out=await invoke({buffer:Buffer.from('test')});assert.equal(out.status,201);
   assert.equal(out.result.receipt_photo,'/ig-media/assets/receipt.jpg');assert.equal(writes.length,1);
-  assert.match(writes[0].sql,/receipt_photo/);assert.equal(writes[0].args.at(-1),out.result.receipt_photo);
+  assert.match(writes[0].sql,/receipt_photo/);assert.equal(writes[0].args.at(-2),out.result.receipt_photo);assert.equal(writes[0].args.at(-1),false,'沒帶 drawer 不算錢櫃');
   assert.equal(uploadCount,2);
 });
 

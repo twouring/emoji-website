@@ -68,7 +68,7 @@ test('開帳：零用金也可按面額填張數，不必直接填總額', () =>
 });
 
 test('現金臨時收支：進／出、正整數、原因必填', () => {
-  assert.deepEqual(R.cashMove({ type: 'out', amount: 250, reason: '買檸檬' }), { type: 'out', amount: 250, reason: '買檸檬' });
+  assert.deepEqual(R.cashMove({ type: 'out', amount: 250, reason: '買檸檬' }), { type: 'out', amount: 250, reason: '買檸檬', drawer: false });
   assert.throws(() => R.cashMove({ type: 'x', amount: 1, reason: 'a' }), /臨時收入或臨時支出/);
   assert.throws(() => R.cashMove({ type: 'in', amount: 0, reason: 'a' }), /正整數/);
   assert.throws(() => R.cashMove({ type: 'in', amount: 100 }), /原因/);

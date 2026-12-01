@@ -30,6 +30,10 @@ test('舊帳（11/17 前）照舊：臨時收支算錢櫃，零用金＝開帳�
   assert.equal(s.expected, 3000 + 1500 + 100 - 500);
   assert.equal(s.petty_split, false); assert.equal(R.floatOf(s), 2600);
   assert.equal(R.pettySplit('2026-11-16'), false); assert.equal(R.pettySplit('2026-11-17'), true);
+  assert.equal(R.cashMove({ type: 'in', amount: 7000, reason: '補錢櫃', drawer: 'true' }).drawer, true);
+  assert.equal(R.cashMove({ type: 'in', amount: 100, reason: '找零' }).drawer, false);
+  assert.equal(R.expectedCash({ opening_cash: 2579, cash_sales: 198, moves: [{ type: 'in', amount: 7000, drawer: true }], split: true }).expected, 2579 + 198 + 7000, '補錢櫃算進錢櫃');
+  assert.equal(R.pettyBalance('CAFE', [{ type: 'in', amount: 7000, drawer: true }]), 5000, '補錢櫃不算零用金');
   assert.equal(R.DRAWER_FLOAT, 3000);
 });
 

@@ -898,6 +898,7 @@ async function migrate() {
     id TEXT PRIMARY KEY, register_id TEXT NOT NULL REFERENCES pos_registers(id), type TEXT NOT NULL CHECK (type IN ('in','out')), amount INT NOT NULL,
     reason TEXT NOT NULL, staff TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
   await q(`ALTER TABLE pos_cash_moves ADD COLUMN IF NOT EXISTS receipt_photo TEXT`);
+  await q(`ALTER TABLE pos_cash_moves ADD COLUMN IF NOT EXISTS drawer BOOLEAN NOT NULL DEFAULT false`);   /* true＝錢櫃（補開班現金），不算零用金袋（KK 12/1） */
   await q(`CREATE INDEX IF NOT EXISTS pos_cash_moves_reg_idx ON pos_cash_moves(register_id)`);
   // 小結點驗：不關帳的現金核對，可多次記錄留痕（跟關帳的點鈔分開存，關帳仍以 pos_registers.counted_cash 為準）
   await q(`CREATE TABLE IF NOT EXISTS pos_register_counts (
@@ -8013,7 +8014,7 @@ async function registerSummary(reg){
   const orders=await ordersOfDay(regDayStr,'id,table_no,items,amount,payer,tappay,invoice,status,paid_at');   /* 依開帳日認列（KK 11/5） */
   const sales=tableOrders.salesSummary(orders,{venues:[reg.venue],now:from});
   const tipMoves=await tipPayoutCashMoves();
-  const moves=(await q('SELECT id,type,amount,reason,staff,receipt_photo,created_at FROM pos_cash_moves WHERE register_id=$1 ORDER BY created_at',[reg.id])).rows.map(m=>tipMoves.has(m.id)?{...m,locked:'tip'}:m);   /* 打賞支付產生的支出不可在日結改／刪（要對得上打賞帳） */
+  const moves=(await q('SELECT id,type,amount,reason,staff,receipt_photo,drawer,created_at FROM pos_cash_moves WHERE register_id=$1 ORDER BY created_at',[reg.id])).rows.map(m=>tipMoves.has(m.id)?{...m,locked:'tip'}:m);   /* 打賞支付產生的支出不可在日結改／刪（要對得上打賞帳） */
   const counts=(await q('SELECT id,counted_cash,expected_cash,diff,denominations,note,counted_by,created_at FROM pos_register_counts WHERE register_id=$1 ORDER BY created_at DESC',[reg.id])).rows;
   const summary=posRegister.expectedCash({opening_cash:reg.opening_cash,cash_sales:sales.by_method.cash||0,moves,split:posRegister.pettySplit(regDayStr)});   /* KK 11/17：臨時收支走零用金袋，不算錢櫃 */
   const methods=await paymentMethodsList(posPaymentMethods.groupsOf([reg.venue]),[reg.venue]),accounts=posRegister.accountsOf(sales.by_method),labels={};
@@ -8078,7 +8079,7 @@ app.get('/api/admin/registers',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   const out=[];for(const r of rows){const s=await registerSummary(r);const pending=r.closed_at?null:posRegister.pendingRevenue(openSess,r.venue,{serviceCharge:tableOrders.MenuLib.serviceCharge});out.push({...r,pending,...s.summary,cash_sales:s.summary.cash_sales,moves:s.moves,counts:s.counts,last_count:s.counts[0]||null,sales:{orders:s.sales.orders,amount:s.sales.amount,collected:s.sales.collected,tip_amount:s.sales.tip_amount,by_method:s.sales.by_method,voided:s.sales.voided,void_amount:s.sales.void_amount},report:r.closed_at?r.report:s.report});}
   /* 零用金袋餘額（KK 11/17）：11/17 起該品牌所有帳本的零用金收支累計（打賞支付算錢櫃不算） */
   const tipSet=await tipPayoutCashMoves();
-  const pmoves=(await q('SELECT m.id,m.type,m.amount,r.venue FROM pos_cash_moves m JOIN pos_registers r ON r.id=m.register_id WHERE r.day>=$1',[posRegister.PETTY_SPLIT_FROM])).rows.map(m=>tipSet.has(m.id)?{...m,locked:'tip'}:m);
+  const pmoves=(await q('SELECT m.id,m.type,m.amount,m.drawer,r.venue FROM pos_cash_moves m JOIN pos_registers r ON r.id=m.register_id WHERE r.day>=$1',[posRegister.PETTY_SPLIT_FROM])).rows.map(m=>tipSet.has(m.id)?{...m,locked:'tip'}:m);
   for(const r of out)r.petty_balance=r.petty_split?posRegister.pettyBalance(r.venue,pmoves.filter(m=>m.venue===r.venue)):null;
   const pettyBy={};for(const v of Object.keys(posRegister.PETTY_FUND))if(!venues||venues.includes(v))pettyBy[v]=posRegister.pettyBalance(v,pmoves.filter(m=>m.venue===v));
   const byVenue={};for(const v of posRegister.VENUES){if(venues&&!venues.includes(v))continue;byVenue[v]=out.filter(r=>r.venue===v).slice(-1)[0]||null;}
@@ -8134,7 +8135,7 @@ app.post('/api/admin/registers/:id/cash',auth,adminOnly,requireDb,cashReceiptMid
   let m;try{m=posRegister.cashMove(req.body);}catch(e){return res.status(e.status||400).json({error:e.message});}
   const receipt_photo=await saveCashReceipt(req.file);
   const id=uid('cm_'),staff=actorOf(req.auth)||'';
-  const created=(await q('INSERT INTO pos_cash_moves(id,register_id,type,amount,reason,staff,receipt_photo) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING created_at',[id,r.id,m.type,m.amount,m.reason,staff,receipt_photo])).rows[0];
+  const created=(await q('INSERT INTO pos_cash_moves(id,register_id,type,amount,reason,staff,receipt_photo,drawer) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING created_at',[id,r.id,m.type,m.amount,m.reason,staff,receipt_photo,m.drawer])).rows[0];
   const s=await registerSummary(r);
   res.status(201).json({ok:true,id,...m,receipt_photo,staff,created_at:created.created_at,venue:r.venue,day:r.day,expected_cash:s.summary.expected,petty_split:s.summary.petty_split});
 }));
@@ -8149,7 +8150,7 @@ async function loadCashMove(req,res,client){
   const r=await loadOpenRegister(req,res);if(!r)return null;
   if(r.closed_at){res.status(409).json({error:'這本帳已關帳，不能再改臨時收支。'});return null;}
   if(!/^cm_[\w-]{1,60}$/.test(String(req.params.moveId||''))){res.status(404).json({error:'找不到這筆臨時收支。'});return null;}
-  const m=(await client.query('SELECT id,type,amount,reason,staff,receipt_photo,created_at FROM pos_cash_moves WHERE id=$1 AND register_id=$2 FOR UPDATE',[req.params.moveId,r.id])).rows[0];
+  const m=(await client.query('SELECT id,type,amount,reason,staff,receipt_photo,drawer,created_at FROM pos_cash_moves WHERE id=$1 AND register_id=$2 FOR UPDATE',[req.params.moveId,r.id])).rows[0];
   if(!m){res.status(404).json({error:'找不到這筆臨時收支。'});return null;}
   if((await tipPayoutCashMoves(client)).has(m.id)){res.status(409).json({error:'這筆是支付打賞，請到「打賞」處理，不能在日結修改。'});return null;}
   return {r,m};
@@ -8162,7 +8163,7 @@ app.patch('/api/admin/registers/:id/cash/:moveId',auth,adminOnly,requireDb,cashR
     let m;try{m=posRegister.cashMove({type:got.m.type,amount:got.m.amount,reason:got.m.reason,...req.body});}catch(e){await client.query('ROLLBACK');return res.status(e.status||400).json({error:e.message});}
     if(!req.file&&!got.m.receipt_photo){await client.query('ROLLBACK');return res.status(400).json({error:'舊紀錄沒有憑證，修改前請補拍發票／憑證。'});}
     const receipt_photo=req.file?await saveCashReceipt(req.file):got.m.receipt_photo;
-    await client.query('UPDATE pos_cash_moves SET type=$2,amount=$3,reason=$4,receipt_photo=$5 WHERE id=$1',[got.m.id,m.type,m.amount,m.reason,receipt_photo]);
+    await client.query('UPDATE pos_cash_moves SET type=$2,amount=$3,reason=$4,receipt_photo=$5,drawer=$6 WHERE id=$1',[got.m.id,m.type,m.amount,m.reason,receipt_photo,m.drawer]);
     await client.query('COMMIT');
     req.posLogDetail=`${cashMoveText(got.m)} → ${cashMoveText(m)}`.slice(0,500);
     const s=await registerSummary(got.r);
