@@ -14,7 +14,7 @@ const NOW = new Date('2026-11-15T06:00:00Z');
 const DAY = MenuLib.businessDay(NOW);
 const menu = () => JSON.stringify({ version: 1, items: [
   { id: 'm_latte', venue: 'CAFE', cat: 'COFFEE', zh: '黑糖拿鐵', price: 180, published: true },
-  { id: 'm_milk', venue: 'CAFE', cat: 'BEVERAGE', zh: '黑糖牛奶', price: 160, published: true },
+  { id: 'm_milk', venue: 'CAFE', cat: 'BEVERAGE', zh: '黑糖牛乳', price: 160, published: true },
   { id: 'm_oolong', venue: 'CAFE', cat: 'TEA', zh: '紅烏龍', price: 150, published: true },
   { id: 'm_bagel', venue: 'CAFE', cat: 'FOOD', zh: '原味貝果', price: 120, published: true },
   { id: 'm_combo', venue: 'CAFE', cat: 'COMBO', zh: '早午餐套餐', price: 250, published: true, combo: [
@@ -63,7 +63,7 @@ test('原物料反查：直接用到＋經由備料（黑糖→黑糖漿→品�
 });
 
 test('原物料估清／恢復：只恢復因它而估清的品項；手動估清不動；兩個原物料都恢復才供應', () => {
-  let j = T.setSoldOut(menu(), 'm_milk', true, null, NOW);   // 黑糖牛奶先手動估清
+  let j = T.setSoldOut(menu(), 'm_milk', true, null, NOW);   // 黑糖牛乳先手動估清
   let r = T.setMaterialSoldOut(j, 'inv_sugar', ['m_latte', 'm_milk'], true, null, NOW);
   assert.deepEqual(r.changed, ['m_latte']);
   assert.deepEqual(item(r.json, 'm_latte').sold_out_by, ['inv_sugar']);

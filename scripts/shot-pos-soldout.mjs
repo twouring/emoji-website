@@ -11,7 +11,7 @@ const type = f => ({ '.js': 'application/javascript', '.css': 'text/css', '.html
 const NOW = Date.parse('2026-11-15T06:00:00Z'), DAY = '2026-11-15';
 let menu = { version: 1, items: [
   { id: 'm_latte', venue: 'CAFE', cat: 'COFFEE', zh: '黑糖拿鐵', price: 180, published: true },
-  { id: 'm_milk', venue: 'CAFE', cat: 'BEVERAGE', zh: '黑糖牛奶', price: 160, published: true },
+  { id: 'm_milk', venue: 'CAFE', cat: 'BEVERAGE', zh: '黑糖牛乳', price: 160, published: true },
   { id: 'm_oolong', venue: 'CAFE', cat: 'TEA', zh: '紅烏龍', price: 150, published: true },
   { id: 'm_bagel', venue: 'CAFE', cat: 'FOOD', zh: '原味貝果', price: 120, published: true },
   { id: 'm_combo', venue: 'CAFE', cat: 'COMBO', zh: '早午餐套餐', price: 250, published: true, combo: [
@@ -19,7 +19,7 @@ let menu = { version: 1, items: [
     { key: 'drink', label: '飲品', choices: [{ id: 'm_latte', zh: '黑糖拿鐵', add: 0 }, { id: 'm_oolong', zh: '紅烏龍', add: 0 }] }] },
 ] };
 const mats = [
-  { id: 'inv_sugar', name: '黑糖', kind: 'raw', venue: 'CAFE', sold_out: false, menu: [{ id: 'm_latte', zh: '黑糖拿鐵' }, { id: 'm_milk', zh: '黑糖牛奶' }] },
+  { id: 'inv_sugar', name: '黑糖', kind: 'raw', venue: 'CAFE', sold_out: false, menu: [{ id: 'm_latte', zh: '黑糖拿鐵' }, { id: 'm_milk', zh: '黑糖牛乳' }] },
   { id: 'inv_tea', name: '鍋煮紅烏龍茶', kind: 'raw', venue: 'CAFE', sold_out: false, menu: [{ id: 'm_oolong', zh: '紅烏龍' }] },
 ];
 const calls = [];
