@@ -91,7 +91,7 @@ test('聚落卡：依台北時間標示營業中，24 小時的等等空間／�
   assert.deepEqual(open(line.hubCard({ now: at(5) })), ['等等空間', '約書旅']);
   const c = line.hubCard({ now: at(5) });
   assert.equal(c.contents.type, 'carousel'); assert.equal(c.contents.contents.length, 5);
-  assert.match(JSON.stringify(c), /今天 08:00 開門/); assert.match(JSON.stringify(c), /今天 17:00 開門/);
+  assert.match(JSON.stringify(c), /今天 08:00 開門/); assert.match(JSON.stringify(c), /今天 18:00 開門/);
   assert.match(JSON.stringify(line.hubCard({ now: at(20) })), /明天 08:00 開門/);
   const home = readFileSync(path.join(root, 'public/index.html'), 'utf8'), en = readFileSync(path.join(root, 'public/en/index.html'), 'utf8');
   for (const b of line.HUB) { assert.ok(home.includes(b.copy.zh), b.k); assert.ok(en.includes(b.copy.en.replace(/'/g, '’')) || en.includes(b.copy.en), b.k + ' en'); }
@@ -170,7 +170,7 @@ test('邀請：依時段＋標籤挑一則；額度只用到 80%；無標籤／�
   const a = await run({ people });
   assert.equal(a.out.sent, 25);
   const mc = a.calls.filter(c => /multicast/.test(c.url));
-  assert.equal(mc.length, 2); assert.match(JSON.stringify(mc), /三點水 17:00 開門/); assert.match(JSON.stringify(mc), /3AM opens at 17:00/);
+  assert.equal(mc.length, 2); assert.match(JSON.stringify(mc), /三點水 18:00 開門/); assert.match(JSON.stringify(mc), /3AM opens at 18:00/);
   assert.ok(a.sql.some(x => /SET last_invited_at=now\(\)/.test(x.text)));
   assert.ok(a.sql.some(x => /INSERT INTO line_invites/.test(x.text)));
   const b = await run({ people, used: 150 });
