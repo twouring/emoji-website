@@ -2132,7 +2132,7 @@ function paintPos(){
         </div></div>
         ${cur.linepay||(d.linepay?.enabled&&!cur.mixed)?linepayPanelHtml(cur,d.linepay):''}
       </div>
-      <div class="pos-dock">${cash?`<div class="pos-change pos-dock-change ${change?'has':''}"><span>找零</span><b>${change!=null?'NT$'+num(change):'—'}</b></div>`:`<div class="pos-dock-due"><span>應收</span><b>NT$${num(total)}</b></div>`}<button class="btn btn--ghost" id="pos-print-receipt" ${cur.lines.some(l=>!l.credit_of)?'':'disabled'}>列印明細</button><button class="btn btn--solid" id="pos-checkout" ${picked.length&&POS_METHOD?'':'disabled'}>${!POS_METHOD?'請先選支付方式':POS_METHOD==='card_qr'&&!aa?'顯示 QR NT$'+num(total):`${aa?(aa.last?'收最後一人':`收第 ${aa.index}／${aa.people} 人`)+' ':'收款 '}NT$${num(total)}`}</button></div>
+      <div class="pos-dock">${cash?`<div class="pos-change pos-dock-change ${change?'has':''}"><span>找零</span><b>${change!=null?'NT$'+num(change):'—'}</b></div>`:`<div class="pos-dock-due"><span>應收</span><b>NT$${num(total)}</b></div>`}<button class="btn btn--ghost" id="pos-print-receipt" ${cur.lines.some(l=>!l.credit_of)?'':'disabled'}>列印明細</button><button class="btn btn--solid" id="pos-checkout" ${picked.length&&POS_METHOD?'':'disabled'}>${!POS_METHOD?'請先選支付方式':POS_METHOD==='card_qr'&&!aa?(cur.card_qr?.state==='paid'?'收款 NT$'+num(total):'顯示 QR NT$'+num(total)):`${aa?(aa.last?'收最後一人':`收第 ${aa.index}／${aa.people} 人`)+' ':'收款 '}NT$${num(total)}`}</button></div>
       </div>
     </div>`;
   }
@@ -2302,7 +2302,7 @@ function paintPos(){
   if(cur.linepay)host.querySelector('#pos-checkout').disabled=true;
   const cqBtn=host.querySelector('#pos-cardqr');if(cqBtn)cqBtn.onclick=()=>ensureOperator(()=>runCheckoutOnce(cur.id,()=>cardQrCheckout(cur,host)));
   const cqCancel=host.querySelector('#pos-cardqr-cancel');if(cqCancel)cqCancel.onclick=()=>runCheckoutOnce(cur.id,async()=>{if(!await posConfirm('取消後這張付款 QR 立即失效。確定取消？',{ok:'取消 QR',danger:true}))return;try{await api('/admin/orders/sessions/'+cur.id+'/card-qr/cancel',{method:'POST',body:{}});cur.card_qr=null;toast('已取消付款 QR');}catch(e){toast(e.message);}}).finally(()=>loadPos());
-  if(cur.card_qr)host.querySelector('#pos-checkout').disabled=true;
+  if(cur.card_qr&&cur.card_qr.state!=='paid')host.querySelector('#pos-checkout').disabled=true;
   /* 平板滑動操作（參考 iChef）：收款鈕向右滑＝收款；品項列左滑＝展開「⋯」更多操作、右滑收合。點擊照舊可用 */
   bindSwipe(host.querySelector('#pos-checkout'),{dir:'right',min:120,follow:true,onSwipe:el=>{if(el.disabled)return;el._prog=1;try{el.click();}finally{el._prog=0;}}});
   host.querySelectorAll('.pos-lines tbody tr').forEach(tr=>{const d=tr.querySelector('details.ops-more');if(!d)return;bindSwipe(tr,{dir:'both',min:70,follow:true,onSwipe:(el,dx)=>{d.open=dx<0;}});});

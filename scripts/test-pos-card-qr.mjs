@@ -61,7 +61,8 @@ test('POS 前端：只在等等空間／約書旅顯示，開視窗不自動列�
   assert.match(ops, /if\(r\.state==='paid'\).*POS_METHOD='card_qr'/, '付款確認後回結帳頁時保留線上刷卡為已選付款方式');
   assert.match(ops, /cardQrComplete\(cur,host\)/, '櫃檯按收款才完成入帳');
   assert.match(server, /card-qr\/complete/, '付款確認與完成入帳分成兩步');
-  assert.match(ops, /if\(cur\.card_qr\)host\.querySelector\('#pos-checkout'\)\.disabled=true;/);
+  assert.match(ops, /if\(cur\.card_qr&&cur\.card_qr\.state!=='paid'\)host\.querySelector\('#pos-checkout'\)\.disabled=true;/, '等付款時鎖收款鍵；已確認刷卡要能按收款入帳');
+  assert.match(ops, /cur\.card_qr\?\.state==='paid'\?'收款 NT\$'\+num\(total\):'顯示 QR NT\$'\+num\(total\)/, '已確認刷卡後收款鍵改顯示收款');
   assert.equal((ops.match(/ensureOperator\(\(\)=>runCheckoutOnce\(cur\.id,\(\)=>cardQrCheckout\(cur,host\)\)\)/g) || []).length, 2, '收款鍵與重印鍵都要先認人');
 });
 
