@@ -41,6 +41,7 @@ window.__MENU_SEED = [
   // ── BEVERAGE ──
   { venue:"CAFE", cat:"BEVERAGE", zh:"可可拿鐵", en:"Cocoa Latte", price:220, note:"可可粉、牛奶、奶泡。濃郁可可融入香醇鮮奶，口感柔滑細緻，微苦與甜香相互平衡，濃郁而不甜膩。", image:U('1542990253-0d0f5be5f0ed') },
   { venue:"CAFE", cat:"BEVERAGE", zh:"抹茶拿鐵", en:"Matcha Latte", price:220, note:"抹茶粉、牛奶、奶泡。抹茶的微苦茶韻揉合香醇鮮奶，濃郁滑順，茶香與奶香平衡，留下淡雅抹茶餘韻。", image:U('1717603545758-88cc454db69b') },
+  { venue:"CAFE", cat:"BEVERAGE", zh:"宇治抹茶草莓牛乳", en:"Uji Matcha Strawberry Milk", price:230, note:"草莓果醬鋪底，鮮奶與宇治抹茶分層。酸甜莓果與微苦茶香交織，攪拌後順口。", note_en:"Strawberry jam at the base, milk and Uji matcha layered. Sweet-tart berry meets gently bitter tea — stir to drink.", image:"/assets/menu-uji-matcha-strawberry-milk.webp" },
   { venue:"CAFE", cat:"BEVERAGE", zh:"黑糖牛奶", en:"Brown Sugar Milk", price:180, note:"黑糖漿、牛奶、奶泡。黑糖焦香融入香醇鮮奶，溫潤柔滑，淡淡甜香隨奶香展開，簡單而耐喝。", image:U('1553909489-ec2175ef3f52') },
   { venue:"CAFE", cat:"BEVERAGE", zh:"紅烏龍拿鐵", en:"Red Oolong Latte", price:250, note:"紅烏龍茶葉、牛奶、奶泡。紅烏龍的熟果香與焙火茶韻揉合鮮奶，醇厚溫潤，茶香清晰，尾韻帶著柔和奶香。" },
   // ── TEA ──
