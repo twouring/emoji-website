@@ -1670,21 +1670,23 @@ function bindSwipe(el,{dir='right',min=100,follow=false,onSwipe}){
   const end=e=>{if(e.pointerId!==id)return;id=null;const dx=e.clientX-x0,dy=e.clientY-y0;reset();if(moved)sup=Date.now();if(Math.abs(dx)>=min&&Math.abs(dx)>Math.abs(dy)*1.5&&(dir==='both'||(dir==='right'?dx>0:dx<0))){onSwipe(el,dx);}};
   el.addEventListener('pointerup',end);el.addEventListener('pointercancel',e=>{if(e.pointerId===id){id=null;reset();}});
 }
-async function uploadCashMove(registerId,{type,amount,reason,receipt},moveId=''){
+async function uploadCashMove(registerId,{type,amount,reason,receipt},moveId='',op=null){
   const body=new FormData();body.set('type',type);body.set('amount',String(amount));body.set('reason',reason);
   if(receipt)body.set('receipt',receipt);
   const route='/api/admin/registers/'+encodeURIComponent(registerId)+'/cash'+(moveId?'/'+encodeURIComponent(moveId):'')+(SCOPE?'?venue='+encodeURIComponent(SCOPE):'');
-  const res=await fetch(route,{method:moveId?'PATCH':'POST',headers:token?{Authorization:'Bearer '+token}:{},body});
+  const opId=(op&&op.id)||(typeof OPERATOR!=='undefined'&&OPERATOR?.id)||'';/* multipart 帶不了 operator_id，改用標頭：記輸入識別碼的人（KK 12/1） */
+  const res=await fetch(route,{method:moveId?'PATCH':'POST',headers:{...(token?{Authorization:'Bearer '+token}:{}),...(opId?{'X-Operator-Id':opId}:{})},body});
   let out={};try{out=await res.json();}catch{}
   if(!res.ok)throw Object.assign(new Error(out.error||'憑證上傳失敗'),{status:res.status});return out;
 }
 async function cashDrawerMove(type){
+  const op=(typeof OPERATOR!=='undefined'&&OPERATOR)?{...OPERATOR}:null;/* 彈窗按確認時 ensureOperator 已結束，先記下輸入識別碼的人 */
   const data=await api('/admin/registers');const r=data?.current?.[SCOPE];if(!r||r.closed_at){toast('請先開帳，再記錄臨時收支。');return;}
   const {ov,close}=pickOverlay(`<h3>${type==='in'?'臨時收入':'臨時支出'} · ${esc(BRAND_LABEL[SCOPE])}</h3><p class="hint">臨時收支用零用金袋（不開錢櫃）。一手交發票憑證、一手交錢，拍好憑證才記帳。</p><div class="a-form reg-drawer-move"><label>金額<input id="drawer-move-amount" type="number" inputmode="numeric" min="1" step="1" required></label><label>原因<input id="drawer-move-reason" maxlength="80" required></label><label>發票／憑證照片（必拍）<input id="drawer-move-photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required></label></div><div class="pos-move-foot"><button type="button" class="btn btn--ghost" data-cancel>取消</button><button type="button" class="btn btn--solid" data-ok>記錄並印憑單</button></div>`,'臨時收支');
   ov.querySelector('[data-cancel]').onclick=close;
   ov.querySelector('[data-ok]').onclick=async e=>{const b=e.currentTarget,n=Number(ov.querySelector('#drawer-move-amount').value),reason=ov.querySelector('#drawer-move-reason').value.trim(),receipt=ov.querySelector('#drawer-move-photo').files[0];
     if(!Number.isInteger(n)||n<1||!reason||!receipt){toast('請填金額、原因並拍發票／憑證');return;}
-    b.disabled=true;try{const out=await uploadCashMove(r.id,{type,amount:n,reason,receipt});close();await printCashMoveReceipt(out);if(!out.petty_split)await manualCashDrawer('臨時'+(type==='in'?'收入':'支出')+' NT$'+n+'：'+reason);if(typeof loadSales==='function'&&document.getElementById('sales-body'))loadSales();}catch(err){toast(err.message);b.disabled=false;}};
+    b.disabled=true;try{const out=await uploadCashMove(r.id,{type,amount:n,reason,receipt},'',op);close();await printCashMoveReceipt(out);if(!out.petty_split)await manualCashDrawer('臨時'+(type==='in'?'收入':'支出')+' NT$'+n+'：'+reason);if(typeof loadSales==='function'&&document.getElementById('sales-body'))loadSales();}catch(err){toast(err.message);b.disabled=false;}};
 }
 function bindCashDrawerButton(drawerBtn){if(drawerBtn)drawerBtn.onclick=()=>ensureOperator(async()=>{
   const reason=await pickReason({title:'開錢櫃原因（記錄操作人員與時間）',presets:['開班放錢盒現金','換鈔','交班點鈔','交易已完成，重試開櫃','臨時收入','臨時支出']});
@@ -3031,7 +3033,7 @@ function bindRegisterBlock(host,reload){
   host.querySelectorAll('[data-cash-edit]').forEach(b=>b.onclick=()=>{const m=findMove(b);if(!m)return;REG_CASH_OPEN=b.dataset.reg;REG_CASH_EDIT=m;REG_CLOSE_OPEN=false;REG_COUNT_OPEN=false;reload();});
   host.querySelectorAll('[data-cash-del]').forEach(b=>b.onclick=async()=>{const m=findMove(b);if(!m)return;
     if(!await posConfirm(`刪除這筆臨時${m.type==='in'?'收入':'支出'}？\n${m.reason}　NT$${num(m.amount)}\n應有現金會重新計算，刪除會留在操作紀錄。`,{title:'刪除臨時收支',ok:'刪除',danger:true}))return;
-    opsThen(()=>api('/admin/registers/'+b.dataset.reg+'/cash/'+m.id,{method:'DELETE'}),out=>`已刪除，應有現金 NT$${num(out.expected_cash)}`,()=>reload());});
+    ensureOperator(()=>opsThen(()=>api('/admin/registers/'+b.dataset.reg+'/cash/'+m.id,{method:'DELETE'}),out=>`已刪除，應有現金 NT$${num(out.expected_cash)}`,()=>reload()));});
   host.querySelectorAll('[data-reg-close]').forEach(b=>b.onclick=()=>{REG_CLOSE_OPEN=b.dataset.regClose;REG_CASH_OPEN=false;REG_CASH_EDIT=null;REG_COUNT_OPEN=false;reload();});
   host.querySelectorAll('[data-reg-count]').forEach(b=>b.onclick=()=>{REG_COUNT_OPEN=b.dataset.regCount;REG_CASH_OPEN=false;REG_CASH_EDIT=null;REG_CLOSE_OPEN=false;reload();});
   host.querySelectorAll('[data-reg-petty]').forEach(b=>b.onclick=()=>{const r=(REG_DATA?.registers||[]).find(x=>x.id===b.dataset.regPetty);if(r?.report)printPettyCashReceipt(r.report);});
@@ -3042,8 +3044,8 @@ function bindRegisterBlock(host,reload){
     if(!/^\d+$/.test(amount)||Number(amount)<1){toast('金額請輸入正整數');host.querySelector('#reg-cash-amount').focus();return;}
     if(!reason){toast('請填寫原因');host.querySelector('#reg-cash-reason').focus();return;}
     if(!receipt&&!REG_CASH_EDIT?.receipt_photo){toast('請拍攝發票／憑證照片');host.querySelector('#reg-cash-photo').focus();return;}
-    if(REG_CASH_EDIT){const id=REG_CASH_EDIT.id;opsThen(()=>uploadCashMove(REG_CASH_OPEN,{type,amount:Number(amount),reason,receipt},id),out=>`已修改，應有現金 NT$${num(out.expected_cash)}`,()=>{REG_CASH_OPEN=false;REG_CASH_EDIT=null;return reload();});return;}
-    opsThen(()=>uploadCashMove(REG_CASH_OPEN,{type,amount:Number(amount),reason,receipt}),async out=>{await printCashMoveReceipt(out);return `已記錄${out.type==='in'?'收入':'支出'} NT$${num(out.amount)}，應有現金 NT$${num(out.expected_cash)}`;},()=>{REG_CASH_OPEN=false;return reload();});};
+    if(REG_CASH_EDIT){const id=REG_CASH_EDIT.id;ensureOperator(()=>opsThen(()=>uploadCashMove(REG_CASH_OPEN,{type,amount:Number(amount),reason,receipt},id),out=>`已修改，應有現金 NT$${num(out.expected_cash)}`,()=>{REG_CASH_OPEN=false;REG_CASH_EDIT=null;return reload();}));return;}
+    ensureOperator(()=>opsThen(()=>uploadCashMove(REG_CASH_OPEN,{type,amount:Number(amount),reason,receipt}),async out=>{await printCashMoveReceipt(out);return `已記錄${out.type==='in'?'收入':'支出'} NT$${num(out.amount)}，應有現金 NT$${num(out.expected_cash)}`;},()=>{REG_CASH_OPEN=false;return reload();}));};
   const xc=host.querySelector('#reg-close-cancel');if(xc)xc.onclick=()=>{REG_CLOSE_OPEN=false;reload();};
   const cf=host.querySelector('.reg-count-form');
   if(cf){const r=(REG_DATA?.registers||[]).find(x=>x.id===REG_COUNT_OPEN);const expected=Number(r?.expected)||0;
@@ -3212,14 +3214,14 @@ async function loadSoldOut(refresh){
     host.querySelectorAll('[data-so-mat]').forEach(b=>b.onclick=async()=>{
       const m=mats.find(x=>x.id===b.dataset.soMat);if(!m)return;const on=!m.sold_out;
       if(!await posConfirm(on?`會一起估清：${m.menu.map(x=>x.zh).join('、')}\n套餐裡的這些選項也會停售，翌日 03:00 自動恢復。`:`因「${m.name}」而估清的品項會恢復供應（手動估清的不動）。`,{title:on?`「${m.name}」今日估清？`:`恢復「${m.name}」？`,ok:on?'估清':'恢復供應',danger:on}))return;
-      opsThen(()=>api('/admin/menu/material-sold-out',{method:'POST',body:{inv_id:m.id,sold_out:on}}),out=>on?`已估清「${m.name}」，連動 ${out.changed.length} 項品項`:`已恢復「${m.name}」，${out.changed.length} 項品項恢復供應`,()=>loadSoldOut(true));
+      ensureOperator(()=>opsThen(()=>api('/admin/menu/material-sold-out',{method:'POST',body:{inv_id:m.id,sold_out:on}}),out=>on?`已估清「${m.name}」，連動 ${out.changed.length} 項品項`:`已恢復「${m.name}」，${out.changed.length} 項品項恢復供應`,()=>loadSoldOut(true)));
     });
     host.querySelectorAll('[data-so]').forEach(b=>b.onclick=async()=>{
       const id=b.dataset.so,it=(MENU_DOC?.items||[]).find(x=>x.id===id);if(!it)return;
       const pick=await soEdit(it);if(!pick)return;
-      if(pick.left!==undefined)return opsThen(()=>api('/admin/menu/stock',{method:'POST',body:{item_id:id,left:pick.left}}),pick.left>0?`已設定今天剩 ${pick.left} 份`:'已設為 0 份（售完）',out=>{MENU_DOC.items=MENU_DOC.items.map(x=>x.id===id?{...x,sold_out:'',stock_day:out.stock_day,stock_left:out.stock_left}:x);loadSoldOut('paint');});
+      if(pick.left!==undefined)return ensureOperator(()=>opsThen(()=>api('/admin/menu/stock',{method:'POST',body:{item_id:id,left:pick.left}}),pick.left>0?`已設定今天剩 ${pick.left} 份`:'已設為 0 份（售完）',out=>{MENU_DOC.items=MENU_DOC.items.map(x=>x.id===id?{...x,sold_out:'',stock_day:out.stock_day,stock_left:out.stock_left}:x);loadSoldOut('paint');}));
       const on=!!pick.sold_out;
-      opsThen(()=>api('/admin/menu/sold-out',{method:'POST',body:{item_id:id,sold_out:on}}),on?'已標記今日估清，客人掃碼點不到':'已恢復供應（不限量）',()=>{MENU_DOC.items=MENU_DOC.items.map(x=>x.id===id?{...x,sold_out:on?MenuLib.businessDay():'',stock_day:'',stock_left:null}:x);loadSoldOut('paint');});
+      ensureOperator(()=>opsThen(()=>api('/admin/menu/sold-out',{method:'POST',body:{item_id:id,sold_out:on}}),on?'已標記今日估清，客人掃碼點不到':'已恢復供應（不限量）',()=>{MENU_DOC.items=MENU_DOC.items.map(x=>x.id===id?{...x,sold_out:on?MenuLib.businessDay():'',stock_day:'',stock_left:null}:x);loadSoldOut('paint');}));
     });
   }
   SO_TIMER=setTimeout(()=>{if(document.getElementById('soldout-body'))loadSoldOut();},20000);

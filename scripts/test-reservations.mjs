@@ -220,7 +220,7 @@ test('訂位編號是 MMDD-NN（台北時間當天第幾筆），好在電話裡
 });
 
 test('現場人員（四位數密碼登入）的操作紀錄記姓名，不記 staff:st_… 代號', () => {
-  assert.match(server, /const actorOf = a => a\.email \|\| \(a\.operator_staff_id && a\.name\) \|\| a\.sub/);
+  assert.match(server, /const actorOf = a => \(a\.pin_operator && a\.pin_operator\.name\) \|\| a\.email \|\| \(a\.operator_staff_id && a\.name\) \|\| a\.sub/);
   assert.doesNotMatch(server, /req\.auth\.email\|\|req\.auth\.sub/);
   assert.match(server, /'staff:'\|\|ps\.id=handled_by/, '舊紀錄列表時換成姓名');
 });

@@ -404,6 +404,7 @@ async function api(path, { method='GET', body, headers } = {}) {
     if (body && typeof body === 'object' && !Array.isArray(body) && body.operator_id == null) body = Object.assign({}, body, { operator_id: op });
     else if (body == null) body = { operator_id: op };
   }
+  if (op && method !== 'GET' && typeof FormData !== 'undefined' && body instanceof FormData) headers = Object.assign({}, headers, { 'X-Operator-Id': op });
   const res = await fetch('/api'+path, {
     method, headers:{ 'Content-Type':'application/json', ...(token?{Authorization:'Bearer '+token}:{}), ...(headers||{}) },
     body: body ? JSON.stringify(body) : undefined,

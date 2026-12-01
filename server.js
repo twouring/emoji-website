@@ -2076,13 +2076,14 @@ const bigJson = express.json({ limit: '8mb' });   // 菜單照片 base64（POS�
 app.use((req, res, next) => (/^\/api\/(admin\/menu\/items\/[^/]+\/photo|mcp)$/.test(req.path) ? bigJson(req, res, next) : next()));
 app.use(express.json({ limit: '256kb' }));
 
-/* POS 操作紀錄：誰（操作人員姓名；沒有就用登入者）在哪個品牌做了什麼。失敗不影響原動作 */
+/* POS 操作紀錄：誰（輸入識別碼的操作人員；沒有就用登入者）在哪個品牌做了什麼。失敗不影響原動作 */
 async function recordPosLog(req, action, payload, extra = {}) {
   try {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const auth = req.auth || {};
     let opId = body.operator_id || null, opName = '';
     if (opId) opName = (await q('SELECT name FROM pos_staff WHERE id=$1', [String(opId)])).rows[0]?.name || '';
+    if (!opName && auth.pin_operator) { opId = auth.pin_operator.id; opName = auth.pin_operator.name; }
     if (!opName && payload && typeof payload.name === 'string' && payload.name) { opName = payload.name; opId = payload.id && String(payload.id).startsWith('st_') ? payload.id : opId; }
     if (!opName && auth.operator_staff_id) { opId = auth.operator_staff_id; opName = auth.name || ''; }
     const venue = (auth.brands && auth.brands[0]) || String(body.venue || req.query?.venue || '').toUpperCase().slice(0, 10);
@@ -2135,8 +2136,18 @@ function requireDb(req, res, next) {
   if (!dbReady) return res.status(503).json({ error: '資料庫尚未就緒，請稍候再試。' });
   next();
 }
-/* 操作者標籤：Email 登入用 Email；POS 四位數密碼登入的現場人員 sub 是內部代號（staff:st_…），要記姓名，不然畫面只看到一串英數字 */
-const actorOf = a => a.email || (a.operator_staff_id && a.name) || a.sub;
+/* 操作者標籤（KK 12/1）：POS 有人輸入識別碼認人（pin_operator）就記那位員工，不記登入帳號；否則 Email 登入用 Email；POS 四位數密碼登入的現場人員 sub 是內部代號（staff:st_…），要記姓名 */
+const actorOf = a => (a.pin_operator && a.pin_operator.name) || a.email || (a.operator_staff_id && a.name) || a.sub;
+/* POS 寫入帶 operator_id（JSON body）或 X-Operator-Id（multipart，如臨時收支拍照）＝輸入識別碼的人；驗證在職且看得到這個品牌才認，掛到 req.auth.pin_operator */
+async function attachPinOperator(req) {
+  if (req.method === 'GET' || req.method === 'HEAD' || !req.auth) return;
+  const b = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : null;
+  const id = String((b && b.operator_id) || req.get('x-operator-id') || '').trim().slice(0, 80);
+  if (!id) return;
+  const staff = staffRow((await q(`SELECT ${STAFF_SEL} FROM pos_staff WHERE id=$1 AND active`, [id])).rows[0]);
+  if (!staff || !posStaff.staffVisible(staff, tableOrders.visibleVenues(req.auth.brands))) return;
+  req.auth.pin_operator = { id: staff.id, name: staff.name };
+}
 async function sessionAuth(t) {
   const p = verifyToken(t);
   if (!p || !pool || !dbReady) return p;
@@ -2202,7 +2213,9 @@ async function auth(req, res, next) {
     const p = await sessionAuth(t);
     if (!p) return res.status(401).json({ error: '請先登入。' });
     if (!pool || !dbReady) return requireDb(req, res, next);
-    req.auth = p; next();
+    req.auth = p;
+    await attachPinOperator(req);
+    next();
   } catch (e) { next(e); }
 }
 async function eventSessionOrKey(req,res,next){
@@ -8699,7 +8712,7 @@ const payClaim=gw=>wrap(async(req,res)=>{
     if(!rule.ok)throw Object.assign(Error(rule.error),{status:rule.status});
     const from=rule.from;
     if(rule.needReason&&!reason)throw Object.assign(Error(rule.error),{status:400});
-    await c.query(`UPDATE ${g.table} SET claim_venue=$2,claimed_by=$3,claimed_at=now(),claim_reason=$4 WHERE id=$1`,[id,venue,String(req.auth.name||req.auth.email||'').slice(0,120),reason||null]);
+    await c.query(`UPDATE ${g.table} SET claim_venue=$2,claimed_by=$3,claimed_at=now(),claim_reason=$4 WHERE id=$1`,[id,venue,String(actorOf(req.auth)||req.auth.name||'').slice(0,120),reason||null]);
     return {t,venue,from};
   })();await c.query('COMMIT');}
   catch(e){await c.query('ROLLBACK').catch(()=>{});if(e.status)return res.status(e.status).json({error:e.message});throw e;}
