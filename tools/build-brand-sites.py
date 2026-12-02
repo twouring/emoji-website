@@ -101,10 +101,8 @@ def head(slug, title, desc, ld_override=None):
                  'rest-book': '\n<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=' + ('Shippori+Mincho:wght@400;500;600' if L == 'ja' else 'Noto+Serif+TC:wght@400;500;600') + '&display=swap" rel="stylesheet">\n<link rel="stylesheet" href="/brand-sites/rest-book.css">'}.get(slug, '')
     if cafe:  # 在咖啡專用樣式＋首圖預載＋js 旗標（捲動淡入）
         extra_css = ('\n<link rel="stylesheet" href="/brand-sites/at-cafe.css">'
-                     '\n<link rel="preload" as="image" href="/brand-sites/assets/atcafe/hero-yogurt-640.webp" media="(max-width: 760px)" '
-                     'imagesrcset="/brand-sites/assets/atcafe/hero-yogurt-640.webp 640w, /brand-sites/assets/atcafe/hero-yogurt-1066.webp 1066w" imagesizes="100vw">'
-                     '\n<link rel="preload" as="image" href="/brand-sites/assets/atcafe/brunch-800.webp" media="(min-width: 761px)" '
-                     'imagesrcset="/brand-sites/assets/atcafe/brunch-800.webp 800w, /brand-sites/assets/atcafe/brunch-1400.webp 1400w" imagesizes="50vw">'
+                     '\n<link rel="preload" as="image" href="/brand-sites/assets/atcafe/brunch-800.webp" '
+                     'imagesrcset="/brand-sites/assets/atcafe/brunch-800.webp 800w, /brand-sites/assets/atcafe/brunch-1400.webp 1400w" imagesizes="(max-width: 760px) 100vw, 50vw">'
                      '\n<script>document.documentElement.classList.add("js")</script>')
     fonts = FONTS_CAFE if cafe else FONTS_DEFAULT
     og_img = 'brand-sites/assets/atcafe/brunch-1400.webp' if cafe else 'brand-sites/assets/3am/spread-1440.webp' if slug == '3am' else 'brand-sites/assets/stay/real-shoji.webp' if slug == 'stay-square' else f'brand-sites/assets/{slug}-avatar.webp'
@@ -281,7 +279,7 @@ ATC_SETS = [
 ]
 # 單點早午餐（照片, 價格, 名稱）
 ATC_ALC = [
-    ('yogurt', 320, ('生火腿酪梨優格碗', 'Prosciutto & Avocado Yogurt Bowl', '生ハムとアボカドのヨーグルトボウル')),
+    # 生火腿酪梨優格碗已下架（12/2），單點卡片拿掉
     ('croissant', 320, ('明太子美式炒蛋可頌', 'Mentaiko Scrambled Egg Croissant', '明太子スクランブルエッグのクロワッサン')),
     ('toast', 300, ('奶油松露野菇炒蛋開放式三明治', 'Truffle Mushroom & Egg Open Sandwich', 'トリュフバターきのこ玉子のオープンサンド')),
     ('bagel', 260, ('柚子胡椒雞腿貝果', 'Yuzu Kosho Chicken Bagel', '柚子胡椒チキンのベーグル')),
@@ -382,8 +380,8 @@ def page_cafe():
                   ('NT$200+', t('早午餐套餐含飲品', 'Brunch set with a drink', 'ドリンク付きブランチセット')),
                   ('NT$150', t('美式咖啡', 'Americano', 'アメリカーノ'))]
     hf = ''.join(f'<li><b>{e(k)}</b><span>{e(v)}</span></li>' for k, v in hero_facts)
-    # 首圖桌機是燻鮭魚開放式三明治、手機（≤760px <source>）是生火腿酪梨優格碗，alt 寫兩者共通的描述
-    brunch_alt = t('在咖啡的早午餐實拍：燻鮭魚開放式三明治、生火腿酪梨優格碗', 'Brunch at at cafe: smoked salmon open sandwich and prosciutto avocado yogurt bowl', '在咖啡のブランチ：スモークサーモンのオープンサンド、生ハムとアボカドのヨーグルトボウル')
+    # 首圖：燻鮭魚開放式三明治（手機原本另用生火腿酪梨優格碗，12/2 下架後改成同一張）
+    brunch_alt = t('在咖啡的早午餐實拍：燻鮭魚開放式三明治', 'Brunch at at cafe: smoked salmon open sandwich', '在咖啡のブランチ：スモークサーモンのオープンサンド')
     out += f'''<main id="content">
 <section class="bs-hero atc-hero"><div class="wrap atc-hero__grid">
   <div class="atc-hero__copy">
@@ -394,7 +392,7 @@ def page_cafe():
     <div class="atc-hero__actions"><a class="bs-btn" href="#brunch">{t('看早午餐', 'See brunch', 'ブランチを見る')}</a><a class="bs-btn bs-btn--line" href="{reserve}">{book}</a></div>
   </div>
   <div class="atc-hero__media">
-    <figure class="atc-hero__main"><picture><source media="(max-width: 760px)" srcset="{ATC}hero-yogurt-640.webp 640w, {ATC}hero-yogurt-1066.webp 1066w" sizes="100vw" width="1066" height="1334">{atc_img('brunch', brunch_alt, '50vw', eager=True)}</picture></figure>
+    <figure class="atc-hero__main"><picture>{atc_img('brunch', brunch_alt, '(max-width: 760px) 100vw, 50vw', eager=True)}</picture></figure>
   </div>
 </div></section>
 '''

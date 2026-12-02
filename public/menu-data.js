@@ -25,14 +25,14 @@ window.__MENU_SEED = [
   // ── FRIED ──
   { venue:"CAFE", cat:"FRIED", zh:"海苔香酥薯條附明太子美乃滋", en:"Nori Fries, Mentaiko Mayo", price:180, note:"香酥薯條搭配海苔粉增添海味與香氣，搭配明太子美乃滋，呈現薯條酥香、海苔鹹鮮與明太子濃郁鮮味的風味組合。", image:U('1630431341771-1ceb084d6607') },
   // ── DESSERT ──
-  { venue:"CAFE", cat:"DESSERT", zh:"莓果法式吐司", en:"Berry French Toast", price:280, note:"鮮奶吐司浸牛奶蛋液煎烤，搭配牛奶冰淇淋、核桃、覆盆子莓果醬、附上海鹽焦糖醬。", image:U('1639108094328-2b94a49b1c2e') },
-  { venue:"CAFE", cat:"DESSERT", zh:"自製布丁・鹹鮮奶油", en:"House Pudding, Salted Cream", price:120, note:"滑嫩自製布丁搭配帶輕微鹹味的鮮奶油，平衡甜度並增加乳脂層次。", image:U('1702728109878-c61a98d80491') },
-  { venue:"CAFE", cat:"DESSERT", zh:"巴斯克蛋糕", en:"Basque Cheesecake", price:100, note:"濃郁型巴斯克乳酪蛋糕。", image:U('1638519651608-412009302a02') },
-  { venue:"CAFE", cat:"DESSERT", zh:"可麗露", en:"Canelé", price:80, note:"經典可麗露，外殼焦脆、內部濕潤。", image:U('1593353994452-97b4560c50c2') },
-  { venue:"CAFE", cat:"DESSERT", zh:"藍莓起司蛋糕", en:"Blueberry Cheesecake", price:100, note:"濃郁型藍莓起司蛋糕。", image:U('1567327613485-fbc7bf196198') },
-  { venue:"CAFE", cat:"DESSERT", zh:"檸檬蛋糕", en:"Lemon Cake", price:110, note:"檸檬皮🍋、水浴法蒸烤", note_en:"Lemon zest 🍋, gently baked in a bain-marie." },
-  { venue:"CAFE", cat:"DESSERT", display_cat:"SERIES", zh:"美式軟餅乾", en:"American-Style Soft Cookie", price:70, note:"外微酥、內濕潤的經典美式口感 🍪 採用法國總統牌奶油 × 台灣在地黑糖，濃郁的奶香與焦糖香氣交織，減糖配方甜而不膩。", note_en:"Classic American-style cookie — lightly crisp outside and moist within. Made with Président butter from France and Taiwanese brown sugar. Rich dairy and caramel notes mingle in a reduced-sugar recipe that's sweet without being cloying.", image:"/assets/menu-soft-cookie.webp" },
-  { venue:"CAFE", cat:"DESSERT", display_cat:"SERIES", zh:"海鹽核桃布朗尼", en:"Sea Salt Walnut Brownie", price:80, note:"介於濕潤蛋糕與生巧克力間的濃醇口感 🍫 選用法國法芙娜可可粉 × 法國總統牌奶油 × 烘焙核桃 × 海鹽；大人系苦甜重可可，微鹹海鹽完美襯托甘醇尾韻。", note_en:"A rich, fudgy texture between a moist cake and ganache. Made with Valrhona cocoa powder, Président butter, roasted walnuts and sea salt. Deep dark cocoa with a touch of sea salt to bring out its mellow finish.", image:"/assets/menu-sea-salt-walnut-brownie.webp" },
+  { venue:"CAFE", cat:"DESSERT", display_cat:"TEATIME", zh:"莓果法式吐司", en:"Berry French Toast", price:280, note:"鮮奶吐司浸牛奶蛋液煎烤，搭配牛奶冰淇淋、核桃、覆盆子莓果醬、附上海鹽焦糖醬。", image:U('1639108094328-2b94a49b1c2e') },
+  { venue:"CAFE", cat:"DESSERT", display_cat:"TEATIME", zh:"自製布丁・鹹鮮奶油", en:"House Pudding, Salted Cream", price:120, note:"滑嫩自製布丁搭配帶輕微鹹味的鮮奶油，平衡甜度並增加乳脂層次。", image:U('1702728109878-c61a98d80491') },
+  { venue:"CAFE", cat:"DESSERT", display_cat:"TEATIME", zh:"巴斯克蛋糕", en:"Basque Cheesecake", price:100, note:"濃郁型巴斯克乳酪蛋糕。", image:U('1638519651608-412009302a02') },
+  { venue:"CAFE", cat:"DESSERT", display_cat:"TEATIME", zh:"可麗露", en:"Canelé", price:80, note:"經典可麗露，外殼焦脆、內部濕潤。", image:U('1593353994452-97b4560c50c2') },
+  { venue:"CAFE", cat:"DESSERT", display_cat:"TEATIME", zh:"藍莓起司蛋糕", en:"Blueberry Cheesecake", price:100, note:"濃郁型藍莓起司蛋糕。", image:U('1567327613485-fbc7bf196198') },
+  { venue:"CAFE", cat:"DESSERT", display_cat:"TEATIME", zh:"檸檬蛋糕", en:"Lemon Cake", price:110, note:"檸檬皮🍋、水浴法蒸烤", note_en:"Lemon zest 🍋, gently baked in a bain-marie." },
+  { venue:"CAFE", cat:"DESSERT", display_cat:"TEATIME", zh:"美式軟餅乾", en:"American-Style Soft Cookie", price:70, note:"外微酥、內濕潤的經典美式口感 🍪 採用法國總統牌奶油 × 台灣在地黑糖，濃郁的奶香與焦糖香氣交織，減糖配方甜而不膩。", note_en:"Classic American-style cookie — lightly crisp outside and moist within. Made with Président butter from France and Taiwanese brown sugar. Rich dairy and caramel notes mingle in a reduced-sugar recipe that's sweet without being cloying.", image:"/assets/menu-soft-cookie.webp" },
+  { venue:"CAFE", cat:"DESSERT", display_cat:"TEATIME", zh:"海鹽核桃布朗尼", en:"Sea Salt Walnut Brownie", price:80, note:"介於濕潤蛋糕與生巧克力間的濃醇口感 🍫 選用法國法芙娜可可粉 × 法國總統牌奶油 × 烘焙核桃 × 海鹽；大人系苦甜重可可，微鹹海鹽完美襯托甘醇尾韻。", note_en:"A rich, fudgy texture between a moist cake and ganache. Made with Valrhona cocoa powder, Président butter, roasted walnuts and sea salt. Deep dark cocoa with a touch of sea salt to bring out its mellow finish.", image:"/assets/menu-sea-salt-walnut-brownie.webp" },
   // ── COFFEE ──
   { venue:"CAFE", cat:"COFFEE", zh:"拿鐵咖啡", en:"Latte", price:180, note:"濃縮、牛奶、奶泡。濃縮咖啡揉合香醇鮮奶，咖啡與奶香平衡，口感柔滑溫潤，留下細緻醇厚的咖啡香。", image:U('1541167760496-1628856ab772') },
   { venue:"CAFE", cat:"COFFEE", zh:"美式咖啡", en:"Americano", price:150, note:"濃縮、水。以濃縮咖啡調製，保留純粹清晰的咖啡香，口感輕盈順口，尾韻乾淨俐落。", image:U('1551030173-122aabc4489c') },
