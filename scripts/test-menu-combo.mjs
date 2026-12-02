@@ -221,3 +221,10 @@ test('在咖啡套餐飲品有三款氣泡飲；舊資料只有柚子氣泡的�
   const d = list.find(x => x.zh === '麵套餐' && x.venue === 'CAFE').combo.find(s => s.key === 'drink');
   assert.deepEqual(d.choices.map(c => c.zh), ['美式咖啡', '拿鐵咖啡', '柚子氣泡', '莓果氣泡', '鳳梨氣泡']);
 });
+
+test('套餐每欄最多 16 個選項（12/2：在咖啡飲品 13 款＋宇治抹茶草莓牛乳）', () => {
+  const names = Array.from({ length: 18 }, (_, i) => '飲品' + (i + 1));
+  const c = T.MenuLib.comboFromText('主餐：A\n飲品：' + names.map((n, i) => i ? n + '+' + i : n).join('、'));
+  assert.equal(c[1].choices.length, 16);
+  assert.equal(c[1].choices[12].zh, '飲品13');
+});
