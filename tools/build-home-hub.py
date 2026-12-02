@@ -20,7 +20,7 @@ A = '/cis/brands/assets'
 # 子品牌固定順序（CIS）：在咖啡、三點水、等等空間、約書旅；start／end 為 0–32 時（27＝翌日 03:00）
 BRANDS = [
     dict(id='cafe', slug='at-cafe', host='atcafe.emoji.tw', no='01', color='#984C37', zh='在咖啡', latin='at cafe',
-         img='/assets/space/1f-concept.jpg', w=1200, h=746, start=8, end=17),
+         img='/assets/space/atcafe-interior.jpg', w=1500, h=1000, real=True, start=8, end=17),   # 店內實拍（12/2，IMG_1095），不標示意圖
     dict(id='bar', slug='3am', host='3am.emoji.tw', no='02', color='#6B8FAB', zh='三點水', latin='3AM',
          img='/assets/space/1f-night.jpg', w=1400, h=867, start=17, end=27),
     dict(id='stay', slug='stay-square', host='staysquare.emoji.tw', no='03', color='#2B4064', zh='等等空間', latin='Stay Square',
@@ -157,7 +157,7 @@ def card(b, t, lang, i):
     n = b['latin'] if lang == 'en' else b['zh']
     url = brand_url(b, t)
     return (f'      <article class="vl-brand reveal" id="brand-{b["id"]}" style="--brand:{b["color"]}">\n'
-            f'        <a class="vl-brand__media" href="{url}" tabindex="-1" aria-hidden="true"><img src="{b["img"]}" alt="" width="{b["w"]}" height="{b["h"]}" {load}><span class="vl-brand__tag">{t["img_tag"]}</span></a>\n'
+            f'        <a class="vl-brand__media" href="{url}" tabindex="-1" aria-hidden="true"><img src="{b["img"]}" alt="" width="{b["w"]}" height="{b["h"]}" {load}>{'' if b.get('real') else f'<span class="vl-brand__tag">{t["img_tag"]}</span>'}</a>\n'
             f'        <div class="vl-brand__body"><img class="vl-brand__logo" src="{A}/{b["slug"]}/preview/logo-01.webp" alt="{b["zh"]} {b["latin"]}" loading="lazy" decoding="async">'
             f'<p class="vl-brand__meta"><span class="vl-brand__no">{b["no"]}</span><span>{t["roles"][b["id"]]}</span></p>'
             f'<h3>{b["zh"]}<span lang="en">{b["latin"]}</span></h3><p class="vl-brand__copy">{t["copy"][b["id"]]}</p>'
