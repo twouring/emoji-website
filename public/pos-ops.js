@@ -926,7 +926,7 @@ function kitchenTicketSpec(o,kind,total=1){
 }
 // 點餐明細（夾帳本夾給客人，KK 10/27 依樣張改版）：表頭桌號大字＋人數＋單號＋時間＋點餐人；
 // 每項「□ 品名」一行、下一行「單價 × 數量　小計」靠右；套餐內容與規格縮排各帶 □，送到一項劃一項。
-// 底部：本次小計＋整桌累計（含三點水服務費，伺服器 claim 時算好放 table_total）。不是收據、不含付款。
+// 底部：在咖啡標「本次小計」與「整桌未結累計／應收」，避免加點單被誤讀為單筆合計；三點水沿用既有標示。
 // 整桌點餐明細（POS「列印點餐明細」）：這桌目前所有已送出、未取消的品項；合計規則同 lib/pos-kitchen-print.tableTotal
 function tableSlipOrder(cur){
   const items=(cur.lines||[]).filter(l=>l.placed_at&&!l.cancelled&&l.credit_of==null&&!l.prepay&&!l.song&&!l.tip);
@@ -938,6 +938,7 @@ function tableSlipOrder(cur){
 function orderSlipSpec(o){
   // 全中文（KK 11/2：出餐相關單據統一中文、規格只印值如「熱」，減少現場閱讀負擔）
   const lines=orderLines(o).filter(l=>!l.cancelled),takeout=isTakeoutNo(o.table_no),tt=o.table_total||null;
+  const cafeSlip=lines.some(l=>l.venue==='CAFE');
   const who=[...new Set(lines.map(ordererOf).filter(Boolean))].join('、')||(lines.some(l=>String(l.by||'').trim()==='櫃檯')?'櫃檯':'客人');
   const spec=[{kind:'center',text:o.full?'點餐明細（整桌）':'點餐明細',size:22,bold:true},{kind:'center',text:ticketShop(o),size:18},
     {kind:'row',left:(takeout?'外帶 ':'桌 ')+(o.table_no||''),right:tt&&tt.party?tt.party+' 位':'',size:32,bold:true},
@@ -953,11 +954,11 @@ function orderSlipSpec(o){
     if(opts.length)spec.push({kind:'wrap',text:'　'+opts.map(t=>'['+t+']').join(' '),size:20});
     spec.push('dash');
   }
-  spec.push({kind:'row',left:`${o.full?'已送出':'本次'} ×${count}`,right:num(total),size:22,bold:true});
+  spec.push({kind:'row',left:`${o.full?'已送出':cafeSlip?'本次小計':'本次'} ×${count}`,right:num(total),size:22,bold:true});
   if(tt){
-    spec.push({kind:'row',left:'整桌小計',right:num(tt.amount),size:20});
+    spec.push({kind:'row',left:cafeSlip?'整桌未結累計':'整桌小計',right:num(tt.amount),size:20});
     if(tt.service)spec.push({kind:'row',left:'服務費 10%',right:num(tt.service),size:20});
-    spec.push({kind:'row',left:'合計',right:'NT$'+num(tt.total),size:30,bold:true});
+    spec.push({kind:'row',left:cafeSlip?'整桌未結應收':'合計',right:'NT$'+num(tt.total),size:30,bold:true});
   }else{
     const svc=MenuLib.serviceCharge?MenuLib.serviceCharge(lines.map(l=>l.comp_reason?{...l,price:0}:l),{takeout}):null;
     if(svc)spec.push({kind:'wrap',text:'另加 10% 服務費，結帳時計算',size:16});

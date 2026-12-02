@@ -119,12 +119,15 @@ test('帳本夾：內用送單（在咖啡、三點水）多印一張點餐明�
  const {c,sent}=printContext();c.o={id:'tk_2',table_no:'A1',items:[{zh:'烏龍麵',qty:1,price:320,cat:'MAIN',venue:'BAR'}]};
  await vm.runInContext('printOrder(o);',c);assert.equal(sent.length,1,'補印出餐單不附明細');
 });
-test('點餐明細：套餐內容各帶 □、桌號人數、整桌累計含服務費', async () => {
+test('點餐明細：本次價格與整桌未結累計明確分列', async () => {
  const {c,texts}=printContext();
- c.o={id:'tk_abc123',table_no:'B1',placed_at:'now',table_total:{amount:1448,service:145,total:1593,count:9,party:4},items:[
-  {zh:'98套餐',qty:1,price:98,cat:'MAIN',venue:'BAR',by:'小明',parts:[{slot:'湯品',zh:'奶油蘑菇湯'},{slot:'麵包',zh:'餐包'}]}]};
+ c.o={id:'tk_abc123',table_no:'B1',placed_at:'now',table_total:{amount:360,service:0,total:360,count:2,party:4},items:[
+  {zh:'黑糖牛乳',qty:1,price:180,cat:'BEVERAGE',venue:'CAFE',by:'小明'}]};
  await vm.runInContext('ticketCanvas(orderSlipSpec(o))',c);
- for(const t of ['桌 B1','4 位','□ 98套餐','　□ 湯品：奶油蘑菇湯','　□ 麵包：餐包','整桌小計','1,448','服務費 10%','NT$1,593','點餐：小明','用餐完請到櫃檯結帳，謝謝'])assert.ok(texts.join('').replace(/,/g,'').includes(t.replace(/,/g,'')),t+' 未印出：'+JSON.stringify(texts));
+ const all=texts.join('').replace(/,/g,'');
+ for(const t of ['桌 B1','4 位','□ 黑糖牛乳','180 × 1','本次小計','整桌未結累計','NT$360','點餐：小明','用餐完請到櫃檯結帳，謝謝'])assert.ok(all.includes(t.replace(/,/g,'')),t+' 未印出：'+JSON.stringify(texts));
+ assert.ok(!all.includes('整桌小計'),'不能把整桌累計誤標成小計：'+all);
+ assert.ok(!all.includes('合計'),'加點明細不能把整桌累計誤標成單筆合計：'+all);
 });
 test('自動出單佇列送單時附點餐明細', () => {
  assert.ok(src.includes('printOrder(claim.job,{auto:true,slip:true})'));
