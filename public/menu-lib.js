@@ -5,7 +5,7 @@
   const ITEM_VENUES = VENUES;
   // 順序＝前台分組順序（餐點在前、飲品在後，依 2026-10-07 定稿菜單）；ALCOHOL／FOOD／SNACK 保留給舊資料相容
   const CATS = [
-    'COMBO', 'SERIES',
+    'COMBO', 'SERIES', 'TEATIME',
     'SALAD', 'BREAD', 'JAPANESE', 'DESSERT',
     'COLD_APP', 'HOT_APP', 'FRIED', 'GRILL', 'MAIN', 'SOUP',
     'COFFEE', 'BEVERAGE', 'TEA', 'SPARKLING',
@@ -22,6 +22,7 @@
   const CAT_LABEL = {
     COMBO: { zh: '套餐', en: 'Set', ja: 'セット', ko: '세트' },
     SERIES: { zh: '在咖啡 X Healing Forest', en: 'at cafe X Healing Forest', ja: '在咖啡 X Healing Forest', ko: 'at cafe X Healing Forest' },
+    TEATIME: { zh: '下午茶🫖', en: 'Afternoon Tea 🫖', ja: 'アフタヌーンティー🫖', ko: '애프터눈 티🫖' },   // 12/2 在咖啡新分類，品項用 display_cat 放進來
     COFFEE: { zh: '咖啡', en: 'Coffee', ja: 'コーヒー', ko: '커피' },
     TEA: { zh: '台灣茶', en: 'Taiwan Tea', ja: '台湾茶', ko: '대만차' },
     BEVERAGE: { zh: '非咖啡', en: 'Non-Coffee', ja: 'ノンコーヒー', ko: '논커피' },
