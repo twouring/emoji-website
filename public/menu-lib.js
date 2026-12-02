@@ -5,8 +5,8 @@
   const ITEM_VENUES = VENUES;
   // 順序＝前台分組順序（餐點在前、飲品在後，依 2026-10-07 定稿菜單）；ALCOHOL／FOOD／SNACK 保留給舊資料相容
   const CATS = [
-    'COMBO', 'SERIES', 'TEATIME',
-    'SALAD', 'BREAD', 'JAPANESE', 'DESSERT',
+    'COMBO', 'SERIES',
+    'SALAD', 'BREAD', 'JAPANESE', 'TEATIME', 'DESSERT',   // 下午茶排在日式主食後面（12/2）
     'COLD_APP', 'HOT_APP', 'FRIED', 'GRILL', 'MAIN', 'SOUP',
     'COFFEE', 'BEVERAGE', 'TEA', 'SPARKLING',
     'SAKE', 'LIQUEUR', 'WINE', 'BEER', 'BOTTLE', 'ALCOHOL',
