@@ -954,7 +954,7 @@ function orderSlipSpec(o){
     if(opts.length)spec.push({kind:'wrap',text:'　'+opts.map(t=>'['+t+']').join(' '),size:20});
     spec.push('dash');
   }
-  spec.push({kind:'row',left:`${o.full?'已送出':cafeSlip?'本次小計':'本次'} ×${count}`,right:num(total),size:22,bold:true});
+  spec.push({kind:'row',left:o.full?`已送出 ×${count}`:cafeSlip?'本次小計':`本次 ×${count}`,right:num(total),size:22,bold:true});
   if(tt){
     spec.push({kind:'row',left:cafeSlip?'整桌未結累計':'整桌小計',right:num(tt.amount),size:20});
     if(tt.service)spec.push({kind:'row',left:'服務費 10%',right:num(tt.service),size:20});

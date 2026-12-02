@@ -121,13 +121,12 @@ test('帳本夾：內用送單（在咖啡、三點水）多印一張點餐明�
 });
 test('點餐明細：本次價格與整桌未結累計明確分列', async () => {
  const {c,texts}=printContext();
- c.o={id:'tk_abc123',table_no:'B1',placed_at:'now',table_total:{amount:360,service:0,total:360,count:2,party:4},items:[
+ c.o={id:'tk_abc123',table_no:'B1',placed_at:'now',items:[
   {zh:'黑糖牛乳',qty:1,price:180,cat:'BEVERAGE',venue:'CAFE',by:'小明'}]};
  await vm.runInContext('ticketCanvas(orderSlipSpec(o))',c);
  const all=texts.join('').replace(/,/g,'');
- for(const t of ['桌 B1','4 位','□ 黑糖牛乳','180 × 1','本次小計','整桌未結累計','NT$360','點餐：小明','用餐完請到櫃檯結帳，謝謝'])assert.ok(all.includes(t.replace(/,/g,'')),t+' 未印出：'+JSON.stringify(texts));
- assert.ok(!all.includes('整桌小計'),'不能把整桌累計誤標成小計：'+all);
- assert.ok(!all.includes('合計'),'加點明細不能把整桌累計誤標成單筆合計：'+all);
+ for(const t of ['桌 B1','□ 黑糖牛乳','180 × 1','本次小計','180','點餐：小明','用餐完請到櫃檯結帳，謝謝'])assert.ok(all.includes(t.replace(/,/g,'')),t+' 未印出：'+JSON.stringify(texts));
+ for(const t of ['整桌未結累計','整桌未結應收','NT$360'])assert.ok(!all.includes(t),t+' 不該印：'+all);
 });
 test('自動出單佇列送單時附點餐明細', () => {
  assert.ok(src.includes('printOrder(claim.job,{auto:true,slip:true})'));

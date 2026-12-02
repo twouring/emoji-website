@@ -27,6 +27,14 @@ test('real enqueue and atomic claim: simultaneous tablets, reload and paid repre
  assert.equal((await kitchenPrint.claim(d.query,'tk_test',null,'reload')).claimed,false);
  assert.equal(d.rows.get('tk_test').actor,'a');assert.equal(d.rows.get('tk_test').operator,'s1');
 });
+test('在咖啡帳本夾明細只印本次送出品項，不帶整桌累計',async()=>{
+ const d=db();await kitchenPrint.enqueue(d.query,[sample]);
+ const out=await kitchenPrint.claim(d.query,'tk_test',['CAFE'],'a');
+ assert.equal(out.claimed,true);
+ assert.equal(out.job.items.length,1);
+ assert.equal(out.job.items[0].price,100);
+ assert.equal(out.job.table_total,undefined);
+});
 test('ownership, missing jobs and DB failure never grant a print',async()=>{
  const d=db();await kitchenPrint.enqueue(d.query,[sample]);
  assert.equal(await kitchenPrint.claim(d.query,'tk_test',['BAR'],'other'),null);
