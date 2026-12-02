@@ -33,7 +33,7 @@ test('all three locales preserve interior concept photos, facade, CMS photo slot
     const home=fs.readFileSync(new URL(prefix+'index.html',pub),'utf8');
     assert.match(home,/atcafe-interior-2\.jpg/);
     assert.match(home,/1f-night\.jpg/);
-    assert.match(home,/3f-concept\.jpg/);
+    assert.match(home,/staysquare-interior\.jpg/);
   }
   assert.ok(fs.existsSync(new URL('space-dir.js',pub)), 'keep component source for restoration');
 });

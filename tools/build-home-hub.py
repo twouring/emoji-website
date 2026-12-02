@@ -24,7 +24,7 @@ BRANDS = [
     dict(id='bar', slug='3am', host='3am.emoji.tw', no='02', color='#6B8FAB', zh='三點水', latin='3AM',
          img='/assets/space/1f-night.jpg', w=1400, h=867, start=17, end=27),
     dict(id='stay', slug='stay-square', host='staysquare.emoji.tw', no='03', color='#2B4064', zh='等等空間', latin='Stay Square',
-         img='/assets/space/3f-concept.jpg', w=1400, h=845, start=8, end=32),
+         img='/assets/space/staysquare-interior.jpg', w=1500, h=1000, real=True, start=8, end=32),   # 店內實拍（12/2 使用者提供 IMG_3028：會議桌＋屏風），不標示意圖
     dict(id='book', slug='rest-book', host='restbook.emoji.tw', no='04', color='#687C70', zh='約書旅', latin='Rest Book',
          img='/assets/space/restbook-interior.jpg', w=1500, h=1000, real=True, start=8, end=32),   # 店內實拍（12/2 使用者提供 IMG_3017：書牆＋書梯），不標示意圖
 ]

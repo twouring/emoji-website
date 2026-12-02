@@ -402,7 +402,8 @@ test('homepage is a village directory: hero, four brand cards linking out to eac
     assert.doesNotMatch(html.slice(html.indexOf('id="brand-cafe"'), html.indexOf('id="brand-bar"')), /vl-brand__tag/, rel + ' 在咖啡實拍不標示意圖');
     assert.match(html, /assets\/space\/restbook-interior\.jpg/);   // 約書旅改店內實拍（12/2）
     assert.doesNotMatch(html.slice(html.indexOf('id="brand-book"'), html.indexOf('</article>', html.indexOf('id="brand-book"'))), /vl-brand__tag/, rel + ' 約書旅實拍不標示意圖');
-    assert.match(html, /assets\/space\/3f-concept\.jpg/);
+    assert.match(html, /assets\/space\/staysquare-interior\.jpg/);   // 等等空間改店內實拍（12/2）
+    assert.doesNotMatch(html.slice(html.indexOf('id="brand-stay"'), html.indexOf('</article>', html.indexOf('id="brand-stay"'))), /vl-brand__tag/, rel + ' 等等空間實拍不標示意圖');
     assert.match(html, new RegExp(`href="${pre}/events"`));
     // 官網不寫任何消費方式：價格、會籍方案、低消、場地費、Offer
     assert.doesNotMatch(html, /NT\$|\/system|makesOffer|"Offer"|priceRange|會員方案|會籍|單日會|月會員|会員プラン|Membership|membership|低消|場地費|包場|貸切|buyout/, rel);
