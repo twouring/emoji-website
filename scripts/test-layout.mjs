@@ -400,7 +400,8 @@ test('homepage is a village directory: hero, four brand cards linking out to eac
     for (const slug of ['at-cafe', '3am', 'stay-square', 'rest-book']) assert.match(html, new RegExp(`/cis/brands/assets/${slug}/preview/logo-01\\.webp`));
     assert.match(html, /assets\/space\/atcafe-interior-2\.jpg/);   // 在咖啡改店內實拍（12/2）
     assert.doesNotMatch(html.slice(html.indexOf('id="brand-cafe"'), html.indexOf('id="brand-bar"')), /vl-brand__tag/, rel + ' 在咖啡實拍不標示意圖');
-    assert.match(html, /assets\/space\/2f-concept\.jpg/);
+    assert.match(html, /assets\/space\/restbook-interior\.jpg/);   // 約書旅改店內實拍（12/2）
+    assert.doesNotMatch(html.slice(html.indexOf('id="brand-book"'), html.indexOf('</article>', html.indexOf('id="brand-book"'))), /vl-brand__tag/, rel + ' 約書旅實拍不標示意圖');
     assert.match(html, /assets\/space\/3f-concept\.jpg/);
     assert.match(html, new RegExp(`href="${pre}/events"`));
     // 官網不寫任何消費方式：價格、會籍方案、低消、場地費、Offer
