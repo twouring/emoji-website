@@ -31,7 +31,7 @@ test('all three locales preserve interior concept photos, facade, CMS photo slot
       assert.doesNotMatch(html, /fetch\('\/api\/public'\)|\/vendor\/marked\.js|\/vendor\/purify\.min\.js|\/menu-lib\.js/);
     }
     const home=fs.readFileSync(new URL(prefix+'index.html',pub),'utf8');
-    assert.match(home,/atcafe-interior\.jpg/);
+    assert.match(home,/atcafe-interior-2\.jpg/);
     assert.match(home,/1f-night\.jpg/);
     assert.match(home,/3f-concept\.jpg/);
   }

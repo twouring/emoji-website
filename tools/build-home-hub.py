@@ -20,7 +20,7 @@ A = '/cis/brands/assets'
 # 子品牌固定順序（CIS）：在咖啡、三點水、等等空間、約書旅；start／end 為 0–32 時（27＝翌日 03:00）
 BRANDS = [
     dict(id='cafe', slug='at-cafe', host='atcafe.emoji.tw', no='01', color='#984C37', zh='在咖啡', latin='at cafe',
-         img='/assets/space/atcafe-interior.jpg', w=1500, h=1000, real=True, start=8, end=17),   # 店內實拍（12/2，IMG_1095），不標示意圖
+         img='/assets/space/atcafe-interior-2.jpg', w=1500, h=1000, real=True, start=8, end=17),   # 店內實拍（12/2 使用者提供 IMG_3016：吧台＋座位），不標示意圖
     dict(id='bar', slug='3am', host='3am.emoji.tw', no='02', color='#6B8FAB', zh='三點水', latin='3AM',
          img='/assets/space/1f-night.jpg', w=1400, h=867, start=17, end=27),
     dict(id='stay', slug='stay-square', host='staysquare.emoji.tw', no='03', color='#2B4064', zh='等等空間', latin='Stay Square',

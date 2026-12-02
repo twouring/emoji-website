@@ -398,7 +398,7 @@ test('homepage is a village directory: hero, four brand cards linking out to eac
     const order = ['atcafe', '3am', 'staysquare', 'restbook'].map(h => html.indexOf(`class="vl-brand__go" href="https://${h}.emoji.tw${pre}"`));
     assert.ok(order.every((n, i) => n > 0 && (!i || n > order[i - 1])), rel + ' brand order');
     for (const slug of ['at-cafe', '3am', 'stay-square', 'rest-book']) assert.match(html, new RegExp(`/cis/brands/assets/${slug}/preview/logo-01\\.webp`));
-    assert.match(html, /assets\/space\/atcafe-interior\.jpg/);   // 在咖啡改店內實拍（12/2）
+    assert.match(html, /assets\/space\/atcafe-interior-2\.jpg/);   // 在咖啡改店內實拍（12/2）
     assert.doesNotMatch(html.slice(html.indexOf('id="brand-cafe"'), html.indexOf('id="brand-bar"')), /vl-brand__tag/, rel + ' 在咖啡實拍不標示意圖');
     assert.match(html, /assets\/space\/2f-concept\.jpg/);
     assert.match(html, /assets\/space\/3f-concept\.jpg/);
