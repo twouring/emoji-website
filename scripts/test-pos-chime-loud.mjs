@@ -30,3 +30,23 @@ test('實際排程：9 個 oscillator、gain 峰值 1', () => {
   assert.equal(calls.osc, 9);
   assert.equal(Math.max(...calls.peaks), 1);
 });
+
+test('12/3 出單沒聲音：每次點畫面、回到前景都重新喚醒音訊（不是只解鎖一次），喚不醒時顯示開啟提示', () => {
+  assert.doesNotMatch(js, /addEventListener\('pointerdown',\(\)=>\{posAudio\(\);\},\{once:true/);
+  assert.match(js, /addEventListener\('pointerdown',\(\)=>\{posAudioWake\(\);\},\{capture:true\}\)/);
+  assert.match(js, /addEventListener\('visibilitychange',\(\)=>\{if\(document\.visibilityState==='visible'\)setTimeout\(posAudioWake/);
+  assert.match(js, /pos-sound-off/);
+  assert.match(js, /function notifyNewTickets\(jobs\)\{\n[^\n]*\n  posAudioWake\(\);newTicketChime\(\);/);
+});
+
+test('posAudioWake：suspended／interrupted 時呼叫 resume', () => {
+  const wake = js.slice(js.indexOf('function posAudioWake('), js.indexOf('function posAudioBadge('));
+  let resumed = 0;
+  const ctx = { state: 'interrupted', resume() { resumed++; return { then(a) { a(); } }; } };
+  const run = new Function('posAudio', 'posAudioBadge', wake + ';return posAudioWake();');
+  assert.equal(run(() => ctx, () => {}), ctx);
+  assert.equal(resumed, 1);
+  ctx.state = 'running';
+  run(() => ctx, () => {});
+  assert.equal(resumed, 1, 'running 時不重複 resume');
+});

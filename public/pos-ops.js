@@ -1085,7 +1085,18 @@ function startKitchenPrinting(){
 // 收到新單：跳出置中提示（點一下關閉，8 秒後自動消失）並響三聲；iPad 需先點過畫面才允許出聲，所以第一次點擊時先解鎖音訊
 let POS_AUDIO=null;
 function posAudio(){try{if(!POS_AUDIO)POS_AUDIO=new (window.AudioContext||window.webkitAudioContext)();if(POS_AUDIO.state==='suspended')POS_AUDIO.resume();return POS_AUDIO;}catch(e){return null;}}
-if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('pointerdown',()=>{posAudio();},{once:true,capture:true});
+/* 12/3「出單沒有聲音」：iPad 切到背景或鎖屏回來後，AudioContext 會被暫停（suspended／interrupted），原本只在第一次點畫面時解鎖一次，
+   之後來單就靜音。改成每次點畫面、頁面回到前景都重新喚醒；喚不醒時在畫面上顯示「點一下開啟出單聲音」提示，點了就恢復並試播一聲。 */
+function posAudioWake(){const c=posAudio();if(c&&c.state!=='running'&&c.resume){try{const p=c.resume();if(p&&p.then)p.then(posAudioBadge,posAudioBadge);}catch(e){}}posAudioBadge();return c;}
+function posAudioBadge(){if(typeof document==='undefined'||!document.body||!document.getElementById)return;const c=POS_AUDIO,off=!c||c.state!=='running';let el=document.getElementById('pos-sound-off');
+  if(!off){if(el)el.remove();return;}if(typeof isStation==='function'&&!isStation())return;
+  if(!el){el=document.createElement('button');el.type='button';el.id='pos-sound-off';el.textContent='🔇 出單聲音已暫停，點一下開啟';el.style.cssText='position:fixed;right:16px;bottom:16px;z-index:99998;background:#111;color:#fff;border:0;border-radius:999px;padding:14px 22px;font-size:18px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.25)';
+    el.onclick=()=>{const c2=posAudio();const done=()=>{posAudioBadge();if(POS_AUDIO&&POS_AUDIO.state==='running')newTicketChime();};try{const p=c2&&c2.resume&&c2.resume();if(p&&p.then)p.then(done,done);else done();}catch(e){done();}};document.body.appendChild(el);}}
+if(typeof document!=='undefined'&&document.addEventListener){
+  document.addEventListener('pointerdown',()=>{posAudioWake();},{capture:true});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(posAudioWake,300);});
+  if(typeof window!=='undefined'&&window.addEventListener){window.addEventListener('pageshow',()=>setTimeout(posAudioWake,300));window.addEventListener('focus',()=>setTimeout(posAudioWake,300));}
+}
 /* 新單提示音（KK 11/2：越大聲越好）：方波滿刻度（數位最大音量）、2–3kHz（人耳最敏感、iPad 喇叭最響）、三組各三聲約 2.6 秒；iOS 17+ 設 playback 讓靜音鍵不擋 */
 try{if(typeof navigator!=='undefined'&&navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
 /* 收款進帳音效（KK 11/5：LINE Pay／中信彈窗改「錢進帳」收銀機聲；11/6：不再退回新單方波）：
@@ -1100,7 +1111,7 @@ if(typeof document!=='undefined'&&document.addEventListener)document.addEventLis
 function newTicketChime(){const c=posAudio();if(!c)return;const NOTES=[2093,2637,3136];for(let r=0;r<3;r++)NOTES.forEach((f,i)=>{try{const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+r*.9+i*.22;o.type='square';o.frequency.value=f;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(1,t+.01);g.gain.setValueAtTime(1,t+.17);g.gain.exponentialRampToValueAtTime(.0001,t+.2);o.start(t);o.stop(t+.21);}catch(e){}});}
 function notifyNewTickets(jobs){
   if(!jobs.length||typeof document==='undefined'||!document.body)return;
-  newTicketChime();
+  posAudioWake();newTicketChime();
   const tables=[...new Set(jobs.map(j=>ticketTableLabel(j)))].join('、');
   let box=document.getElementById('pos-new-ticket');
   if(!box){box=document.createElement('div');box.id='pos-new-ticket';box.setAttribute('role','alert');box.style.cssText='position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:99999;background:#FFDE34;color:#111;border:3px solid #111;border-radius:14px;padding:16px 28px;font-size:22px;font-weight:800;box-shadow:0 8px 28px rgba(0,0,0,.35);cursor:pointer;text-align:center;max-width:90vw';box.onclick=()=>box.remove();document.body.appendChild(box);}
