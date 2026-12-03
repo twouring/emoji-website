@@ -247,12 +247,12 @@ ATC = '/brand-sites/assets/atcafe/'
 _SQ = (560, 900, 900, 560)
 _S45 = (540, 854, 854, 540)  # 2026-11-17 手機優先：套餐改 4:5 直式（影棚 054／037／068／047 重裁）
 ATC_SIZES = {'latte': (640, 1080, 1080, 640), 'records-v2': (900, 1600, 1600, 900),
-             'moji-wall-v2': (514, 804, 1000, 640), 'painting': (514, 804, 1000, 640),
+             'moji-wall-v2': (514, 804, 1000, 640), 'entrance': (514, 804, 1000, 640),
              'toast': _SQ, 'croissant': _SQ, 'bagel': _SQ, 'brunch': (800, 1400, 1400, 800),
              'salmon': _SQ, 'fig': _SQ, 'onigiri': _SQ, 'soba': _SQ, 'yogurt': _SQ,
              'set-salmon': _S45, 'set-fig': _S45, 'set-onigiri': _S45, 'set-soba': _S45}
 ATC_RATIO = {'latte': (1080, 1350), 'records-v2': (1600, 1067), 'moji-wall-v2': (804, 1000),
-             'painting': (804, 1000), 'toast': (900, 900), 'croissant': (900, 900), 'bagel': (900, 900),
+             'entrance': (804, 1000), 'toast': (900, 900), 'croissant': (900, 900), 'bagel': (900, 900),
              'brunch': (1400, 1050), 'salmon': (900, 674), 'fig': (900, 674), 'onigiri': (900, 674), 'soba': (900, 674),
              'yogurt': (900, 674), 'set-salmon': (854, 1066), 'set-fig': (854, 1066), 'set-onigiri': (854, 1066),
              'set-soba': (854, 1066)}
@@ -481,7 +481,7 @@ def page_cafe():
   <div class="atc-room__grid">
     <div class="atc-room__copy reveal">{sec_h2('room-h', '空間', 'The room', '店内')}{story_p}</div>
     <figure class="atc-room__tall reveal">{atc_img('moji-wall-v2', t('牆上的 moji 線條插畫', 'moji line drawings on the wall', '壁に飾られた moji の線画'), '(max-width: 760px) 50vw, 22vw')}</figure>
-    <figure class="atc-room__tall atc-room__tall--low reveal">{atc_img('painting', t('座位區牆上的黃色大幅畫作', 'The large yellow painting above the seating', '席の壁に飾られた黄色の大きな絵'), '(max-width: 760px) 50vw, 22vw')}</figure>
+    <figure class="atc-room__tall atc-room__tall--low reveal">{atc_img('entrance', t('店門口玻璃上的言文字與在咖啡營業時間', 'The glass door with Emoji Hub and at cafe hours', '入口のガラスに書かれた言文字と在咖啡の営業時間'), '(max-width: 760px) 50vw, 22vw')}</figure>
   </div>
   <figure class="atc-room__wide reveal">{atc_img('records-v2', t('整面黑膠唱片牆', 'The vinyl record wall', 'レコードの壁'), '(max-width: 1240px) 100vw, 1200px')}</figure>
 </div></section>
