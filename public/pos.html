@@ -395,23 +395,45 @@ let DEVICE_ID = localStorage.getItem('tth_pos_device');
 if (!DEVICE_ID) { DEVICE_ID = (crypto.randomUUID ? crypto.randomUUID() : 'd-' + Math.random().toString(36).slice(2) + Date.now().toString(36)); localStorage.setItem('tth_pos_device', DEVICE_ID); }
 let DEVICE_BOUND = false; // main() 每次開機都重新確認
 
-async function api(path, { method='GET', body, headers } = {}) {
+function posWriteNeedsPin(path, method) {
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return false;
+  const p = String(path || '').split('?')[0];
+  if (p === '/admin/staff/verify') return false;
+  if (p.startsWith('/auth/')) return false;
+  if (p.includes('pos-devices')) return false;
+  if (p.includes('/kitchen-print-jobs/') && p.endsWith('/claim')) return false;
+  if (p.includes('remote-print')) return false;
+  if (p.endsWith('/print-station')) return false;
+  if (p.endsWith('/linepay/check') || p.endsWith('/card-qr/check')) return false;
+  return p.startsWith('/admin/');
+}
+async function api(path, { method='GET', body, headers, _pinTried } = {}) {
   // 品牌獨立（KK 11/5）：品牌 POS 打的每支 /admin/* 都帶 venue，server 依此只回／只改該品牌的資料
   if (SCOPE && /^\/admin\//.test(path) && !/[?&]venue=/.test(path)) path += (path.includes('?') ? '&' : '?') + 'venue=' + encodeURIComponent(SCOPE);
-  // 認人期間（ensureOperator 設了 OPERATOR）所有寫入都帶 operator_id，避免出單／開櫃等漏記在裝置帳號
+  // KK 12/4：寫入沒有這次輸入的識別碼票就先跳鍵盤；禁止用登入帳號充當操作人
+  if (posWriteNeedsPin(path, method) && !(typeof OPERATOR !== 'undefined' && OPERATOR && OPERATOR.ticket) && typeof openOperatorPad === 'function') {
+    const ok = await new Promise(resolve => openOperatorPad(() => resolve(!!(typeof OPERATOR !== 'undefined' && OPERATOR && OPERATOR.ticket)), false, () => resolve(false)));
+    if (!ok) throw Object.assign(new Error('請輸入 4 位數識別碼，操作會記下是你。'), { status: 403, need_operator_pin: true });
+  }
   const op = (typeof OPERATOR !== 'undefined' && OPERATOR?.id) ? OPERATOR.id : null;
+  const ticket = (typeof OPERATOR !== 'undefined' && OPERATOR?.ticket) || '';
   if (op && method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS' && !(typeof FormData !== 'undefined' && body instanceof FormData)) {
     if (body && typeof body === 'object' && !Array.isArray(body) && body.operator_id == null) body = Object.assign({}, body, { operator_id: op });
     else if (body == null) body = { operator_id: op };
   }
-  if (op && method !== 'GET' && typeof FormData !== 'undefined' && body instanceof FormData) headers = Object.assign({}, headers, { 'X-Operator-Id': op });
+  if (ticket && method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') headers = Object.assign({}, headers, { 'X-Operator-Ticket': ticket });
   const res = await fetch('/api'+path, {
     method, headers:{ 'Content-Type':'application/json', ...(token?{Authorization:'Bearer '+token}:{}), ...(headers||{}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   let d={}; try{ d=await res.json(); }catch(e){}
   if (res.status === 401 && token) { localStorage.removeItem(KEY); token = null; showLoginScreen('登入已過期，請重新登入。'); }
-  if (!res.ok) throw Object.assign(new Error(d.error || ('伺服器錯誤（'+res.status+'）')), {status:res.status});
+  if (res.status === 403 && d.need_operator_pin && !_pinTried && typeof openOperatorPad === 'function') {
+    if (typeof OPERATOR !== 'undefined') OPERATOR = null;
+    const ok = await new Promise(resolve => openOperatorPad(() => resolve(!!(typeof OPERATOR !== 'undefined' && OPERATOR && OPERATOR.ticket)), false, () => resolve(false)));
+    if (ok) return api(path, { method, body, headers, _pinTried: true });
+  }
+  if (!res.ok) throw Object.assign(new Error(d.error || ('伺服器錯誤（'+res.status+'）')), {status:res.status, need_operator_pin: !!d.need_operator_pin});
   return d;
 }
 

@@ -88,7 +88,7 @@ test('照片網址：擋內部網路、非 https；轉址每跳重檢', async ()
 test('server：三支路由掛 contentEditor（看 pos_staff 職稱）；寫入後官網快取失效；照片 body 8MB 只開給照片與 MCP', () => {
   for (const r of ["app.post('/api/admin/menu/items',auth,adminOnly,requireDb,contentEditor,", "app.patch('/api/admin/menu/items/:id',auth,adminOnly,requireDb,contentEditor,", "app.post('/api/admin/menu/items/:id/photo',auth,adminOnly,requireDb,contentEditor,"]) assert.ok(server.includes(r), r);
   const ce = server.slice(server.indexOf('async function contentEditor'), server.indexOf("app.get('/api/admin/menu/items'"));
-  assert.match(ce, /operator_staff_id/); assert.match(ce, /canEditContent\(role\)/); assert.match(ce, /need_content_role/);
+  assert.match(ce, /pin_operator/); assert.match(ce, /canEditContent\(role\)/); assert.match(ce, /need_content_role/);
   assert.match(server, /snapshotCache\.at=0;\n  req\.posLogDetail/);
   assert.ok(server.indexOf("express.json({ limit: '8mb' })") < server.indexOf("app.use(express.json({ limit: '256kb' }))"));
   assert.doesNotMatch(server, /app\.use\(\/\^/, 'app.use 不可用 RegExp 路徑（vm 測試跨 realm 會丟 TypeError）');

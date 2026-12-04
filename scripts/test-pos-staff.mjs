@@ -211,7 +211,7 @@ test('接線：POS 多「排班」「打卡」分頁、後台餐飲工作區多�
   assert.match(admin, /\{ id:'staff',\s+label:'排班打卡',\s+render:tabStaff \}/); assert.match(admin, /if \(tab === 'staff'\) \{ loadStaff\(\); return; \}/);
   assert.doesNotMatch(pos, /id:'staff'/, '平板 POS 不放員工管理分頁'); assert.doesNotMatch(ops, /loadStaffPage/);
   // KK 12/1：識別碼身分只有「店長」能做員工管理（managerOrAdmin），其他現場人員照樣 403
-  assert.match(server, /async function managerOrAdmin\(req, res, next\) \{\s*if \(!req\.auth\.operator_staff_id\) return next\(\);[\s\S]{0,300}if \(!String\(role \|\| ''\)\.includes\('店長'\)\) return res\.status\(403\)/);
+  assert.match(server, /async function managerOrAdmin\(req, res, next\) \{[\s\S]{0,800}req\.auth\.pin_operator[\s\S]{0,400}if \(!String\(role \|\| ''\)\.includes\('店長'\)\) return res\.status\(403\)/);
   for (const ep of ["app.post('/api/admin/staff',auth,adminOnly,managerOrAdmin,", "app.patch('/api/admin/staff/:id',auth,adminOnly,managerOrAdmin,", "app.patch('/api/admin/attendance/:id',auth,adminOnly,managerOrAdmin,", "app.delete('/api/admin/attendance/:id',auth,adminOnly,managerOrAdmin,"]) assert.ok(server.includes(ep), ep);
   assert.ok(server.includes("app.get('/api/admin/staff',auth,adminOnly,requireDb"), '員工名單仍開放給操作人員（排班／打卡要用）');
   // 休息：平板四顆鍵；上班中名單標休息中／該休息；伺服器打卡端點收 break_start／break_end、出勤表有 breaks 欄

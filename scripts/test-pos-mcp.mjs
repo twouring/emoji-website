@@ -132,12 +132,12 @@ test('員工登入：寫入要 X-Staff-Pin、驗 staffByPin（限自己品牌）
   assert.match(body, /req\.body\.operator_id = staff\.id/);
   assert.match(body, /posMcp\.pinLocked\(mcpVenue\)/);
   // 員工管理授權店長（KK 12/1）：識別碼身分要職稱含「店長」，範圍限自己品牌、不能設店長、不能改自己的出勤
-  assert.match(server, /async function managerOrAdmin[\s\S]{0,400}req\.auth\.operator_staff_id[\s\S]{0,300}includes\('店長'\)/);
+  assert.match(server, /async function managerOrAdmin[\s\S]{0,800}req\.auth\.pin_operator[\s\S]{0,400}includes\('店長'\)/);
   for (const ep of ["app.post('/api/admin/staff',auth,adminOnly,managerOrAdmin,", "app.patch('/api/admin/staff/:id',auth,adminOnly,managerOrAdmin,", "app.patch('/api/admin/attendance/:id',auth,adminOnly,managerOrAdmin,", "app.delete('/api/admin/attendance/:id',auth,adminOnly,managerOrAdmin,"]) assert.ok(server.includes(ep), ep);
   assert.match(server, /managerRoleBlocked\(req\.auth,s\.role\)/);
   assert.match(server, /managerRoleBlocked\(req\.auth,cur\.role,s\.role\)/);
   assert.match(server, /ownBrandOnly\(req\.auth,cur\.venues\)/);
-  assert.equal((server.match(/String\(r\.staff_id\)===String\(req\.auth\.operator_staff_id\)/g) || []).length, 2, '店長不能改／刪自己的出勤');
+  assert.equal((server.match(/String\(r\.staff_id\)===String\(req\.auth\.pin_operator\.id\)/g) || []).length, 2, '店長不能改／刪自己的出勤');
   // MCP：staff_pin 是店長就過 superOrManagerPin（不必另帶 manager_pin）；重開帳本開放店長
   assert.match(server, /req\.auth\.mcp&&req\.auth\.operator_staff_id&&!req\.get\('x-manager-pin'\)/);
   assert.ok(server.includes("app.post('/api/admin/registers/:id/reopen',rateLimit({max:20}),auth,adminOnly,requireDb,superOrManagerPin,"));

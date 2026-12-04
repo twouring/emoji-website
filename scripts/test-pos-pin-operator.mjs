@@ -3,46 +3,76 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-/* KK 12/1：POS 操作要記「輸入識別碼的人」，不是登入帳號 */
+/* KK 12/4：POS 操作嚴禁以登入帳號為判斷，只記這次輸入識別碼的人 */
 const server = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
 const ops = fs.readFileSync(new URL('../public/pos-ops.js', import.meta.url), 'utf8');
 const html = fs.readFileSync(new URL('../public/pos.html', import.meta.url), 'utf8');
+const security = fs.readFileSync(new URL('../lib/security.js', import.meta.url), 'utf8');
 
 const actorSrc = server.match(/const actorOf = [^\n]+/)[0];
 const actorOf = vm.runInNewContext(actorSrc.replace('const actorOf = ', '(').replace(/;\s*$/, '') + ')');
 
-test('actorOf：有識別碼認人就記那位員工', () => {
+test('actorOf：只記識別碼認人，登入 Email／員工帳號一律不算', () => {
   assert.equal(actorOf({ email: 'pos@emoji.tw', pin_operator: { id: 'st_a', name: '張瀞文' } }), '張瀞文');
   assert.equal(actorOf({ operator_staff_id: 'st_b', name: '李洧均', sub: 'staff:st_b', pin_operator: { id: 'st_a', name: '張瀞文' } }), '張瀞文');
-  assert.equal(actorOf({ email: 'pos@emoji.tw' }), 'pos@emoji.tw');
-  assert.equal(actorOf({ operator_staff_id: 'st_b', name: '李洧均', sub: 'staff:st_b' }), '李洧均');
+  assert.equal(actorOf({ email: 'pos@emoji.tw' }), '');
+  assert.equal(actorOf({ operator_staff_id: 'st_b', name: '李洧均', sub: 'staff:st_b' }), '');
+  assert.equal(actorOf({ agent: true }), 'admin-api-key');
+  assert.equal(actorOf({ email: 'kk@x', super: true }), '');
 });
 
-test('auth 驗證 operator_id／X-Operator-Id 後掛 pin_operator（在職＋看得到品牌）', () => {
+test('attachPinOperator：不接受裸 operator_id；要票券或這次輸入的識別碼', () => {
   const fn = server.slice(server.indexOf('async function attachPinOperator'), server.indexOf('async function sessionAuth'));
-  assert.match(fn, /x-operator-id/);
-  assert.match(fn, /AND active/);
-  assert.match(fn, /staffVisible\(staff, tableOrders\.visibleVenues\(req\.auth\.brands\)\)/);
-  assert.match(server, /req\.auth = p;\n\s*await attachPinOperator\(req\);/);
+  assert.doesNotMatch(fn, /x-operator-id/);
+  assert.doesNotMatch(fn, /body\.operator_id/);
+  assert.match(fn, /x-operator-ticket/);
+  assert.match(fn, /purpose:\s*'pos-operator'/);
+  assert.match(fn, /x-manager-pin/);
+  assert.match(fn, /b\.pin/);
+  assert.match(server, /if \(!pinOperatorExempt\(req\) && !req\.auth\.pin_operator\) return res\.status\(403\)/);
 });
 
-test('POS 操作紀錄 body 沒帶 operator_id 時退回 pin_operator', () => {
+test('POS 寫入沒識別碼就 403；認人／自動列印／心跳除外', () => {
+  const fn = server.slice(server.indexOf('function pinOperatorExempt'), server.indexOf('async function attachPinOperator'));
+  assert.match(fn, /isPosHost\(req\)/);
+  assert.match(fn, /\/api\/admin\/staff\/verify/);
+  assert.match(fn, /kitchen-print-jobs/);
+  assert.match(fn, /remote-print/);
+  assert.match(fn, /print-station/);
+  assert.match(fn, /linepay\/check/);
+  assert.doesNotMatch(fn, /operator_staff_id/);
+});
+
+test('staff/verify 發 pos-operator 票；security 有 10 分鐘 TTL', () => {
+  assert.match(server, /signToken\(\{op:staff\.id,name:staff\.name,pos_venue:pinVenue/);
+  assert.match(server, /purpose:'pos-operator'/);
+  assert.match(security, /purpose === 'pos-operator'/);
+  assert.match(security, /POS_OPERATOR_TTL_MS = 10 \* 60_000/);
+});
+
+test('操作紀錄不退回登入帳號', () => {
   const fn = server.slice(server.indexOf('async function recordPosLog'), server.indexOf("app.use('/api/admin', (req, res, next)"));
-  assert.match(fn, /auth\.pin_operator\) \{ opId = auth\.pin_operator\.id; opName = auth\.pin_operator\.name; \}/);
+  assert.doesNotMatch(fn, /auth\.operator_staff_id/);
+  assert.doesNotMatch(fn, /auth\.email/);
+  assert.match(fn, /auth\.pin_operator && auth\.pin_operator\.id/);
 });
 
-test('multipart（臨時收支拍照）帶 X-Operator-Id', () => {
-  assert.match(html, /body instanceof FormData\) headers = Object\.assign\(\{\}, headers, \{ 'X-Operator-Id': op \}\)/);
+test('店長權限看輸入識別碼的人，不看登入帳號', () => {
+  const fn = server.slice(server.indexOf('async function managerOrAdmin'), server.indexOf('const ownBrandOnly'));
+  assert.match(fn, /req\.auth\.pin_operator/);
+  assert.match(fn, /op\.id/);
+  assert.doesNotMatch(fn, /operator_staff_id\)]\.rows/);
+  assert.match(server, /req\.auth\.pin_operator&&String\(r\.staff_id\)===String\(req\.auth\.pin_operator\.id\)/);
+  const ce = server.slice(server.indexOf('async function contentEditor'), server.indexOf("app.get('/api/admin/menu/items'"));
+  assert.match(ce, /req\.auth\.pin_operator&&req\.auth\.pin_operator\.id/);
+  assert.doesNotMatch(ce, /operator_staff_id/);
+});
+
+test('前端：寫入帶票券；沒票就跳識別碼鍵盤；認人結果存 ticket', () => {
+  assert.match(html, /function posWriteNeedsPin\(path, method\)/);
+  assert.match(html, /'X-Operator-Ticket': ticket/);
+  assert.match(html, /d\.need_operator_pin/);
+  assert.match(ops, /ticket:out\.ticket/);
   const up = ops.slice(ops.indexOf('async function uploadCashMove'), ops.indexOf('async function cashDrawerMove'));
-  assert.match(up, /'X-Operator-Id':opId/);
-  const mv = ops.slice(ops.indexOf('async function cashDrawerMove'), ops.indexOf('function bindCashDrawerButton'));
-  assert.match(mv, /const op=\(typeof OPERATOR!=='undefined'&&OPERATOR\)\?\{\.\.\.OPERATOR\}:null/);
-  assert.match(mv, /uploadCashMove\(r\.id,\{type,amount:n,reason,receipt\},'',op\)/);
-});
-
-test('估清／剩餘份數／原物料估清／臨時收支改刪都先認人', () => {
-  for (const p of ["/admin/menu/sold-out'", "/admin/menu/stock'", "/admin/menu/material-sold-out'"])
-    assert.ok(ops.includes("ensureOperator(()=>opsThen(()=>api('" + p), p);
-  assert.match(ops, /ensureOperator\(\(\)=>opsThen\(\(\)=>api\('\/admin\/registers\/'\+b\.dataset\.reg\+'\/cash\/'\+m\.id,\{method:'DELETE'\}\)/);
-  assert.equal((ops.match(/ensureOperator\(\(\)=>opsThen\(\(\)=>uploadCashMove\(REG_CASH_OPEN/g) || []).length, 2);
+  assert.match(up, /'X-Operator-Ticket':ticket/);
 });

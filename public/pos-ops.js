@@ -1688,8 +1688,9 @@ async function uploadCashMove(registerId,{type,amount,reason,receipt},moveId='',
   const body=new FormData();body.set('type',type);body.set('amount',String(amount));body.set('reason',reason);
   if(receipt)body.set('receipt',receipt);
   const route='/api/admin/registers/'+encodeURIComponent(registerId)+'/cash'+(moveId?'/'+encodeURIComponent(moveId):'')+(SCOPE?'?venue='+encodeURIComponent(SCOPE):'');
-  const opId=(op&&op.id)||(typeof OPERATOR!=='undefined'&&OPERATOR?.id)||'';/* multipart 帶不了 operator_id，改用標頭：記輸入識別碼的人（KK 12/1） */
-  const res=await fetch(route,{method:moveId?'PATCH':'POST',headers:{...(token?{Authorization:'Bearer '+token}:{}),...(opId?{'X-Operator-Id':opId}:{})},body});
+  const opId=(op&&op.id)||(typeof OPERATOR!=='undefined'&&OPERATOR?.id)||'';
+  const ticket=(op&&op.ticket)||(typeof OPERATOR!=='undefined'&&OPERATOR?.ticket)||'';/* multipart 帶不了 body，改用票券標頭：記輸入識別碼的人（KK 12/4） */
+  const res=await fetch(route,{method:moveId?'PATCH':'POST',headers:{...(token?{Authorization:'Bearer '+token}:{}),...(opId?{'X-Operator-Id':opId}:{}),...(ticket?{'X-Operator-Ticket':ticket}:{})},body});
   let out={};try{out=await res.json();}catch{}
   if(!res.ok)throw Object.assign(new Error(out.error||'憑證上傳失敗'),{status:res.status});return out;
 }
@@ -3409,7 +3410,7 @@ function openOperatorPad(onDone,required,onCancel){
   };
   const submit=async()=>{
     const pin=OP_PIN; OP_BUSY=true;
-    try{ const out=await api('/admin/staff/verify',{method:'POST',body:{pin}}); OPERATOR={id:out.id,name:out.name,pin}; OP_PIN=''; OP_BUSY=false; close(); onDone&&onDone(); }
+    try{ const out=await api('/admin/staff/verify',{method:'POST',body:{pin}}); OPERATOR={id:out.id,name:out.name,pin,ticket:out.ticket}; OP_PIN=''; OP_BUSY=false; close(); onDone&&onDone(); }
     catch(e){ OP_PIN=''; OP_MSG={ok:false,text:e.message}; OP_BUSY=false; paint(); }
   };
   posPadKeys(ov,()=>!ov.parentNode,required?null:()=>ov.querySelector('#op-cancel')?.click());
