@@ -178,6 +178,7 @@ test('列印點餐明細（KK 11/5）：整桌已送出品項補印，排除未�
  const all=texts.join('|');
  for(const t of ['點餐明細（整桌）','□ 烏龍麵','□ 拿鐵','已送出 ×3','3 位'])assert.ok(all.includes(t),t+'：'+all);
  for(const t of ['取消品','未送出品','點歌'])assert.ok(!all.includes(t),t+' 不該印');
+ assert.equal(o.table_total.amount,770,'未送出品 50 元不計入整桌金額（KK 12/4）');
  assert.equal(vm.runInContext("tableSlipOrder({id:'x',table:'A1',lines:[{zh:'a',qty:1,price:1}]})",c),null,'沒送出的不印');
 });
 

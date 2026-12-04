@@ -41,3 +41,9 @@ test('checkoutLines 宣告在 paintPos 函式層級：區塊外的「只結這�
   assert.match(ops, /let panel='',picked=\[\][^\n]*,checkoutLines=\[\];/);
   assert.doesNotMatch(ops, /const checkoutLines=/);
 });
+
+test('收據金額只算可結帳品項，不含客人草稿（KK 12/4）', () => {
+ assert.match(ops,/const tableTicket=\(\)=>\{const t=posTotals\(\{\.\.\.cur,lines:checkoutLines/);
+ assert.match(ops,/const t=posTotals\(\{\.\.\.cur,lines:checkoutLines\}\);return tableTicketOf\(t\.picked/);
+ assert.match(ops,/l\.credit_of==null&&!l\.prepay&&!posLineDraft\(l\)\),amount=/);
+});

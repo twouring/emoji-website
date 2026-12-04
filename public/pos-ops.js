@@ -928,10 +928,12 @@ function kitchenTicketSpec(o,kind,total=1){
 // 每項「□ 品名」一行、下一行「單價 × 數量　小計」靠右；套餐內容與規格縮排各帶 □，送到一項劃一項。
 // 底部：在咖啡標「本次小計」與「整桌未結累計／應收」，避免加點單被誤讀為單筆合計；三點水沿用既有標示。
 // 整桌點餐明細（POS「列印點餐明細」）：這桌目前所有已送出、未取消的品項；合計規則同 lib/pos-kitchen-print.tableTotal
+/* 客人手機還沒送出的草稿：與 lib/table-orders.isDraft 同一套；明細、收據、結帳金額都不算（KK 12/4） */
+function posLineDraft(l){return !!l&&!l.order_id&&!l.cancelled&&!l.placed_at&&!l.served_at&&!l.credit_of&&l.by!=='櫃檯'&&l.by!=='官網'&&l.guest!=='posstaff00';}
 function tableSlipOrder(cur){
   const items=(cur.lines||[]).filter(l=>l.placed_at&&!l.cancelled&&l.credit_of==null&&!l.prepay&&!l.song&&!l.tip);
   if(!items.length)return null;
-  const all=(cur.lines||[]).filter(l=>!l.cancelled&&l.credit_of==null&&!l.prepay),amount=all.reduce((a,l)=>a+(Number(l.price)||0)*(Number(l.qty)||0),0);
+  const all=(cur.lines||[]).filter(l=>!l.cancelled&&l.credit_of==null&&!l.prepay&&!posLineDraft(l)),amount=all.reduce((a,l)=>a+(Number(l.price)||0)*(Number(l.qty)||0),0);
   const sc=MenuLib.serviceCharge?MenuLib.serviceCharge(all,{takeout:false}):null,service=sc?sc.amount:0;
   return {id:cur.id,table_no:cur.table,placed_at:new Date().toISOString(),items,full:true,table_total:{amount,service,total:amount+service,party:Number(cur.party_size)||null}};
 }
@@ -2352,8 +2354,8 @@ function paintPos(){
   // 結帳前直接從這桌列印：出餐單＝整桌品項；收據明細＝目前帳單（含會員價／折扣試算，標「尚未結帳」）。不開錢櫃、不影響帳務。
   // 各別結帳（勾選部分品項、「只結這組」或改份數）時，收據明細只印這次要結的品項；平均分攤印整桌並標本次應收
   const tableTicketOf=items=>{const gross=items.reduce((a,l)=>a+l.price*l.qty,0);const disc=POS_DISCOUNT?(POS_DISCOUNT.type==='percent'?Math.round(gross*POS_DISCOUNT.value/100):Math.min(gross,POS_DISCOUNT.value)):0;const sv=MenuLib.serviceCharge?MenuLib.serviceCharge(items,{takeout:cur.takeout,discount:disc}):null,svc=sv?(POS_SVC_WAIVE?{...sv,would:sv.amount,amount:0,waived:true,reason:POS_SVC_WAIVE.reason}:sv):null;return {id:cur.id,table_no:cur.table,placed_at:new Date().toISOString(),amount:gross-disc+(svc?svc.amount:0),items,preview:true,payer:{...(disc?{discount:{type:POS_DISCOUNT.type,value:POS_DISCOUNT.value,reason:POS_DISCOUNT.reason,amount:disc}}:{}),...(svc?{service_charge:svc}:{})}};};
-  const tableTicket=()=>{const t=posTotals({...cur,lines:cur.lines.filter(l=>!l.credit_of)});return tableTicketOf(cur.lines.filter(l=>!l.credit_of&&!l.cancelled).map(l=>({...l,price:t.priceOf(l)})));};
-  const receiptTicket=()=>{const partial=!!POS_PICK||Object.keys(POS_QTY).length>0;if(!partial)return Object.assign(tableTicket(),aa?{share:`平均分攤 ${aa.people} 人・第 ${aa.index} 人應收 NT$${num(total)}`}:{});const t=posTotals(cur);return tableTicketOf(t.picked.filter(l=>!l.credit_of&&!l.cancelled).map(l=>({...l,price:t.priceOf(l)})));};
+  const tableTicket=()=>{const t=posTotals({...cur,lines:checkoutLines.filter(l=>!l.credit_of)});return tableTicketOf(checkoutLines.filter(l=>!l.credit_of&&!l.cancelled).map(l=>({...l,price:t.priceOf(l)})));};
+  const receiptTicket=()=>{const partial=!!POS_PICK||Object.keys(POS_QTY).length>0;if(!partial)return Object.assign(tableTicket(),aa?{share:`平均分攤 ${aa.people} 人・第 ${aa.index} 人應收 NT$${num(total)}`}:{});const t=posTotals({...cur,lines:checkoutLines});return tableTicketOf(t.picked.filter(l=>!l.credit_of&&!l.cancelled).map(l=>({...l,price:t.priceOf(l)})));};
   const pr=host.querySelector('#pos-print-receipt');if(pr)pr.onclick=async()=>{if(pr.disabled)return;pr.disabled=true;try{await printReceipt(receiptTicket());}finally{pr.disabled=false;}};
   // 列印出餐單＝送單＋印：還有沒送出的品項就先送單（進出餐看板、自動出單只印新送的那張）；
   // 全都送過了只補印「最近一次送單」，標「補印」（KK 11/1：整桌重印會把之前的餐點混進加點單，現場會重做）
