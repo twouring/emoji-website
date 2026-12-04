@@ -17,7 +17,7 @@ window.__MENU_SEED = [
   { venue:"CAFE", cat:"BREAD", zh:"原味貝果", en:"Plain Bagel", price:80, note:"原味貝果單點供應；可加購奶油起司與果醬，作為簡單早餐、下午茶或外帶選擇。｜奶油起司＋果醬加購 20", options:[{ label:"加購", choices:[{ zh:"不加", add:0 },{ zh:"奶油起司／草莓果醬", add:20 }] }], image:U('1726733947933-a9e406f84d9a') },
   { venue:"CAFE", cat:"BREAD", zh:"柚子胡椒雞腿貝果", en:"Yuzu Kosho Chicken Bagel", price:260, note:"烤貝果搭配柚子胡椒奶油起司抹醬、鹽麴烤雞腿、生菜、大番茄片、紫洋蔥；附蜂蜜柚子油醋沙拉與蜂蜜堅果原味優格。", image:U('1726733860096-34a3fbae77c5') },
   { venue:"CAFE", cat:"BREAD", zh:"明太子美式炒蛋可頌", en:"Mentaiko Scrambled Egg Croissant", price:320, note:"可頌搭配明太子美乃滋、美式炒蛋、細香蔥與細海苔絲；附蜂蜜柚子油醋沙拉與蜂蜜堅果原味優格。", image:U('1771285119294-96a87cd118ab') },
-  { venue:"CAFE", cat:"BREAD", display_cat:"TEATIME", zh:"和風蜂蜜乳酪厚吐司", en:"Japanese Honey Cheese Thick Toast", price:250, note:"厚片乳酪吐司淋上蜂蜜，附和風沙拉與蜂蜜核桃優格。", note_en:"Thick-cut cheese toast drizzled with honey, served with Japanese-dressing salad and honey-walnut yogurt.", image:"/assets/menu-honey-cheese-toast.webp" },
+  { venue:"CAFE", cat:"BREAD", display_cat:"TEATIME", zh:"和風蜂蜜乳酪厚吐司", en:"Japanese Honey Cheese Thick Toast", price:220, note:"厚片乳酪吐司淋上蜂蜜，附和風沙拉與蜂蜜核桃優格。", note_en:"Thick-cut cheese toast drizzled with honey, served with Japanese-dressing salad and honey-walnut yogurt.", image:"/assets/menu-honey-cheese-toast.webp" },
   // ── JAPANESE ──
   { venue:"CAFE", cat:"JAPANESE", zh:"鹽烤雞腿昆布飯糰", en:"Salt-Grilled Chicken & Kombu Onigiri", price:240, note:"白芝麻油海鹽飯底包入鹽烤雞腿，搭配細絲昆布；套餐附蜂蜜柚子油醋沙拉與柴魚醬油冷豆腐。", image:U('1696463469919-def9b2830857') },
   { venue:"CAFE", cat:"JAPANESE", zh:"海苔馬告豬肉時雨煮飯糰", en:"Nori Onigiri, Maqaw Pork Shigureni", price:220, note:"青海苔風味飯糰搭配馬告薑燒豬肉與白芝麻油海鹽飯底；套餐附蜂蜜柚子油醋沙拉與柴魚醬油冷豆腐。", image:U('1696463469925-77c6b7d9f0d6') },
