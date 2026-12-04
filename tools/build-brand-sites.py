@@ -87,8 +87,8 @@ def sec_h2(hid, zh, en, ja):
 
 
 FONTS_DEFAULT = 'family=Cormorant+Garamond:wght@500;600&family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@500;700'
-# 在咖啡：標題與內文同一家無襯線（Noto Sans TC），拉丁數字 Outfit
-FONTS_CAFE = 'family=Noto+Sans+TC:wght@400;500;700&family=Outfit:wght@400;500;600'
+# 在咖啡：內文 Noto Sans TC；標題／時間／價格用自架點陣字 Cubic 11（at-cafe.css @font-face，2026-12-05 日式復古改版）
+FONTS_CAFE = 'family=Noto+Sans+TC:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400'
 
 
 def head(slug, title, desc, ld_override=None):
@@ -101,6 +101,7 @@ def head(slug, title, desc, ld_override=None):
                  'rest-book': '\n<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=' + ('Shippori+Mincho:wght@400;500;600' if L == 'ja' else 'Noto+Serif+TC:wght@400;500;600') + '&display=swap" rel="stylesheet">\n<link rel="stylesheet" href="/brand-sites/rest-book.css">'}.get(slug, '')
     if cafe:  # 在咖啡專用樣式＋首圖預載＋js 旗標（捲動淡入）
         extra_css = ('\n<link rel="stylesheet" href="/brand-sites/at-cafe.css">'
+                     '\n<link rel="preload" as="font" type="font/woff2" href="/brand-sites/assets/fonts/Cubic_11.woff2" crossorigin>'
                      '\n<link rel="preload" as="image" href="/brand-sites/assets/atcafe/brunch-800.webp" '
                      'imagesrcset="/brand-sites/assets/atcafe/brunch-800.webp 800w, /brand-sites/assets/atcafe/brunch-1400.webp 1400w" imagesizes="(max-width: 760px) 100vw, 50vw">'
                      '\n<script>document.documentElement.classList.add("js")</script>')

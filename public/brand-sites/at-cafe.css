@@ -287,3 +287,132 @@
 /* 2026-11-17：首屏抹茶小圖拿掉（KK），主圖不再預留疊圖空間 */
 .atc-hero__media { padding-bottom: 0; }
 .atc-hero__main { width: 100%; }
+
+/* ——— 2026-12-05 日式復古改版（使用者選定 F「七〇年代焦糖」＋點陣字）———
+ * 只改質感，版面結構、文案、照片不動；預覽與比較圖在 /workspace/spaces/atcafe-日系預覽/。
+ * 字體：標題、時間、價格用點陣字 Cubic 11（俐方體11號，SIL OFL 1.1，字檔與授權在 assets/fonts/）；內文維持 Noto Sans TC。
+ * 色彩：焦糖奶茶底、可可棕字、深可可色帶＋橘黃；品牌磚紅 #984C37 保留。對比皆 ≥ 4.5:1（品牌色在交替底 4.77）。
+ * 形狀：直角按鈕、4px 照片圓角、去陰影、雙線框套餐卡。 */
+/* 質感（字距、留白、形狀） */
+
+.bs--at-cafe {
+  --paper: #F6F1E7;
+  --card: #FBF8F1;
+  --line: #DCD3C2;
+  --atc-r: 2px;
+  --atc-shadow: none;
+  --mincho: var(--pixel);
+  --latin: "Cormorant Garamond", var(--mincho);
+  background: var(--paper);
+}
+
+/* 標題：明體、字重較輕、字距拉開 */
+.bs--at-cafe h1, .bs--at-cafe h2, .bs--at-cafe h3,
+.bs--at-cafe .atc-sub, .bs--at-cafe .bs-faq summary {
+  font-family: var(--mincho); font-weight: 600; letter-spacing: .08em;
+}
+.bs--at-cafe .atc-hero h1 { font-weight: 600; letter-spacing: .12em; line-height: 1.15; }
+.bs--at-cafe .atc-hero h1 .en { font-family: var(--latin); font-style: italic; font-weight: 400; letter-spacing: .02em; }
+.bs--at-cafe h2 { font-size: clamp(1.6rem, 3vw, 2.3rem); }
+.bs--at-cafe h2 .en { font-family: var(--latin); font-style: italic; font-size: max(1.05rem, .5em); letter-spacing: .06em; }
+
+/* 段落標題上方一條短細線，像日本雜誌的章節線 */
+.bs--at-cafe main > section > .bs-wrap > h2::before,
+.bs--at-cafe .bs-sec__head h2::before,
+.bs--at-cafe .atc-brunch__head h2::before,
+.bs--at-cafe .atc-about__say h2::before,
+.bs--at-cafe .atc-coffee__say h2::before {
+  content: ""; display: block; width: 28px; height: 1px; margin-bottom: 18px; background: var(--brand);
+}
+
+/* 小標、kicker：字距拉開 */
+.bs--at-cafe .atc-hero__kicker { letter-spacing: .24em; font-weight: 400; }
+
+/* 數字與價格：細襯線 */
+.atc-hero__open b, .atc-hero__facts b, .atc-day__list time,
+.atc-set__price, .atc-set__tag, .atc-alc span, .atc-coffee__list em,
+.bs--at-cafe .menu-item__price {
+  font-family: var(--latin); font-weight: 500; letter-spacing: .02em;
+}
+.atc-day__list time { font-size: clamp(1.9rem, 3vw, 2.5rem); font-weight: 400; }
+
+/* 內文：行距與字距放寬 */
+.bs--at-cafe main p, .bs--at-cafe main dd, .bs--at-cafe main li { letter-spacing: .03em; }
+.atc-hero__lede, .atc-room__copy p, .atc-about__say p, .atc-coffee__lede { line-height: 2.05; }
+
+/* 區塊留白加大 */
+.bs--at-cafe section { padding: clamp(80px, 11vw, 160px) 0; }
+
+/* 按鈕：直角細框 */
+.bs--at-cafe .bs-btn { border-radius: 0; letter-spacing: .14em; font-weight: 500; padding: .85em 2em; }
+.bs--at-cafe .bs-btn:hover { transform: none; }
+.bs--at-cafe .bs-head__nav .bs-btn { border-radius: 0; }
+
+/* 照片與卡片：小圓角、去陰影，卡片改細線框 */
+.atc-hero__main, .atc-hero__sub, .atc-room figure, .atc-coffee__photo,
+.atc-alc figure, .bs--at-cafe .bs-map, .atc-menu .menu-item__img { border-radius: var(--atc-r); box-shadow: none; }
+.atc-set { border-radius: var(--atc-r); box-shadow: none; background: transparent; border: 1px solid var(--line); }
+.atc-set__tag { border-radius: 0; letter-spacing: .06em; }
+
+/* 時間軸：圓點改細短線 */
+.atc-day__list { border-top-width: 1px; }
+.atc-day__list li::before { width: 1px; height: 14px; top: -7px; border-radius: 0; }
+
+/* 細線統一 1px */
+.atc-about__facts, .atc-coffee__list { border-top-width: 1px; }
+.atc-menu .menu-group__head { border-bottom-width: 1px; }
+
+@media (max-width: 760px) {
+  .bs--at-cafe section { padding: clamp(64px, 16vw, 96px) 0; }
+  .bs--at-cafe .atc-hero h1 { letter-spacing: .1em; }
+  .atc-day__list li { border-left-width: 1px; }
+  .atc-day__list li::before { width: 14px; height: 1px; top: 14px; left: -7px; }
+}
+
+/* 修正（截圖檢查後）：Cormorant 預設是高低不齊的舊式數字，改等高數字；價格標籤去陰影、字大一點；照片圓角 4px 讓邊緣不那麼硬 */
+.bs--at-cafe { --atc-r: 4px; }
+.atc-hero__open b, .atc-hero__facts b, .atc-day__list time,
+.atc-set__price, .atc-set__tag, .atc-alc span, .atc-coffee__list em,
+.bs--at-cafe .menu-item__price { font-variant-numeric: lining-nums tabular-nums; }
+.atc-set__tag { box-shadow: none; font-size: 1.12rem; font-weight: 600; }
+.bs--at-cafe .atc-sub::before { content: ""; display: block; width: 20px; height: 1px; margin-bottom: 14px; background: var(--brand); }
+
+/* 配色 */
+.bs--at-cafe {
+  --paper: #F1E3C2; --paper-alt: #EEE2C6; --card: #FAF1DC; --line: #D2B98A;
+  --ink: #2E1D14; --ink-soft: #4A3326; --muted: #664C3B;
+  --retro-dark: #5A3222; --retro-on-dark: #F7E9C9; --retro-on-dark-muted: #F0C15C; --retro-accent: #D98A2B;
+  color: var(--ink);
+}
+
+/* 復古細節 */
+.bs--at-cafe .atc-day { background: var(--retro-dark); color: var(--retro-on-dark); border-top: 0; }
+.bs--at-cafe .atc-day h2, .bs--at-cafe .atc-day .atc-day__list time { color: var(--retro-on-dark); }
+.bs--at-cafe .atc-day h2 .en, .bs--at-cafe .atc-day .atc-day__list p { color: var(--retro-on-dark-muted); }
+.bs--at-cafe .atc-day h2::before, .bs--at-cafe .atc-day .atc-day__list li::before { background: var(--retro-accent); }
+.bs--at-cafe .atc-day .atc-day__list, .bs--at-cafe .atc-day .atc-day__list li { border-color: var(--retro-on-dark-muted); }
+.bs--at-cafe .bs-head { background: color-mix(in srgb, var(--paper) 94%, transparent); border-bottom: 3px double var(--line); }
+/* 段落標題上的短線改成兩色（磚紅＋芥末），像老招牌的色條 */
+.bs--at-cafe main > section > .bs-wrap > h2::before, .bs--at-cafe .bs-sec__head h2::before,
+.bs--at-cafe .atc-brunch__head h2::before, .bs--at-cafe .atc-about__say h2::before, .bs--at-cafe .atc-coffee__say h2::before {
+  width: 44px; height: 4px; background: linear-gradient(90deg, var(--brand) 0 50%, var(--retro-accent) 50% 100%);
+}
+/* 套餐卡：米色紙＋雙線框，像老菜單 */
+.atc-set { background: var(--card); border: 3px double var(--line); }
+.atc-set__tag { background: var(--card); }
+
+/* 點陣字 */
+@font-face { font-family: "Cubic 11"; src: url("/brand-sites/assets/fonts/Cubic_11.woff2") format("woff2"); font-display: swap; }
+.bs--at-cafe { --pixel: "Cubic 11", "Noto Sans TC", monospace; }
+.bs--at-cafe h1, .bs--at-cafe h2, .bs--at-cafe h3, .bs--at-cafe .atc-sub, .bs--at-cafe .bs-faq summary {
+  font-family: var(--pixel); font-weight: 400; letter-spacing: .06em; -webkit-font-smoothing: none;
+}
+.bs--at-cafe .atc-hero h1 { font-weight: 400; letter-spacing: .08em; line-height: 1.15; }
+.bs--at-cafe h2 .en, .bs--at-cafe .atc-hero h1 .en { font-family: var(--pixel); font-style: normal; letter-spacing: .08em; }
+.atc-hero__open b, .atc-hero__facts b, .atc-day__list time, .atc-set__price, .atc-set__tag,
+.atc-alc span, .atc-coffee__list em, .bs--at-cafe .menu-item__price { font-family: var(--pixel); font-weight: 400; letter-spacing: .04em; }
+.bs--at-cafe .atc-hero__kicker { font-family: var(--pixel); letter-spacing: .14em; }
+/* 手機：點陣字比較寬，營業時間不要斷成兩行 */
+@media (max-width: 760px) {
+  .atc-hero__facts b { font-size: 1rem; letter-spacing: 0; white-space: nowrap; }
+}
