@@ -406,7 +406,7 @@ def page_cafe():
         (t('內用', 'Dine-in', '店内利用'), t('平日低消每人一杯飲料，週六日每人低消 NT$300', 'One drink each on weekdays, NT$300 minimum each on weekends', '平日はお一人様1ドリンク、土日はお一人様 NT$300 から')),
         (t('外帶', 'Takeaway', 'テイクアウト'), t('飲品與餐點都可外帶（外帶窗口）', 'Drinks and food to go from the takeaway window', 'ドリンク・料理ともにテイクアウト窓口で')),
     ]
-    about_p = t('在咖啡（at cafe）是台北車站旁的早午餐與咖啡店。開放式三明治、可頌、貝果、飯糰與冷蕎麥麵，配一杯義式咖啡；白天也是許多人約人碰面、帶電腦工作的地方。',
+    about_p = t('在咖啡（at cafe）是台北車站旁的早午餐與下午茶咖啡廳(ゝ∀･)b氣氛好餐點也美味◝(　ﾟ∀ ﾟ )◟你可以帶著電腦或者聊天聚會，享受在咖啡的一天！',
                 'at cafe is a brunch and coffee spot by Taipei Main Station. Open sandwiches, croissants, bagels, onigiri and cold soba with an espresso-based coffee; by day it is also where people meet and work on laptops.',
                 '在咖啡（at cafe）は台北駅そばのブランチとコーヒーの店。オープンサンド、クロワッサン、ベーグル、おにぎり、冷たいそばにエスプレッソのコーヒーを一杯。昼は待ち合わせやパソコン作業の場所にも。')
     frows = ''.join(f'<div><dt>{e(k)}</dt><dd>{e(v)}</dd></div>' for k, v in facts_rows)
