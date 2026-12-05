@@ -90,7 +90,7 @@
 /* ——— 空間：寬幅＋文字與兩張直幅錯位＋寬幅 ——— */
 .atc-room figure { margin: 0; border-radius: var(--atc-r); overflow: hidden; }
 .atc-room figure img { width: 100%; height: 100%; object-fit: cover; }
-.atc-room__wide img { aspect-ratio: 2 / 1; object-position: 50% 45%; }
+.atc-room__wide img { aspect-ratio: 3 / 2; object-position: 50% 50%; }   /* 12/5 竹子水彩畫：完整顯示 3:2，2:1 會切到竹頂與燒瓶 */
 .atc-room__grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .8fr) minmax(0, .8fr); gap: clamp(16px, 2.4vw, 32px); align-items: start; margin: 0 0 clamp(32px, 5vw, 64px); }
 .atc-room__copy { padding-right: clamp(0px, 2vw, 32px); }
 .atc-room__copy p { color: var(--ink-soft); font-size: clamp(1.04rem, 1.3vw, 1.14rem); line-height: 1.95; max-width: 30em; text-wrap: pretty; }
@@ -258,7 +258,7 @@
   /* 咖啡與空間：照片出血滿版 */
   .atc-coffee__photo, .atc-room__wide { max-width: none; margin-inline: calc(50% - 50vw) !important; border-radius: 0 !important; }
   .atc-coffee__photo img { aspect-ratio: 4 / 5; }
-  .atc-room__wide img { aspect-ratio: 4 / 5; object-position: 50% 50%; }
+  .atc-room__wide img { aspect-ratio: 4 / 5; object-position: 45% 50%; }
   .atc-coffee__grid { gap: 32px; }
   .bs--at-cafe .atc-about { padding: 48px 0; }
 }
