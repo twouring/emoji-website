@@ -102,11 +102,11 @@ def head(slug, title, desc, ld_override=None):
     if cafe:  # 在咖啡專用樣式＋首圖預載＋js 旗標（捲動淡入）
         extra_css = ('\n<link rel="stylesheet" href="/brand-sites/at-cafe.css">'
                      '\n<link rel="preload" as="font" type="font/woff2" href="/brand-sites/assets/fonts/Cubic_11.woff2" crossorigin>'
-                     '\n<link rel="preload" as="image" href="/brand-sites/assets/atcafe/brunch-800.webp" '
-                     'imagesrcset="/brand-sites/assets/atcafe/brunch-800.webp 800w, /brand-sites/assets/atcafe/brunch-1400.webp 1400w" imagesizes="(max-width: 760px) 100vw, 50vw">'
+                     '\n<link rel="preload" as="image" href="/brand-sites/assets/atcafe/vinyl-hero-800.webp" '
+                     'imagesrcset="/brand-sites/assets/atcafe/vinyl-hero-800.webp 800w, /brand-sites/assets/atcafe/vinyl-hero-1400.webp 1400w" imagesizes="(max-width: 760px) 100vw, 50vw">'
                      '\n<script>document.documentElement.classList.add("js")</script>')
     fonts = FONTS_CAFE if cafe else FONTS_DEFAULT
-    og_img = 'brand-sites/assets/atcafe/brunch-1400.webp' if cafe else 'brand-sites/assets/3am/spread-1440.webp' if slug == '3am' else 'brand-sites/assets/stay/real-shoji.webp' if slug == 'stay-square' else f'brand-sites/assets/{slug}-avatar.webp'
+    og_img = 'brand-sites/assets/atcafe/vinyl-hero-1400.webp' if cafe else 'brand-sites/assets/3am/spread-1440.webp' if slug == '3am' else 'brand-sites/assets/stay/real-shoji.webp' if slug == 'stay-square' else f'brand-sites/assets/{slug}-avatar.webp'
     ld = ''
     if b['schema']:
         ld = ('<script type="application/ld+json">{"@context":"https://schema.org","@type":"%s","@id":"%s#place","name":"%s %s",'
@@ -249,12 +249,12 @@ _SQ = (560, 900, 900, 560)
 _S45 = (540, 854, 854, 540)  # 2026-11-17 手機優先：套餐改 4:5 直式（影棚 054／037／068／047 重裁）
 ATC_SIZES = {'latte': (640, 1080, 1080, 640), 'records-v2': (900, 1600, 1600, 900),
              'moji-wall-v2': (514, 804, 1000, 640), 'entrance': (514, 804, 1000, 640),
-             'toast': _SQ, 'croissant': _SQ, 'bagel': _SQ, 'brunch': (800, 1400, 1400, 800),
+             'toast': _SQ, 'croissant': _SQ, 'bagel': _SQ, 'vinyl-hero': (800, 1400, 1400, 800),
              'salmon': _SQ, 'fig': _SQ, 'onigiri': _SQ, 'soba': _SQ, 'yogurt': _SQ,
              'set-salmon': _S45, 'set-fig': _S45, 'set-onigiri': _S45, 'set-soba': _S45}
 ATC_RATIO = {'latte': (1080, 1350), 'records-v2': (1600, 1067), 'moji-wall-v2': (804, 1000),
              'entrance': (804, 1000), 'toast': (900, 900), 'croissant': (900, 900), 'bagel': (900, 900),
-             'brunch': (1400, 1050), 'salmon': (900, 674), 'fig': (900, 674), 'onigiri': (900, 674), 'soba': (900, 674),
+             'vinyl-hero': (1400, 1750), 'salmon': (900, 674), 'fig': (900, 674), 'onigiri': (900, 674), 'soba': (900, 674),
              'yogurt': (900, 674), 'set-salmon': (854, 1066), 'set-fig': (854, 1066), 'set-onigiri': (854, 1066),
              'set-soba': (854, 1066)}
 ATC_OPEN, ATC_CLOSE = '09:00', '18:00'
@@ -333,7 +333,7 @@ def atc_jsonld(faqs, desc):
         '@type': 'CafeOrCoffeeShop', '@id': root + '#place',
         'name': t('在咖啡 at cafe', 'at cafe', '在咖啡 at cafe'), 'alternateName': ['在咖啡', 'at cafe'],
         'description': desc, 'url': page_url(b['host'], L),
-        'image': [root + 'brand-sites/assets/atcafe/brunch-1400.webp', root + 'brand-sites/assets/atcafe/set-salmon-854.webp',
+        'image': [root + 'brand-sites/assets/atcafe/vinyl-hero-1400.webp', root + 'brand-sites/assets/atcafe/set-salmon-854.webp',
                   root + 'brand-sites/assets/atcafe/records-v2-1600.webp'],
         'logo': root + 'brand-sites/assets/at-cafe-logo.webp',
         'telephone': TEL_HREF[4:], 'email': 'us@emoji.tw',
@@ -381,8 +381,8 @@ def page_cafe():
                   ('NT$200+', t('早午餐套餐含飲品', 'Brunch set with a drink', 'ドリンク付きブランチセット')),
                   ('NT$150', t('美式咖啡', 'Americano', 'アメリカーノ'))]
     hf = ''.join(f'<li><b>{e(k)}</b><span>{e(v)}</span></li>' for k, v in hero_facts)
-    # 首圖：燻鮭魚開放式三明治（手機原本另用生火腿酪梨優格碗，12/2 下架後改成同一張）
-    brunch_alt = t('在咖啡的早午餐實拍：燻鮭魚開放式三明治', 'Brunch at at cafe: smoked salmon open sandwich', '在咖啡のブランチ：スモークサーモンのオープンサンド')
+    # 首圖：店內黑膠唱片牆（使用者 12/5 提供 IMG_3166；新檔名避開快取）
+    brunch_alt = t('在咖啡牆上的黑膠唱片架', 'Vinyl records on the wall at at cafe', '在咖啡の壁に並ぶレコード棚')
     out += f'''<main id="content">
 <section class="bs-hero atc-hero"><div class="wrap atc-hero__grid">
   <div class="atc-hero__copy">
@@ -393,7 +393,7 @@ def page_cafe():
     <div class="atc-hero__actions"><a class="bs-btn" href="#brunch">{t('看早午餐', 'See brunch', 'ブランチを見る')}</a><a class="bs-btn bs-btn--line" href="{reserve}">{book}</a></div>
   </div>
   <div class="atc-hero__media">
-    <figure class="atc-hero__main"><picture>{atc_img('brunch', brunch_alt, '(max-width: 760px) 100vw, 50vw', eager=True)}</picture></figure>
+    <figure class="atc-hero__main"><picture>{atc_img('vinyl-hero', brunch_alt, '(max-width: 760px) 100vw, 50vw', eager=True)}</picture></figure>
   </div>
 </div></section>
 '''

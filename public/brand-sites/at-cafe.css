@@ -60,7 +60,7 @@
 .atc-hero__media { position: relative; padding: 0 0 9% 0; }
 .nb { white-space: nowrap; }
 .atc-hero__main { margin: 0 0 0 auto; width: 92%; border-radius: var(--atc-r); overflow: hidden; box-shadow: var(--atc-shadow); }
-.atc-hero__main img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.atc-hero__main img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 45%; }
 .atc-hero__sub { position: absolute; left: 0; bottom: 0; width: 30%; margin: 0; border-radius: var(--atc-r); overflow: hidden; outline: 5px solid var(--paper); box-shadow: var(--atc-shadow); }
 .atc-hero__sub img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
 /* 首屏進場：文字與照片依序淡入（僅在允許動態時） */
@@ -239,7 +239,7 @@
   .atc-hero__media { order: 0; grid-row: 1; grid-column: 1; padding: 0; margin-inline: calc(50% - 50vw); }
   .atc-hero__main { width: 100%; margin: 0; border-radius: 0; box-shadow: none; position: relative; }
   .atc-hero__main::after { content: ""; position: absolute; inset: 34% 0 0; background: linear-gradient(to bottom, rgba(36, 24, 18, 0), rgba(36, 24, 18, .5) 32%, rgba(36, 24, 18, .88)); pointer-events: none; }
-  .atc-hero__main img { aspect-ratio: auto; height: min(64svh, 133vw); min-height: 340px; object-fit: cover; object-position: 50% 30%; }
+  .atc-hero__main img { aspect-ratio: auto; height: min(64svh, 133vw); min-height: 340px; object-fit: cover; object-position: 50% 42%; }
   .atc-hero__sub { display: none; }
   .atc-hero__title { grid-row: 1; grid-column: 1; align-self: end; position: relative; z-index: 1; padding: 0 0 26px; pointer-events: none; }
   .atc-hero__kicker { color: #fff; margin-bottom: 10px; text-shadow: 0 1px 8px rgba(0, 0, 0, .35); }
