@@ -416,7 +416,7 @@ const payMethodLabel=code=>PAY_LABEL[code]||(DATA?.payment_methods||[]).find(m=>
 // 信用卡＝中信行動刷卡（代碼 ctbc，2026-10-29 起取代舊代碼 taishin）；歷史單據的 card／taishin 標籤仍顯示「信用卡」，見 payMethodLabel
 const payMethodsActive=()=>{const list=(DATA?.payment_methods||[]).filter(m=>m.active);return list.length?list:[['cash','現金'],['linepay','LINE Pay'],['transfer','轉帳'],['ctbc','信用卡'],['other','其他']].map(([code,label])=>({code,label,builtin:true}));};
 // 開放式餐吧不分吧檯／廚房；看板與出餐單改用菜單類別（咖啡、茶、日式主食…）讓現場一眼看出餐飲類型。API 的 stations 仍照舊回，這裡攤平後依類別排序。
-const catLabel=c=>(typeof MenuLib!=='undefined'&&MenuLib.CAT_LABEL?.[c]?.zh)||c||'其他';
+const catLabel=(c,v)=>{if(typeof MenuLib==='undefined')return c||'其他';let vv=v;if(vv===undefined){try{vv=SCOPE;}catch(e){vv='';}}const L=MenuLib.catLabelOf?MenuLib.catLabelOf(c,vv):MenuLib.CAT_LABEL?.[c];return L?.zh||c||'其他';};   // 12/6 店別分類名（在咖啡：香香咖啡／泡泡飲）
 const catOrder=c=>{const i=typeof MenuLib!=='undefined'?MenuLib.CATS.indexOf(c):-1;return i<0?999:i;};
 const byCat=lines=>lines.map((l,i)=>[l,i]).sort((a,b)=>catOrder(a[0].cat)-catOrder(b[0].cat)||a[1]-b[1]).map(([l])=>l);
 const orderLines=o=>byCat(o.stations&&(o.stations.bar?.length||o.stations.kitchen?.length)?[...(o.stations.bar||[]),...(o.stations.kitchen||[])]:(o.items||[]).filter(l=>!l.prepay&&!l.credit_of));
@@ -898,7 +898,7 @@ function kitchenTicketSpec(o,kind,total=1){
   /* 每份一行（KK 11/9：現場劃單）：數量 N 拆成 N 行「□ 品名」，套餐只印小字套餐名、內容品項各一行大字；一次送單仍一張 */
   let count=0;
   for(const [cat,lines] of ticketGroups(o)){
-    spec.push({kind:'left',text:'【'+catLabel(cat)+'】',size:22,bold:true});
+    spec.push({kind:'left',text:'【'+catLabel(cat,lines[0]?.venue)+'】',size:22,bold:true});
     for(const l of lines){
       const parts=specParts(l),hot=parts.filter(isIceHot).map(p=>p.text),opts=parts.filter(p=>p.kind!=='custom'&&!isIceHot(p)).map(p=>p.text),custom=parts.filter(p=>p.kind==='custom').map(p=>p.text);
       const notes=[...(opts.length?[opts.join('／')]:[]),...custom.map(t=>'※ '+t)],comp=l.comp_reason?'（贈）':'',ps=partsOf(l),n=Math.max(1,Number(l.qty)||1);
@@ -1186,7 +1186,7 @@ async function printOrder(o,{auto=false,slip=false}={}){
 function kitchenTicketHtml(o){
   /* 每份一行（KK 11/9），同 kitchenTicketSpec */
   let count=0;
-  const sections=ticketGroups(o).map(([cat,lines])=>`<h2>${esc(catLabel(cat))}</h2>`+lines.map(l=>{const parts=specParts(l),opts=parts.filter(p=>p.kind!=='custom').map(p=>p.text),custom=parts.filter(p=>p.kind==='custom').map(p=>p.text),ps=partsOf(l),n=Math.max(1,Number(l.qty)||1),comp=l.comp_reason?'（贈）':'';
+  const sections=ticketGroups(o).map(([cat,lines])=>`<h2>${esc(catLabel(cat,lines[0]?.venue))}</h2>`+lines.map(l=>{const parts=specParts(l),opts=parts.filter(p=>p.kind!=='custom').map(p=>p.text),custom=parts.filter(p=>p.kind==='custom').map(p=>p.text),ps=partsOf(l),n=Math.max(1,Number(l.qty)||1),comp=l.comp_reason?'（贈）':'';
     const tail=`${opts.length?`<div class="n">${esc(opts.join('／'))}</div>`:''}${custom.map(t=>`<div class="n">※ ${esc(t)}</div>`).join('')}`;
     return Array.from({length:n},(_,k)=>{const nth=n>1?`${k+1}/${n}`:'';
       if(ps.length){count+=ps.length;return `<div class="n">${esc(l.zh)}${comp} ${nth} ${esc(ordererOf(l))}</div>${ps.map(p=>`<div class="l k"><span>□ ${esc(p.zh)}</span></div>${p.note&&noteVals(p)?`<div class="n">　${esc(noteVals(p))}</div>`:''}`).join('')}${tail}`;}
@@ -1334,7 +1334,7 @@ async function loadOrders(){
   const lineHtml=(o,l)=>l.cancelled?`<div class="ops-line-top"><span class="ops-name line-cancelled">${esc(l.zh)} ×${l.qty}</span><span class="hint hint--tight">已取消${l.cancel_reason?'：'+esc(l.cancel_reason):''}</span></div>`
     :o.status==='placed'&&l.served_at?`<div class="ops-line-top"><span class="ops-name line-served">${esc(l.zh)} ×${l.qty}</span><span class="hint hint--tight">已出 ${esc(clockText(l.served_at))}</span></div>`
     :`<div class="ops-line-top"><b class="ops-name">${esc(l.zh)}</b><b class="ops-qty${l.qty>1?' many':''}">×${l.qty}</b>${l.comp_reason?'<span class="hint hint--tight">贈送</span>':''}<span class="ops-line-btns">${cancelBtn(o,l)}${serveLineBtn(o,l)}</span></div>${partsHtml(l)}${specHtml(l)}`;
-  const linesHtml=o=>`<div class="ops-lines">${orderLines(o).map(l=>`<div class="ops-line${l.cancelled||(o.status==='placed'&&l.served_at)?' done':''}"><span class="ops-cat">${esc(catLabel(l.cat))}</span><div class="ops-line-body">${lineHtml(o,l)}</div></div>`).join('')}</div>`;
+  const linesHtml=o=>`<div class="ops-lines">${orderLines(o).map(l=>`<div class="ops-line${l.cancelled||(o.status==='placed'&&l.served_at)?' done':''}"><span class="ops-cat">${esc(catLabel(l.cat,l.venue))}</span><div class="ops-line-body">${lineHtml(o,l)}</div></div>`).join('')}</div>`;
   // 卡片看板（參考市售 KDS：Toast／Square／iCHEF 出餐確認）：一張單一張卡、舊單在前；卡頭＝桌號大字＋等候分鐘（8 分轉琥珀、15 分轉紅），不放金額／付款；卡尾一顆主鍵
   const ageClass=at=>{const m=(Date.now()-new Date(at))/60000;return m>=15?' kds-late':m>=8?' kds-warn':'';};
   // 卡頭／卡尾用 div 不用 header/footer：全站 style.css 的 footer{background:var(--ink-surface)} 會把卡尾染黑、主鍵看不見
@@ -2097,7 +2097,7 @@ function paintPos(){
     const menuItems=MenuLib.sortItems((MENU_DOC?.items||[]).filter(it=>it.published&&!it.combo_only&&MenuLib.inVenue(it,SCOPE)&&!(it.space_role&&typeof posSpaceOn==='function'&&posSpaceOn())));   // 空間情境：計時方案只從「入場／延長」加、超時由離場自動加，不放加點格   // 共用品項（甜點、商店）走 MenuLib.inVenue
     if(POS_OPT&&(POS_OPT.table!==cur.table||(POS_OPT.line&&!cur.lines.some(l=>l.line===POS_OPT.line))))POS_OPT=null;
     const cats=[...new Set(menuItems.map(it=>MenuLib.shownCat(it)))];if(POS_CAT&&!cats.includes(POS_CAT))POS_CAT='';   // 顯示分類（display_cat）與官網／點餐頁一致
-    const catChips=`<div class="pos-cats" role="tablist" aria-label="分類"><button type="button" data-cat="" aria-pressed="${!POS_CAT}">全部</button>${cats.map(c=>`<button type="button" data-cat="${esc(c)}" aria-pressed="${c===POS_CAT}">${esc(MenuLib.CAT_LABEL[c]?.zh||c)}</button>`).join('')}</div>`;
+    const catChips=`<div class="pos-cats" role="tablist" aria-label="分類"><button type="button" data-cat="" aria-pressed="${!POS_CAT}">全部</button>${cats.map(c=>`<button type="button" data-cat="${esc(c)}" aria-pressed="${c===POS_CAT}">${esc(catLabel(c))}</button>`).join('')}</div>`;
     const tiles=menuItems.filter(it=>!POS_CAT||MenuLib.shownCat(it)===POS_CAT).map(it=>{const hoursOff=!MenuLib.inServiceHours(it);const off=hoursOff||MenuLib.soldOutToday(it)||!MenuLib.comboAvailable(it,MENU_DOC?.items||[]);return `<button type="button" class="pos-item ${off?'off':''}" data-add="${esc(it.id)}"${hoursOff?` data-hours-off="${esc(MenuLib.serviceHoursText(it))}"`:''}>${itemThumb(it,'pos-item__img')}<b>${esc(it.zh)}</b><span>${it.custom_price?'現場輸入金額':'NT$'+num(it.price)}${SCOPE?'':' · '+esc(BRAND_LABEL[it.venue]||it.venue)}</span>${hoursOff?`<small>供應 ${esc(MenuLib.serviceHoursText(it))}</small>`:off?'<small>今日估清</small>':MenuLib.stockLeft(it)!==null?`<small class="pos-item__left">剩 ${MenuLib.stockLeft(it)} ${MenuLib.isBook(it)?'本':'份'}</small>`:''}</button>`;}).join('')||'<p class="a-empty">沒有已發布的菜單項目</p>';
     const live=d.orders.filter(o=>o.session_id===cur.id);
     const liveRows=live.map(o=>`<tr class="${o.status==='void'?'resv-off':''}"><td class="ops-item"><b>${o.items.map(l=>`${esc(l.zh)} ×${l.qty}${l.cancelled?'（已取消）':''}`).join('、')}</b>${o.payer?.discount?` <span class="hint hint--tight">折扣 ${esc(discountText(o.payer.discount))}</span>`:''}<br><span class="hint a-mono hint--tight" title="${esc(applicationTime(o.paid_at))}">${esc(clockText(o.paid_at))}</span> ${o.status==='void'?`<span class="pill pill-bad">已作廢</span>${voidRefundPill(o)} <span class="hint hint--tight">${esc(o.void_reason||'')}・${esc(voidRefundInfo(o).text)}</span>`:`<span class="pill ${o.status==='done'?'pill-ok':'pill-wait'}">${esc(ORDER_STATE[o.status]||o.status)}</span>`}</td><td class="ops-pay">${esc(payText(o))}${o.payer?.member?' · 聚落價':''}${o.payer?.operator_name?' · 👤 '+esc(o.payer.operator_name):''}<br>${invoiceHtml(o)}</td><td class="num">${num(o.amount)}</td><td class="ops-actions">${o.status==='paid'?`<button class="btn btn--solid btn-sm" data-order-status="${esc(o.id)}" data-status="ready">出餐並通知</button>`:o.status==='ready'?`<button class="btn btn--ghost btn-sm" data-order-status="${esc(o.id)}" data-status="done">已取餐</button>`:''}${orderActions(o)}</td></tr>`).join('');
@@ -3208,11 +3208,11 @@ async function loadSoldOut(refresh){
   const groups=new Map();for(const it of items){const c=MenuLib.shownCat(it);if(!groups.has(c))groups.set(c,[]);groups.get(c).push(it);}
   // 分頁（KK 11/15）：全部品項／各菜單分類（套餐、沙拉…）／原物料；搜尋框跨全部分頁找（品名、英文名、原物料名）
   const soText=(...a)=>esc(a.filter(Boolean).join(' ').toLowerCase());
-  const cards=[...groups].map(([cat,list])=>`<div class="so-sec" data-so-sec="${esc(cat)}"><h3>${esc(MenuLib.CAT_LABEL[cat]?.zh||cat)}</h3><div class="so-grid">${list.map(it=>{const st=soState(it),off=st.cls==='off';return `<button type="button" class="so-item ${st.cls}" data-so="${esc(it.id)}" data-so-text="${soText(it.zh,it.en)}" aria-pressed="${off?'true':'false'}">${itemThumb(it,'so-item__img')}<b>${esc(it.zh)}</b><span>NT$${num(it.price)}${SCOPE?'':' · '+esc(BRAND_LABEL[it.venue]||it.venue)}</span><small>${esc(st.text)}</small></button>`;}).join('')}</div></div>`).join('')||'<p class="a-empty">沒有已發布的菜單項目，請先在後台「菜單」儲存菜單。</p>';
+  const cards=[...groups].map(([cat,list])=>`<div class="so-sec" data-so-sec="${esc(cat)}"><h3>${esc(catLabel(cat))}</h3><div class="so-grid">${list.map(it=>{const st=soState(it),off=st.cls==='off';return `<button type="button" class="so-item ${st.cls}" data-so="${esc(it.id)}" data-so-text="${soText(it.zh,it.en)}" aria-pressed="${off?'true':'false'}">${itemThumb(it,'so-item__img')}<b>${esc(it.zh)}</b><span>NT$${num(it.price)}${SCOPE?'':' · '+esc(BRAND_LABEL[it.venue]||it.venue)}</span><small>${esc(st.text)}</small></button>`;}).join('')}</div></div>`).join('')||'<p class="a-empty">沒有已發布的菜單項目，請先在後台「菜單」儲存菜單。</p>';
   // 原物料估清（KK 11/15）：點原物料＝配方用到它的品項（含套餐選項）一起今日估清；再點一次恢復
   const mats=SO_MATS||[];
   const matHtml=mats.length?`<div class="so-sec" data-so-sec="MAT"><h3>原物料</h3><p class="hint hint--tight">黑糖、紅烏龍這類原物料用完時點一下，用到它的品項會一起估清；套餐裡的這些選項也會停售。</p><div class="so-grid">${mats.map(m=>`<button type="button" class="so-item ${m.sold_out?'off':''}" data-so-mat="${esc(m.id)}" data-so-text="${soText(m.name,m.category,...m.menu.map(x=>x.zh))}" aria-pressed="${m.sold_out?'true':'false'}"><b>${esc(m.name)}</b><span>用在 ${m.menu.length} 個品項</span><small>${m.sold_out?'今日估清':'供應中'}</small></button>`).join('')}</div></div>`:'';
-  const tabs=[['','全部品項'],...[...groups.keys()].map(c=>[c,MenuLib.CAT_LABEL[c]?.zh||c]),...(mats.length?[['MAT','原物料']]:[])];
+  const tabs=[['','全部品項'],...[...groups.keys()].map(c=>[c,catLabel(c)]),...(mats.length?[['MAT','原物料']]:[])];
   if(!tabs.some(t=>t[0]===SO_TAB))SO_TAB='';
   const offN=k=>k==='MAT'?mats.filter(m=>m.sold_out).length:(groups.get(k)||[]).filter(it=>soState(it).cls==='off').length;
   const tabHtml=`<div class="so-tools"><input type="search" id="so-q" class="so-search" maxlength="40" autocomplete="off" enterkeyhint="search" placeholder="搜尋品項或原物料，例如：黑糖" aria-label="搜尋品項或原物料" value="${esc(SO_Q)}"><div class="pos-cats so-tabs" role="tablist" aria-label="估清分頁">${tabs.map(([k,l])=>{const n=k?offN(k):0;return `<button type="button" role="tab" data-so-tab="${esc(k)}" aria-pressed="${k===SO_TAB}">${esc(l)}${n?`<span class="so-tab-n">${n}</span>`:''}</button>`;}).join('')}</div></div><p class="a-empty" id="so-none" hidden>找不到符合的品項或原物料。</p>`;
@@ -3629,7 +3629,7 @@ async function loadAnalytics(kind){
   let d;try{d=await api('/admin/analytics?'+query);}catch(e){host.innerHTML=`<h2>${title}</h2><p class="a-empty">${esc(e.message)}</p>`;return;}
   ANALYTICS_FROM=d.from;ANALYTICS_TO=d.to;
   const table=(heads,rows)=>`<div class="a-wrap2"><table class="a-tbl"><thead><tr>${heads.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${heads.length}" class="a-empty">這段期間沒有資料</td></tr>`}</tbody></table></div>`;
-  const productRows=(d.items||[]).map(i=>[i.zh,BRAND_LABEL[i.venue]||i.venue,catLabel(i.cat),i.qty,num(i.amount),i.orders]);
+  const productRows=(d.items||[]).map(i=>[i.zh,BRAND_LABEL[i.venue]||i.venue,catLabel(i.cat,i.venue),i.qty,num(i.amount),i.orders]);
   const c=d.customers||{},segments=[['member','會員'],['guest','非會員'],['takeout','外帶'],['dinein','內用'],['qr','含 QR 點餐'],['counter','櫃檯點餐']];
   const customerRows=segments.map(([key,label])=>[label,c[key]?.orders||0,num(c[key]?.amount||0)]);
   const srcAll=d.sources||{},srcRows=[...SOURCE_OPTIONS,['none','沒填']].filter(([k])=>srcAll[k]).map(([k,l])=>[l,srcAll[k].orders,num(srcAll[k].amount)]);

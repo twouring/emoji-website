@@ -142,7 +142,7 @@ test('顯示分類 display_cat（KK 11/23）：商業午餐排在套餐區第一
 });
 test('接線：點餐頁、App、POS（點餐格與估清）、官網 JSON-LD 都用 shownCat 分組', () => {
   const o = readFileSync(new URL('../public/order.html', import.meta.url), 'utf8');
-  assert.match(o, /if\(MenuLib\.shownCat\(it\)!==cat\)\{cat=MenuLib\.shownCat\(it\);var c=MenuLib\.CAT_LABEL\[cat\][^\n]*menu-grid/);
+  assert.match(o, /if\(MenuLib\.shownCat\(it\)!==cat\)\{cat=MenuLib\.shownCat\(it\);var c=MenuLib\.catLabelOf\(cat,it\.venue\)[^\n]*menu-grid/);   // 12/6 店別分類名
   assert.match(o, /if\(!next\|\|MenuLib\.shownCat\(next\)!==cat\)/);
   assert.match(readFileSync(new URL('../public/m.html', import.meta.url), 'utf8'), /if\(MenuLib\.shownCat\(it\)!==cat\)/);
   const p = readFileSync(new URL('../public/pos-ops.js', import.meta.url), 'utf8');

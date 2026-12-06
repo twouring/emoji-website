@@ -180,3 +180,19 @@ test('combo contents follow page language on en/ja menus (zh stays zh)', () => {
   assert.ok(ja.includes('ベーグル：プレーンベーグル') && ja.includes('ドリンク：カフェラテ（+30）'));
   assert.ok(zh.includes('貝果：原味貝果') && zh.includes('飲品：拿鐵咖啡（+30）'));
 });
+
+test('12/6 店別分類名：在咖啡 咖啡→香香咖啡、氣泡飲→泡泡飲；三點水維持原名', () => {
+  assert.equal(M.catLabelOf('COFFEE', 'CAFE').zh, '香香咖啡');
+  assert.equal(M.catLabelOf('SPARKLING', 'CAFE').zh, '泡泡飲');
+  assert.equal(M.catLabelOf('SPARKLING', 'BAR').zh, '氣泡飲');
+  assert.equal(M.catLabelOf('COFFEE', 'BAR').zh, '咖啡');
+  assert.equal(M.catLabelOf('COFFEE').zh, '咖啡');
+  assert.equal(M.catLabelOf('TEA', 'CAFE').zh, '台灣茶');
+  for (const L of ['en', 'ja', 'ko']) {
+    assert.ok(M.catLabelOf('COFFEE', 'CAFE')[L] && M.catLabelOf('SPARKLING', 'CAFE')[L], L);
+  }
+  const cafe = M.renderMenuHtml(M.sortItems([M.normalizeItem({ venue: 'CAFE', cat: 'SPARKLING', zh: '柚子氣泡', price: 160 }), M.normalizeItem({ venue: 'CAFE', cat: 'COFFEE', zh: '美式咖啡', price: 150 })]), 'zh');
+  assert.match(cafe, />泡泡飲</); assert.match(cafe, />香香咖啡</);
+  const bar = M.renderMenuHtml(M.sortItems([M.normalizeItem({ venue: 'BAR', cat: 'SPARKLING', zh: '柚子氣泡', price: 160 })]), 'zh');
+  assert.match(bar, />氣泡飲</); assert.doesNotMatch(bar, /泡泡飲/);
+});

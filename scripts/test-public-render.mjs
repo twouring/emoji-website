@@ -112,7 +112,7 @@ test('菜單 JSON-LD：at-cafe → CafeOrCoffeeShop、3am → BarOrPub，hasMenu
   const shop = ld.find(s => s['@type'] === 'CafeOrCoffeeShop');
   assert.equal(shop.url, 'https://www.emoji.tw/at-cafe');
   assert.equal(shop.hasMenu.hasMenuSection.length, 1);
-  assert.equal(shop.hasMenu.hasMenuSection[0].name, '咖啡');
+  assert.equal(shop.hasMenu.hasMenuSection[0].name, '香香咖啡');   // 12/6 在咖啡分類改名
   assert.deepEqual(shop.hasMenu.hasMenuSection[0].hasMenuItem, [{ '@type': 'MenuItem', name: '拿鐵', description: '雙份濃縮', offers: { '@type': 'Offer', price: 150, priceCurrency: 'TWD' } }]);
   const bar = R.renderSpace(read('public/en/3am.html'), SNAP, 'en', '3am');
   const barLd = JSON.parse(bar.match(/<script type="application\/ld\+json">(\{"@context":"https:\/\/schema\.org","@type":"BarOrPub"[\s\S]*?)<\/script>/)[1]);

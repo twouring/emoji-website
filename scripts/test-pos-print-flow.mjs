@@ -31,7 +31,7 @@ test('company invoice canvas includes buyer tax ID and name',async()=>{
 test('kitchen and receipt use mPOP with all items and long notes',async()=>{
  const {c,texts,sent}=printContext();c.o={id:'o1',table_no:'A1',amount:100,paid_at:'now',items:[{zh:'咖啡',qty:1,price:100,cat:'COFFEE',note:'少冰少糖'.repeat(30)}]};
  await vm.runInContext('printOrder(o);',c);assert.equal(sent.length,1);assert.ok(texts.some(t=>t.includes('咖啡')));
- assert.ok(texts.includes('出餐單'));assert.ok(texts.includes('A1'));assert.ok(texts.includes('【咖啡】'),'出餐單標菜單類別，不標吧檯／廚房');assert.ok(!texts.some(t=>/吧檯|廚房/.test(String(t))));
+ assert.ok(texts.includes('出餐單'));assert.ok(texts.includes('A1'));assert.ok(texts.includes('【香香咖啡】'),'出餐單標菜單類別（在咖啡 12/6 改名香香咖啡），不標吧檯／廚房');assert.ok(!texts.some(t=>/吧檯|廚房/.test(String(t))));
  assert.ok(!texts.some(t=>String(t).includes('NT$')||String(t)==='100'));
  await vm.runInContext('printReceipt(o);',c);assert.equal(sent.length,2);assert.ok(texts.includes('收據明細'));
  assert.ok(texts.some(t=>String(t).includes('合計')));
@@ -43,8 +43,8 @@ test('kitchen ticket groups by menu category (food first) and omits cancelled it
   {zh:'已退的菜',qty:1,price:80,cat:'MAIN',cancelled:true},
  ]};
  await vm.runInContext('printOrder(o);',c);
- assert.ok(texts.includes('出餐單'));assert.ok(texts.includes('【麵包主食】'));assert.ok(texts.includes('【咖啡】'));assert.ok(!texts.includes('【主食】'),'取消的品項連類別標題都不印');
- assert.ok(texts.indexOf('【麵包主食】')<texts.indexOf('【咖啡】'),'依菜單類別順序：餐點在前、飲品在後');
+ assert.ok(texts.includes('出餐單'));assert.ok(texts.includes('【麵包主食】'));assert.ok(texts.includes('【香香咖啡】'));assert.ok(!texts.includes('【主食】'),'取消的品項連類別標題都不印');
+ assert.ok(texts.indexOf('【麵包主食】')<texts.indexOf('【香香咖啡】'),'依菜單類別順序：餐點在前、飲品在後');
  assert.equal(texts.filter(t=>t==='□ 拿鐵').length,2,'每份一行（KK 11/9）');assert.ok(texts.includes('□ 吐司'));assert.ok(!texts.some(t=>String(t).includes('已退的菜')));
  assert.ok(texts.some(t=>String(t).includes('去冰')),'規格印在品名下一行');assert.ok(texts.includes('廚房單 共 1 件')&&texts.includes('吧台單 共 2 件'),'餐點與飲品分兩張');
  assert.ok(!texts.some(t=>/現金|合計|NT\$|實收/.test(String(t))));

@@ -37,7 +37,7 @@ test('看板採市售 KDS 一單一卡；每道保留類別籤＋品名＋數量
   assert.ok(!/<(header|footer) class="kds-/.test(ops), '卡片不得用 header/footer 元素');
   assert.match(ops, /<span class="kds-age"[^>]*>\$\{elapsedText\(at\)\}<\/span>/, '卡頭顯示等候分鐘，不放時刻／金額');
   assert.ok(!/<th>結帳<\/th>|num\(o\.amount\)[^\n]*未結帳/.test(ops.slice(ops.indexOf('async function loadOrders'), ops.indexOf('async function loadPos'))), '出餐看板不顯示金額與付款方式');
-  assert.match(ops, /<div class="ops-line\$\{[^`]*\}"><span class="ops-cat">\$\{esc\(catLabel\(l\.cat\)\)\}<\/span><div class="ops-line-body">/);
+  assert.match(ops, /<div class="ops-line\$\{[^`]*\}"><span class="ops-cat">\$\{esc\(catLabel\(l\.cat,l\.venue\)\)\}<\/span><div class="ops-line-body">/);
   assert.match(ops, /<b class="ops-name">\$\{esc\(l\.zh\)\}<\/b><b class="ops-qty\$\{l\.qty>1\?' many':''\}">×\$\{l\.qty\}<\/b>/, '品名加粗、數量 ×2 以上反白');
   assert.match(css, /\.ops-line\{display:grid;grid-template-columns:auto 1fr/, '類別欄用 auto（直向平板放不下時膠囊換行），不用 max-content 撐出橫向捲軸');
   assert.match(css, /\.ops-qty\.many\{background:var\(--ink\);color:var\(--paper\)/);

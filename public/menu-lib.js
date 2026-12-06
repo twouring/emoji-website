@@ -52,6 +52,18 @@
     BOOK: { zh: '書籍', en: 'Books', ja: '書籍', ko: '도서' },
     OTHER: { zh: '其他', en: 'Other', ja: 'その他', ko: '기타' },
   };
+  /* 店別專屬分類名（12/6）：在咖啡把「咖啡」叫「香香咖啡」、「氣泡飲」叫「泡泡飲」；三點水同代碼維持 CAT_LABEL 原名。
+   * 顯示分類標題一律走 catLabelOf(cat, venue)，沒有覆寫就回 CAT_LABEL。 */
+  const CAT_LABEL_VENUE = {
+    CAFE: {
+      COFFEE: { zh: '香香咖啡', en: 'Fragrant Coffee', ja: '香りのコーヒー', ko: '향긋한 커피' },
+      SPARKLING: { zh: '泡泡飲', en: 'Bubbly Drinks', ja: 'シュワシュワドリンク', ko: '뽀글뽀글 음료' },
+    },
+  };
+  function catLabelOf(cat, venue) {
+    const v = venue && CAT_LABEL_VENUE[String(venue).toUpperCase()];
+    return (v && v[cat]) || CAT_LABEL[cat] || null;
+  }
   /* 當下營業品牌（台北時間，UTC+8 無日光節約）：08:00–17:00 在咖啡、17:00–翌日 03:00 三點水、其餘 null。
    * ponytail：只看整點時段，不處理最後加點（16:30／02:00）；要擋再加分鐘判斷。 */
   function activeVenue(now) {
@@ -525,7 +537,7 @@
   }
 
   function renderGroup(cat, items, lang) {
-    const label = CAT_LABEL[cat] || { zh: cat, en: '', ja: cat };
+    const label = catLabelOf(cat, items[0] && items[0].venue) || { zh: cat, en: '', ja: cat };
     const sub = lang === 'zh' ? label.en : '';
     return '<section class="menu-group"><div class="menu-group__head">' +
       '<h3 class="menu-group__zh">' + esc(pick(label, lang)) + '</h3>' +
@@ -576,7 +588,7 @@
   }
 
   global.MenuLib = {
-    CATS, VENUES, ITEM_VENUES, CAT_LABEL, VENUE_LABEL, BAR_CATS, BAR_STATION_CATS, MEMBER_RATE, HUB_PRICE_ON, BAR_POLICY_FROM, CAFE_POLICY_FROM, CAFE_SERVICE_FROM, CAFE_SERVICE_UNTIL, SERVICE_RATE, MIN_SPEND, CAFE_MIN_SPEND, barPolicyActive, cafePolicyActive, cafeServiceActive, minSpendOf, cafeMinimumOf, serviceCharge, memberPrice, activeVenue, orderWindow, orderableInWindow, businessDay, stationOf, uid, normalizeItem, parseMenuDoc, validateDoc,
+    CATS, VENUES, ITEM_VENUES, CAT_LABEL, CAT_LABEL_VENUE, catLabelOf, VENUE_LABEL, BAR_CATS, BAR_STATION_CATS, MEMBER_RATE, HUB_PRICE_ON, BAR_POLICY_FROM, CAFE_POLICY_FROM, CAFE_SERVICE_FROM, CAFE_SERVICE_UNTIL, SERVICE_RATE, MIN_SPEND, CAFE_MIN_SPEND, barPolicyActive, cafePolicyActive, cafeServiceActive, minSpendOf, cafeMinimumOf, serviceCharge, memberPrice, activeVenue, orderWindow, orderableInWindow, businessDay, stationOf, uid, normalizeItem, parseMenuDoc, validateDoc,
     normalizeCombo, comboTarget, linkCombo, NONE_CHOICE, isNoneChoice, comboToText, comboFromText, normalizeOptions, optionsToText, optionsFromText, optionChoiceText, optionAdd, upsertItem, removeItem, publishedOnly, orderableOnly, isOrderable, comboChoiceOk, comboOffChoices, comboAvailable, isShop, SPACE_CATS, isBook, isRetail, normalizeIsbn, ISBN13_RE, isShared, isStoreItem, inVenue, forVenue, SHARED_CATS, soldOutToday, stockLeft, shownCat, hasServiceHours, inServiceHours, serviceHoursText, STOCK_MAX, fromSeedRows, stringifyDoc, sortItems, touch, renderMenuHtml,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
