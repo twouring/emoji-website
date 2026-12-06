@@ -434,10 +434,7 @@
   background-color: var(--paper-alt);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .30 0 0 0 0 .16 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-/* 照片：淡淡底片色調（暖、微褪色），不改內容 */
-.bs--at-cafe main img[data-atc-photo], .atc-menu .menu-item__img {
-  filter: sepia(.18) saturate(.9) contrast(.96) brightness(1.02);
-}
+/* 照片維持原色（12/6 使用者：底片色調讓照片太暗，拿掉） */
 
 /* ——— 2. 老菜單排版 ——— */
 /* 段落之間：花邊分隔線（◆ 置中、兩側細雙線） */
@@ -505,17 +502,25 @@
 .bs--at-cafe .atc-day .atc-day__list, .bs--at-cafe .atc-day .atc-day__list li { border-color: var(--retro-on-dark-muted); border-top-width: 2px; }
 .bs--at-cafe .atc-day .atc-day__list li::before { width: 2px; height: 16px; top: -9px; background: var(--retro-on-dark-muted); }
 
-/* 12/6 底圖小插圖：咖啡杯、貝果、可頌、黑膠、餐具、星星的線條圖，低透明度平鋪；
- * 只放在淺底的一般區塊（首屏、關於、咖啡、空間、FAQ），不放在菜單、早午餐卡片與深色「一天」，避免干擾閱讀。 */
-.bs--at-cafe .atc-hero, .bs--at-cafe .atc-about, .bs--at-cafe .atc-coffee, .bs--at-cafe .atc-room, .bs--at-cafe .atc-faq { position: relative; isolation: isolate; }
-.bs--at-cafe .atc-hero::after, .bs--at-cafe .atc-about::after, .bs--at-cafe .atc-coffee::after, .bs--at-cafe .atc-room::after, .bs--at-cafe .atc-faq::after {
+/* 12/6 底圖插畫 v2：每一段都有（使用者要求全部底圖都有插畫，並加入大象 moji）。
+ * doodles-v2.svg＝可可棕線條（淺底段落），doodles-v2-light.svg＝米白線條（深色「一天」）。
+ * 用 ::after 疊在段落底色之上、內容之下；每段錯開起點，避免看起來像同一張貼紙重複。 */
+.bs--at-cafe main > section { position: relative; isolation: isolate; }
+.bs--at-cafe main > section::after {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: url("/brand-sites/assets/atcafe/doodles.svg") 0 0 / 360px 360px repeat; opacity: .11;
+  background: url("/brand-sites/assets/atcafe/doodles-v2.svg") 0 0 / 420px 420px repeat; opacity: .12;
 }
-.bs--at-cafe .atc-about::after { background-position: 120px 60px; }
-.bs--at-cafe .atc-coffee::after { background-position: 240px 180px; }
-.bs--at-cafe .atc-room::after { background-position: 60px 240px; }
-.bs--at-cafe .atc-faq::after { background-position: 180px 120px; }
+.bs--at-cafe main > section:nth-of-type(2)::after { background-position: 140px 70px; }
+.bs--at-cafe main > section:nth-of-type(3)::after { background-position: 280px 210px; }
+.bs--at-cafe main > section:nth-of-type(4)::after { background-position: 70px 280px; }
+.bs--at-cafe main > section:nth-of-type(6)::after { background-position: 210px 140px; }
+.bs--at-cafe main > section:nth-of-type(7)::after { background-position: 350px 35px; opacity: .08; }  /* 菜單：品項多，插畫更淡 */
+.bs--at-cafe main > section:nth-of-type(8)::after { background-position: 105px 315px; }
+.bs--at-cafe main > section:nth-of-type(9)::after { background-position: 245px 245px; }
+.bs--at-cafe main > section:nth-of-type(10)::after { background-position: 35px 175px; }
+.bs--at-cafe main > section.atc-day::after { background-image: url("/brand-sites/assets/atcafe/doodles-v2-light.svg"); opacity: .14; }
 @media (max-width: 760px) {
-  .bs--at-cafe .atc-hero::after, .bs--at-cafe .atc-about::after, .bs--at-cafe .atc-coffee::after, .bs--at-cafe .atc-room::after, .bs--at-cafe .atc-faq::after { background-size: 260px 260px; opacity: .09; }
+  .bs--at-cafe main > section::after { background-size: 300px 300px; opacity: .10; }
+  .bs--at-cafe main > section.atc-menu::after { opacity: .07; }
+  .bs--at-cafe main > section.atc-day::after { opacity: .12; }
 }
