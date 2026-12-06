@@ -471,10 +471,10 @@ def page_cafe():
 
     # —— 空間：文字＋兩張直幅＋寬幅 ——
     story_p = ''.join(f'<p>{e(t(*p))}</p>' for p in [
-        ('在咖啡開在台北車站旁一棟民國 58 年的老屋裡。白天明亮安靜，設有外帶窗口；約 25 坪、內用 32 席、一張長吧檯，座位有插座與 Wi-Fi。',
+        ('在咖啡開在台北車站旁一棟民國 58 年的老屋裡。白天明亮安靜，一張長吧檯，座位有插座與 Wi-Fi。',
          'at cafe sits in a 1969 house by Taipei Main Station. Bright and quiet by day, with a takeaway window: about 25 ping, 32 seats and a long counter, with outlets and Wi-Fi.',
          '在咖啡は、台北駅そばの 1969 年築の古い建物にあります。昼は明るく静かで、テイクアウト窓口もあります。約 25 坪、32 席、ロングカウンター。電源と Wi-Fi あり。'),
-        ('牆上有一整面黑膠，也藏了一隻大象 moji。台北車站每天有很多人經過；我們的目標很小，讓其中一個人坐下來，把這杯喝完。',
+        ('牆上有一整面黑膠，也藏了一隻大象 moji，讓你靜靜地欣賞。台北車站每天有很多人經過；我們的目標很小，讓其中一個人坐下來，把這杯喝完，並且感受到家的溫馨感꒰ঌ(˶ˆᗜˆ˵)໒꒱',
          'There is a wall of vinyl, and an elephant named moji hiding on another. A great many people pass Taipei Main Station every day; our goal is small: get one of them to sit down and finish the cup.',
          '壁一面のレコードと、どこかに隠れた象の moji。台北駅を通る人はとても多い。私たちの目標は小さくて、そのうちの一人に座って一杯を飲み終えてもらうこと。'),
     ])
