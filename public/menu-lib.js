@@ -25,7 +25,7 @@
     TEATIME: { zh: '下午茶', en: 'Afternoon Tea', ja: 'アフタヌーンティー', ko: '애프터눈 티' },   // 12/2 在咖啡新分類：甜點與和風蜂蜜乳酪厚吐司用 display_cat 放進來
     COFFEE: { zh: '咖啡', en: 'Coffee', ja: 'コーヒー', ko: '커피' },
     TEA: { zh: '台灣茶', en: 'Taiwan Tea', ja: '台湾茶', ko: '대만차' },
-    BEVERAGE: { zh: '非咖啡', en: 'Non-Coffee', ja: 'ノンコーヒー', ko: '논커피' },
+    BEVERAGE: { zh: '哞哞鮮乳', en: 'Moo-Moo Milk', ja: 'モーモーミルク', ko: '음메 우유' },   // 12/6 在咖啡改名（原「非咖啡」；只有在咖啡有此分類）
     SPARKLING: { zh: '氣泡飲', en: 'Sparkling', ja: 'スパークリング', ko: '스파클링' },
     SAKE: { zh: '清酒', en: 'Sake', ja: '日本酒', ko: '사케' },
     LIQUEUR: { zh: '果實酒', en: 'Fruit Liqueur', ja: '果実酒', ko: '과실주' },
