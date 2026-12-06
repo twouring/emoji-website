@@ -12,7 +12,7 @@ const O = win.OrderLib;
 
 const mk = (zh, cat, price) => ({ id: 'i_' + zh, venue: 'CAFE', cat, zh, en: '', ja: '', price, published: true, note: '' });
 const base = [mk('原味貝果', 'BREAD', 80), mk('無花果核桃蜂蜜奶油貝果', 'BREAD', 150), mk('美式咖啡', 'COFFEE', 150), mk('拿鐵咖啡', 'COFFEE', 180), { ...mk('柚子氣泡', 'SPARKLING', 160), id: 'm_3x1e32pd' }, { ...mk('莓果氣泡', 'SPARKLING', 160), id: 'm_ev482pfl' }, { ...mk('鳳梨氣泡', 'SPARKLING', 160), id: 'm_i3w9zd36' },
-  mk('七味海苔馬告豬肉時雨煮飯糰', 'JAPANESE', 220), mk('鹽烤雞腿昆布飯糰', 'JAPANESE', 240), mk('奶油松露野菇炒蛋開放式三明治', 'BREAD', 300), mk('燻鮭魚蒔蘿奶油開放式三明治', 'BREAD', 320),
+  mk('海苔馬告豬肉時雨煮飯糰', 'JAPANESE', 220), mk('鹽烤雞腿昆布飯糰', 'JAPANESE', 240), mk('奶油松露野菇炒蛋開放式三明治', 'BREAD', 300), mk('燻鮭魚蒔蘿奶油開放式三明治', 'BREAD', 320),
   mk('明太子美式炒蛋可頌', 'BREAD', 320), mk('自製布丁・鹹鮮奶油', 'DESSERT', 120), { ...mk('柚香紫蘇雞腿冷蕎麥麵', 'JAPANESE', 320), id: 'm_8qx9kqre' }, mk('巴斯克蛋糕', 'DESSERT', 100), mk('藍莓起司蛋糕', 'DESSERT', 100)];
 const items = base.slice(); comboBackfill(items);
 const menu = new Map(items.map(i => [i.id, i]));

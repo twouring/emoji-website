@@ -20,7 +20,7 @@ window.__MENU_SEED = [
   { venue:"CAFE", cat:"BREAD", display_cat:"TEATIME", zh:"和風蜂蜜乳酪厚吐司", en:"Japanese Honey Cheese Thick Toast", price:220, note:"厚片乳酪吐司淋上蜂蜜，附和風沙拉與蜂蜜核桃優格。", note_en:"Thick-cut cheese toast drizzled with honey, served with Japanese-dressing salad and honey-walnut yogurt.", image:"/assets/menu-honey-cheese-toast.webp" },
   // ── JAPANESE ──
   { venue:"CAFE", cat:"JAPANESE", zh:"鹽烤雞腿昆布飯糰", en:"Salt-Grilled Chicken & Kombu Onigiri", price:240, note:"香香的芝麻油飯底包入醃製的鹽烤雞腿，搭配細絲昆布，色香味俱全( ͠° ͜ʖ ͠°)；附柚子油醋沙拉與日式小菜。", image:U('1696463469919-def9b2830857') },
-  { venue:"CAFE", cat:"JAPANESE", zh:"七味海苔馬告豬肉時雨煮飯糰", en:"Shichimi Nori Onigiri, Maqaw Pork Shigureni", price:220, note:"七味海苔風配上香香芝麻油白飯搭配台灣馬告薑燒豬肉，台日結合蹦出新滋味(≖ᴗ≖✿)；附柚子油醋沙拉與日式小菜。", image:U('1696463469925-77c6b7d9f0d6') },
+  { venue:"CAFE", cat:"JAPANESE", zh:"海苔馬告豬肉時雨煮飯糰", en:"Nori Onigiri, Maqaw Pork Shigureni", price:220, note:"七味海苔風配上香香芝麻油白飯搭配台灣馬告薑燒豬肉，台日結合蹦出新滋味(≖ᴗ≖✿)；附柚子油醋沙拉與日式小菜。", image:U('1696463469925-77c6b7d9f0d6') },
   { venue:"CAFE", cat:"JAPANESE", zh:"柚香紫蘇雞腿冷蕎麥麵", en:"Cold Soba, Yuzu Shiso & Chicken", price:320, note:"蕎麥麵搭配柴魚麵露、紫蘇、季節生菜、小番茄、初榨橄欖油與鹽烤雞腿；附柴魚醬油嫩豆腐。", image:U('1766634001888-5d632d62689a') },
   // ── FRIED ──
   { venue:"CAFE", cat:"FRIED", zh:"海苔香酥薯條附明太子美乃滋", en:"Nori Fries, Mentaiko Mayo", price:180, note:"香酥薯條搭配海苔粉增添海味與香氣，搭配明太子美乃滋，呈現薯條酥香、海苔鹹鮮與明太子濃郁鮮味的風味組合。", image:U('1630431341771-1ceb084d6607') },
