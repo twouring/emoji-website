@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="360" viewBox="0 0 360 360">
+  <!-- 在咖啡官網底圖小插圖（2026-12-06）：咖啡杯、貝果、可頌、黑膠、星星，可可棕線條，網頁上以低透明度平鋪 -->
+  <g fill="none" stroke="#5A3222" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 咖啡杯＋蒸氣 -->
+    <g transform="translate(36 40)">
+      <path d="M0 18h40v22a14 14 0 0 1-14 14H14A14 14 0 0 1 0 40z"/>
+      <path d="M40 24h6a8 8 0 0 1 0 16h-6"/>
+      <path d="M-6 58h52"/>
+      <path d="M12 0c-4 5 4 8 0 13M24 0c-4 5 4 8 0 13"/>
+    </g>
+    <!-- 貝果 -->
+    <g transform="translate(232 54)">
+      <ellipse cx="28" cy="22" rx="28" ry="20"/>
+      <ellipse cx="28" cy="22" rx="8" ry="5.5"/>
+      <path d="M10 12l3 2M20 7l2 3M36 7l-1 3M46 12l-3 2"/>
+    </g>
+    <!-- 黑膠唱片 -->
+    <g transform="translate(150 168)">
+      <circle cx="26" cy="26" r="26"/>
+      <circle cx="26" cy="26" r="17"/>
+      <circle cx="26" cy="26" r="6"/>
+      <circle cx="26" cy="26" r="1.2" fill="#5A3222"/>
+    </g>
+    <!-- 可頌 -->
+    <g transform="translate(40 250)">
+      <path d="M2 30c6-22 54-22 60 0"/>
+      <path d="M2 30c10 6 18 4 22-8M62 30c-10 6-18 4-22-8"/>
+      <path d="M24 22c2-10 14-10 16 0"/>
+      <path d="M2 30c-2 3-1 6 2 6M62 30c2 3 1 6-2 6"/>
+    </g>
+    <!-- 小叉子＋湯匙 -->
+    <g transform="translate(278 238)">
+      <path d="M6 0v14a5 5 0 0 0 10 0V0M11 0v54"/>
+      <path d="M34 0c-6 0-8 8-8 14s4 9 8 9 8-3 8-9-2-14-8-14zM34 23v31"/>
+    </g>
+  </g>
+  <!-- 星星與小點（磚紅） -->
+  <g fill="#984C37">
+    <path d="M150 70l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>
+    <path d="M318 170l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
+    <path d="M110 330l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z"/>
+    <circle cx="70" cy="170" r="2.6"/><circle cx="250" cy="330" r="2.6"/><circle cx="300" cy="20" r="2.2"/>
+  </g>
+</svg>

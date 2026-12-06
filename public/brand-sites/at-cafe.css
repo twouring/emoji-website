@@ -497,3 +497,25 @@
   .bs--at-cafe main h2 { box-shadow: 4px 4px 0 var(--brand); }
   .bs--at-cafe .atc-hero__kicker { background: var(--retro-dark); }
 }
+
+/* 12/6 修正：「一天」區塊同時有 .bs-alt，被再復古的紙紋底蓋成淺色，米白字看不見。恢復深可可底，時間與說明加大、提亮。 */
+.bs--at-cafe .atc-day.bs-alt { background-color: var(--retro-dark); background-image: none; }
+.bs--at-cafe .atc-day .atc-day__list time { color: var(--retro-on-dark); font-size: clamp(2.1rem, 3.4vw, 2.8rem); }
+.bs--at-cafe .atc-day .atc-day__list p { color: var(--retro-on-dark); font-size: 1.06rem; line-height: 1.8; opacity: .92; }
+.bs--at-cafe .atc-day .atc-day__list, .bs--at-cafe .atc-day .atc-day__list li { border-color: var(--retro-on-dark-muted); border-top-width: 2px; }
+.bs--at-cafe .atc-day .atc-day__list li::before { width: 2px; height: 16px; top: -9px; background: var(--retro-on-dark-muted); }
+
+/* 12/6 底圖小插圖：咖啡杯、貝果、可頌、黑膠、餐具、星星的線條圖，低透明度平鋪；
+ * 只放在淺底的一般區塊（首屏、關於、咖啡、空間、FAQ），不放在菜單、早午餐卡片與深色「一天」，避免干擾閱讀。 */
+.bs--at-cafe .atc-hero, .bs--at-cafe .atc-about, .bs--at-cafe .atc-coffee, .bs--at-cafe .atc-room, .bs--at-cafe .atc-faq { position: relative; isolation: isolate; }
+.bs--at-cafe .atc-hero::after, .bs--at-cafe .atc-about::after, .bs--at-cafe .atc-coffee::after, .bs--at-cafe .atc-room::after, .bs--at-cafe .atc-faq::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: url("/brand-sites/assets/atcafe/doodles.svg") 0 0 / 360px 360px repeat; opacity: .11;
+}
+.bs--at-cafe .atc-about::after { background-position: 120px 60px; }
+.bs--at-cafe .atc-coffee::after { background-position: 240px 180px; }
+.bs--at-cafe .atc-room::after { background-position: 60px 240px; }
+.bs--at-cafe .atc-faq::after { background-position: 180px 120px; }
+@media (max-width: 760px) {
+  .bs--at-cafe .atc-hero::after, .bs--at-cafe .atc-about::after, .bs--at-cafe .atc-coffee::after, .bs--at-cafe .atc-room::after, .bs--at-cafe .atc-faq::after { background-size: 260px 260px; opacity: .09; }
+}
