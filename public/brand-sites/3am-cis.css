@@ -311,7 +311,7 @@
 .bs--3am .tam-combo__list,.bs--3am .tam-combo__list li{border-color:rgba(255,255,255,.1)}
 .bs--3am .tam-combo__note,.bs--3am .tam-combo__list span{color:#E6E2D8}
 
-/* 菜單標題左邊的「參」字圓印（Sam 12/8） */
+/* 菜單標題左邊的「參」字圓印：上緣對齊 Menu、下緣對齊「菜單」（Sam 12/8） */
 .bs--3am #menu-h{position:relative}
-.bs--3am #menu-h .cis-seal--menu{position:absolute;right:calc(100% + 18px);bottom:.05em;width:60px;height:auto;opacity:.95;pointer-events:none}
-@media(max-width:760px){.bs--3am #menu-h{margin-left:62px}.bs--3am #menu-h .cis-seal--menu{width:48px;right:calc(100% + 14px)}}
+.bs--3am #menu-h .cis-seal--menu{position:absolute;right:calc(100% + 18px);top:2px;bottom:1px;height:calc(100% - 3px);width:auto;aspect-ratio:1/1;opacity:.95;pointer-events:none}
+@media(max-width:760px){.bs--3am #menu-h{margin-left:80px}.bs--3am #menu-h .cis-seal--menu{right:calc(100% + 14px)}}
