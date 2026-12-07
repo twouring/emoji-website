@@ -287,4 +287,9 @@
 /* 12/8 Sam：菜單分類按鈕改明體 */
 .bs--3am .bs-menu__jump a{font-family:var(--3am-serif);font-weight:500;letter-spacing:.1em;font-size:1rem}
 /* 小酌：啤酒照四周淡進紺色，不留照片底色的方框 */
-.bs--3am .tam-bite--beer img{-webkit-mask-image:radial-gradient(ellipse 62% 58% at 50% 50%,#000 55%,transparent 100%);mask-image:radial-gradient(ellipse 62% 58% at 50% 50%,#000 55%,transparent 100%)}
+
+
+/* 12/8 Sam：菜單下方的低消與飲酒提醒看不清楚——改成深底、亮字、金色細框 */
+.bs--3am .menu-notice{background:transparent!important;border:1px solid rgba(180,154,106,.55);border-radius:0;color:var(--3am-text)!important;font-size:1rem;line-height:1.8;padding:14px 18px;margin:12px 0 0}
+/* 店內照、啤酒照用原圖：不加濾鏡 */
+.bs--3am .bs-gallery img,.bs--3am .bs-gallery figure:hover img,.bs--3am .tam-bite--beer img{filter:none}
