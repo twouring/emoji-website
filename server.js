@@ -1933,7 +1933,10 @@ app.use((req, res, next) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();
     const lang = staySub[1] || 'zh', wanted = (lang === 'zh' ? '' : '/' + lang) + '/venue';
     if (req.path !== wanted) return res.redirect(301, wanted);
-    const file = path.join(PUB, 'brand-sites', lang === 'zh' ? '' : lang, 'stay-square-venue.html');
+    // Chinese Stay Square is the approved CIS redesign; EN/JA remain on the existing pages until translated.
+    const file = lang === 'zh'
+      ? path.join(PUB, 'brand-sites', 'stay-square-venue-cis.html')
+      : path.join(PUB, 'brand-sites', lang, 'stay-square-venue.html');
     return publicSnapshot().then(snapshot => { publicPageCache(req, res); sendPage(res, file, '/' + slug, html => publicRender.renderSpace(html, snapshot, lang, slug)); }, next);
   }
   const langM = /^\/(?:index\.html|(en|ja)\/?(?:index\.html)?)?$/.exec(req.path);
@@ -1941,7 +1944,10 @@ app.use((req, res, next) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();
     const lang = langM[1] || 'zh';
     if (langM[1] && req.path !== '/' + langM[1]) return res.redirect(301, '/' + langM[1]);
-    const file = path.join(PUB, 'brand-sites', lang === 'zh' ? '' : lang, slug + '.html');
+    // Chinese Stay Square is the approved CIS redesign; EN/JA remain on the existing pages until translated.
+    const file = slug === 'stay-square' && lang === 'zh'
+      ? path.join(PUB, 'brand-sites', 'stay-square-cis.html')
+      : path.join(PUB, 'brand-sites', lang === 'zh' ? '' : lang, slug + '.html');
     return publicSnapshot().then(snapshot => {
       publicPageCache(req, res);
       sendPage(res, file, '/' + slug, html => publicRender.renderSpace(html, snapshot, lang, slug));
