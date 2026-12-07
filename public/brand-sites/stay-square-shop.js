@@ -270,7 +270,7 @@
     var t = slotTimes(), opt = form.zone.selectedOptions[0], pick = (opt && opt.getAttribute('data-parts') || '').split(' ');
     var ps = t ? Date.parse(t.starts_at + ':00+08:00') : 0, pe = t ? Date.parse(t.ends_at + ':00+08:00') : 0;
     var thead = document.createElement('thead'), hr = document.createElement('tr'), th0 = document.createElement('th'); th0.scope = 'col'; hr.appendChild(th0);
-    ZONES.forEach(function (z) { var th = document.createElement('th'); th.scope = 'col'; th.textContent = z; hr.appendChild(th); });
+    ZONES.forEach(function (z) { var th = document.createElement('th'); th.scope = 'col'; var zo = form.querySelector('option[value="' + z + '"]'); th.textContent = (zo && zo.getAttribute('data-short')) || z; hr.appendChild(th); });  // 前台顯示短名（大廳／通廊…），後台代號維持 A–E
     thead.appendChild(hr); g.appendChild(thead);
     var tb = document.createElement('tbody'), biz = week.business_days[d];
     HOURS.forEach(function (h) {
@@ -288,7 +288,7 @@
           td.title = txt + (detail ? '：' + detail : '') + '｜' + hm(b.starts_at) + '–' + hm(b.ends_at);
         } else {
           var bt = document.createElement('button'); bt.type = 'button';
-          bt.setAttribute('aria-label', d + ' ' + th.textContent + ' ' + z + ' ' + T.availOpen);
+          var zo2 = form.querySelector('option[value="' + z + '"]'); bt.setAttribute('aria-label', d + ' ' + th.textContent + ' ' + ((zo2 && zo2.getAttribute('data-short')) || z) + ' ' + T.availOpen);
           td.className = chosen ? 'is-pick' : 'is-free';
           if (chosen && s === ps) bt.textContent = T.calPick;
           bt.addEventListener('click', function () {

@@ -29,7 +29,7 @@ test('分區包場申請：整點、2 小時倍數、人數上限、只限 3F �
   const v = normalizeEventApplication({ ...base, zone: 'ABC', ends_at: '2099-06-20T18:00', attendees: '40' }).value;
   assert.equal(v.zone, 'ABC');
   assert.equal(applicationDeposit(v), 8400);
-  assert.equal(applicationVenueText(v), '等等空間共享活動區｜A+B+C');
+  assert.equal(applicationVenueText(v), '等等空間共享活動區｜大廳＋通廊＋候車室');
   assert.equal(applicationDeposit(normalizeEventApplication({ ...base, zone: 'E', attendees: '4' }).value, { member: true }), 0);
   assert.match(normalizeEventApplication({ ...base, zone: 'A', ends_at: '2099-06-20T15:00' }).error, /2 小時/);
   assert.match(normalizeEventApplication({ ...base, zone: 'A', starts_at: '2099-06-20T14:30', ends_at: '2099-06-20T16:30' }).error, /整點/);
