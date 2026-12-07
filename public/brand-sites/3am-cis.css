@@ -314,4 +314,11 @@
 /* 菜單標題左邊的「參」字圓印：上緣對齊 Menu、下緣對齊「菜單」（Sam 12/8） */
 .bs--3am #menu-h{position:relative}
 .bs--3am #menu-h .cis-seal--menu{position:absolute;right:calc(100% + 18px);top:2px;bottom:1px;height:calc(100% - 3px);width:auto;aspect-ratio:1/1;opacity:.95;pointer-events:none}
-@media(max-width:760px){.bs--3am #menu-h{margin-left:80px}.bs--3am #menu-h .cis-seal--menu{right:calc(100% + 14px)}}
+@media(max-width:760px){.bs--3am #menu-h{margin-left:73px}.bs--3am #menu-h .cis-seal--menu{right:calc(100% + 14px)}}
+
+/* 12/8 手機檢查：段落標題在窄螢幕被 space-between 推到右邊（菜單標題甚至貼右緣）→ 手機版一律直排靠左 */
+@media(max-width:760px){
+  .bs--3am .bs-sec__head,.bs--3am .tam-food__head{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:12px}
+  .bs--3am .bs-sec__head::before,.bs--3am .tam-food__head::before{margin-bottom:16px}
+  .bs--3am .cis-menu-head::before{flex-basis:auto}
+}
