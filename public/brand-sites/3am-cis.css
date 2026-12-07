@@ -311,7 +311,7 @@
 .bs--3am .tam-combo__list,.bs--3am .tam-combo__list li{border-color:rgba(255,255,255,.1)}
 .bs--3am .tam-combo__note,.bs--3am .tam-combo__list span{color:#E6E2D8}
 
-/* 菜單標題旁的「水」字圓印：放在「菜單」兩字右側，不影響原本排版 */
+/* 菜單標題左邊的「參」字圓印（Sam 12/8） */
 .bs--3am #menu-h{position:relative}
-.bs--3am #menu-h .cis-seal--water{position:absolute;left:calc(100% + 18px);bottom:.1em;width:60px;height:auto;opacity:.95;pointer-events:none}
-@media(max-width:760px){.bs--3am #menu-h .cis-seal--water{width:48px;left:calc(100% + 14px)}}
+.bs--3am #menu-h .cis-seal--menu{position:absolute;right:calc(100% + 18px);bottom:.05em;width:60px;height:auto;opacity:.95;pointer-events:none}
+@media(max-width:760px){.bs--3am #menu-h{margin-left:62px}.bs--3am #menu-h .cis-seal--menu{width:48px;right:calc(100% + 14px)}}

@@ -663,7 +663,7 @@ def page_3am():
     out += footer_html(s, [(t('訂位', 'Book', '予約'), reserve), (t('查看菜單', 'View menu', 'メニュー'), '#menu')])
     out = out.replace('/brand-sites/assets/3am-logo-h.webp', '/brand-sites/assets/3am/cis/logo-white.webp').replace('/brand-sites/assets/3am-logo.webp"', '/brand-sites/assets/3am/cis/logo-white.webp"')
     out = out.replace('<footer class="bs-foot">', '<div class="cis-wvstage" role="presentation"></div>\n<footer class="bs-foot">', 1)
-    out = out.replace('<h2 id="menu-h">', '<h2 id="menu-h"><img class="cis-seal cis-seal--water" src="/brand-sites/assets/3am/cis/seal-water.webp" width="240" height="240" alt="" aria-hidden="true" loading="lazy" decoding="async">', 1)
+    out = out.replace('<h2 id="menu-h">', '<h2 id="menu-h"><img class="cis-seal cis-seal--menu" src="/brand-sites/assets/3am/cis/seal-san-gold.webp" width="240" height="240" alt="" aria-hidden="true" loading="lazy" decoding="async">', 1)
     out = out.replace('<div class="bs-foot__brand">', '<div class="bs-foot__brand"><img class="cis-seal cis-seal--foot" src="/brand-sites/assets/3am/cis/seal-san-gold.webp" width="240" height="240" alt="" aria-hidden="true" loading="lazy" decoding="async">', 1)
     out = out.replace('<div class="bs-foot__bottom"><p class="bs-foot__legal">', '<div class="bs-foot__bottom"><div><p class="cis-credit">三點水 3AM ｜ emoji — Taiwan Talent Hub</p><p class="bs-foot__legal">', 1)
     out = out.replace('</p><nav class="lang-switch bs-lang bs-lang--foot"', '</p></div><nav class="lang-switch bs-lang bs-lang--foot"', 1)
