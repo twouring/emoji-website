@@ -248,12 +248,13 @@
     if(!picked){msg(T.pick,'err');slotHost.scrollIntoView({behavior:'smooth',block:'center'});return;}
     if(!form.reportValidity())return;
     var bizDate=val('date'),calDate=isLate(picked.value)?addDays(bizDate,1):bizDate;
-    var data={lang:LANG,purpose:P&&P!=='any'?P:'',date:calDate,time:picked.value,party_size:Number(val('party_size')),name:val('name'),phone:val('phone'),email:val('email'),note:val('note'),source:params.get('utm_source')||document.referrer||'direct'};
+    var data={lang:LANG,purpose:P&&P!=='any'?P:'',date:calDate,time:picked.value,party_size:Number(val('party_size')),name:val('name'),phone:val('phone'),email:val('email'),note:val('note'),source:params.get('utm_source')||document.referrer||'direct',event_id:'resv-'+Date.now().toString(36)+Math.random().toString(36).slice(2,10)};
     submit.disabled=true;msg(T.sending,'ok');
     try{
       var res=await fetch('/api/reservations',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});
       var body=await res.json().catch(function(){return {};});
       if(!res.ok)throw new Error(body.error||T.fail);
+      if(window.fbq)try{fbq('track','Schedule',{num_guests:data.party_size},{eventID:data.event_id});}catch(_){}  /* Meta Pixel；伺服器端 CAPI 用同一個 event_id 去重 */
       form.style.display='none';done.style.display='block';
       summary.textContent='';
       addLine(T.id,body.request_id||'');

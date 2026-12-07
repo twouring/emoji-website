@@ -43,6 +43,10 @@ DB 未設定時伺服器優雅降級：靜態頁照常，`/api/*` 回 503。
 | `APP_SECRET` | token 簽章金鑰（務必設定） |
 | `SUPER_ADMIN_EMAIL` | 超級管理員 Google 帳號（預設 `us@twouring.com`），可於後台指派其他管理員 |
 | `ADMIN_API_KEY` | AI agent 管理 API 金鑰（`openssl rand -hex 32`）；等同超管權限，未設＝停用，詳見 [docs/API.md](docs/API.md) |
+| `ATTRIBUTION_API_KEY` | 廣告歸因唯讀金鑰（`openssl rand -hex 32`，≥24 字元）：只能打 `GET /api/agent/reservation-attribution`，回各來源／活動的訂位數與人數（不含個資），給廣告日報排程用；未設＝只接受 `ADMIN_API_KEY` |
+| `META_PIXEL_ID` | Meta Pixel ID（言文字廣告帳號：`1643272883590523`）；官網訂位頁與四個子品牌站載入 `/pixel.js`，未設＝不載入 |
+| `META_CAPI_TOKEN` | Meta Conversions API 存取權杖（Events Manager → 該 Pixel → 設定 → 產生存取權杖）；訂位成功由伺服器回傳 `Schedule` 事件（只送雜湊後 Email／手機），未設＝只靠瀏覽器 Pixel |
+| `META_CAPI_TEST_CODE` | 選填：Events Manager「測試事件」代碼，驗收時暫設，驗完移除 |
 | `RESEND_API_KEY` | Resend 交易通知信金鑰。設定後：場地活動申請送出時自動寄「[後台] 新申請」通知到 `NOTIFY_EMAIL`、寄收件確認給申請人，審核結果、會籍購買／到期、活動異動等信件亦由此寄出；未設時只記 log、不寄信，流程照常。寄件網域 `emoji.tw` 須先在 Resend 完成 DNS 驗證 |
 | `NOTIFY_EMAIL` | 後台通知信收件人（預設 `us@emoji.tw`），也是申請人回信的 Reply-To |
 | `MAIL_FROM` | 寄件人（預設 `言文字｜台灣人才聚落 <us@emoji.tw>`），網域須與 Resend 已驗證網域相同 |

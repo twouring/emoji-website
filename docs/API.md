@@ -102,6 +102,9 @@ curl -H "Authorization: Bearer $ADMIN_API_KEY" https://www.emoji.tw/api/state
 
 ## 公開端點（免認證）
 
+### GET /pixel.js
+Meta Pixel 載入腳本（KK 12/7）。`META_PIXEL_ID` 有設時回 `fbq('init',…)`＋`PageView`，沒設回空殼；官網訂位頁與四個子品牌站固定引用。訂位成功時前端送 `Schedule`（帶 `event_id`），`POST /api/reservations` 伺服器端以 Conversions API 送同一個 `event_id`（需 `META_CAPI_TOKEN`，只送 SHA-256 雜湊後的 Email／手機），Meta 自動去重。
+
 ### POST /api/auth/admin/password
 後台 Email／密碼登入（`admin.emoji.tw` 與官網 API 皆可用），免 Bearer。body：`{ email, password }`。Email 會去除前後空白並轉小寫；密碼保留原樣。僅 `users.is_admin=true` 且已設定密碼的唯一帳號可登入；不依特定 Email 自動授權。成功回 `{ token }`（七天 session，`Cache-Control: no-store`），每次請求仍由 `sessionAuth` 重查 DB 的管理員與品牌權限。帳號不存在、密碼錯誤、非管理員、重複 Email 一律 `401 { error: "Email 或密碼錯誤。" }`。Postgres 共用固定 15 分鐘視窗：每 Email 10 次（跨服務與副本共用），超過回 429 `{ error: "密碼錯誤次數過多，請 15 分鐘後再試。" }` 與 `Retry-After: 900`；不做 IP 限流。登入不會建立帳號、不寄信、不記錄密碼。
 
@@ -980,6 +983,9 @@ POS 庫存（`/pos/inventory`）。query `venue=`。回 `{ items[], recipes{菜�
 
 ### GET /api/admin/reservations
 訂位列表。query `from=YYYY-MM-DD`（預設台北今天）、`days`（1–60，預設 7）、`venue=`。回 `{ reservations[], buyouts[], from, days, pending, labels }`；`buyouts[]`＝同期間的包場（品牌站線上付費包場 `event_applications`，只含已通過或已付款待審，每筆 `{ id, venue, date, start, end, zone, place, title, org, contact, phone, email, attendees, requirements, status: approved|pending, paid, fee }`，`venue` 依包場區域歸 CAFE／BAR／STAY／REST、03:00 前算前一營業日），品牌 POS 只看自己品牌的，唯讀（審核在 admin 活動申請）；每筆附 `venue`（08:00–16:59 歸 CAFE，其餘 BAR）與 `internal_note`（內部備註），品牌子帳號只看自己時段的。狀態：`new` 待確認、`confirmed` 已確認、`arrived` 已到、`no_show` 未到、`cancelled` 已取消。
+
+### GET /api/agent/reservation-attribution
+廣告歸因唯讀統計（KK 12/7，給廣告日報排程）。認證：`Authorization: Bearer <ATTRIBUTION_API_KEY>`（唯讀金鑰，只開這支）或 `ADMIN_API_KEY`；其他一律 401。query `from`、`to`（`YYYY-MM-DD`，以訂位**送出時間**（台北）篩選，預設近 30 天）。回 `{ from, to, total, by_source[], visits[] }`：`by_source[]` 每筆 `{ source, medium, campaign, venue: CAFE|BAR, bookings, guests, arrived, no_show, cancelled }`，來源取自訂位 `source` 欄開頭的 `src:<source>|<medium>|<campaign>`（首次來源 cookie），沒有的歸 `direct`；`visits[]`＝同期間 `utm_hits` 帶 UTM 到訪數 `{ source, medium, campaign, hits }`。不回姓名、電話、Email。
 
 ### POST /api/admin/reservations
 櫃檯登記訂位（電話／現場）。body 同 `POST /api/reservations`（`date`、`time`、`party_size`、`name`、`phone`、`email?`、`note?`）另可帶 `table_no?`、`internal_note?`（內部備註，200 字內，如招待、股東；只給店內看，不寄給客人、不回會員 App）；與客人自助訂位同一套時段與驗證，但 `email` 可留空、當天 30 分鐘內的時段也可登（客人剛打來說馬上到）。`lang` 固定 `zh`、`source` 固定 `pos`，狀態直接 `confirmed`，記 `handled_by`。有留 Email 才寄確認信。品牌子帳號只能登記自己店別時段（403）。回 `{ ok, id, request_id, venue, mailed }`（201）。

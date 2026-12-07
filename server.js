@@ -2409,6 +2409,27 @@ app.get('/api/health', (req, res) =>
 /* ---- 1F 訂位（/reserve；不登入）：驗證 → 存 dining_reservations（confirmed）→ 寄確認信給客人＋通知 NOTIFY_EMAIL ----
    後台「訂位」分頁（/api/admin/reservations）可排桌、取消（寄婉拒信）、標記已到／未到。 */
 const reservations = require('./lib/reservations');
+const metaPixel = require('./lib/meta-pixel');
+/* Meta Pixel 載入腳本（KK 12/7）：META_PIXEL_ID 未設時回空殼；各頁固定引用 /pixel.js，不必隨設定改 HTML */
+app.get('/pixel.js', (req, res) => {
+  res.set({ 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+  res.send(metaPixel.pixelScript(metaPixel.pixelId()));
+});
+/* 廣告歸因唯讀 API（KK 12/7）：給排程日報用，只回各來源／活動的訂位數與人數，不含姓名電話。
+ * 金鑰 ATTRIBUTION_API_KEY（≥24 字元，與 ADMIN_API_KEY 分開，外洩也只能看統計數字）；ADMIN_API_KEY 亦可。
+ * ?from=YYYY-MM-DD&to=YYYY-MM-DD 以「訂位送出時間」（台北）篩選，預設近 30 天。 */
+app.get('/api/agent/reservation-attribution', requireDb, wrap(async (req, res) => {
+  const h = req.headers.authorization || '', t = h.startsWith('Bearer ') ? h.slice(7) : '';
+  if (!isAdminApiKey(t, process.env.ATTRIBUTION_API_KEY || '') && !isAdminApiKey(t, ADMIN_API_KEY)) return res.status(401).json({ error: 'unauthorized' });
+  const d = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '';
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' });
+  const to = d(req.query.to) || today, from = d(req.query.from) || new Date(Date.parse(to + 'T00:00:00Z') - 29 * 86400e3).toISOString().slice(0, 10);
+  const rows = (await q(`SELECT reserve_time,party_size,source,status FROM dining_reservations
+    WHERE deleted_at IS NULL AND (created_at AT TIME ZONE 'Asia/Taipei')::date BETWEEN $1::date AND $2::date`, [from, to])).rows;
+  const visits = (await q(`SELECT source,medium,campaign,sum(hits)::int AS hits FROM utm_hits WHERE day BETWEEN $1::date AND $2::date GROUP BY 1,2,3 ORDER BY 4 DESC`, [from, to])).rows;
+  res.set('Cache-Control', 'no-store');
+  res.json({ from, to, total: rows.length, by_source: metaPixel.summarize(rows, tableOrders.reservationVenue), visits });
+}));
 /* 訂位編號 MMDD-NN（當天第 NN 筆，電話裡好報）：同一天先算已有幾筆再 +1，撞號（並發）就往後挪再試 */
 async function insertWithRequestId(run) {
   const mmdd = reservations.requestIdPrefix(new Date());
@@ -2442,6 +2463,12 @@ app.post('/api/reservations', rateLimit({ max: 30, windowMs: 3600000 }), require
   sendMailQuietly({ to: r.email, subject: reservations.guestSubject(r), text: reservations.guestMail(r, requestId), replyTo: NOTIFY_EMAIL, idempotencyKey: 'reservation-confirm/' + id });
   sendMailQuietly({ to: NOTIFY_EMAIL, subject: `[訂位] ${r.date} ${r.time}｜${r.partySize} 位｜${r.name}`, text: reservations.staffMail(r, requestId, SITE_BASE) + `\n\n後台「訂位」分頁（排桌、取消、已到／未到）：${reservationAdminUrl(r)}`, replyTo: r.email });
   lineService.notifyStaffReservation(r, requestId, 'web');
+  /* Meta Conversions API：與前端 fbq('track','Schedule') 用同一個 event_id 去重；失敗不影響訂位 */
+  { const eventId = /^[\w-]{8,64}$/.test(String(req.body?.event_id || '')) ? String(req.body.event_id) : 'resv-' + id;
+    metaPixel.sendEvent(metaPixel.buildEvent({ name: 'Schedule', eventId, email: r.email, phone: r.phone, ip: req.ip, ua: req.headers['user-agent'],
+      fbp: metaPixel.cookieOf(req, '_fbp'), fbc: metaPixel.cookieOf(req, '_fbc'), url: req.headers.referer || SITE_BASE + '/reserve',
+      custom: { venue: tableOrders.reservationVenue(r.time), num_guests: r.partySize, campaign: (metaPixel.parseSrc(r.source) || {}).campaign || '' } }))
+      .catch(e => console.error('[meta-capi]', e.message)); }
   const lineUrl = line.loginConfig() ? `${OWN_BASE}/auth/line?resv=${encodeURIComponent(signToken({ resv: id }, { purpose: 'line-resv' }))}` : '';
   res.status(201).json({ ok: true, request_id: requestId, period: r.period, hold_until: reservations.holdUntil(r.time), hold_minutes: reservations.HOLD_MINUTES, line_url: lineUrl });
 }));

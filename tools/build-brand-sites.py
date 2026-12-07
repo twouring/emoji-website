@@ -148,6 +148,7 @@ def head(slug, title, desc, ld_override=None):
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/space-dir.css">
 <link rel="stylesheet" href="/brand-sites/brand.css">{extra_css}{hire_css}
+<script async src="/pixel.js"></script>
 </head>
 <body class="bs bs--{slug}"{hire_attr}>
 <a href="#content" class="skip-link">{t('跳至主要內容', 'Skip to main content', '本文へスキップ')}</a>

@@ -50,10 +50,10 @@ P['zh'] = {
   ('三、利用期間、地區、對象與方式', [
     '期間：帳號存續期間，以及法令或會計憑證規定的保存期間；監視器影像依錄影設備循環覆寫，除調查事故所需外不另行保存。你刪除帳號或方案終止後，人臉辨識資料即刪除。',
     '地區：台灣，以及下列服務商的資料處理所在地。',
-    '對象：言文字，以及受託處理資料的服務商——金流 Stripe、雲端主機 Google Cloud、Email 寄送 Resend、簡訊 Twilio、登入服務 Google 與 LINE。你報名的活動，報名資料會提供給該場活動主辦人，僅限報名管理、簽到與活動通知使用。依法令要求時，提供給有權機關。',
+    '對象：言文字，以及受託處理資料的服務商——金流 Stripe、雲端主機 Google Cloud、Email 寄送 Resend、簡訊 Twilio、登入服務 Google 與 LINE、廣告成效衡量 Meta（僅傳送雜湊處理後的 Email 與手機號碼）。你報名的活動，報名資料會提供給該場活動主辦人，僅限報名管理、簽到與活動通知使用。依法令要求時，提供給有權機關。',
     '方式：以電子或書面方式，在上述目的範圍內處理與利用。'])
   ,('四、你的權利', ['依個人資料保護法第 3 條，你可以請求查詢或閱覽、製給複製本、補充或更正、停止蒐集處理或利用，以及刪除你的個人資料。請來信 ' + CONTACT + '，我們會在確認身分後處理。你可以選擇不提供資料，但可能因此無法使用會員、訂位或報名等服務。']),
-  ('五、本機儲存', ['會員 App 以瀏覽器本機儲存（localStorage）保存登入狀態、語言與離線快取；登出即清除登入狀態。']),
+  ('五、本機儲存與 Cookie', ['會員 App 以瀏覽器本機儲存（localStorage）保存登入狀態、語言與離線快取；登出即清除登入狀態。', '官網與子品牌網站以 Cookie 記錄你第一次從哪個廣告或連結進站（30 天），並使用 Meta Pixel 衡量廣告帶來的瀏覽與訂位。你可以在瀏覽器設定中清除或封鎖 Cookie，不影響訂位。']),
   ('六、資料安全', ['網站全程使用 HTTPS 加密傳輸，後台依職務設定存取權限。若發生個人資料外洩，我們會依法通知受影響的當事人。']),
   ('七、政策修訂', ['本政策修訂時公告於本頁，並更新最後更新日期。']),
 ]),
@@ -106,10 +106,10 @@ P['en'] = {
   ('3. Retention, location, recipients and use', [
     'Retention: for as long as your account exists and for any period required by law or accounting rules. CCTV footage is overwritten on the recorder\'s cycle unless needed to investigate an incident. Face recognition data is deleted when you delete your account or your membership ends.',
     'Location: Taiwan, and where the service providers below process data.',
-    'Recipients: emoji and the providers that process data on our behalf — Stripe (payments), Google Cloud (hosting), Resend (email), Twilio (SMS), and Google and LINE (sign-in). When you register for an event, your registration is shared with that event\'s host for registration, check-in and event notices only. We disclose data to authorities when the law requires it.',
+    'Recipients: emoji and the providers that process data on our behalf — Stripe (payments), Google Cloud (hosting), Resend (email), Twilio (SMS), Google and LINE (sign-in), and Meta (ad measurement; only hashed email and phone number are sent). When you register for an event, your registration is shared with that event\'s host for registration, check-in and event notices only. We disclose data to authorities when the law requires it.',
     'Use: electronically or on paper, within the purposes above.']),
   ('4. Your rights', ['Under Article 3 of Taiwan\'s Personal Data Protection Act you may request to view or copy, supplement or correct, stop the collection, processing or use of, or delete your personal data. Email ' + CONTACT + ' and we will act once we verify your identity. You may choose not to provide data, but some services (membership, reservations, registration) may then be unavailable.']),
-  ('5. Local storage', ['The member App uses your browser\'s local storage to keep you signed in and to remember your language and offline cache. Signing out clears your sign-in.']),
+  ('5. Local storage and cookies', ['The member App uses your browser\'s local storage to keep you signed in and to remember your language and offline cache. Signing out clears your sign-in.', 'Our websites use a cookie to remember which ad or link first brought you to the site (30 days), and use the Meta Pixel to measure visits and reservations from our ads. You can clear or block cookies in your browser; reservations still work.']),
   ('6. Security', ['The site uses HTTPS throughout and staff access is limited by role. If a data breach occurs, we will notify affected people as required by law.']),
   ('7. Changes', ['We post changes on this page and update the date above.']),
 ]),
@@ -160,10 +160,10 @@ P['ja'] = {
   ('3. 保存期間・地域・提供先・方法', [
     '期間：アカウントが存在する間、および法令や会計規則が定める保存期間。防犯カメラ映像は録画機器の循環上書きにより消去され、事故調査に必要な場合を除き別途保存しません。顔認証データはアカウント削除または会員プラン終了時に削除します。',
     '地域：台湾、および下記の委託先が処理する地域。',
-    '提供先：言文字、および処理を委託するサービス事業者——Stripe（決済）、Google Cloud（サーバー）、Resend（メール送信）、Twilio（SMS）、Google と LINE（ログイン）。イベントに申し込んだ場合、申込情報はそのイベントの主催者に提供され、申込管理・チェックイン・イベント連絡にのみ利用されます。法令に基づく要請があれば関係機関に提供します。',
+    '提供先：言文字、および処理を委託するサービス事業者——Stripe（決済）、Google Cloud（サーバー）、Resend（メール送信）、Twilio（SMS）、Google と LINE（ログイン）、Meta（広告効果の測定。ハッシュ化したメールアドレスと電話番号のみ送信）。イベントに申し込んだ場合、申込情報はそのイベントの主催者に提供され、申込管理・チェックイン・イベント連絡にのみ利用されます。法令に基づく要請があれば関係機関に提供します。',
     '方法：電子または書面により、上記の目的の範囲内で処理・利用します。']),
   ('4. お客様の権利', ['台湾の個人資料保護法第3条に基づき、閲覧・複製、補充・訂正、収集・処理・利用の停止、削除を請求できます。' + CONTACT + ' までご連絡いただければ、本人確認のうえ対応します。情報をご提供いただかないこともできますが、その場合は会員・予約・申込などのサービスをご利用いただけないことがあります。']),
-  ('5. ローカルストレージ', ['会員アプリはブラウザのローカルストレージにログイン状態、言語、オフライン用キャッシュを保存します。ログアウトするとログイン状態は消去されます。']),
+  ('5. ローカルストレージと Cookie', ['会員アプリはブラウザのローカルストレージにログイン状態、言語、オフライン用キャッシュを保存します。ログアウトするとログイン状態は消去されます。', '当社サイトは、最初にどの広告やリンクから来訪したかを Cookie に記録し（30 日間）、Meta Pixel で広告経由の閲覧と予約を測定します。Cookie はブラウザの設定で削除・ブロックでき、予約には影響しません。']),
   ('6. 安全管理', ['サイト全体で HTTPS を使用し、スタッフのアクセス権限は職務に応じて制限しています。個人情報の漏えいが発生した場合は、法令に従い対象の方にお知らせします。']),
   ('7. 改定', ['改定時は本ページに掲載し、最終更新日を更新します。']),
 ]),
