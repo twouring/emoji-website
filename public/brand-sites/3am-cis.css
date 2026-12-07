@@ -6,7 +6,7 @@
   --3am-kon:#050A16;--3am-yakon:#0E1024;--3am-ink:#1B1A17;--3am-paper:#FBFAF6;
   --3am-text:#ECE8DE;--3am-text-sub:#C9C3B6;--3am-muted:#A9A396;--3am-line:#1F2A48;
   --3am-gold:#B49A6A;--3am-gold-light:#D8C192;--3am-gold-deep:#8C7448;--3am-dusk:#6B8FAB;
-  --3am-plum:#CF7F8A;--3am-sakura-light:#E3A3AC;--3am-plum-press:#B86C77;
+  --3am-plum:#D94C2D;--3am-sakura-light:#F07E5C;--3am-plum-press:#B83D22;/* 12/8 Sam：原梅粉全部改朱橘 */
   --3am-serif:"Noto Serif TC","Noto Serif JP",serif;--3am-latin:"Cormorant Garamond",serif;--3am-sans:"Noto Sans TC",sans-serif;
   --3am-ease:cubic-bezier(.2,.7,.2,1);--3am-ease-curtain:cubic-bezier(.7,0,.2,1);
   /* remap the old dark-room variables onto CIS tokens */
@@ -14,7 +14,7 @@
   --blue-light:var(--3am-gold-light);--ink:var(--3am-kon);
   background:var(--3am-kon);color:var(--3am-text);font-family:var(--3am-sans);font-size:1rem;line-height:1.8;letter-spacing:.02em
 }
-.bs--3am ::selection{background:rgba(207,127,138,.35);color:var(--3am-paper)}
+.bs--3am ::selection{background:rgba(217,76,45,.35);color:var(--3am-paper)}
 
 /* ---------- type scale (calm, no negative tracking) ---------- */
 .bs--3am h1,.bs--3am h2,.bs--3am h3{font-family:var(--3am-serif);font-weight:500}
@@ -58,7 +58,7 @@
 .bs--3am a:focus-visible,.bs--3am .bs-btn:focus-visible,.bs--3am button:focus-visible{outline:1px solid var(--3am-sakura-light);outline-offset:4px}
 .bs--3am .bs-text-link{color:var(--3am-gold-light);text-decoration:none;border-bottom:1px solid var(--3am-gold);padding-bottom:2px;font-size:1rem;letter-spacing:.08em}
 .bs--3am .bs-text-link:hover{color:var(--3am-paper)}
-.bs--3am em.pk{font-style:normal;color:var(--3am-sakura-light);border-bottom:1px solid rgba(207,127,138,.6)}
+.bs--3am em.pk{font-style:normal;color:var(--3am-sakura-light);border-bottom:1px solid rgba(217,76,45,.6)}
 
 /* ---------- hero: food photo + noren curtain ---------- */
 .bs--3am .tam-hero{background:var(--3am-kon);min-height:min(100svh,960px)}
