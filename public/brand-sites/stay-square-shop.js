@@ -8,7 +8,7 @@
   var KEY = 'sq_token', PENDING = 'sq_pending';
   var html = document.documentElement.lang, L = html === 'en' ? 'en' : html === 'ja' ? 'ja' : 'zh';
   var T = {
-    zh: { hi: '已登入：', member: '有效方案：', none: '目前沒有有效方案。', pending: '待啟用：', until: '至 ', logout: '登出',
+    zh: { depositNow: '今天先付 50% 訂金', hi: '已登入：', member: '有效方案：', none: '目前沒有有效方案。', pending: '待啟用：', until: '至 ', logout: '登出',
       busy: '處理中…', expired: '登入已失效，請重新登入。', fail: '暫時無法完成，請稍後再試或來信 us@emoji.tw。',
       paid: '付款完成。到櫃檯出示會員 App 的會員卡，掃碼入場後才開始計時。', canceled: '已取消付款，沒有扣款。',
       depPaid: '場地費已付款。團隊確認檔期後會以 Email 通知；無法安排時全額退費。', sent: '已送出申請，團隊確認後會以 Email 通知。',
@@ -181,7 +181,7 @@
     }
     var mini = $('[data-sq-mini]'); if (mini) mini.textContent = money(b.total);
     review(b, t);
-    if (out) { out.textContent = T.grand + '　' + money(b.total); if (when) { var w = document.createElement('small'); w.textContent = when.trim(); out.appendChild(w); } }
+    if (out) { out.textContent = T.grand + '　' + money(b.total) + '　' + (T.depositNow || '今天先付 50% 訂金') + ' ' + money(Math.ceil(b.total / 2)); if (when) { var w = document.createElement('small'); w.textContent = when.trim(); out.appendChild(w); } }
     paintAvail(); if (week) paintGrid();
   }
   // ---- 查空檔：依日期取各區佔用，標出所選時段可預約的區域 ----

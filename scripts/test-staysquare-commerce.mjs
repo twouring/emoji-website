@@ -28,7 +28,7 @@ test('分區場地費＝場地說明 2026-11 版（每時段 2 小時）', () =>
 test('分區包場申請：整點、2 小時倍數、人數上限、只限 3F 包場', () => {
   const v = normalizeEventApplication({ ...base, zone: 'ABC', ends_at: '2099-06-20T18:00', attendees: '40' }).value;
   assert.equal(v.zone, 'ABC');
-  assert.equal(applicationDeposit(v), 8400);
+  assert.equal(applicationDeposit(v), 4200, '總額 8,400 先收 50% 訂金');
   assert.equal(applicationVenueText(v), '等等空間共享活動區｜大廳＋通廊＋候車室');
   assert.equal(applicationDeposit(normalizeEventApplication({ ...base, zone: 'E', attendees: '4' }).value, { member: true }), 0);
   assert.match(normalizeEventApplication({ ...base, zone: 'A', ends_at: '2099-06-20T15:00' }).error, /2 小時/);
@@ -118,16 +118,16 @@ test('加購價格與免場地費規則', () => {
 test('分區包場申請帶加購：存 addons、應付金額含餐飲與清潔費', () => {
   const v = normalizeEventApplication({ ...base, zone: 'A', attendees: '10', catering: 'set', alcohol: true, outside_food: true, equipment: ['mic', 'hdmi', 'mic'] }).value;
   assert.deepEqual(v.addons, { catering: 'set', alcohol: true, outside_food: true, equipment: ['mic', 'hdmi'] });
-  assert.equal(applicationDeposit(v), 11000, '套餐含酒 1,000×10＋清潔費 100×10，免場地費');
+  assert.equal(applicationDeposit(v), 5500, '套餐含酒 1,000×10＋清潔費 100×10＝11,000，免場地費；先收 50% 訂金');
   assert.match(addonsText(v), /套餐（有酒精）× 10 人/);
   assert.match(addonsText(v), /麥克風與喇叭/);
   const none = normalizeEventApplication({ ...base, zone: 'A', attendees: '10' }).value;
   assert.deepEqual(none.addons, { catering: '', alcohol: false, outside_food: false, equipment: [] });
-  assert.equal(applicationDeposit(none), 1800);
+  assert.equal(applicationDeposit(none), 900, '場地費 1,800 先收 50% 訂金');
   assert.ok(normalizeEventApplication({ ...base, zone: 'A', attendees: '10', catering: 'x' }).error);
   assert.ok(normalizeEventApplication({ ...base, zone: 'A', attendees: '10', equipment: ['laser'] }).error);
   assert.ok(normalizeEventApplication({ ...base, zone: 'A', attendees: '10', outside_food: 'yes' }).error);
-  assert.equal(applicationDeposit(normalizeEventApplication({ ...base, zone: 'E', attendees: '4', catering: 'buffet' }).value, { member: true }), 2000, 'E 會議室方案使用者：場地費本來就 0，餐飲照收');
+  assert.equal(applicationDeposit(normalizeEventApplication({ ...base, zone: 'E', attendees: '4', catering: 'buffet' }).value, { member: true }), 1000, 'E 會議室方案使用者：場地費本來就 0，餐飲 2,000 照收；先收 50% 訂金');
 });
 
 test('平日 09:00–18:00 只開放單區與 A+B', () => {
