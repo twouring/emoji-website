@@ -140,12 +140,16 @@ function belowFloor(rawValue) {
 function fontShorthandBelowFloor(rawValue) {
   const value = rawValue.trim();
   if (GLOBAL_KEYWORDS.has(value.toLowerCase())) return false;
+  // CSS font shorthand may start with style/weight (e.g. `700 1rem/1.2 var(--font)`).
+  // Its size may also be clamp()/max(); reuse the same fixed-floor evaluator.
+  const functional = value.match(/(?:^|\s)(clamp\([^)]*\)|max\([^)]*\))(?=\s*(?:\/\s*\S+)?\s+\S)/i);
+  if (functional) return belowFloor(functional[1]);
+  // Find its actual size token rather than treating the initial weight as the size.
   const size = value.match(new RegExp(
-    `^(${NUMBER}\\s*(?:rem|em|px|pt|pc|in|cm|mm|q|%)|medium|large|x-large|xx-large|xxx-large)`
+    `(?:^|\\s)(${NUMBER}\\s*(?:rem|em|px|pt|pc|in|cm|mm|q|%)|medium|large|x-large|xx-large|xxx-large)`
       + String.raw`(?=\s*(?:\/\s*\S+)?\s+\S)`,
     'i',
-  ));
-  return !size || belowFloor(size[1]);
+  ));  return !size || belowFloor(size[1]);
 }
 
 function literalValue(rawValue) {
@@ -168,7 +172,7 @@ function sourceViolations(relative, rawSource) {
   }
   for (const match of source.matchAll(/\bfont\s*:\s*([^;}"']+)/gi)) {
     const value = match[1].replace(/\s*!\s*important\s*$/i, '').trim().toLowerCase();
-    if (!GLOBAL_KEYWORDS.has(value)) add(match, 'font', match[1].trim());
+    if (fontShorthandBelowFloor(match[1])) add(match, 'font', match[1].trim());
   }
   for (const match of source.matchAll(/(?:\.fontSize|\[\s*(['"`])fontSize\1\s*\])\s*=\s*([^;\n]+)/g)) {
     const value = literalValue(match[2]);

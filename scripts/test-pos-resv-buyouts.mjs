@@ -25,7 +25,7 @@ test('只列已通過或已付款；未付款、婉拒、公開活動不列；�
   assert.deepEqual(buyoutsFor(rows, ['STAY']).map(b => b.zone), ['D', 'B']);
   assert.deepEqual(buyoutsFor(rows, ['CAFE']), []);
   const d = all[0];
-  assert.equal(d.date, '2026-11-27'); assert.equal(d.start, '11:00'); assert.equal(d.end, '13:00'); assert.equal(d.place, '等等空間 D 榻榻米區');
+  assert.equal(d.date, '2026-11-27'); assert.equal(d.start, '11:00'); assert.equal(d.end, '13:00'); assert.equal(d.place, '等等空間 等等天橋');
 });
 
 test('凌晨 03:00 前算前一個營業日', () => {
