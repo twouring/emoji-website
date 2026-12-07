@@ -434,7 +434,8 @@ function specParts(l){
   const parts=String(noteZh(l.note)).split(/[；;]/).map(s=>s.trim()).filter(Boolean).flatMap(s=>{
     const m=s.match(/^([^：:]{1,6})[：:](.+)$/);
     if(!m)return s.split(/[、,，]/).map(t=>t.trim()).filter(Boolean).map(text=>({text,kind:'custom',tone:'custom'})); // 常用備註膠囊以「、」連接，一顆一籤
-    const text=m[2].trim();return [{text,kind:defaults[m[1]]===text?'default':'option',tone:specTone(m[1])}];
+    const text=m[2].trim();if(text==='固定甜度')return [];   // 12/8：固定甜度只給客人看，出餐單／店內畫面不印
+    return [{text,label:m[1],kind:defaults[m[1]]===text?'default':'option',tone:specTone(m[1])}];
   });
   /* 有冰塊選項就不再列溫度「冰」：去冰／少冰已表示是冰飲，同印「冰」＋「去冰」現場會看錯（KK 11/7） */
   return parts.some(p=>p.tone==='ice')?parts.filter(p=>!(p.tone==='temperature'&&p.text==='冰')):parts;
@@ -889,6 +890,19 @@ function ticketParts(o){
 }
 /* 在咖啡出餐單的加購／規格（醬料、配料等）放大加粗加框（11/30），三點水維持原字級 */
 const ADDON_CAFE=34;
+/* 12/8 在咖啡出餐單：自選類選項（主食／醬料一二／配料一二三）分行印「主食：酸種」「醬料：無花果醬、明太子美乃滋」，
+ * 同名編號（醬料一、醬料二）合成一行、「不加」不印；溫度冰塊以外的系統規格（飯量、麵量…）照舊一行用／連接。 */
+function cafeOptLines(parts){
+  const std=[],grp=new Map();
+  for(const p of parts){
+    if(p.kind==='custom'||isIceHot(p))continue;
+    if(p.tone!=='custom'||!p.label){std.push(p.text);continue;}
+    if(p.text==='不加')continue;
+    const base=p.label.replace(/[一二三四五六]$/,'')||p.label;
+    if(!grp.has(base))grp.set(base,[]);grp.get(base).push(p.text);
+  }
+  return [...(std.length?[std.join('／')]:[]),...[...grp].map(([k,v])=>k+'：'+v.join('、'))];
+}
 function kitchenTicketSpec(o,kind,total=1){
   const takeout=isTakeoutNo(o.table_no),K=TICKET_KIND[kind];
   const spec=K?[{kind:'edge',style:K.banner},{kind:'center',text:'出餐單',size:22,bold:true},{kind:'banner',text:K.label,size:40,style:K.banner}]:[{kind:'center',text:'出餐單',size:22,bold:true}];
@@ -901,7 +915,7 @@ function kitchenTicketSpec(o,kind,total=1){
     spec.push({kind:'left',text:'【'+catLabel(cat,lines[0]?.venue)+'】',size:22,bold:true});
     for(const l of lines){
       const parts=specParts(l),hot=parts.filter(isIceHot).map(p=>p.text),opts=parts.filter(p=>p.kind!=='custom'&&!isIceHot(p)).map(p=>p.text),custom=parts.filter(p=>p.kind==='custom').map(p=>p.text);
-      const notes=[...(opts.length?[opts.join('／')]:[]),...custom.map(t=>'※ '+t)],comp=l.comp_reason?'（贈）':'',ps=partsOf(l),n=Math.max(1,Number(l.qty)||1);
+      const notes=[...(l.venue==='CAFE'?cafeOptLines(parts):(opts.length?[opts.join('／')]:[])),...custom.map(t=>'※ '+t)],comp=l.comp_reason?'（贈）':'',ps=partsOf(l),n=Math.max(1,Number(l.qty)||1);
       for(let i=1;i<=n;i++){
         const nth=n>1?`${i}/${n}`:'';
         if(ps.length){
