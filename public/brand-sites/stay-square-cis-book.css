@@ -275,3 +275,14 @@
 .sq-wizbar{border-radius:16px}
 @media (max-width:900px){.ss-zcards{grid-template-columns:1fr 1fr}.ss-combos{grid-template-columns:1fr 1fr}.ss-tips{grid-template-columns:1fr}}
 @media (max-width:560px){.ss-zcards{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding-bottom:8px;margin:0 calc(var(--pad)*-1);padding-left:var(--pad);padding-right:var(--pad)}.ss-zcard{flex:0 0 82%;scroll-snap-align:start}.ss-combos{grid-template-columns:1fr}}
+
+/* 修正：外層 section 不分欄，改由 .ss-book-grid 分「說明｜表單」兩欄 */
+section.sq-book,section.sq-book--steps{display:block!important;max-width:none!important;margin:0!important;padding:72px 0!important;background:var(--paper-2)!important}
+.ss-book-grid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:40px;align-items:start}
+.ss-book-grid .sq-book__head{position:sticky;top:96px;padding-top:0;margin:0}
+.ss-book-grid > form{margin-top:0!important}
+.ss-book-grid .sq-apps{grid-column:2}
+@media (max-width:900px){.ss-book-grid{grid-template-columns:1fr}.ss-book-grid .sq-book__head{position:static}.ss-book-grid .sq-apps{grid-column:auto}}
+
+.ss-combos .ss-btn--ghost{align-self:flex-start;margin-top:4px}
+.ss-zcard h3,.ss-section__head p{text-wrap:pretty}

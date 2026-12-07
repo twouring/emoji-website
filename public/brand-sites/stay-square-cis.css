@@ -18,14 +18,14 @@
 .ss-official .ss-btn--accent{color:#fff}
 
 *,*::before,*::after{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:84px}
+html{scroll-padding-top:84px}@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 body.ss{margin:0;font-family:var(--f-zh);background:var(--paper);color:var(--ink);line-height:1.75;font-size:16px;-webkit-font-smoothing:antialiased}
 .ss:lang(ja){--f-zh:"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif}
-.ss img{display:block;max-width:100%;height:auto}
-.ss h1,.ss h2,.ss h3,.ss p,.ss ul,.ss ol,.ss dl,.ss dd,.ss figure{margin:0}
-.ss h1,.ss h2,.ss h3{line-height:1.25}
-.ss a{color:inherit}
-.ss button{font:inherit;cursor:pointer}
+:where(.ss) img{display:block;max-width:100%;height:auto}
+:where(.ss) :where(h1,h2,h3,p,ul,ol,dl,dd,figure){margin:0}
+:where(.ss) :where(h1,h2,h3){line-height:1.25}
+:where(.ss) a{color:inherit}
+:where(.ss) button{font:inherit;cursor:pointer}
 .ss :focus-visible{outline:3px solid var(--cobalt);outline-offset:3px}
 .ss [hidden]{display:none!important}
 .ss-wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--pad)}
@@ -87,8 +87,8 @@ body.ss{margin:0;font-family:var(--f-zh);background:var(--paper);color:var(--ink
 .ss-hero__meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:22px;font-size:14px;color:var(--muted)}
 .ss-hero__meta b{font-family:var(--f-en);color:var(--navy)}
 /* 缺角方框：取自 Logo 外框，放在主圖後方偏移 */
-.ss-frame{position:relative;margin:0 28px 28px 0}
-.ss-frame::before{content:"";position:absolute;inset:28px -28px -28px 28px;border:8px solid var(--navy);border-radius:24px 24px 0 24px;clip-path:polygon(0 0,100% 0,100% 72%,calc(100% - 10px) 72%,calc(100% - 10px) calc(100% - 8px),100% calc(100% - 8px),100% 100%,0 100%);z-index:0}
+.ss-frame{position:relative;margin:0 20px 20px 0}
+.ss-frame::before{content:"";position:absolute;inset:20px -20px -20px 20px;border:8px solid var(--navy);border-radius:24px 24px 0 24px;clip-path:polygon(0 0,100% 0,100% 72%,calc(100% - 10px) 72%,calc(100% - 10px) calc(100% - 8px),100% calc(100% - 8px),100% 100%,0 100%);z-index:0}
 .ss-frame img{position:relative;z-index:1;border-radius:24px;width:100%;aspect-ratio:4/3;object-fit:cover}
 
 /* 區段 */
