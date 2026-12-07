@@ -63,9 +63,11 @@ jobs:
           # 廣告歸因（KK 12/7）：Pixel ID 公開；ATTRIBUTION_API_KEY 為 repo secret，沒設就不帶（官網只接受 ADMIN_API_KEY）
           META_PIXEL_ID: '1643272883590523'
           ATTRIBUTION_API_KEY: ${{ secrets.ATTRIBUTION_API_KEY }}
+          META_CAPI_TOKEN: ${{ secrets.META_CAPI_TOKEN }}
         run: |
           ADS_ENV="META_PIXEL_ID=$META_PIXEL_ID"
           [ -n "$ATTRIBUTION_API_KEY" ] && ADS_ENV="$ADS_ENV,ATTRIBUTION_API_KEY=$ATTRIBUTION_API_KEY"
+          [ -n "$META_CAPI_TOKEN" ] && ADS_ENV="$ADS_ENV,META_CAPI_TOKEN=$META_CAPI_TOKEN"
           gcloud run deploy "$SERVICE" --image "$IMAGE:${{ github.sha }}" --region "$REGION" --project "$PROJECT_ID" --update-env-vars "$ADS_ENV" --quiet
           gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)'
           gcloud run deploy "$ADMIN_SERVICE" --image "$IMAGE:${{ github.sha }}" --region "$REGION" --project "$PROJECT_ID" --quiet
