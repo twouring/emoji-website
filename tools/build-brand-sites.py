@@ -87,6 +87,8 @@ def sec_h2(hid, zh, en, ja):
 
 
 FONTS_DEFAULT = 'family=Cormorant+Garamond:wght@500;600&family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@500;700'
+# 三點水 CIS v1.0（12/8）：Noto Serif TC 標題、Cormorant Garamond 斜體英文小標與價格、Noto Sans TC 內文
+FONTS_3AM = 'family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500'
 # 在咖啡：內文 Noto Sans TC；標題／時間／價格用自架點陣字 Cubic 11（at-cafe.css @font-face，2026-12-05 日式復古改版）
 FONTS_CAFE = 'family=Noto+Sans+TC:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400'
 
@@ -96,7 +98,7 @@ def head(slug, title, desc, ld_override=None):
     url = page_url(b['host'], L)
     root = f"https://{b['host']}/"
     cafe = slug == 'at-cafe'
-    extra_css = {'3am': '\n<link rel="preload" as="image" href="/brand-sites/assets/3am/clam-soup-1800.webp" media="(min-width: 761px)">\n<link rel="stylesheet" href="/brand-sites/3am-dark-room.css">',
+    extra_css = {'3am': '\n<link rel="preload" as="image" href="/brand-sites/assets/3am/cis/hero-room.webp">\n<link rel="stylesheet" href="/brand-sites/3am-dark-room.css">\n<link rel="stylesheet" href="/brand-sites/3am-cis.css">',
                  'stay-square': '\n<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700' + ('&family=Noto+Sans+JP:wght@400;500;700' if L == 'ja' else '') + '&display=swap" rel="stylesheet">\n<link rel="stylesheet" href="/brand-sites/stay-square.css">',
                  'rest-book': '\n<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=' + ('Shippori+Mincho:wght@400;500;600' if L == 'ja' else 'Noto+Serif+TC:wght@400;500;600') + '&display=swap" rel="stylesheet">\n<link rel="stylesheet" href="/brand-sites/rest-book.css">'}.get(slug, '')
     if cafe:  # 在咖啡專用樣式＋首圖預載＋js 旗標（捲動淡入）
@@ -105,7 +107,7 @@ def head(slug, title, desc, ld_override=None):
                      '\n<link rel="preload" as="image" href="/brand-sites/assets/atcafe/vinyl-hero-800.webp" '
                      'imagesrcset="/brand-sites/assets/atcafe/vinyl-hero-800.webp 800w, /brand-sites/assets/atcafe/vinyl-hero-1400.webp 1400w" imagesizes="(max-width: 760px) 100vw, 50vw">'
                      '\n<script>document.documentElement.classList.add("js")</script>')
-    fonts = FONTS_CAFE if cafe else FONTS_DEFAULT
+    fonts = FONTS_CAFE if cafe else (FONTS_3AM + ('&family=Noto+Serif+JP:wght@500' if L == 'ja' else '')) if slug == '3am' else FONTS_DEFAULT
     og_img = 'brand-sites/assets/atcafe/vinyl-hero-1400.webp' if cafe else 'brand-sites/assets/3am/spread-1440.webp' if slug == '3am' else 'brand-sites/assets/stay/real-shoji.webp' if slug == 'stay-square' else f'brand-sites/assets/{slug}-avatar.webp'
     ld = ''
     if b['schema']:
@@ -119,18 +121,19 @@ def head(slug, title, desc, ld_override=None):
     hire_css = '\n<link rel="stylesheet" href="/brand-sites/hire.css">' if slug in HIRE else ''
     hire_attr = ' data-sq-lazy' if slug in HIRE else ''
     alts = ''.join(f'<link rel="alternate" hreflang="{HTML_LANG[l]}" href="{page_url(b["host"], l)}">\n' for l in LANGS)
+    icons = ('<link rel="icon" href="/brand-sites/assets/3am/cis/favicon-32.png" type="image/png">\n<link rel="apple-touch-icon" href="/brand-sites/assets/3am/cis/favicon-180.png">' if slug == '3am' else
+             f'<link rel="icon" href="/brand-sites/assets/{slug}-avatar.webp" type="image/webp">\n<link rel="apple-touch-icon" href="/brand-sites/assets/{slug}-avatar.webp">')
     alts += f'<link rel="alternate" hreflang="x-default" href="{page_url(b["host"], "zh")}">\n'
     return f'''<!DOCTYPE html>
 <html lang="{HTML_LANG[L]}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="{b['color']}">
+<meta name="theme-color" content="{'#0B1426' if slug == '3am' else b['color']}">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{url}">
-{alts}<link rel="icon" href="/brand-sites/assets/{slug}-avatar.webp" type="image/webp">
-<link rel="apple-touch-icon" href="/brand-sites/assets/{slug}-avatar.webp">
+{alts}{icons}
 <meta property="og:url" content="{url}">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
@@ -547,6 +550,18 @@ TAM_LIGHTBOX = '''<script>(function(){var d=document.createElement("dialog"),lan
 '''
 
 
+TAM_CIS_JS = '''<script src="/brand-sites/3am-motifs.js"></script>
+<script>(function(){var b=document.body;b.classList.add("cis-js");
+var A="/brand-sites/assets/3am/cis/";if(window.ThreeAM)ThreeAM.motifs({room:A+"hero-room.jpg",plum:A+"plum-branch-dark.webp",plumInk:A+"plum-branch-light.webp"});
+var h=document.querySelector(".tam-hero");if(h){var c=h.querySelector(".tam-hero__copy");if(c)[].forEach.call(c.children,function(x,i){x.classList.add("rv");x.style.transitionDelay=(1.1+i*.15)+"s"});
+var go=function(){if(h.classList.contains("go"))return;h.classList.add("go");h.querySelectorAll(".rv").forEach(function(r){r.classList.add("seen")})};requestAnimationFrame(function(){requestAnimationFrame(go)});setTimeout(go,120);setTimeout(function(){b.classList.add("cis-done")},1800)}
+var secs=document.querySelectorAll("main>section:not(.tam-hero)");secs.forEach(function(s){s.classList.add("cis-io");s.querySelectorAll(".bs-sec__head,.tam-food__head,.tam-plate,.tam-bites>li,.bs-facts,.bs-gallery figure,.bs-story__body,.bs-faq,.bs-visit").forEach(function(r,i){r.classList.add("rv");if(r.matches(".tam-plate,.tam-bites>li,.bs-gallery figure"))r.style.transitionDelay=((i%4)*.1)+"s"})});
+if("IntersectionObserver" in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("seen");io.unobserve(e.target)}})},{threshold:.12});
+secs.forEach(function(s){io.observe(s)});document.querySelectorAll(".cis-io .rv").forEach(function(r){io.observe(r)})}else{document.querySelectorAll(".cis-io,.rv").forEach(function(r){r.classList.add("seen")})}
+document.querySelectorAll(".bs--3am .bs-btn").forEach(function(x){x.addEventListener("pointermove",function(e){var r=x.getBoundingClientRect();x.style.setProperty("--x",(e.clientX-r.left)+"px");x.style.setProperty("--y",(e.clientY-r.top)+"px")})})})()</script>
+'''
+
+
 def page_3am():
     s = '3am'
     reserve = www('/reserve')
@@ -560,15 +575,15 @@ def page_3am():
     plates = ''.join(tam_plate(*p) for p in TAM_PLATES)
     out += f'''<main id="content">
 <section class="bs-hero tam-hero">
-  <picture class="tam-hero__photo">
-    <source media="(max-width: 760px)" srcset="{TAM}spread-m-800.webp 800w, {TAM}spread-m-1400.webp 1400w" sizes="100vw" width="1400" height="2098">
-    <img src="{TAM}spread-1440.webp" srcset="{TAM}spread-1440.webp 1440w, {TAM}spread-2400.webp 2400w" sizes="100vw" width="2400" height="1350" alt="{t('三點水的一桌料理：唐揚雞、蛤蜊雞湯、蕎麥麵、鮭魚、番茄、鳳尾蝦與兩杯酒', 'A full table at 3AM: karaage, clam soup, soba, salmon, tomato, shrimp and two glasses', '三點水のテーブル：唐揚げ、あさりのスープ、そば、サーモン、トマト、海老と二杯のグラス')}" fetchpriority="high" decoding="async">
-  </picture>
+  <img class="cis-hero__img" src="{TAM}cis/hero-room.webp" width="1080" height="1350" alt="{t('三點水店內：入夜後的吧檯與桌席', 'Inside 3AM after dark: the counter and tables', '夜の三點水：カウンターとテーブル席')}" fetchpriority="high" decoding="async">
+  <canvas class="mt" data-m="rain" data-seed="6" data-dens=".55" data-src="room" data-blur="7" aria-hidden="true"></canvas>
+  <canvas class="mt" data-m="plum" data-scale=".32" data-petals="2" data-alpha=".85" aria-hidden="true"></canvas>
+  <div class="cis-curtain" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
   <div class="wrap tam-hero__in">
     <div class="tam-hero__copy">
       <h1>{t('台北車站旁的深夜食堂', 'Late-night dining by Taipei Main Station', '台北駅そばの深夜食堂')}<span class="en">三點水 3AM</span></h1>
       <p class="bs-hero__lede">{t('晚餐、宵夜，或是下班後想好好吃一頓飯，都歡迎您來。我們以<span class="tam-keep">日式料理</span>為主，也備有清酒與梅酒，每天營業到凌晨三點。', 'Whether it is dinner, a late-night bite or a proper meal after work, you are welcome here. We serve Japanese-style dishes with sake and umeshu, open every day until 3 a.m.', '夕食にも夜食にも、仕事帰りにしっかり食べたい夜にも、どうぞお越しください。和の料理を中心に、日本酒や梅酒もご用意しています。毎日深夜3時まで営業しています。')}</p>
-      <div class="bs-hero__actions"><a class="bs-btn" href="{reserve}">{t('線上訂位', 'Book a table', 'オンライン予約')}</a><a class="bs-text-link" href="#menu">{t('看菜單與價格', 'See menu and prices', 'メニューと価格を見る')}</a></div>
+      <div class="bs-hero__actions"><a class="bs-btn cis-cta" href="{reserve}">{t('線上訂位', 'Book a table', 'オンライン予約')}</a><a class="bs-text-link" href="#menu">{t('看菜單與價格', 'See menu and prices', 'メニューと価格を見る')}</a></div>
     </div>
     <p class="bs-hero__meta"><b>18:00–03:00</b><span>{t('每天 · 台北車站 Z10 出口斜對面', 'Daily · across from Exit Z10', '毎日 · Z10出口の斜め向かい')}</span></p>
   </div>
@@ -638,7 +653,7 @@ def page_3am():
          t('可以。我們以料理為主、酒類為輔，仍請依每人最低消費點餐。', 'Yes. We are mainly a kitchen, and the per-person minimum spend still applies.', 'はい。お料理が中心のお店のため、お一人様の最低ご利用額はご了承ください。')),
         (t('怎麼訂位？', 'How do I book?', '予約はどうすればいいですか？'),
          t('建議先線上訂位，比較能確保有位子。沒有訂位也歡迎直接來，我們會依現場座位安排。', 'Booking online is the best way to be sure of a seat. Walk-ins are welcome too; we will seat you as tables allow.', '事前のオンライン予約がおすすめです。ご予約なしでも歓迎です。空席状況に合わせてご案内します。'))])}
-  <div class="bs-menu__cta"><a class="bs-btn" href="{reserve}">{t('線上訂位', 'Book a table', 'オンライン予約')}</a></div>
+  <div class="bs-menu__cta"><a class="bs-btn cis-cta" href="{reserve}">{t('線上訂位', 'Book a table', 'オンライン予約')}</a></div>
 </div></section>
 '''
     out += hire_section(t('包場時段不對外營業；開始時間 18:00–23:00，可連續訂多個時段（可跨午夜）。', 'We close to other guests during your slots. Start between 18:00 and 23:00; book several slots in a row, past midnight if you like.', '貸切中は一般営業を休止します。開始は 18:00–23:00、連続した枠（深夜をまたいでも可）も予約できます。'))
@@ -646,7 +661,11 @@ def page_3am():
                   (t('最後點餐', 'Last orders', 'ラストオーダー'), t('餐點 02:00、飲品 02:30', 'Food 02:00, drinks 02:30', 'お料理 02:00、お飲み物 02:30'))], s)
     out += '</main>\n'
     out += footer_html(s, [(t('訂位', 'Book', '予約'), reserve), (t('查看菜單', 'View menu', 'メニュー'), '#menu')])
-    return out.replace('</body>', TAM_LIGHTBOX + '</body>')
+    out = out.replace('/brand-sites/assets/3am-logo-h.webp', '/brand-sites/assets/3am/cis/logo-white.webp').replace('/brand-sites/assets/3am-logo.webp"', '/brand-sites/assets/3am/cis/logo-white.webp"')
+    out = out.replace('<footer class="bs-foot">', '<div class="cis-wvstage" role="presentation"></div>\n<footer class="bs-foot">', 1)
+    out = out.replace('<div class="bs-foot__bottom"><p class="bs-foot__legal">', '<div class="bs-foot__bottom"><div><p class="cis-credit">三點水 3AM ｜ emoji — Taiwan Talent Hub</p><p class="bs-foot__legal">', 1)
+    out = out.replace('</p><nav class="lang-switch bs-lang bs-lang--foot"', '</p></div><nav class="lang-switch bs-lang bs-lang--foot"', 1)
+    return out.replace('</body>', TAM_LIGHTBOX + TAM_CIS_JS + '</body>')
 
 
 # ---------------------------------------------------------------- 等等空間
