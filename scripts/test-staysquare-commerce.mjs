@@ -97,20 +97,20 @@ test('前端只在本站存 token、結帳帶 return_host', () => {
   assert.match(js, /form\.requestSubmit/, '第 5 步底部按鈕直接送出');
 });
 
-// 包場加購（KK 2026-11-29）：buffet 500／750、套餐 750／1,000（每人、全體人數）；加購餐飲免場地費；自帶外食清潔費 100／人
-test('加購價格與免場地費規則', () => {
+// 包場加購：buffet 500／750、套餐 750／1,000（每人、全體人數）；加購餐飲僅折抵 1 時段；自帶外食清潔費 100／人
+test('加購價格與一時段場地費折抵規則', () => {
   assert.deepEqual(Object.fromEntries(Object.entries(STAY_CATERING).map(([k, c]) => [k, [c.soft, c.alcohol]])), { buffet: [500, 750], set: [750, 1000] });
   assert.equal(OUTSIDE_FOOD_FEE, 100);
   const plain = quoteStayHire({ zone: 'AB', slots: 2, attendees: 20 });
   assert.equal(plain.fee_twd, 6000, '沒加購＝場地費');
   const buffet = quoteStayHire({ zone: 'AB', slots: 2, attendees: 20, catering: 'buffet' });
-  assert.equal(buffet.venue_twd, 0); assert.equal(buffet.venue_waived, true); assert.equal(buffet.fee_twd, 10000, 'buffet 無酒精 500×20，免場地費');
-  assert.equal(quoteStayHire({ zone: 'AB', slots: 2, attendees: 20, catering: 'buffet', alcohol: true }).fee_twd, 15000);
+  assert.equal(buffet.venue_twd, 3000); assert.equal(buffet.venue_waived_twd, 3000); assert.equal(buffet.venue_waived, true); assert.equal(buffet.fee_twd, 13000, 'buffet 無酒精 500×20，只折抵 1 時段 NT$3,000');
+  assert.equal(quoteStayHire({ zone: 'AB', slots: 2, attendees: 20, catering: 'buffet', alcohol: true }).fee_twd, 18000);
   assert.equal(quoteStayHire({ zone: 'A', slots: 1, attendees: 10, catering: 'set' }).fee_twd, 7500);
   assert.equal(quoteStayHire({ zone: 'A', slots: 1, attendees: 10, catering: 'set', alcohol: true }).fee_twd, 10000);
   assert.equal(quoteStayHire({ zone: 'A', slots: 1, attendees: 10, alcohol: true }).fee_twd, 1800, '沒選餐飲時酒精選項無效');
   assert.equal(quoteStayHire({ zone: 'A', slots: 1, attendees: 10, outside_food: true }).fee_twd, 2800, '場地費＋清潔費 100×10');
-  assert.equal(quoteStayHire({ zone: 'A', slots: 1, attendees: 10, catering: 'buffet', outside_food: true }).fee_twd, 6000, '餐飲＋清潔費，免場地費');
+  assert.equal(quoteStayHire({ zone: 'A', slots: 1, attendees: 10, catering: 'buffet', outside_food: true }).fee_twd, 6000, '餐飲＋清潔費，1 時段全額折抵');
   assert.ok(quoteStayHire({ zone: 'A', slots: 1, attendees: 10, catering: 'toString' }).error);
   assert.ok(quoteStayHire({ zone: 'A', slots: 1, attendees: 16 }).error, '人數上限照舊');
 });
@@ -118,7 +118,7 @@ test('加購價格與免場地費規則', () => {
 test('分區包場申請帶加購：存 addons、應付金額含餐飲與清潔費', () => {
   const v = normalizeEventApplication({ ...base, zone: 'A', attendees: '10', catering: 'set', alcohol: true, outside_food: true, equipment: ['mic', 'hdmi', 'mic'] }).value;
   assert.deepEqual(v.addons, { catering: 'set', alcohol: true, outside_food: true, equipment: ['mic', 'hdmi'] });
-  assert.equal(applicationDeposit(v), 5500, '套餐含酒 1,000×10＋清潔費 100×10＝11,000，免場地費；先收 50% 訂金');
+  assert.equal(applicationDeposit(v), 5500, '單一時段套餐含酒 1,000×10＋清潔費 100×10＝11,000，折抵場地費；先收 50% 訂金');
   assert.match(addonsText(v), /套餐（有酒精）× 10 人/);
   assert.match(addonsText(v), /麥克風與喇叭/);
   const none = normalizeEventApplication({ ...base, zone: 'A', attendees: '10' }).value;

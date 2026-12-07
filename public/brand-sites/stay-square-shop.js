@@ -15,7 +15,7 @@
       saved: '已登入，請確認內容後按「送出並付款」。', total: '場地費合計', free: '會員免費（以送出時的有效方案為準）', slot: '時段',
       pay: '送出並付款', submit: '送出申請', loginFirst: '送出前請先登入言文字帳號。', apps: '我的包場申請',
       st: { pending: '待確認', approved: '已確認', rejected: '未通過' }, unpaid: '尚未付款', payNow: '付款', paidTag: '已付款', freeTag: '免場地費', ppl: ' 人',
-      venueFee: '場地費', waived: '加購餐飲免場地費', orig: '原價', catering: '餐飲', cleaning: '外食清潔費', grand: '應付合計', perP: '／人', soft: '無酒精', alc: '含酒精', buffet: 'Buffet', set: '套餐',
+      venueFee: '場地費', waived: '加購餐飲折抵 1 時段', orig: '原價', catering: '餐飲', cleaning: '外食清潔費', grand: '應付合計', perP: '／人', soft: '無酒精', alc: '含酒精', buffet: 'Buffet', set: '套餐',
       availLoading: '查詢空檔中…', availOpen: '可預約', availCap: '人數超過上限', availBusy: '已有預約', availEvening: '平日 18:00 前不開放', availFail: '暫時查不到空檔，送出時仍會再檢查。', availPick: '所選時段：', overCap: '人數超過這個區域的上限，請改選較大的區域。', notOpen: '這個區域在所選時段已有預約或不開放，請改選。', endsLabel: '結束 ',
       stepOf: '步驟 ', rvTime: '時間', rvPpl: '人數', rvZone: '區域', rvEquip: '設備', rvFood: '餐飲', rvOut: '外食', none: '無', noFood: '不加購', outYes: '自帶（清潔費）', outNo: '不帶', pickDate: '請先選日期。',
       calBooked: '已預約', calHeld: '保留中', calEvent: '活動', calMine: '你的預約', calPick: '你選的', calClosed: '平日白天不開放', wd: ['日','一','二','三','四','五','六'], calMore: '後 7 天', calLess: '前 7 天',
@@ -27,7 +27,7 @@
       saved: 'You are signed in. Check the details and select “Submit and pay”.', total: 'Venue fee', free: 'Free for members (checked on submission)', slot: 'slot',
       pay: 'Submit and pay', submit: 'Submit request', loginFirst: 'Please sign in with your emoji account first.', apps: 'My venue bookings',
       st: { pending: 'Awaiting confirmation', approved: 'Confirmed', rejected: 'Declined' }, unpaid: 'Unpaid', payNow: 'Pay', paidTag: 'Paid', freeTag: 'No venue fee', ppl: ' people',
-      venueFee: 'Venue fee', waived: 'waived with food', orig: 'was', catering: 'Food', cleaning: 'Outside-food cleaning fee', grand: 'Total due', perP: ' per person', soft: 'soft drinks', alc: 'with alcohol', buffet: 'Buffet', set: 'Set meal',
+      venueFee: 'Venue fee', waived: '1 session waived with catering', orig: 'was', catering: 'Food', cleaning: 'Outside-food cleaning fee', grand: 'Total due', perP: ' per person', soft: 'soft drinks', alc: 'with alcohol', buffet: 'Buffet', set: 'Set meal',
       availLoading: 'Checking availability…', availOpen: 'Open', availCap: 'Too small for your group', availBusy: 'Booked', availEvening: 'Not before 18:00 on weekdays', availFail: 'Could not load availability; we check again when you submit.', availPick: 'Selected time: ', overCap: 'Too many people for this area. Please choose a larger one.', notOpen: 'This area is booked or not open at that time. Please choose another.', endsLabel: 'ends ',
       stepOf: 'Step ', rvTime: 'Time', rvPpl: 'People', rvZone: 'Area', rvEquip: 'Equipment', rvFood: 'Food', rvOut: 'Outside food', none: 'None', noFood: 'None', outYes: 'Yes (cleaning fee)', outNo: 'No', pickDate: 'Please pick a date first.',
       calBooked: 'Booked', calHeld: 'On hold', calEvent: 'Event', calMine: 'Yours', calPick: 'Selected', calClosed: 'Not on weekday daytime', wd: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], calMore: 'Next 7 days', calLess: 'Previous 7 days',
@@ -39,7 +39,7 @@
       saved: 'ログインしました。内容を確認して「送信して支払う」を押してください。', total: '会場費合計', free: '会員は無料（送信時の有効プランで判定）', slot: '枠',
       pay: '送信して支払う', submit: '申請を送信', loginFirst: '送信する前に言文字アカウントでログインしてください。', apps: '貸切の申請状況',
       st: { pending: '確認中', approved: '確定', rejected: '不可' }, unpaid: '未払い', payNow: '支払う', paidTag: '支払い済み', freeTag: '会場費なし', ppl: '名',
-      venueFee: '会場費', waived: '飲食追加で無料', orig: '通常', catering: '飲食', cleaning: '持ち込み清掃費', grand: 'お支払い合計', perP: '／名', soft: 'ソフトドリンク', alc: 'アルコールあり', buffet: 'ビュッフェ', set: 'セットメニュー',
+      venueFee: '会場費', waived: 'ケータリングで1時間枠を値引き', orig: '通常', catering: '飲食', cleaning: '持ち込み清掃費', grand: 'お支払い合計', perP: '／名', soft: 'ソフトドリンク', alc: 'アルコールあり', buffet: 'ビュッフェ', set: 'セットメニュー',
       availLoading: '空き状況を確認中…', availOpen: '予約可', availCap: '人数が上限超過', availBusy: '予約済み', availEvening: '平日18:00前は不可', availFail: '空き状況を取得できません。送信時に再確認します。', availPick: '選択した時間：', overCap: 'このエリアの上限人数を超えています。広いエリアをお選びください。', notOpen: 'このエリアは選んだ時間に予約済みか利用できません。別のエリアをお選びください。', endsLabel: '終了 ',
       stepOf: 'ステップ ', rvTime: '日時', rvPpl: '人数', rvZone: 'エリア', rvEquip: '機材', rvFood: '飲食', rvOut: '持ち込み', none: 'なし', noFood: '追加なし', outYes: 'あり（清掃費）', outNo: 'なし', pickDate: '先に日付を選んでください。',
       calBooked: '予約済み', calHeld: '仮押さえ', calEvent: 'イベント', calMine: 'あなたの予約', calPick: '選択中', calClosed: '平日日中は不可', wd: ['日','月','火','水','木','金','土'], calMore: '次の7日', calLess: '前の7日',
@@ -155,8 +155,8 @@
     var opt = form.zone.selectedOptions[0], n = Number(form.slots.value) || 1, ppl = Math.max(0, Number(form.attendees.value) || 0);
     var fee = (Number(opt && opt.getAttribute('data-fee')) || 0) * n, a = addons(), c = a.catering && $('input[name="catering"][value="' + a.catering + '"]', form);
     var unit = c ? Number(c.getAttribute(a.alcohol ? 'data-alcohol' : 'data-soft')) : 0, food = unit * ppl, clean = a.outside_food ? 100 * ppl : 0;
-    var venue = a.catering ? 0 : fee;
-    return { list: fee, venue: venue, unit: unit, food: food, clean: clean, total: venue + food + clean, ppl: ppl, a: a };
+    var waived = a.catering ? Math.min(Number(opt && opt.getAttribute('data-fee')) || 0, fee) : 0, venue = fee - waived;
+    return { list: fee, venue: venue, waived: waived, unit: unit, food: food, clean: clean, total: venue + food + clean, ppl: ppl, a: a };
   }
   var LP = L === 'en' ? ' (' : '（', RP = L === 'en' ? ')' : '）';
   function row(dl, k, v) { var dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; v.split('\n').forEach(function (x, i) { if (i) dd.appendChild(document.createElement('br')); dd.appendChild(document.createTextNode(x)); }); dl.appendChild(dt); dl.appendChild(dd); }
@@ -178,7 +178,7 @@
     if (drink) drink.hidden = !b.a.catering;
     if (dl) {
       dl.textContent = '';
-      row(dl, T.venueFee, b.a.catering ? money(0) + '\n' + T.waived + LP + T.orig + ' ' + money(b.list) + RP : money(fee) + ' × ' + n + ' ' + T.slot + ' = ' + money(b.list) + (free ? '　' + T.free : ''));
+      row(dl, T.venueFee, b.a.catering ? money(fee) + ' × ' + n + ' ' + T.slot + ' = ' + money(b.list) + '\n− ' + money(b.waived) + ' ' + T.waived + '\n= ' + money(b.venue) : money(fee) + ' × ' + n + ' ' + T.slot + ' = ' + money(b.list) + (free ? '　' + T.free : ''));
       if (b.a.catering) row(dl, T.catering, T[b.a.catering] + LP + (b.a.alcohol ? T.alc : T.soft) + RP + '\n' + money(b.unit) + T.perP + ' × ' + b.ppl + ' = ' + money(b.food));
       if (b.a.outside_food) row(dl, T.cleaning, money(100) + T.perP + ' × ' + b.ppl + ' = ' + money(b.clean));
     }
