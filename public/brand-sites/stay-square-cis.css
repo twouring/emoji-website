@@ -5,8 +5,10 @@
  */
 :root{
   --navy:#2B4064; --paper:#FBFAF6; --ink:#1B1A17;
-  --cobalt:#2348C7; --sky:#A9C1F0; --vermilion:#F0512D; --moss:#1F7A5C;
-  --navy-t:#D9DEE8; --cobalt-t:#DCE5F9; --verm-t:#FBD9CD; --moss-t:#D3E8DE; --ink-t:#E4E0D6;
+  --cobalt:#2348C7; --sky:#A9C1F0; --yellow:#FFDE34; --yellow-strong:#F2CB00; --moss:#1F7A5C;
+  --navy-t:#D9DEE8; --cobalt-t:#DCE5F9; --yellow-t:#FFF3BF; --moss-t:#D3E8DE; --ink-t:#E4E0D6;
+  /* Backward-compatible aliases: all former red accents now use emoji yellow. */
+  --vermilion:var(--yellow); --verm-t:var(--yellow-t);
   --paper-2:#F2EEE5; --paper-3:#ECE8DE; --line:#E4E0D6; --muted:#6B6558; --ink-soft:#3A362E;
   --f-zh:"Noto Sans TC","Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",sans-serif;
   --f-en:"Jost","Futura","Avenir Next",var(--f-zh);
@@ -33,7 +35,7 @@ body.ss{margin:0;font-family:var(--f-zh);background:var(--paper);color:var(--ink
 .skip-link:focus{top:12px}
 .sq-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .ss-kicker{font-family:var(--f-en);font-size:1rem;letter-spacing:.2em;font-weight:500;text-transform:uppercase;color:var(--muted)}
-.ss-pend{background:var(--verm-t);color:#7a1f0b;border-radius:4px;padding:0 4px;font-size:1em}
+.ss-pend{background:var(--verm-t);color:#6B4E00;border-radius:4px;padding:0 4px;font-size:1em}
 
 /* 按鈕：主要／活動／次要／文字連結 */
 .ss-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:48px;padding:0 22px;border-radius:12px;border:2px solid transparent;font:700 16px/1.2 var(--f-zh);text-decoration:none;cursor:pointer;transition:background .15s,transform .15s,border-color .15s}
@@ -41,7 +43,7 @@ body.ss{margin:0;font-family:var(--f-zh);background:var(--paper);color:var(--ink
 .ss-btn--primary{background:var(--navy);color:#fff}
 .ss-btn--primary:hover{background:#22344F}
 .ss-btn--accent{background:var(--vermilion);color:var(--ink)}
-.ss-btn--accent:hover{background:#D9431F}
+.ss-btn--accent:hover{background:var(--yellow-strong)}
 .ss-btn--outline{background:transparent;color:var(--navy);border-color:var(--navy)}
 .ss-btn--outline:hover{background:var(--navy-t)}
 .ss-btn--ghost{background:transparent;color:var(--navy);padding:0 4px;min-height:0;text-decoration:none}
@@ -51,7 +53,7 @@ body.ss{margin:0;font-family:var(--f-zh);background:var(--paper);color:var(--ink
 
 /* 系列標籤 */
 .ss-chip{display:inline-flex;align-items:center;gap:6px;font:500 16px/1 var(--f-en);letter-spacing:.14em;padding:6px 10px;border-radius:7px;background:var(--navy-t);color:var(--navy);text-transform:uppercase}
-.ss-chip--plan{background:var(--cobalt-t);color:#16307f}.ss-chip--event{background:var(--verm-t);color:#7a1f0b}.ss-chip--people{background:var(--moss-t);color:#0f4a36}.ss-chip--news{background:var(--ink-t);color:var(--ink)}
+.ss-chip--plan{background:var(--cobalt-t);color:#16307f}.ss-chip--event{background:var(--verm-t);color:#6B4E00}.ss-chip--people{background:var(--moss-t);color:#0f4a36}.ss-chip--news{background:var(--ink-t);color:var(--ink)}
 
 /* H00 頂欄＋手機選單 */
 .ss-header{position:sticky;top:0;z-index:20;background:rgba(251,250,246,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
@@ -80,7 +82,7 @@ body.ss{margin:0;font-family:var(--f-zh);background:var(--paper);color:var(--ink
 }
 
 /* H01 首屏 */
-.ss-hero{display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center;padding:64px 0 72px}
+.ss-hero{display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center;padding:64px var(--pad) 72px}
 .ss-hero h1{font-size:clamp(2.25rem,4.6vw,3.5rem);font-weight:900;margin:14px 0 18px;letter-spacing:.02em}
 .ss-hero p{color:var(--ink-soft);max-width:30em}
 .ss-hero__acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
@@ -224,12 +226,16 @@ body.ss{margin:0;font-family:var(--f-zh);background:var(--paper);color:var(--ink
 /* RWD */
 @media (max-width:900px){
   .ss-hero,.ss-about,.ss-venue,.ss-plans,.ss-access,.ss-footer__in{grid-template-columns:1fr}
-  .ss-hero{gap:36px;padding:40px 0 56px}
+  .ss-hero{gap:36px;padding:40px var(--pad) 56px}
   .ss-zones{grid-template-columns:1fr 1fr}
   .ss-visit{grid-template-columns:1fr}
   .ss-access{padding:28px;gap:20px}
 }
 @media (max-width:560px){
+  .ss-hero{padding-top:32px;padding-bottom:48px}
+  .ss-kicker{display:block;letter-spacing:.1em}
+  .ss-hero__meta{gap:8px 14px}
+  .ss-frame{margin:0 12px 12px 0}
   .ss-zones{grid-template-columns:1fr}
   .ss-venue__areas{grid-template-columns:repeat(3,1fr)}
   .ss-gallery{grid-template-columns:1fr 1fr;grid-auto-rows:140px}

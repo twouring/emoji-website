@@ -305,7 +305,7 @@ section.sq-book,section.sq-book--steps{display:block!important;max-width:none!im
 .ss-meal p{font-size:16px;color:var(--ink-soft);margin:0}
 .ss-meal dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 0}
 .ss-meal dl div{background:var(--verm-t);border-radius:12px;padding:10px 12px}
-.ss-meal dt{font-size:16px;font-weight:700;color:#7a1f0b}
+.ss-meal dt{font-size:16px;font-weight:700;color:#6B4E00}
 .ss-meal dd{margin:0;font:700 1.35rem var(--f-en)}
 .ss-meal dd small{font:500 16px var(--f-zh);color:var(--muted)}
 .ss-meal--brands{background:var(--paper-2);border-color:var(--paper-2)}
