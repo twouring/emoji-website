@@ -98,7 +98,7 @@ def head(slug, title, desc, ld_override=None):
     url = page_url(b['host'], L)
     root = f"https://{b['host']}/"
     cafe = slug == 'at-cafe'
-    extra_css = {'3am': '\n<link rel="preload" as="image" href="/brand-sites/assets/3am/cis/hero-room.webp">\n<link rel="stylesheet" href="/brand-sites/3am-dark-room.css">\n<link rel="stylesheet" href="/brand-sites/3am-cis.css">',
+    extra_css = {'3am': '\n<link rel="preload" as="image" href="/brand-sites/assets/3am/spread-1440.webp" media="(min-width: 761px)">\n<link rel="stylesheet" href="/brand-sites/3am-dark-room.css">\n<link rel="stylesheet" href="/brand-sites/3am-cis.css">',
                  'stay-square': '\n<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700' + ('&family=Noto+Sans+JP:wght@400;500;700' if L == 'ja' else '') + '&display=swap" rel="stylesheet">\n<link rel="stylesheet" href="/brand-sites/stay-square.css">',
                  'rest-book': '\n<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=' + ('Shippori+Mincho:wght@400;500;600' if L == 'ja' else 'Noto+Serif+TC:wght@400;500;600') + '&display=swap" rel="stylesheet">\n<link rel="stylesheet" href="/brand-sites/rest-book.css">'}.get(slug, '')
     if cafe:  # 在咖啡專用樣式＋首圖預載＋js 旗標（捲動淡入）
@@ -550,9 +550,7 @@ TAM_LIGHTBOX = '''<script>(function(){var d=document.createElement("dialog"),lan
 '''
 
 
-TAM_CIS_JS = '''<script src="/brand-sites/3am-motifs.js"></script>
-<script>(function(){var b=document.body;b.classList.add("cis-js");
-var A="/brand-sites/assets/3am/cis/";if(window.ThreeAM)ThreeAM.motifs({room:A+"hero-room.jpg",plum:A+"plum-branch-dark.webp",plumInk:A+"plum-branch-light.webp"});
+TAM_CIS_JS = '''<script>(function(){var b=document.body;b.classList.add("cis-js");
 var h=document.querySelector(".tam-hero");if(h){var c=h.querySelector(".tam-hero__copy");if(c)[].forEach.call(c.children,function(x,i){x.classList.add("rv");x.style.transitionDelay=(1.1+i*.15)+"s"});
 var go=function(){if(h.classList.contains("go"))return;h.classList.add("go");h.querySelectorAll(".rv").forEach(function(r){r.classList.add("seen")})};requestAnimationFrame(function(){requestAnimationFrame(go)});setTimeout(go,120);setTimeout(function(){b.classList.add("cis-done")},1800)}
 var secs=document.querySelectorAll("main>section:not(.tam-hero)");secs.forEach(function(s){s.classList.add("cis-io");s.querySelectorAll(".bs-sec__head,.tam-food__head,.tam-plate,.tam-bites>li,.bs-facts,.bs-gallery figure,.bs-story__body,.bs-faq,.bs-visit").forEach(function(r,i){r.classList.add("rv");if(r.matches(".tam-plate,.tam-bites>li,.bs-gallery figure"))r.style.transitionDelay=((i%4)*.1)+"s"})});
@@ -575,9 +573,11 @@ def page_3am():
     plates = ''.join(tam_plate(*p) for p in TAM_PLATES)
     out += f'''<main id="content">
 <section class="bs-hero tam-hero">
-  <img class="cis-hero__img" src="{TAM}cis/hero-room.webp" width="1080" height="1350" alt="{t('三點水店內：入夜後的吧檯與桌席', 'Inside 3AM after dark: the counter and tables', '夜の三點水：カウンターとテーブル席')}" fetchpriority="high" decoding="async">
-  <canvas class="mt" data-m="rain" data-seed="6" data-dens=".55" data-src="room" data-blur="7" aria-hidden="true"></canvas>
-  <canvas class="mt" data-m="plum" data-scale=".32" data-petals="2" data-alpha=".85" aria-hidden="true"></canvas>
+  <picture class="tam-hero__photo">
+    <source media="(max-width: 760px)" srcset="{TAM}spread-m-800.webp 800w, {TAM}spread-m-1400.webp 1400w" sizes="100vw" width="1400" height="2098">
+    <img src="{TAM}spread-1440.webp" srcset="{TAM}spread-1440.webp 1440w, {TAM}spread-2400.webp 2400w" sizes="100vw" width="2400" height="1350" alt="{t('三點水的一桌料理：唐揚雞、蛤蜊雞湯、蕎麥麵、鮭魚、番茄、鳳尾蝦與兩杯酒', 'A full table at 3AM: karaage, clam soup, soba, salmon, tomato, shrimp and two glasses', '三點水のテーブル：唐揚げ、あさりのスープ、そば、サーモン、トマト、海老と二杯のグラス')}" fetchpriority="high" decoding="async">
+  </picture>
+
   <div class="cis-curtain" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
   <div class="wrap tam-hero__in">
     <div class="tam-hero__copy">

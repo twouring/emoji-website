@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/space-dir.css">
 <link rel="stylesheet" href="/brand-sites/brand.css">
-<link rel="preload" as="image" href="/brand-sites/assets/3am/cis/hero-room.webp">
+<link rel="preload" as="image" href="/brand-sites/assets/3am/spread-1440.webp" media="(min-width: 761px)">
 <link rel="stylesheet" href="/brand-sites/3am-dark-room.css">
 <link rel="stylesheet" href="/brand-sites/3am-cis.css">
 <link rel="stylesheet" href="/brand-sites/hire.css">
@@ -43,9 +43,11 @@
 </div></header>
 <main id="content">
 <section class="bs-hero tam-hero">
-  <img class="cis-hero__img" src="/brand-sites/assets/3am/cis/hero-room.webp" width="1080" height="1350" alt="Inside 3AM after dark: the counter and tables" fetchpriority="high" decoding="async">
-  <canvas class="mt" data-m="rain" data-seed="6" data-dens=".55" data-src="room" data-blur="7" aria-hidden="true"></canvas>
-  <canvas class="mt" data-m="plum" data-scale=".32" data-petals="2" data-alpha=".85" aria-hidden="true"></canvas>
+  <picture class="tam-hero__photo">
+    <source media="(max-width: 760px)" srcset="/brand-sites/assets/3am/spread-m-800.webp 800w, /brand-sites/assets/3am/spread-m-1400.webp 1400w" sizes="100vw" width="1400" height="2098">
+    <img src="/brand-sites/assets/3am/spread-1440.webp" srcset="/brand-sites/assets/3am/spread-1440.webp 1440w, /brand-sites/assets/3am/spread-2400.webp 2400w" sizes="100vw" width="2400" height="1350" alt="A full table at 3AM: karaage, clam soup, soba, salmon, tomato, shrimp and two glasses" fetchpriority="high" decoding="async">
+  </picture>
+
   <div class="cis-curtain" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
   <div class="wrap tam-hero__in">
     <div class="tam-hero__copy">
@@ -151,9 +153,7 @@
 <script>(function(){var m=document.querySelector('[data-menu]'),g=m&&m.querySelectorAll('.menu-group');if(!g||g.length<4)return;var n=document.createElement('nav');n.className='bs-menu__jump';n.setAttribute('aria-label','Menu sections');g.forEach(function(s,i){var h=s.querySelector('.menu-group__zh');if(!h)return;s.id=s.id||'menu-g'+i;var a=document.createElement('a');a.href='#'+s.id;a.textContent=h.textContent;n.appendChild(a)});m.parentNode.insertBefore(n,m)})()</script>
 <script>(function(){if(!matchMedia('(max-width: 640px)').matches)return;var more='Show details';document.querySelectorAll('[data-menu] .menu-item').forEach(function(it){var ns=it.querySelectorAll('.menu-item__note');if(!ns.length)return;var lh=parseFloat(getComputedStyle(ns[0]).lineHeight)||24,long=ns.length>1||ns[0].offsetHeight>lh*2+4;if(!long)return;it.classList.add('is-clamp');var b=document.createElement('button');b.type='button';b.className='menu-item__more';b.textContent=more;b.setAttribute('aria-expanded','false');it.appendChild(b);it.addEventListener('click',function(e){if(e.target.closest('a'))return;it.classList.add('is-open');b.setAttribute('aria-expanded','true')})})})()</script>
 <script>(function(){var d=document.createElement("dialog"),lang=document.documentElement.lang,close=lang==="ja"?"閉じる":lang==="en"?"Close":"關閉",last;d.className="tam-lightbox";d.innerHTML='<figure class="tam-lightbox__frame"><img alt=""><figcaption></figcaption><button class="tam-lightbox__close" type="button" aria-label="'+close+'">×</button></figure>';document.body.appendChild(d);var img=d.querySelector("img"),cap=d.querySelector("figcaption");function open(el){last=el;var s=(el.getAttribute("srcset")||"").split(",");img.src=s.length>1?s[s.length-1].trim().split(/\s+/)[0]:el.src;img.alt=el.alt;cap.textContent=el.alt;d.showModal()}function shut(){d.close()}document.addEventListener("click",function(e){var el=e.target.closest("img[data-tam-photo]");if(el)open(el)});document.addEventListener("keydown",function(e){var el=e.target.closest&&e.target.closest("img[data-tam-photo]");if(el&&(e.key==="Enter"||e.key===" ")){e.preventDefault();open(el)}});d.querySelector("button").addEventListener("click",shut);d.addEventListener("click",function(e){if(e.target===d)shut()});d.addEventListener("close",function(){if(last)last.focus()})})()</script>
-<script src="/brand-sites/3am-motifs.js"></script>
 <script>(function(){var b=document.body;b.classList.add("cis-js");
-var A="/brand-sites/assets/3am/cis/";if(window.ThreeAM)ThreeAM.motifs({room:A+"hero-room.jpg",plum:A+"plum-branch-dark.webp",plumInk:A+"plum-branch-light.webp"});
 var h=document.querySelector(".tam-hero");if(h){var c=h.querySelector(".tam-hero__copy");if(c)[].forEach.call(c.children,function(x,i){x.classList.add("rv");x.style.transitionDelay=(1.1+i*.15)+"s"});
 var go=function(){if(h.classList.contains("go"))return;h.classList.add("go");h.querySelectorAll(".rv").forEach(function(r){r.classList.add("seen")})};requestAnimationFrame(function(){requestAnimationFrame(go)});setTimeout(go,120);setTimeout(function(){b.classList.add("cis-done")},1800)}
 var secs=document.querySelectorAll("main>section:not(.tam-hero)");secs.forEach(function(s){s.classList.add("cis-io");s.querySelectorAll(".bs-sec__head,.tam-food__head,.tam-plate,.tam-bites>li,.bs-facts,.bs-gallery figure,.bs-story__body,.bs-faq,.bs-visit").forEach(function(r,i){r.classList.add("rv");if(r.matches(".tam-plate,.tam-bites>li,.bs-gallery figure"))r.style.transitionDelay=((i%4)*.1)+"s"})});
