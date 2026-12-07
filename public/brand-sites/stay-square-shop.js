@@ -203,7 +203,7 @@
     p.textContent = T.availPick + form.date.value + ' ' + form.start.value + '–' + t.ends_at.slice(11) + (t.nextDay ? T.endsNext : '');
     $$('option', form.zone).forEach(function (o) {
       var st = zoneOpen(o, t), big = ppl > Number(o.getAttribute('data-max'));
-      o.disabled = st !== true || big;
+      o.disabled = st !== true || big || o.hasAttribute('data-closed');
       var li = document.createElement('li'); li.className = st === true && !big ? 'is-open' : 'is-off';
       li.textContent = o.getAttribute('data-name') + '｜' + (st === 'busy' ? T.availBusy : st === 'evening' ? T.availEvening : big ? T.availCap : T.availOpen);
       ul.appendChild(li);
@@ -295,7 +295,7 @@
           td.className = chosen ? 'is-pick' : 'is-free';
           if (chosen && s === ps) bt.textContent = T.calPick;
           bt.addEventListener('click', function () {
-            var o = $('option[value="' + z + '"]', form.zone); if (o) { o.disabled = false; form.zone.value = z; }
+            var o = $('option[value="' + z + '"]', form.zone); if (o && o.hasAttribute('data-closed')) { say(T.notOpen, true, true); return; } if (o) { o.disabled = false; form.zone.value = z; }
             form.start.value = th.textContent; quote(); paintGrid();
           });
           td.appendChild(bt);

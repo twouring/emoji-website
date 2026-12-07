@@ -30,7 +30,7 @@ test('分區包場申請：整點、2 小時倍數、人數上限、只限 3F �
   assert.equal(v.zone, 'ABC');
   assert.equal(applicationDeposit(v), 4200, '總額 8,400 先收 50% 訂金');
   assert.equal(applicationVenueText(v), '等等空間共享活動區｜大廳＋通廊＋候車室');
-  assert.equal(applicationDeposit(normalizeEventApplication({ ...base, zone: 'E', attendees: '4' }).value, { member: true }), 300, '會議室 600 先收 50% 訂金，會員也一樣');
+  assert.match(normalizeEventApplication({ ...base, zone: 'E', attendees: '4' }).error || '', /裝修中/, '站長室裝修中，不收預約（Sam 12/07）');
   assert.match(normalizeEventApplication({ ...base, zone: 'A', ends_at: '2099-06-20T15:00' }).error, /2 小時/);
   assert.match(normalizeEventApplication({ ...base, zone: 'A', starts_at: '2099-06-20T14:30', ends_at: '2099-06-20T16:30' }).error, /整點/);
   assert.match(normalizeEventApplication({ ...base, zone: 'A', attendees: '16' }).error, /至多 15 人/);
@@ -127,7 +127,6 @@ test('分區包場申請帶加購：存 addons、應付金額含餐飲與清潔�
   assert.ok(normalizeEventApplication({ ...base, zone: 'A', attendees: '10', catering: 'x' }).error);
   assert.ok(normalizeEventApplication({ ...base, zone: 'A', attendees: '10', equipment: ['laser'] }).error);
   assert.ok(normalizeEventApplication({ ...base, zone: 'A', attendees: '10', outside_food: 'yes' }).error);
-  assert.equal(applicationDeposit(normalizeEventApplication({ ...base, zone: 'E', attendees: '4', catering: 'buffet' }).value, { member: true }), 1000, 'E 會議室加購餐飲：免場地費，餐飲 2,000；先收 50% 訂金');
 });
 
 test('平日 09:00–18:00 只開放單區與 A+B', () => {
