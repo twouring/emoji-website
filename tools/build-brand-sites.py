@@ -32,7 +32,7 @@ BRANDS = {
     'at-cafe': dict(host='atcafe.emoji.tw', zh='在咖啡', en='at cafe', color='#984C37', ig='emoji.atcafe',
                     alt={'zh': '在咖啡 at cafe 標誌', 'en': 'at cafe logo', 'ja': '在咖啡 at cafe ロゴ'}, venue='CAFE', schema='CafeOrCoffeeShop'),
     '3am': dict(host='3am.emoji.tw', zh='三點水', en='3AM', color='#6B8FAB', ig='emoji.3am',
-                alt={'zh': '三點水 3AM Bistro 標誌', 'en': '3AM Bistro logo', 'ja': '三點水 3AM Bistro ロゴ'}, venue='BAR', schema='BarOrPub'),
+                alt={'zh': '三點水 3AM', 'en': '3AM', 'ja': '三點水 3AM'}, venue='BAR', schema='BarOrPub'),
     'stay-square': dict(host='staysquare.emoji.tw', zh='等等空間', en='Stay Square', color='#2B4064', ig='emoji.staysquare',
                         alt={'zh': '等等空間 Stay Square 標誌', 'en': 'Stay Square logo', 'ja': '等等空間 Stay Square ロゴ'}, venue=None, schema=None),
     # 2026-11-04 KK：2F 自等等空間分出；官網不提會員方案（含頁尾會員 App、FAQ、價目附註）；日文同中文；IG 帳號未定（ig=None 不顯示）；標誌為暫用文字標誌（tools/build-rest-book-logo.py）
@@ -550,12 +550,12 @@ TAM_LIGHTBOX = '''<script>(function(){var d=document.createElement("dialog"),lan
 def page_3am():
     s = '3am'
     reserve = www('/reserve')
-    out = head(s, t('三點水 3AM｜台北車站旁的深夜食堂與餐酒館',
-                    '三點水 3AM | Late-night diner and bistro by Taipei Main Station',
-                    '三點水 3AM｜台北駅そばの深夜食堂・ビストロ'),
-               t('三點水（3AM）是台北車站旁的深夜食堂與餐酒館，18:00–翌日 03:00。晚餐、宵夜、餐食佐酒，有人服務到凌晨三點，不需會員。台北車站站前地下街 Z10 出口斜對面。',
-                 '3AM is the late-night diner and bistro by Taipei Main Station, 18:00–03:00 next day. Dinner, late-night food and meals with drinks, staffed until 3 a.m. No membership needed. Diagonally across from Exit Z10.',
-                 '三點水（3AM）は台北駅そばの深夜食堂・ビストロ。18:00–翌03:00。夕食、夜食、お酒に合う料理を、深夜3時までスタッフが対応します。会員登録不要。台北駅地下街 Z10 出口の斜め向かい。'))
+    out = head(s, t('三點水 3AM｜台北車站旁的深夜食堂，營業到凌晨三點',
+                    '3AM | Late-night Japanese dining by Taipei Main Station, open until 3 a.m.',
+                    '三點水 3AM｜台北駅そばの深夜食堂、深夜3時まで営業'),
+               t('三點水（3AM）是台北車站 Z10 出口斜對面的深夜食堂，每天 18:00 營業至凌晨 03:00（餐點供應至 02:00、飲品至 02:30）。提供日式料理、宵夜與清酒、梅酒，可線上訂位，不需會員。',
+                 '3AM is a late-night Japanese kitchen diagonally across from Exit Z10 of Taipei Main Station, open daily 18:00–03:00 (food until 02:00, drinks until 02:30). Dinner, late-night bites, sake and umeshu. Book online; no membership needed.',
+                 '三點水（3AM）は台北駅 Z10 出口の斜め向かいにある深夜食堂です。毎日 18:00–翌03:00 営業（お料理は 02:00、お飲み物は 02:30 まで）。和の料理と夜食、日本酒や梅酒をご用意しています。オンライン予約可、会員登録は不要です。'))
     out += header(s, [(t('料理', 'Food', '料理'), '#food'), (t('菜單', 'Menu', 'メニュー'), '#menu'), (t('用餐須知', 'Before you come', 'ご利用案内'), '#policy'), (t('怎麼來', 'Visit', 'アクセス'), '#visit'), (t('訂位', 'Reserve', '予約'), reserve)])
     plates = ''.join(tam_plate(*p) for p in TAM_PLATES)
     out += f'''<main id="content">
@@ -566,44 +566,44 @@ def page_3am():
   </picture>
   <div class="wrap tam-hero__in">
     <div class="tam-hero__copy">
-      <h1>{t('醒著，就來。', 'Still awake? Come in.', '起きているなら、どうぞ。')}<span class="en">三點水 3AM Bistro</span></h1>
-      <p class="bs-hero__lede">{t('台北車站旁的深夜餐酒館。<span class="tam-keep">日式 fusion 料理</span>配一杯清酒或梅酒，營業到凌晨三點。', 'A late-night bistro by Taipei Main Station. Japanese fusion plates with sake or umeshu, until 3 a.m.', '台北駅そばの深夜ビストロ。和のフュージョン料理に日本酒や梅酒を一杯。深夜3時まで。')}</p>
-      <div class="bs-hero__actions"><a class="bs-btn" href="{reserve}">{t('訂一張桌', 'Book a table', '予約する')}</a><a class="bs-text-link" href="#food">{t('看今晚的料理', 'See tonight’s plates', '今夜の料理を見る')}</a></div>
+      <h1>{t('台北車站旁的深夜食堂', 'Late-night dining by Taipei Main Station', '台北駅そばの深夜食堂')}<span class="en">三點水 3AM</span></h1>
+      <p class="bs-hero__lede">{t('晚餐、宵夜，或是下班後想好好吃一頓飯，都歡迎您來。我們以<span class="tam-keep">日式料理</span>為主，也備有清酒與梅酒，每天營業到凌晨三點。', 'Whether it is dinner, a late-night bite or a proper meal after work, you are welcome here. We serve Japanese-style dishes with sake and umeshu, open every day until 3 a.m.', '夕食にも夜食にも、仕事帰りにしっかり食べたい夜にも、どうぞお越しください。和の料理を中心に、日本酒や梅酒もご用意しています。毎日深夜3時まで営業しています。')}</p>
+      <div class="bs-hero__actions"><a class="bs-btn" href="{reserve}">{t('線上訂位', 'Book a table', 'オンライン予約')}</a><a class="bs-text-link" href="#menu">{t('看菜單與價格', 'See menu and prices', 'メニューと価格を見る')}</a></div>
     </div>
     <p class="bs-hero__meta"><b>18:00–03:00</b><span>{t('每天 · 台北車站 Z10 出口斜對面', 'Daily · across from Exit Z10', '毎日 · Z10出口の斜め向かい')}</span></p>
   </div>
 </section>
 
 <section class="tam-food" id="food" aria-labelledby="food-h"><div class="wrap">
-  <div class="tam-food__head">{sec_h2('food-h', '今晚的盤子', 'Tonight’s plates', '今夜の皿')}<p>{t('以餐為主、酒為輔。冷熱前菜、炸物、燒烤與麵飯，每一盤都配得上一杯酒。', 'Food first, drinks alongside. Cold and hot starters, fried and grilled plates, noodles and rice, each one made to sit next to a glass.', '料理が主役、お酒は添えて。冷・温前菜、揚げ物、焼き物、麺とご飯。どの皿も一杯に合うように。')}</p></div>
+  <div class="tam-food__head">{sec_h2('food-h', '今晚的料理', 'Tonight’s plates', '今夜の料理')}<p>{t('這裡是幾道常點的料理，從冷熱前菜、炸物、燒烤到麵飯都有。完整品項與價格，請參考下方菜單。', 'A few dishes our guests often order, from cold and hot starters to fried and grilled plates, noodles and rice. For every dish and price, please see the menu below.', 'よくご注文いただく料理をご紹介します。冷・温前菜、揚げ物、焼き物から麺・ご飯まで。すべての品目と価格は下のメニューをご覧ください。')}</p></div>
   <div class="tam-plates">{plates}</div>
   <div class="tam-food__cta"><a class="bs-btn" href="#menu">{t('看完整菜單', 'See the full menu', 'メニューをすべて見る')}</a></div>
 </div></section>
 
 '''
     out += f'''<section id="about" aria-labelledby="about-h"><div class="wrap">
-  <div class="bs-sec__head">{sec_h2('about-h', '入夜之後', 'After dark', '日が暮れてから')}</div>
-  {facts([(t('用途', 'Use', '用途'), t('晚餐、深夜熱食與餐食佐酒', 'Dinner, late-night hot food and meals with drinks', '夕食、深夜の温かい食事、お酒に合う料理')),
-          (t('時段', 'Hours', '営業時間'), t('18:00–翌日 03:00', '18:00–03:00 next day', '18:00–翌03:00')),
-          (t('使用資格', 'Access', '利用条件'), t('所有訪客，不需會員', 'Open to everyone; no membership required', 'どなたでも利用可。会員登録不要')),
-          (t('費用', 'Price', '料金'), t('依菜單', 'See menu', 'メニュー参照'))])}
+  <div class="bs-sec__head">{sec_h2('about-h', '什麼時候適合來', 'When to come', 'こんな時にどうぞ')}<p>{t('不論是吃晚餐、吃宵夜或想小酌一杯，都可以來坐坐。', 'For dinner, a late-night bite or a quiet drink, you are welcome to drop by.', '夕食、夜食、軽く一杯、どんな時でもお気軽にお立ち寄りください。')}</p></div>
+  {facts([(t('適合', 'Good for', 'ご利用シーン'), t('晚餐、宵夜、小酌', 'Dinner, late-night bites, a drink', '夕食、夜食、軽く一杯')),
+          (t('營業時間', 'Hours', '営業時間'), t('每天 18:00–翌日 03:00', 'Daily 18:00–03:00 next day', '毎日 18:00–翌03:00')),
+          (t('誰可以來', 'Who can come', 'ご利用条件'), t('任何人都歡迎，不需會員', 'Everyone is welcome; no membership needed', 'どなたでも歓迎。会員登録は不要です')),
+          (t('費用', 'Price', '料金'), t('依菜單點餐，每人有最低消費（請見「用餐須知」）', 'Order from the menu; a per-person minimum spend applies (see Before you come)', 'メニューからご注文ください。お一人様の最低ご利用額があります（ご利用案内をご覧ください）'))])}
   <ol class="tam-bites">
-    <li>{tam_bite('shrimp', t('叉起一隻馬告鳳尾蝦', 'Lifting a maqaw shrimp', '馬告風味の海老をひと口'))}<b>{t('晚餐', 'Dinner', '夕食')}</b><span>{t('下班、下車，直接在台北車站旁吃一頓熱的。冷熱前菜、炸物、燒烤與麵食。', 'Off work or off the train: a hot meal right by Taipei Main Station. Cold and hot starters, fried dishes, grills and noodles.', '仕事帰り、電車を降りてすぐ。台北駅のそばで温かい一食を。冷・温前菜、揚げ物、グリル、麺。')}</span></li>
-    <li>{tam_bite('karaage', t('筷子夾起沾醬的唐揚雞', 'Karaage dipped in Sichuan mayo', '四川風マヨをつけた唐揚げ'))}<b>{t('宵夜', 'Late night', '夜食')}</b><span>{t('過了午夜還在營業，有人服務到凌晨三點。', 'Still open past midnight, staffed until 3 a.m.', '深夜 0 時を過ぎても営業。深夜 3 時までスタッフが対応します。')}</span></li>
-    <li>{tam_bite('broccoli', t('一口炙烤花椰菜與白味噌優格醬', 'A bite of charred broccoli with white miso yogurt', '炙りブロッコリーと白味噌ヨーグルトをひと口'))}<b>{t('餐食佐酒', 'Meals with drinks', '食事とお酒')}</b><span>{t('以餐為主、酒為輔：啤酒、清酒與果實酒。一個人坐吧檯，或幾個人一桌都行。', 'Food first, drinks alongside: beer, sake and fruit liqueurs. A seat at the counter on your own, or a table with friends.', '料理が主役、お酒は添えて。ビール、日本酒、果実酒。ひとりでカウンターでも、数人でテーブルでも。')}</span></li>
+    <li>{tam_bite('shrimp', t('叉起一隻馬告鳳尾蝦', 'Lifting a maqaw shrimp', '馬告風味の海老をひと口'))}<b>{t('晚餐', 'Dinner', '夕食')}</b><span>{t('下班或下車後，不用走遠，在台北車站旁就能吃一頓熱騰騰的晚餐。', 'After work or off the train, a hot dinner is right here by Taipei Main Station, no need to go far.', 'お仕事帰りや電車を降りたあと、遠くへ行かなくても、台北駅のそばで温かい夕食を召し上がれます。')}</span></li>
+    <li>{tam_bite('karaage', t('筷子夾起沾醬的唐揚雞', 'Karaage dipped in Sichuan mayo', '四川風マヨをつけた唐揚げ'))}<b>{t('宵夜', 'Late night', '夜食')}</b><span>{t('過了午夜仍照常營業。餐點供應到凌晨 02:00，飲品到 02:30。', 'We stay open past midnight. Food is served until 02:00 and drinks until 02:30.', '深夜 0 時を過ぎても通常どおり営業しています。お料理は 02:00、お飲み物は 02:30 までご注文いただけます。')}</span></li>
+    <li>{tam_bite('broccoli', t('一口炙烤花椰菜與白味噌優格醬', 'A bite of charred broccoli with white miso yogurt', '炙りブロッコリーと白味噌ヨーグルトをひと口'))}<b>{t('小酌', 'A drink', '軽く一杯')}</b><span>{t('我們以料理為主、酒為輔，備有啤酒、清酒與梅酒等果實酒。一個人可以坐吧檯，幾位朋友可以坐桌席。', 'Food comes first, with beer, sake and fruit liqueurs such as umeshu alongside. Sit at the counter on your own, or take a table with friends.', 'お料理が中心で、ビール、日本酒、梅酒などの果実酒もご用意しています。おひとりならカウンター、ご友人とならテーブル席へどうぞ。')}</span></li>
   </ol>
 </div></section>
 '''
     body = ''.join(f'<p>{e(t(*p))}</p>' for p in [
-        ('三點水開在台北車站旁一棟民國 58 年的老屋裡。入夜燈光轉暖，長吧檯與桌席成為深夜食堂與餐酒館，有人服務到凌晨三點。',
-         '3AM sits in a 1969 house by Taipei Main Station. After dark the lights warm up and the long counter and tables become a late-night diner and bistro, staffed until 3 a.m.',
-         '三點水は、台北駅そばの 1969 年築の古い建物にあります。日が暮れると灯りが暖かくなり、ロングカウンターとテーブル席は深夜食堂・ビストロに。深夜 3 時までスタッフが対応します。'),
-        ('名字取自「三點水」這個部首，也是我們打烊的時間。晚班下班、末班車下車、或只是還不想回家的人，這裡有熱的食物和一杯酒。',
-         'The name is the Chinese radical for “water”, written with three strokes, and it is also our closing hour. For late shifts, last trains, or anyone not quite ready to go home: hot food and a drink.',
-         '名前は「氵（さんずい）」という部首から。閉店時刻でもあります。遅番帰り、終電を降りた人、まだ帰りたくない人に、温かい料理と一杯を。'),
-        ('菜單價格含稅。不需會員也能來。未滿十八歲禁止飲酒；禁止酒駕。',
-         'Menu prices include tax. No membership is needed to visit. No alcohol under 18; don’t drink and drive.',
-         'メニュー価格は税込です。会員でなくてもご利用いただけます。18 歳未満の飲酒は禁止。飲酒運転は禁止です。'),
+        ('三點水（3AM）位在台北車站旁一棟民國 58 年的老房子裡。我們想替晚下班、搭末班車，或還不想回家的人，留一個可以好好吃頓飯的地方。',
+         '3AM is in a 1969 house by Taipei Main Station. We wanted a place where people on late shifts, off the last train, or not ready to go home yet can sit down to a proper meal.',
+         '三點水（3AM）は、台北駅そばの 1969 年築の古い建物にあります。遅くまで働いた方、終電で帰ってきた方、まだ帰りたくない方が、ゆっくり食事できる場所でありたいと考えています。'),
+        ('店名取自「三點水」這個部首，也是我們打烊的時間：凌晨三點。',
+         'The name comes from the Chinese radical for “water”, written with three strokes. It is also our closing time: 3 a.m.',
+         '店名は「氵（さんずい）」という部首から取りました。閉店時刻の深夜 3 時でもあります。'),
+        ('菜單價格皆已含稅；不需要會員，任何人都可以來。未滿十八歲請勿飲酒，飲酒後請勿開車。',
+         'Menu prices include tax. No membership is needed; everyone is welcome. Please do not drink if you are under 18, and please do not drive after drinking.',
+         'メニュー価格は税込です。会員登録は不要で、どなたでもご利用いただけます。18 歳未満の方の飲酒、飲酒後の運転はご遠慮ください。'),
     ])
     out += f'''<section class="bs-story tam-story" aria-labelledby="story-h"><div class="wrap tam-story__in">
   <figure class="tam-story__photo"><img src="{TAM}clam-soup-960.webp" srcset="{TAM}clam-soup-960.webp 960w, {TAM}clam-soup-1800.webp 1800w" sizes="(max-width: 760px) 100vw, 42vw" width="1800" height="1200" alt="{t('剝皮辣椒蛤蜊雞湯與一杯酒', 'Clam chicken soup with pickled peppers, and a glass', 'あさりと鶏のスープと一杯')}" loading="lazy" decoding="async"></figure>
@@ -611,38 +611,39 @@ def page_3am():
 </div></section>
 '''
     out += f'''<section class="bs-gallery" aria-labelledby="gallery-h"><div class="wrap">
-  <div class="bs-sec__head">{sec_h2('gallery-h', '今晚，坐哪裡？', 'Find your seat tonight', '今夜、どこに座る？')}<p>{t('長吧檯、黑膠、桌上的一盞燈。', 'A long counter, records and a light on the table.', '長いカウンター、レコード、テーブルの灯り。')}</p></div>
+  <div class="bs-sec__head">{sec_h2('gallery-h', '店內座位', 'Seating', '店内のお席')}<p>{t('店內有長吧檯和桌席。一個人來可以坐吧檯，朋友聚餐建議坐桌席；人數較多時，請先線上訂位。', 'We have a long counter and tables. The counter suits guests on their own, tables suit friends dining together. For larger groups, please book online first.', 'ロングカウンターとテーブル席がございます。おひとりならカウンター、ご友人との食事にはテーブル席がおすすめです。人数が多い場合は、事前にオンラインでご予約ください。')}</p></div>
   <div class="bs-gallery__grid">
-    <figure><img src="/brand-sites/assets/3am/vinyl-room.png" alt="{t('三點水黑膠牆與桌席', 'Records and tables at 3AM', '三點水のレコード壁とテーブル席')}" width="540" height="960" loading="lazy"><figcaption>{t('一個人坐下來也剛好', 'A good seat for one', 'ひとりにも、ちょうどいい席')}</figcaption></figure>
-    <figure><img src="/brand-sites/assets/3am/table-light.png" alt="{t('三點水木桌上的小燈', 'A table light at 3AM', '三點水のテーブルランプ')}" width="540" height="960" loading="lazy"><figcaption>{t('讓晚餐慢一點', 'Let dinner take its time', '夕食を、少しゆっくり')}</figcaption></figure>
+    <figure><img src="/brand-sites/assets/3am/vinyl-room.png" alt="{t('三點水黑膠牆與桌席', 'Records and tables at 3AM', '三點水のレコード壁とテーブル席')}" width="540" height="960" loading="lazy"><figcaption>{t('吧檯：適合一個人', 'Counter: good for one', 'カウンター：おひとりに')}</figcaption></figure>
+    <figure><img src="/brand-sites/assets/3am/table-light.png" alt="{t('三點水木桌上的小燈', 'A table light at 3AM', '三點水のテーブルランプ')}" width="540" height="960" loading="lazy"><figcaption>{t('桌席：適合朋友聚餐', 'Tables: good for friends', 'テーブル席：ご友人との食事に')}</figcaption></figure>
   </div>
 </div></section>
 
 <section class="bs-alt bs-menu" id="menu" aria-labelledby="menu-h"><div class="wrap">
-  <div class="bs-sec__head">{sec_h2('menu-h', '菜單', 'Menu', 'メニュー')}<p>{t('價格含稅', 'Prices include tax', '価格は税込')}</p></div>
+  <div class="bs-sec__head">{sec_h2('menu-h', '菜單', 'Menu', 'メニュー')}<p>{t('價格皆已含稅；內用另加一成服務費。餐點供應至 02:00，飲品至 02:30。部分品項售完即止，以現場為準。', 'Prices include tax; dine-in adds a 10% service charge. Food until 02:00, drinks until 02:30. Some dishes may sell out.', '価格は税込です。店内でのお食事は別途 10% のサービス料を頂戴します。お料理は 02:00、お飲み物は 02:30 まで。品切れの場合はご容赦ください。')}</p></div>
   <div data-menu="BAR"></div>
 </div></section>
 
 <section id="policy" aria-labelledby="policy-h"><div class="wrap">
-  <div class="bs-sec__head">{sec_h2('policy-h', '用餐須知', 'Before you come', 'ご利用案内')}</div>
-  {facts([(t('低消（2026/11/1 起）', 'Minimum spend (from 1 Nov 2026)', '最低ご利用額（2026/11/1 から）'), t('每人週日至週四 NT$300、週五週六 NT$600', 'NT$300 per person Sun–Thu, NT$600 on Fri–Sat', 'お一人様 日〜木 NT$300・金土 NT$600')),
-          (t('服務費（2026/11/1 起）', 'Service charge (from 1 Nov 2026)', 'サービス料（2026/11/1 から）'), t('內用另加 10%；外帶不收', '10% for dine-in; none for takeaway', '店内飲食は 10%。お持ち帰りは不要')),
-          (t('酒類', 'Alcohol', 'アルコール'), t('未滿十八歲禁止飲酒；禁止酒駕', 'No alcohol under 18; don’t drink and drive', '18 歳未満の飲酒は禁止。飲酒運転は禁止')),
-          (t('結帳', 'Payment', 'お会計'), t('用餐完到櫃檯結帳', 'Pay at the counter after your meal', 'お食事の後、カウンターでお会計'))])}
+  <div class="bs-sec__head">{sec_h2('policy-h', '用餐須知', 'Before you come', 'ご利用案内')}<p>{t('來店前，請先花一分鐘看看以下幾點，現場就不會有落差。', 'A few things worth knowing before you come.', 'ご来店前に、以下をご確認いただけますと幸いです。')}</p></div>
+  {facts([(t('最低消費', 'Minimum spend', '最低ご利用額'), t('週日至週四每人 NT$300；週五、週六每人 NT$600', 'NT$300 per person Sun–Thu; NT$600 per person Fri–Sat', '日〜木はお一人様 NT$300、金・土はお一人様 NT$600')),
+          (t('服務費', 'Service charge', 'サービス料'), t('內用另加一成（10%）服務費；外帶不收', '10% for dine-in; none for takeaway', '店内でのお食事は 10%、お持ち帰りはかかりません')),
+          (t('最後點餐', 'Last orders', 'ラストオーダー'), t('餐點 02:00、飲品 02:30', 'Food 02:00, drinks 02:30', 'お料理 02:00、お飲み物 02:30')),
+          (t('酒類', 'Alcohol', 'アルコール'), t('未滿十八歲請勿飲酒；飲酒後請勿開車', 'Please no alcohol under 18, and no driving after drinking', '18 歳未満の方の飲酒、飲酒後の運転はご遠慮ください')),
+          (t('結帳', 'Payment', 'お会計'), t('用餐後，請到櫃檯結帳', 'Please pay at the counter after your meal', 'お食事の後、カウンターでお会計をお願いします'))])}
   {faq([(t('需要會員嗎？', 'Do I need a membership?', '会員でないと入れませんか？'),
-         t('不需要。三點水對所有訪客開放。', 'No. 3AM is open to everyone.', 'いいえ。三點水はどなたでも利用できます。')),
+         t('不需要。任何人都可以直接來用餐。', 'No. Everyone is welcome to come in and dine.', 'いいえ。どなたでもそのままご来店いただけます。')),
         (t('一個人可以來嗎？', 'Can I come alone?', 'ひとりでも大丈夫ですか？'),
-         t('可以，吧檯很適合一個人。', 'Yes, the counter is made for it.', 'はい。カウンターはおひとりにぴったりです。')),
-        (t('只喝酒不吃東西可以嗎？', 'Can I just have drinks?', 'お酒だけでもいいですか？'),
-         t('可以，但有每人低消；以餐為主、酒為輔是我們的定位。', 'Yes, within the per-person minimum spend; food first, drinks alongside is what we do.', 'はい。お一人様の最低ご利用額があります。料理が主役、お酒は添えてが私たちの形です。')),
+         t('當然可以，吧檯很適合一個人。', 'Of course. The counter is a good seat for one.', 'もちろんです。カウンター席はおひとりでもくつろげます。')),
+        (t('只喝酒、不吃東西可以嗎？', 'Can I just have drinks?', 'お酒だけでもいいですか？'),
+         t('可以。我們以料理為主、酒類為輔，仍請依每人最低消費點餐。', 'Yes. We are mainly a kitchen, and the per-person minimum spend still applies.', 'はい。お料理が中心のお店のため、お一人様の最低ご利用額はご了承ください。')),
         (t('怎麼訂位？', 'How do I book?', '予約はどうすればいいですか？'),
-         t('請用線上訂位；也歡迎直接來。', 'Use the online reservation page; walk-ins are welcome too.', 'オンライン予約をご利用ください。直接のご来店も歓迎です。'))])}
-  <div class="bs-menu__cta"><a class="bs-btn" href="{reserve}">{t('立即訂位', 'Book a table', '席を予約')}</a></div>
+         t('建議先線上訂位，比較能確保有位子。沒有訂位也歡迎直接來，我們會依現場座位安排。', 'Booking online is the best way to be sure of a seat. Walk-ins are welcome too; we will seat you as tables allow.', '事前のオンライン予約がおすすめです。ご予約なしでも歓迎です。空席状況に合わせてご案内します。'))])}
+  <div class="bs-menu__cta"><a class="bs-btn" href="{reserve}">{t('線上訂位', 'Book a table', 'オンライン予約')}</a></div>
 </div></section>
 '''
     out += hire_section(t('包場時段不對外營業；開始時間 18:00–23:00，可連續訂多個時段（可跨午夜）。', 'We close to other guests during your slots. Start between 18:00 and 23:00; book several slots in a row, past midnight if you like.', '貸切中は一般営業を休止します。開始は 18:00–23:00、連続した枠（深夜をまたいでも可）も予約できます。'))
     out += visit([(t('營業時間', 'Hours', '営業時間'), t('每日 18:00–翌日 03:00', 'Daily 18:00–03:00 next day', '毎日 18:00–翌03:00')),
-                  (t('最後點餐', 'Last orders', 'ラストオーダー'), t('以現場公告為準', 'As posted on site', '店内の案内に準じます'))], s)
+                  (t('最後點餐', 'Last orders', 'ラストオーダー'), t('餐點 02:00、飲品 02:30', 'Food 02:00, drinks 02:30', 'お料理 02:00、お飲み物 02:30'))], s)
     out += '</main>\n'
     out += footer_html(s, [(t('訂位', 'Book', '予約'), reserve), (t('查看菜單', 'View menu', 'メニュー'), '#menu')])
     return out.replace('</body>', TAM_LIGHTBOX + '</body>')
