@@ -171,6 +171,9 @@
       if (out) out.textContent = T.total + '　' + money(fee * n) + '（' + money(fee) + ' × ' + n + ' ' + T.slot + '）' + (free ? '　' + T.free : '') + when;
       return;
     }
+    if (t) { var noFood = false; for (var hh = Date.parse(t.starts_at + ':00+08:00'); hh < Date.parse(t.ends_at + ':00+08:00'); hh += 3600e3) { var hr0 = new Date(hh + 8 * 3600e3).getUTCHours(); if (hr0 >= 3 && hr0 < 9) noFood = true; }
+      $$('input[name="catering"]', form).forEach(function (r) { if (r.value) { r.disabled = noFood; if (noFood && r.checked) { r.checked = false; var none = $('input[name="catering"][value=""]', form); if (none) none.checked = true; } } });
+      var nf = $('[data-sq-nofood]'); if (nf) nf.hidden = !noFood; }
     var b = bill(), dl = $('[data-sq-bill]'), drink = $('[data-sq-drink]');
     if (drink) drink.hidden = !b.a.catering;
     if (dl) {

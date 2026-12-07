@@ -149,3 +149,12 @@ test('server：空檔查詢 API、重複預約擋下、addons 欄位、包場頁
   assert.match(server, /status\(409\)\.json\(\{ error: '這個時段所選區域已有預約/);
   assert.match(server, /return_path === 'venue'/);
 });
+
+test('03:00–09:00 包場不能加購餐點（兩家都沒營業）', async () => {
+  const { stayCateringTimeError } = await import('../lib/venue-fees.js').then(m => m.default || m);
+  assert.ok(stayCateringTimeError('buffet', '2026-12-12T02:00:00+08:00', '2026-12-12T04:00:00+08:00'), '02–04 碰到 03 點');
+  assert.ok(stayCateringTimeError('set', '2026-12-12T07:00:00+08:00', '2026-12-12T09:00:00+08:00'));
+  assert.equal(stayCateringTimeError('buffet', '2026-12-12T09:00:00+08:00', '2026-12-12T11:00:00+08:00'), null);
+  assert.equal(stayCateringTimeError('buffet', '2026-12-12T01:00:00+08:00', '2026-12-12T03:00:00+08:00'), null, '01–03 三點水還在營業');
+  assert.equal(stayCateringTimeError('', '2026-12-12T04:00:00+08:00', '2026-12-12T06:00:00+08:00'), null, '不加購不擋');
+});
