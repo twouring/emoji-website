@@ -256,3 +256,36 @@ body.ss{margin:0;font-family:var(--f-zh);background:var(--paper);color:var(--ink
 @media (max-width:900px){.ss-about2{grid-template-columns:1fr}}
 @media (max-width:560px){.ss-facts{grid-template-columns:1fr}}
 .ss-facts dd,.ss-start li span{word-break:keep-all;overflow-wrap:anywhere}
+
+/* 吉祥物「方方」：首屏跳跳、FAQ／交通進場跳一下。
+ * 不壓文字（放在照片角落與標題列右側）；減少動態時靜止；<html class="ss-no-mascot"> 可整個關掉。 */
+.ss-mascot{position:absolute;z-index:3;width:clamp(84px,11vw,140px);pointer-events:none}
+.ss-mascot svg{display:block;width:100%;height:auto;overflow:visible}
+.ss-mascot__body{transform-origin:50% 100%}
+.ss-mascot__shadow{display:block;width:60%;height:10px;margin:-6px auto 0;border-radius:50%;background:rgba(27,26,23,.18);transform-origin:50% 50%}
+.ss-mascot--hop{left:-34px;bottom:-30px}
+.ss-mascot--hop .ss-mascot__body{animation:ss-hop 2.6s cubic-bezier(.3,0,.4,1) infinite}
+.ss-mascot--hop .ss-mascot__shadow{animation:ss-hop-sh 2.6s cubic-bezier(.3,0,.4,1) infinite}
+@keyframes ss-hop{
+  0%,62%,100%{transform:translateY(0) scale(1,1)}
+  4%{transform:translateY(0) scale(1.12,.86)}
+  14%{transform:translateY(-46%) scale(.94,1.08)}
+  24%{transform:translateY(0) scale(1.1,.9)}
+  28%{transform:translateY(0) scale(1.08,.9)}
+  38%{transform:translateY(-34%) scale(.95,1.06)}
+  48%{transform:translateY(0) scale(1.12,.86)}
+  54%{transform:translateY(0) scale(.98,1.03)}
+}
+@keyframes ss-hop-sh{
+  0%,4%,24%,28%,48%,62%,100%{transform:scale(1);opacity:1}
+  14%{transform:scale(.55);opacity:.45}
+  38%{transform:scale(.65);opacity:.55}
+}
+.ss-section__head{position:relative}
+.ss-mascot--side{position:relative;width:clamp(72px,8vw,104px);align-self:end;margin-left:auto}
+.ss-mascot--peek .ss-mascot__body{transform:translateY(30%) scale(.9);opacity:0;transition:transform .5s cubic-bezier(.3,1.6,.5,1),opacity .3s}
+.ss-mascot--peek.is-in .ss-mascot__body{transform:none;opacity:1;animation:ss-bob 3.4s ease-in-out 1s infinite}
+@keyframes ss-bob{0%,70%,100%{transform:translateY(0) scale(1,1)}78%{transform:translateY(0) scale(1.08,.92)}86%{transform:translateY(-18%) scale(.96,1.05)}94%{transform:translateY(0) scale(1.05,.95)}}
+@media (max-width:900px){.ss-mascot--hop{left:-8px;bottom:-26px}}
+@media (prefers-reduced-motion:reduce){.ss-mascot *{animation:none!important;transition:none!important}.ss-mascot--peek .ss-mascot__body{transform:none;opacity:1}}
+.ss-no-mascot .ss-mascot{display:none}
