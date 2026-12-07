@@ -129,7 +129,7 @@ def head(slug, title, desc, ld_override=None):
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="{'#0B1426' if slug == '3am' else b['color']}">
+<meta name="theme-color" content="{b['color']}">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{url}">
@@ -640,7 +640,7 @@ def page_3am():
 
 <section id="policy" aria-labelledby="policy-h"><div class="wrap">
   <div class="bs-sec__head">{sec_h2('policy-h', '用餐須知', 'Before you come', 'ご利用案内')}<p>{t('來店前，請先花一分鐘看看以下幾點，現場就不會有落差。', 'A few things worth knowing before you come.', 'ご来店前に、以下をご確認いただけますと幸いです。')}</p></div>
-  {facts([(t('最低消費', 'Minimum spend', '最低ご利用額'), t('週日至週四每人 NT$300；週五、週六每人 NT$600', 'NT$300 per person Sun–Thu; NT$600 per person Fri–Sat', '日〜木はお一人様 NT$300、金・土はお一人様 NT$600')),
+  {facts([(t('最低消費', 'Minimum spend', '最低ご利用額'), t('每人週日至週四 NT$300、週五週六 NT$600', 'NT$300 per person Sun–Thu; NT$600 per person Fri–Sat', '日〜木はお一人様 NT$300、金・土はお一人様 NT$600')),
           (t('服務費', 'Service charge', 'サービス料'), t('內用另加一成（10%）服務費；外帶不收', '10% for dine-in; none for takeaway', '店内でのお食事は 10%、お持ち帰りはかかりません')),
           (t('最後點餐', 'Last orders', 'ラストオーダー'), t('餐點 02:00、飲品 02:30', 'Food 02:00, drinks 02:30', 'お料理 02:00、お飲み物 02:30')),
           (t('酒類', 'Alcohol', 'アルコール'), t('未滿十八歲請勿飲酒；飲酒後請勿開車', 'Please no alcohol under 18, and no driving after drinking', '18 歳未満の方の飲酒、飲酒後の運転はご遠慮ください')),
@@ -665,7 +665,7 @@ def page_3am():
     out = out.replace('<footer class="bs-foot">', '<div class="cis-wvstage" role="presentation"></div>\n<footer class="bs-foot">', 1)
     out = out.replace('<h2 id="menu-h">', '<h2 id="menu-h"><img class="cis-seal cis-seal--menu" src="/brand-sites/assets/3am/cis/seal-san-gold.webp" width="240" height="240" alt="" aria-hidden="true" loading="lazy" decoding="async">', 1)
     out = out.replace('<div class="bs-foot__brand">', '<div class="bs-foot__brand"><img class="cis-seal cis-seal--foot" src="/brand-sites/assets/3am/cis/seal-san-gold.webp" width="240" height="240" alt="" aria-hidden="true" loading="lazy" decoding="async">', 1)
-    out = out.replace('<div class="bs-foot__bottom"><p class="bs-foot__legal">', '<div class="bs-foot__bottom"><div><p class="cis-credit">三點水 3AM ｜ emoji — Taiwan Talent Hub</p><p class="bs-foot__legal">', 1)
+    out = out.replace('<div class="bs-foot__bottom"><p class="bs-foot__legal">', '<div class="bs-foot__bottom"><div><p class="cis-credit">三點水 3AM</p><p class="bs-foot__legal">', 1)
     out = out.replace('</p><nav class="lang-switch bs-lang bs-lang--foot"', '</p></div><nav class="lang-switch bs-lang bs-lang--foot"', 1)
     return out.replace('</body>', TAM_LIGHTBOX + TAM_CIS_JS + '</body>')
 
