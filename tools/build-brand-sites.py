@@ -581,7 +581,7 @@ def page_3am():
   <div class="cis-curtain" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
   <div class="wrap tam-hero__in">
     <div class="tam-hero__copy">
-      <h1>{t('車站旁的深夜食堂', 'Late-night dining by the station', '駅そばの深夜食堂')}<span class="en">三點水 3AM</span></h1>
+      <h1>{t('車站旁的餐酒館', 'A bistro by the station', '駅そばのビストロ')}<span class="en">三點水 3AM</span></h1>
       <p class="bs-hero__lede">{t('晚餐、宵夜，或是下班後想好好吃一頓飯，都歡迎您來。我們以<span class="tam-keep">日式料理</span>為主，也備有清酒與梅酒，每天營業到凌晨三點。', 'Whether it is dinner, a late-night bite or a proper meal after work, you are welcome here. We serve Japanese-style dishes with sake and umeshu, open every day until 3 a.m.', '夕食にも夜食にも、仕事帰りにしっかり食べたい夜にも、どうぞお越しください。和の料理を中心に、日本酒や梅酒もご用意しています。毎日深夜3時まで営業しています。')}</p>
       <div class="bs-hero__actions"><a class="bs-btn cis-cta" href="{reserve}">{t('線上訂位', 'Book a table', 'オンライン予約')}</a><a class="bs-text-link" href="#menu">{t('看菜單與價格', 'See menu and prices', 'メニューと価格を見る')}</a></div>
     </div>
@@ -634,7 +634,7 @@ def page_3am():
 </div></section>
 
 <section class="bs-alt bs-menu" id="menu" aria-labelledby="menu-h"><div class="wrap">
-  <div class="bs-sec__head">{sec_h2('menu-h', '菜單', 'Menu', 'メニュー')}<p>{t('價格皆已含稅；內用另加一成服務費。餐點供應至 02:00，飲品至 02:30。部分品項售完即止，以現場為準。', 'Prices include tax; dine-in adds a 10% service charge. Food until 02:00, drinks until 02:30. Some dishes may sell out.', '価格は税込です。店内でのお食事は別途 10% のサービス料を頂戴します。お料理は 02:00、お飲み物は 02:30 まで。品切れの場合はご容赦ください。')}</p></div>
+  <div class="bs-sec__head cis-menu-head">{sec_h2('menu-h', '菜單', 'Menu', 'メニュー')}<p>{t('價格皆已含稅；內用另加一成服務費。餐點供應至 02:00，飲品至 02:30。部分品項售完即止，以現場為準。', 'Prices include tax; dine-in adds a 10% service charge. Food until 02:00, drinks until 02:30. Some dishes may sell out.', '価格は税込です。店内でのお食事は別途 10% のサービス料を頂戴します。お料理は 02:00、お飲み物は 02:30 まで。品切れの場合はご容赦ください。')}</p></div>
   <div data-menu="BAR"></div>
 </div></section>
 
@@ -663,6 +663,7 @@ def page_3am():
     out += footer_html(s, [(t('訂位', 'Book', '予約'), reserve), (t('查看菜單', 'View menu', 'メニュー'), '#menu')])
     out = out.replace('/brand-sites/assets/3am-logo-h.webp', '/brand-sites/assets/3am/cis/logo-white.webp').replace('/brand-sites/assets/3am-logo.webp"', '/brand-sites/assets/3am/cis/logo-white.webp"')
     out = out.replace('<footer class="bs-foot">', '<div class="cis-wvstage" role="presentation"></div>\n<footer class="bs-foot">', 1)
+    out = out.replace('<h2 id="menu-h">', '<h2 id="menu-h"><img class="cis-seal cis-seal--water" src="/brand-sites/assets/3am/cis/seal-water.webp" width="240" height="240" alt="" aria-hidden="true" loading="lazy" decoding="async">', 1)
     out = out.replace('<div class="bs-foot__brand">', '<div class="bs-foot__brand"><img class="cis-seal cis-seal--foot" src="/brand-sites/assets/3am/cis/seal-san-gold.webp" width="240" height="240" alt="" aria-hidden="true" loading="lazy" decoding="async">', 1)
     out = out.replace('<div class="bs-foot__bottom"><p class="bs-foot__legal">', '<div class="bs-foot__bottom"><div><p class="cis-credit">三點水 3AM ｜ emoji — Taiwan Talent Hub</p><p class="bs-foot__legal">', 1)
     out = out.replace('</p><nav class="lang-switch bs-lang bs-lang--foot"', '</p></div><nav class="lang-switch bs-lang bs-lang--foot"', 1)

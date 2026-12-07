@@ -293,3 +293,25 @@
 .bs--3am .menu-notice{background:transparent!important;border:1px solid rgba(180,154,106,.55);border-radius:0;color:var(--3am-text)!important;font-size:1rem;line-height:1.8;padding:14px 18px;margin:12px 0 0}
 /* 店內照、啤酒照用原圖：不加濾鏡 */
 .bs--3am .bs-gallery img,.bs--3am .bs-gallery figure:hover img,.bs--3am .tam-bite--beer img{filter:none}
+
+/* ===== 12/8 Sam 第 6 輪 ===== */
+/* 首屏主標「車站旁的餐酒館」：縮小，不壓到右側料理照 */
+.bs--3am .tam-hero h1{font-size:clamp(1.875rem,3.1vw,2.75rem);letter-spacing:.06em}
+.bs--3am .tam-hero__copy{max-width:min(32vw,520px)}
+@media(min-width:761px) and (max-width:1100px){.bs--3am .tam-hero__copy{max-width:36vw}}
+@media(max-width:760px){.bs--3am .tam-hero__copy{max-width:none}.bs--3am .tam-hero h1{font-size:clamp(1.625rem,7.4vw,2.125rem)}}
+
+/* 今晚的套餐：卡片改金屬質感的深灰（拉絲鋼） */
+.bs--3am .tam-combo{background:
+  repeating-linear-gradient(90deg,rgba(255,255,255,.018) 0 1px,rgba(0,0,0,.025) 1px 3px),
+  linear-gradient(160deg,#3A3E45 0%,#2A2D33 38%,#1F2126 62%,#2C3036 100%);
+  border-top:1px solid rgba(216,193,146,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 -1px 0 rgba(0,0,0,.4)}
+.bs--3am .tam-combo__body{position:relative}
+.bs--3am .tam-combo__body::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.05) 46%,transparent 60%)}
+.bs--3am .tam-combo__list,.bs--3am .tam-combo__list li{border-color:rgba(255,255,255,.1)}
+.bs--3am .tam-combo__note,.bs--3am .tam-combo__list span{color:#E6E2D8}
+
+/* 菜單標題旁的「水」字圓印：放在「菜單」兩字右側，不影響原本排版 */
+.bs--3am #menu-h{position:relative}
+.bs--3am #menu-h .cis-seal--water{position:absolute;left:calc(100% + 18px);bottom:.1em;width:60px;height:auto;opacity:.95;pointer-events:none}
+@media(max-width:760px){.bs--3am #menu-h .cis-seal--water{width:48px;left:calc(100% + 14px)}}
