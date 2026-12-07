@@ -605,7 +605,7 @@ def page_3am():
   <ol class="tam-bites">
     <li>{tam_bite('shrimp', t('叉起一隻馬告鳳尾蝦', 'Lifting a maqaw shrimp', '馬告風味の海老をひと口'))}<b>{t('晚餐', 'Dinner', '夕食')}</b><span>{t('下班或下車後，不用走遠，在台北車站旁就能吃一頓熱騰騰的晚餐。', 'After work or off the train, a hot dinner is right here by Taipei Main Station, no need to go far.', 'お仕事帰りや電車を降りたあと、遠くへ行かなくても、台北駅のそばで温かい夕食を召し上がれます。')}</span></li>
     <li>{tam_bite('karaage', t('筷子夾起沾醬的唐揚雞', 'Karaage dipped in Sichuan mayo', '四川風マヨをつけた唐揚げ'))}<b>{t('宵夜', 'Late night', '夜食')}</b><span>{t('過了午夜仍照常營業。餐點供應到凌晨 02:00，飲品到 02:30。', 'We stay open past midnight. Food is served until 02:00 and drinks until 02:30.', '深夜 0 時を過ぎても通常どおり営業しています。お料理は 02:00、お飲み物は 02:30 までご注文いただけます。')}</span></li>
-    <li>{tam_bite('broccoli', t('一口炙烤花椰菜與白味噌優格醬', 'A bite of charred broccoli with white miso yogurt', '炙りブロッコリーと白味噌ヨーグルトをひと口'))}<b>{t('小酌', 'A drink', '軽く一杯')}</b><span>{t('我們以料理為主、酒為輔，備有啤酒、清酒與梅酒等果實酒。一個人可以坐吧檯，幾位朋友可以坐桌席。', 'Food comes first, with beer, sake and fruit liqueurs such as umeshu alongside. Sit at the counter on your own, or take a table with friends.', 'お料理が中心で、ビール、日本酒、梅酒などの果実酒もご用意しています。おひとりならカウンター、ご友人とならテーブル席へどうぞ。')}</span></li>
+    <li>{tam_bite('broccoli', t('一口炙烤花椰菜與白味噌優格醬', 'A bite of charred broccoli with white miso yogurt', '炙りブロッコリーと白味噌ヨーグルトをひと口'))}<b>{t('小酌', 'A drink', '軽く一杯')}</b><span>{t('我們以料理為主、酒為輔，備有啤酒、清酒與梅酒等果實酒。一個人或和朋友一起來都可以。', 'Food comes first, with beer, sake and fruit liqueurs such as umeshu alongside. Come on your own or with friends.', 'お料理が中心で、ビール、日本酒、梅酒などの果実酒もご用意しています。おひとりでも、ご友人とでもどうぞ。')}</span></li>
   </ol>
 </div></section>
 '''
@@ -626,10 +626,10 @@ def page_3am():
 </div></section>
 '''
     out += f'''<section class="bs-gallery" aria-labelledby="gallery-h"><div class="wrap">
-  <div class="bs-sec__head">{sec_h2('gallery-h', '店內座位', 'Seating', '店内のお席')}<p>{t('店內有長吧檯和桌席。一個人來可以坐吧檯，朋友聚餐建議坐桌席；人數較多時，請先線上訂位。', 'We have a long counter and tables. The counter suits guests on their own, tables suit friends dining together. For larger groups, please book online first.', 'ロングカウンターとテーブル席がございます。おひとりならカウンター、ご友人との食事にはテーブル席がおすすめです。人数が多い場合は、事前にオンラインでご予約ください。')}</p></div>
+  <div class="bs-sec__head">{sec_h2('gallery-h', '店內座位', 'Seating', '店内のお席')}<p>{t('店內都是桌席，沒有吧檯。一兩個人可以坐小桌；人多時桌子可以併起來，請先線上訂位，我們會為您排好座位。', 'All our seating is at tables; there is no bar counter. One or two guests can take a small table, and tables can be joined for groups. For larger groups, please book online so we can set up your seats.', '店内はすべてテーブル席で、カウンター席はございません。おひとり・おふたりなら小さなテーブルへ。人数が多い場合はテーブルをつなげてご用意しますので、事前にオンラインでご予約ください。')}</p></div>
   <div class="bs-gallery__grid">
-    <figure><img src="/brand-sites/assets/3am/vinyl-room.png" alt="{t('三點水黑膠牆與桌席', 'Records and tables at 3AM', '三點水のレコード壁とテーブル席')}" width="540" height="960" loading="lazy"><figcaption>{t('吧檯：適合一個人', 'Counter: good for one', 'カウンター：おひとりに')}</figcaption></figure>
-    <figure><img src="/brand-sites/assets/3am/table-light.png" alt="{t('三點水木桌上的小燈', 'A table light at 3AM', '三點水のテーブルランプ')}" width="540" height="960" loading="lazy"><figcaption>{t('桌席：適合朋友聚餐', 'Tables: good for friends', 'テーブル席：ご友人との食事に')}</figcaption></figure>
+    <figure><img src="/brand-sites/assets/3am/seat-table-540.webp" srcset="/brand-sites/assets/3am/seat-table-540.webp 540w, /brand-sites/assets/3am/seat-table-1080.webp 1080w" sizes="(max-width: 760px) 50vw, 40vw" alt="{t('鋪著紅色桌巾的小桌，桌上有蠟燭與玫瑰', 'A small table with a red cloth, a candle and a rose', '赤いクロスの小さなテーブル、キャンドルとバラ')}" width="540" height="960" loading="lazy" decoding="async"><figcaption>{t('小桌：適合一兩個人', 'Small tables: for one or two', '小さなテーブル：おひとり・おふたりに')}</figcaption></figure>
+    <figure><img src="/brand-sites/assets/3am/seat-row-540.webp" srcset="/brand-sites/assets/3am/seat-row-540.webp 540w, /brand-sites/assets/3am/seat-row-1080.webp 1080w" sizes="(max-width: 760px) 50vw, 40vw" alt="{t('一整排紅綠桌巾的桌席，牆上掛著黃色畫作', 'A row of tables with red and green cloths beneath yellow paintings', '赤と緑のクロスのテーブル席が並ぶ店内')}" width="540" height="960" loading="lazy" decoding="async"><figcaption>{t('併桌：適合朋友聚餐', 'Joined tables: for groups', 'テーブルをつなげて：グループに')}</figcaption></figure>
   </div>
 </div></section>
 
@@ -648,7 +648,7 @@ def page_3am():
   {faq([(t('需要會員嗎？', 'Do I need a membership?', '会員でないと入れませんか？'),
          t('不需要。任何人都可以直接來用餐。', 'No. Everyone is welcome to come in and dine.', 'いいえ。どなたでもそのままご来店いただけます。')),
         (t('一個人可以來嗎？', 'Can I come alone?', 'ひとりでも大丈夫ですか？'),
-         t('當然可以，吧檯很適合一個人。', 'Of course. The counter is a good seat for one.', 'もちろんです。カウンター席はおひとりでもくつろげます。')),
+         t('當然可以。店內有小桌，一個人也能安心用餐。', 'Of course. We have small tables where you can dine comfortably on your own.', 'もちろんです。小さなテーブルがありますので、おひとりでもゆっくりお食事いただけます。')),
         (t('只喝酒、不吃東西可以嗎？', 'Can I just have drinks?', 'お酒だけでもいいですか？'),
          t('可以。我們以料理為主、酒類為輔，仍請依每人最低消費點餐。', 'Yes. We are mainly a kitchen, and the per-person minimum spend still applies.', 'はい。お料理が中心のお店のため、お一人様の最低ご利用額はご了承ください。')),
         (t('怎麼訂位？', 'How do I book?', '予約はどうすればいいですか？'),
