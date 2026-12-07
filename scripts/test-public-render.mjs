@@ -273,3 +273,10 @@ test('HTTP：子品牌站 robots／sitemap／llms.txt（KK 11/10 SEO／GEO），
   assert.ok(shops.some(x => x.openingHoursSpecification) && shops.some(x => x.hasMenu));
   assert.ok(ld.some(x => x['@type'] === 'FAQPage'));
 });
+
+test('三點水今晚的套餐：sold_out 是估清日期，過了那天套餐要回來（12/8 上線事故）', () => {
+  const combo = (id, sold_out) => ({ id, venue: 'BAR', cat: 'COMBO', zh: '小酌前麵食套餐', price: 360, published: true, sold_out, combo_text: '麵：醬香野菇蕎麥麵附溫泉蛋\n飲品：柚子氣泡' });
+  assert.equal((R.combosHtml([combo('a', '2000-01-01')], 'BAR', 'zh').match(/class="tam-combo"/g) || []).length, 1, '舊日期估清不算售完');
+  assert.equal((R.combosHtml([combo('a', '')], 'BAR', 'zh').match(/class="tam-combo"/g) || []).length, 1);
+  assert.equal(R.combosHtml([], 'BAR', 'zh'), '', '沒有套餐就回空字串（整區隱藏）');
+});
