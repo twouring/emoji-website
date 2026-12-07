@@ -9,7 +9,7 @@ const M = T.MenuLib;
 const E = require('../lib/ezpay-invoice');
 
 const at = s => new Date(s + '+08:00').getTime();
-const NOV_WED = at('2026-11-04T20:00:00'), NOV_SAT = at('2026-11-07T20:00:00'), NOV_SAT_LATE = at('2026-11-08T01:30:00'), CAFE_LIVE = at('2026-11-28T12:00:00'), CAFE_LAST = at('2026-11-30T17:00:00'), CAFE_OFF = at('2026-12-01T12:00:00'), OCT = at('2026-10-31T20:00:00');
+const NOV_WED = at('2026-11-04T20:00:00'), NOV_SAT = at('2026-11-07T20:00:00'), NOV_SAT_LATE = at('2026-11-08T01:30:00'), CAFE_LIVE = at('2026-11-28T12:00:00'), CAFE_LAST = at('2026-11-30T17:00:00'), CAFE_OFF = at('2026-12-01T12:00:00'), CAFE_OFF_LAST = at('2026-12-07T17:00:00'), CAFE_RESUME = at('2026-12-08T09:00:00'), CAFE_RESUME_EARLY = at('2026-12-08T02:30:00'), OCT = at('2026-10-31T20:00:00');
 const bar = (price, qty = 1, extra = {}) => ({ line: 'l' + Math.random().toString(36).slice(2, 8), venue: 'BAR', cat: 'MAIN', zh: '烏龍麵', price, qty, ...extra });
 const cafe = (price, qty = 1) => ({ line: 'c' + Math.random().toString(36).slice(2, 8), venue: 'CAFE', cat: 'COFFEE', zh: '拿鐵', price, qty });
 
@@ -30,6 +30,13 @@ test('服務費：三點水 11/1 起、在咖啡 11/28 起內用外加 10%，四
   assert.equal(M.cafeServiceActive(CAFE_OFF), false);
   assert.deepEqual(M.serviceCharge([bar(300), cafe(200)], { now: CAFE_OFF }), { rate: 0.1, base: 300, amount: 30 }, '12/1 起混桌只算三點水');
   assert.deepEqual(M.serviceCharge([cafe(200)], { now: CAFE_OFF, force: true }), { rate: 0.1, base: 200, amount: 20 }, '作廢重算 11/28–30 已收的單仍用 force');
+  // 12/7 使用者：在咖啡 12/8（營業日）起恢復內用 10% 服務費
+  assert.equal(M.serviceCharge([cafe(180)], { now: CAFE_OFF_LAST }), null, '12/7 仍不收');
+  assert.equal(M.cafeServiceActive(CAFE_RESUME_EARLY), false, '12/8 凌晨 03:00 前算 12/7 營業日，不收');
+  assert.equal(M.cafeServiceActive(CAFE_RESUME), true);
+  assert.deepEqual(M.serviceCharge([cafe(180)], { now: CAFE_RESUME }), { rate: 0.1, base: 180, amount: 18 }, '12/8 起在咖啡內用收 10%');
+  assert.equal(M.serviceCharge([cafe(180)], { now: CAFE_RESUME, takeout: true }), null, '12/8 起外帶仍不收');
+  assert.deepEqual(M.serviceCharge([bar(300), cafe(200)], { now: CAFE_RESUME }), { rate: 0.1, base: 500, amount: 50 }, '12/8 起混桌兩店都算');
 });
 
 test('低消：週日至週四每人 300、週五週六（營業日）600；凌晨的單算前一天；10/31 前不檢查', () => {
