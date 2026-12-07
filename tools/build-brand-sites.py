@@ -550,12 +550,13 @@ TAM_LIGHTBOX = '''<script>(function(){var d=document.createElement("dialog"),lan
 '''
 
 
-TAM_CIS_JS = '''<script>(function(){var b=document.body;b.classList.add("cis-js");
+TAM_CIS_JS = '''<script src="/brand-sites/3am-rain.js" defer></script>
+<script>(function(){var b=document.body;b.classList.add("cis-js");
 var h=document.querySelector(".tam-hero");if(h){var c=h.querySelector(".tam-hero__copy");if(c)[].forEach.call(c.children,function(x,i){x.classList.add("rv");x.style.transitionDelay=(1.1+i*.15)+"s"});
 var go=function(){if(h.classList.contains("go"))return;h.classList.add("go");h.querySelectorAll(".rv").forEach(function(r){r.classList.add("seen")})};requestAnimationFrame(function(){requestAnimationFrame(go)});setTimeout(go,120);setTimeout(function(){b.classList.add("cis-done")},1800)}
-var secs=document.querySelectorAll("main>section:not(.tam-hero)");secs.forEach(function(s){s.classList.add("cis-io");s.querySelectorAll(".bs-sec__head,.tam-food__head,.tam-plate,.tam-bites>li,.bs-facts,.bs-gallery figure,.bs-story__body,.bs-faq,.bs-visit").forEach(function(r,i){r.classList.add("rv");if(r.matches(".tam-plate,.tam-bites>li,.bs-gallery figure"))r.style.transitionDelay=((i%4)*.1)+"s"})});
+var secs=document.querySelectorAll("main>section:not(.tam-hero)");secs.forEach(function(s){s.classList.add("cis-io");s.querySelectorAll(".bs-sec__head,.tam-food__head,.tam-combo,.tam-bites>li,.bs-facts,.bs-gallery figure,.tam-story__photo,.bs-story__body,.cis-seal--about,.bs-faq,.bs-visit,.bs-hire__say").forEach(function(r,i){r.classList.add("rv");if(r.matches(".tam-combo,.tam-bites>li,.bs-gallery figure"))r.style.transitionDelay=((i%4)*.12)+"s"})});
 if("IntersectionObserver" in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("seen");io.unobserve(e.target)}})},{threshold:.12});
-secs.forEach(function(s){io.observe(s)});document.querySelectorAll(".cis-io .rv").forEach(function(r){io.observe(r)})}else{document.querySelectorAll(".cis-io,.rv").forEach(function(r){r.classList.add("seen")})}
+secs.forEach(function(s){io.observe(s)});document.querySelectorAll(".cis-io .rv").forEach(function(r){io.observe(r)});document.querySelectorAll("[data-menu] .menu-group").forEach(function(g){io.observe(g)})}else{document.querySelectorAll(".cis-io,.rv,[data-menu] .menu-group").forEach(function(r){r.classList.add("seen")})}
 document.querySelectorAll(".bs--3am .bs-btn").forEach(function(x){x.addEventListener("pointermove",function(e){var r=x.getBoundingClientRect();x.style.setProperty("--x",(e.clientX-r.left)+"px");x.style.setProperty("--y",(e.clientY-r.top)+"px")})})})()</script>
 '''
 
@@ -570,14 +571,13 @@ def page_3am():
                  '3AM is a late-night Japanese kitchen diagonally across from Exit Z10 of Taipei Main Station, open daily 18:00–03:00 (food until 02:00, drinks until 02:30). Dinner, late-night bites, sake and umeshu. Book online; no membership needed.',
                  '三點水（3AM）は台北駅 Z10 出口の斜め向かいにある深夜食堂です。毎日 18:00–翌03:00 営業（お料理は 02:00、お飲み物は 02:30 まで）。和の料理と夜食、日本酒や梅酒をご用意しています。オンライン予約可、会員登録は不要です。'))
     out += header(s, [(t('料理', 'Food', '料理'), '#food'), (t('菜單', 'Menu', 'メニュー'), '#menu'), (t('用餐須知', 'Before you come', 'ご利用案内'), '#policy'), (t('怎麼來', 'Visit', 'アクセス'), '#visit'), (t('訂位', 'Reserve', '予約'), reserve)])
-    plates = ''.join(tam_plate(*p) for p in TAM_PLATES)
     out += f'''<main id="content">
 <section class="bs-hero tam-hero">
   <picture class="tam-hero__photo">
     <source media="(max-width: 760px)" srcset="{TAM}spread-m-800.webp 800w, {TAM}spread-m-1400.webp 1400w" sizes="100vw" width="1400" height="2098">
     <img src="{TAM}spread-1440.webp" srcset="{TAM}spread-1440.webp 1440w, {TAM}spread-2400.webp 2400w" sizes="100vw" width="2400" height="1350" alt="{t('三點水的一桌料理：唐揚雞、蛤蜊雞湯、蕎麥麵、鮭魚、番茄、鳳尾蝦與兩杯酒', 'A full table at 3AM: karaage, clam soup, soba, salmon, tomato, shrimp and two glasses', '三點水のテーブル：唐揚げ、あさりのスープ、そば、サーモン、トマト、海老と二杯のグラス')}" fetchpriority="high" decoding="async">
   </picture>
-
+  <canvas class="mt cis-rain" aria-hidden="true"></canvas>
   <div class="cis-curtain" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
   <div class="wrap tam-hero__in">
     <div class="tam-hero__copy">
@@ -590,8 +590,8 @@ def page_3am():
 </section>
 
 <section class="tam-food" id="food" aria-labelledby="food-h"><div class="wrap">
-  <div class="tam-food__head">{sec_h2('food-h', '今晚的料理', 'Tonight’s plates', '今夜の料理')}<p>{t('這裡是幾道常點的料理，從冷熱前菜、炸物、燒烤到麵飯都有。完整品項與價格，請參考下方菜單。', 'A few dishes our guests often order, from cold and hot starters to fried and grilled plates, noodles and rice. For every dish and price, please see the menu below.', 'よくご注文いただく料理をご紹介します。冷・温前菜、揚げ物、焼き物から麺・ご飯まで。すべての品目と価格は下のメニューをご覧ください。')}</p></div>
-  <div class="tam-plates">{plates}</div>
+  <div class="tam-food__head">{sec_h2('food-h', '今晚的套餐', 'Tonight’s sets', '今夜のセット')}<p>{t('一份主食加一杯氣泡飲，適合下班後先好好吃一頓。供應時間與內容依當天 POS 菜單，售完或非供應日會自動隱藏。', 'A main dish with a sparkling drink, a good way to eat properly after work. Times and contents follow today’s menu; sold-out sets are hidden automatically.', 'お食事一品とスパークリングドリンクのセット。お仕事帰りにしっかり召し上がれます。提供時間と内容は当日のメニューに準じ、売り切れの日は表示されません。')}</p></div>
+  <div class="tam-combos" data-combos="BAR"></div>
   <div class="tam-food__cta"><a class="bs-btn" href="#menu">{t('看完整菜單', 'See the full menu', 'メニューをすべて見る')}</a></div>
 </div></section>
 

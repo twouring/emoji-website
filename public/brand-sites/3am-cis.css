@@ -205,3 +205,78 @@
 .bs--3am .tam-hero__photo{background:var(--3am-kon)}
 .bs--3am .tam-hero__photo img,.bs--3am .tam-hero__photo img[width][height]{filter:brightness(.86) contrast(1.04)}
 .bs--3am{--night:var(--3am-kon);--night-raised:var(--3am-yakon)}
+
+/* ===== 12/8 Sam 第 4 輪 ===== */
+/* 導覽列字體：中文改明體（Noto Serif TC），英文／語言用 Cormorant；emoji.tw 改成細字連結，不再是方框 */
+.bs--3am .bs-head__nav a:not(.bs-btn),.bs--3am .bs-head .bs-lang a{font-family:var(--3am-serif);font-weight:500;font-size:1rem;letter-spacing:.14em}
+.bs--3am .bs-head .bs-lang a[hreflang="en"],.bs--3am .bs-head .bs-lang .bs-lang__full:lang(en){font-family:var(--3am-latin);font-style:italic;font-size:1.0625rem;letter-spacing:.04em}
+.bs--3am .bs-head__nav .bs-btn{font-family:var(--3am-serif);letter-spacing:.16em}
+.bs--3am .bs-head .bs-parent{border:0;padding:0 2px;font-family:var(--3am-latin);font-style:italic;font-size:1.0625rem;letter-spacing:.04em;color:var(--3am-text-sub);background:none}
+.bs--3am .bs-head .bs-parent:hover{color:var(--3am-gold-light)}
+.bs--3am .bs-head .bs-lang a[aria-current="page"],.bs--3am .bs-head .bs-lang a.is-current{color:var(--3am-paper)}
+
+/* 地圖：彩色，只微調亮度讓它不刺眼 */
+.bs--3am .bs-map{filter:none!important;border:1px solid var(--3am-line)}
+
+/* 今晚的套餐（POS COMBO） */
+.bs--3am .tam-combos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:clamp(24px,3vw,48px);margin-top:clamp(40px,5vw,72px)}
+.bs--3am .tam-combo{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);background:var(--3am-yakon);border-top:1px solid rgba(180,154,106,.45)}
+.bs--3am .tam-combo__img{overflow:hidden;background:var(--3am-kon);aspect-ratio:4/5}
+.bs--3am .tam-combo__img img{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.08);transition:transform 2400ms var(--3am-ease)}
+.bs--3am .tam-combo.seen .tam-combo__img img,.bs--3am:not(.cis-js) .tam-combo__img img{transform:scale(1)}
+.bs--3am .tam-combo:hover .tam-combo__img img{transform:scale(1.04);transition-duration:1100ms}
+.bs--3am .tam-combo__body{padding:clamp(24px,2.6vw,40px);display:flex;flex-direction:column;gap:10px}
+.bs--3am .tam-combo h3{margin:0;font:500 clamp(1.25rem,1.7vw,1.5rem)/1.45 var(--3am-serif);letter-spacing:.08em;color:var(--3am-gold-light)}
+.bs--3am .tam-combo__en{margin:0;font:italic 500 1.0625rem/1.4 var(--3am-latin);color:var(--3am-gold)}
+.bs--3am .tam-combo__price{margin:6px 0 0;font:500 1.75rem/1.2 var(--3am-latin);letter-spacing:.04em;color:var(--3am-gold-light)}
+.bs--3am .tam-combo__note{margin:0;color:var(--3am-text-sub);font-size:1rem;line-height:1.8}
+.bs--3am .tam-combo__list{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--3am-line)}
+.bs--3am .tam-combo__list li{display:grid;grid-template-columns:4em minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--3am-line);font-size:1rem;line-height:1.7}
+.bs--3am .tam-combo__list b{font-weight:500;color:var(--3am-gold);letter-spacing:.1em}
+.bs--3am .tam-combo__list span{color:var(--3am-text)}
+.bs--3am .tam-combo__list i{font-style:normal;color:var(--3am-muted);margin:0 .35em}
+.bs--3am .tam-combo__add{margin-left:.4em;font-family:var(--3am-latin);color:var(--3am-sakura-light)}
+@media(max-width:640px){.bs--3am .tam-combo{grid-template-columns:minmax(0,1fr)}.bs--3am .tam-combo__img{aspect-ratio:4/3}}
+
+/* ---- 動畫（不含墨梅） ---- */
+/* 1. 首圖：雨窗只蓋在料理照上，降低霧化讓菜色保持清楚；照片緩慢推近 */
+.bs--3am .tam-hero .mt{position:absolute;top:0;left:0;width:100%;height:100%;z-index:1;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent 0,transparent 42%,#000 60%);mask-image:linear-gradient(90deg,transparent 0,transparent 42%,#000 60%)}
+@media(max-width:760px){.bs--3am .tam-hero .mt{-webkit-mask-image:linear-gradient(180deg,#000 0,#000 40%,transparent 66%);mask-image:linear-gradient(180deg,#000 0,#000 40%,transparent 66%)}}
+.bs--3am .tam-hero::after{z-index:1}
+.bs--3am .tam-hero__photo img,.bs--3am .tam-hero__photo img[width][height]{transform:scale(1.12);transition:transform 2400ms var(--3am-ease);animation:none}
+.bs--3am .tam-hero.go .tam-hero__photo img{transform:scale(1);animation:cisBreath 16s ease-in-out 2.6s infinite alternate}
+@keyframes cisBreath{from{transform:scale(1)}to{transform:scale(1.045)}}
+/* 2. 照片以「暖簾」方式由上往下揭開 */
+.bs--3am.cis-js .tam-bites>li.rv .tam-bite,.bs--3am.cis-js .bs-gallery figure.rv img,.bs--3am.cis-js .tam-story__photo.rv img{clip-path:inset(0 0 100% 0);transition:clip-path 1200ms var(--3am-ease-curtain) .15s,filter .5s ease,transform .7s ease}
+.bs--3am.cis-js .tam-bites>li.seen .tam-bite,.bs--3am.cis-js .bs-gallery figure.seen img,.bs--3am.cis-js .tam-story__photo.seen img{clip-path:inset(0 0 0 0)}
+/* 3. 參字圓印：像蓋章一樣落下 */
+.bs--3am.cis-js .cis-seal--about.rv{opacity:0;transform:scale(1.35) rotate(-8deg);transition:opacity 700ms ease .3s,transform 700ms cubic-bezier(.3,1.5,.5,1) .3s}
+.bs--3am.cis-js .cis-seal--about.seen{opacity:.92;transform:none}
+/* 4. 菜單分類與品項依序浮現 */
+.bs--3am.cis-js .menu-group{opacity:0;transform:translateY(18px);transition:opacity 900ms var(--3am-ease),transform 900ms var(--3am-ease)}
+.bs--3am.cis-js .menu-group.seen{opacity:1;transform:none}
+/* 5. 價格與按鈕細節 */
+.bs--3am .bs-facts>div{transition:background .5s ease}
+.bs--3am .bs-facts>div:hover{background:rgba(180,154,106,.05)}
+.bs--3am .cis-seal--foot{transition:transform 1.2s var(--3am-ease)}
+.bs--3am .bs-foot__brand:hover .cis-seal--foot{transform:rotate(-12deg)}
+@media (prefers-reduced-motion:reduce){
+  .bs--3am .tam-hero .mt{display:none}
+  .bs--3am .tam-hero__photo img,.bs--3am .tam-hero.go .tam-hero__photo img{transform:none;animation:none;transition:none}
+  .bs--3am.cis-js .tam-bites>li.rv .tam-bite,.bs--3am.cis-js .bs-gallery figure.rv img,.bs--3am.cis-js .tam-story__photo.rv img{clip-path:none;transition:none}
+  .bs--3am.cis-js .cis-seal--about.rv,.bs--3am.cis-js .menu-group{opacity:1;transform:none;transition:none}
+  .bs--3am .tam-combo__img img{transform:none;transition:none}
+}
+
+.bs--3am .tam-food__head p,.bs--3am .bs-sec__head p{word-break:keep-all;overflow-wrap:anywhere}
+
+.bs--3am .tam-combo{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+.bs--3am .tam-combo__img{aspect-ratio:auto;min-height:100%}
+.bs--3am .tam-combo__note,.bs--3am .tam-combo__list span{word-break:keep-all;overflow-wrap:anywhere}
+.bs--3am .tam-combo__list span>span,.bs--3am .tam-combo__add{white-space:nowrap}
+@media(max-width:1100px){.bs--3am .tam-combo{grid-template-columns:minmax(0,1fr)}.bs--3am .tam-combo__img{aspect-ratio:4/3;min-height:0}}
+
+/* 雨滴畫布：載入後淡入；只有水滴、不加霧面 */
+.bs--3am .tam-hero .cis-rain{opacity:0;transition:opacity 1.6s ease .8s}
+.bs--3am .tam-hero .cis-rain.is-on{opacity:1}
+@media(max-width:760px){.bs--3am .tam-hero .cis-rain.is-on{opacity:.9}}
