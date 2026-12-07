@@ -542,7 +542,7 @@ def tam_plate(name, dish, kind):
 
 
 def tam_bite(name, alt):
-    return (f'<figure class="tam-bite"><img src="{TAM}bite-{name}-720.webp" srcset="{TAM}bite-{name}-720.webp 720w, {TAM}bite-{name}-1200.webp 1200w" '
+    return (f'<figure class="tam-bite tam-bite--{name}"><img src="{TAM}bite-{name}-720.webp" srcset="{TAM}bite-{name}-720.webp 720w, {TAM}bite-{name}-1200.webp 1200w" '
             f'sizes="(max-width: 899px) 100vw, 30vw" width="1200" height="1800" alt="{e(alt)}" loading="lazy" decoding="async"></figure>')
 
 
@@ -605,7 +605,7 @@ def page_3am():
   <ol class="tam-bites">
     <li>{tam_bite('shrimp', t('叉起一隻馬告鳳尾蝦', 'Lifting a maqaw shrimp', '馬告風味の海老をひと口'))}<b>{t('晚餐', 'Dinner', '夕食')}</b><span>{t('下班或下車後，不用走遠，在台北車站旁就能吃一頓熱騰騰的晚餐。', 'After work or off the train, a hot dinner is right here by Taipei Main Station, no need to go far.', 'お仕事帰りや電車を降りたあと、遠くへ行かなくても、台北駅のそばで温かい夕食を召し上がれます。')}</span></li>
     <li>{tam_bite('karaage', t('筷子夾起沾醬的唐揚雞', 'Karaage dipped in Sichuan mayo', '四川風マヨをつけた唐揚げ'))}<b>{t('宵夜', 'Late night', '夜食')}</b><span>{t('過了午夜仍照常營業。餐點供應到凌晨 02:00，飲品到 02:30。', 'We stay open past midnight. Food is served until 02:00 and drinks until 02:30.', '深夜 0 時を過ぎても通常どおり営業しています。お料理は 02:00、お飲み物は 02:30 までご注文いただけます。')}</span></li>
-    <li>{tam_bite('broccoli', t('一口炙烤花椰菜與白味噌優格醬', 'A bite of charred broccoli with white miso yogurt', '炙りブロッコリーと白味噌ヨーグルトをひと口'))}<b>{t('小酌', 'A drink', '軽く一杯')}</b><span>{t('我們以料理為主、酒為輔，備有啤酒、清酒與梅酒等果實酒。一個人或和朋友一起來都可以。', 'Food comes first, with beer, sake and fruit liqueurs such as umeshu alongside. Come on your own or with friends.', 'お料理が中心で、ビール、日本酒、梅酒などの果実酒もご用意しています。おひとりでも、ご友人とでもどうぞ。')}</span></li>
+    <li>{tam_bite('beer', t('一杯冰涼的生啤酒', 'A glass of cold draft beer', '冷えた生ビール'))}<b>{t('小酌', 'A drink', '軽く一杯')}</b><span>{t('我們以料理為主、酒為輔，備有啤酒、清酒與梅酒等果實酒。一個人或和朋友一起來都可以。', 'Food comes first, with beer, sake and fruit liqueurs such as umeshu alongside. Come on your own or with friends.', 'お料理が中心で、ビール、日本酒、梅酒などの果実酒もご用意しています。おひとりでも、ご友人とでもどうぞ。')}</span></li>
   </ol>
 </div></section>
 '''
