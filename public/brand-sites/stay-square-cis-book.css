@@ -321,3 +321,4 @@ section.sq-book,section.sq-book--steps{display:block!important;max-width:none!im
 .ss-meal dd{white-space:nowrap;font-size:1.2rem}
 .ss-meal dl{margin-top:auto}
 .ss-meal p,.ss-meal--brands .ss-pend{text-wrap:pretty}
+.ss-meal__note{font-size:13.5px;color:var(--ink-soft);margin:4px 0 0}
