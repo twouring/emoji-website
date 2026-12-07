@@ -581,7 +581,7 @@ def page_3am():
   <div class="cis-curtain" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
   <div class="wrap tam-hero__in">
     <div class="tam-hero__copy">
-      <h1>{t('台北車站旁的深夜食堂', 'Late-night dining by Taipei Main Station', '台北駅そばの深夜食堂')}<span class="en">三點水 3AM</span></h1>
+      <h1>{t('車站旁的深夜食堂', 'Late-night dining by the station', '駅そばの深夜食堂')}<span class="en">三點水 3AM</span></h1>
       <p class="bs-hero__lede">{t('晚餐、宵夜，或是下班後想好好吃一頓飯，都歡迎您來。我們以<span class="tam-keep">日式料理</span>為主，也備有清酒與梅酒，每天營業到凌晨三點。', 'Whether it is dinner, a late-night bite or a proper meal after work, you are welcome here. We serve Japanese-style dishes with sake and umeshu, open every day until 3 a.m.', '夕食にも夜食にも、仕事帰りにしっかり食べたい夜にも、どうぞお越しください。和の料理を中心に、日本酒や梅酒もご用意しています。毎日深夜3時まで営業しています。')}</p>
       <div class="bs-hero__actions"><a class="bs-btn cis-cta" href="{reserve}">{t('線上訂位', 'Book a table', 'オンライン予約')}</a><a class="bs-text-link" href="#menu">{t('看菜單與價格', 'See menu and prices', 'メニューと価格を見る')}</a></div>
     </div>
