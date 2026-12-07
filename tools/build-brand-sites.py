@@ -570,7 +570,7 @@ def page_3am():
                t('三點水（3AM）是台北車站 Z10 出口斜對面的深夜食堂，每天 18:00 營業至凌晨 03:00（餐點供應至 02:00、飲品至 02:30）。提供日式料理、宵夜與清酒、梅酒，可線上訂位，不需會員。',
                  '3AM is a late-night Japanese kitchen diagonally across from Exit Z10 of Taipei Main Station, open daily 18:00–03:00 (food until 02:00, drinks until 02:30). Dinner, late-night bites, sake and umeshu. Book online; no membership needed.',
                  '三點水（3AM）は台北駅 Z10 出口の斜め向かいにある深夜食堂です。毎日 18:00–翌03:00 営業（お料理は 02:00、お飲み物は 02:30 まで）。和の料理と夜食、日本酒や梅酒をご用意しています。オンライン予約可、会員登録は不要です。'))
-    out += header(s, [(t('料理', 'Food', '料理'), '#food'), (t('菜單', 'Menu', 'メニュー'), '#menu'), (t('用餐須知', 'Before you come', 'ご利用案内'), '#policy'), (t('怎麼來', 'Visit', 'アクセス'), '#visit'), (t('訂位', 'Reserve', '予約'), reserve)])
+    out += header(s, [(t('套餐', 'Sets', 'セット'), '#food'), (t('菜單', 'Menu', 'メニュー'), '#menu'), (t('用餐須知', 'Before you come', 'ご利用案内'), '#policy'), (t('怎麼來', 'Visit', 'アクセス'), '#visit'), (t('訂位', 'Reserve', '予約'), reserve)])
     out += f'''<main id="content">
 <section class="bs-hero tam-hero">
   <picture class="tam-hero__photo">

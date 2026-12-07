@@ -280,3 +280,9 @@ test('三點水今晚的套餐：sold_out 是估清日期，過了那天套餐�
   assert.equal((R.combosHtml([combo('a', '')], 'BAR', 'zh').match(/class="tam-combo"/g) || []).length, 1);
   assert.equal(R.combosHtml([], 'BAR', 'zh'), '', '沒有套餐就回空字串（整區隱藏）');
 });
+
+test('三點水導覽「套餐」：有套餐跳 #food；沒套餐時整區隱藏、改跳 #menu', () => {
+  const html = '<a href="#food">套餐</a>\n<section class="tam-food" id="food"><div class="tam-combos" data-combos="BAR"></div></section>\n<div data-menu="BAR"></div>';
+  const empty = R.renderSpace(html, { content: { menu: JSON.stringify({ items: [] }) } }, 'zh', '3am');
+  assert.ok(!empty.includes('id="food"')); assert.ok(empty.includes('href="#menu"')); assert.ok(!empty.includes('href="#food"'));
+});

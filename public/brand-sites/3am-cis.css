@@ -322,3 +322,7 @@
   .bs--3am .bs-sec__head::before,.bs--3am .tam-food__head::before{margin-bottom:16px}
   .bs--3am .cis-menu-head::before{flex-basis:auto}
 }
+
+/* 12/8 導覽「套餐」跳到今晚的套餐：錨點停在固定頁首下方 */
+.bs--3am section[id]{scroll-margin-top:96px}
+@media(max-width:760px){.bs--3am section[id]{scroll-margin-top:72px}}
