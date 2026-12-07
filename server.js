@@ -6268,7 +6268,7 @@ app.post('/api/me/plans/checkout', auth, requireDb, wrap(async (req, res) => {
       line_items: [{
         price_data: {
           currency: 'twd',
-          product_data: { name: '等等空間 Stay Square 進駐方案（年約 12 期）', description: '每月自動扣款 NT$3,000，共 12 期；付款後立即生效，可自由使用等等空間所有設備' },
+          product_data: { name: '等等空間 Stay Square 進駐方案（年約 12 期）', description: '每月自動扣款 NT$3,000，共 12 期；付款後立即生效，可使用等等空間共享工作區、電話亭與自助吧（會議室另外租借）' },
           unit_amount: PLAN_PRICE_TWD.resident * 100,
           recurring: { interval: 'month' },
         },
@@ -6288,7 +6288,7 @@ app.post('/api/me/plans/checkout', auth, requireDb, wrap(async (req, res) => {
     line_items: [{
       price_data: {
         currency: 'twd',
-        product_data: { name: `等等空間 Stay Square 方案｜${PLAN_LABEL[plan]}`, description: plan.startsWith('day_') ? '等等空間單日方案，首次進場啟用' : '會員可自由使用等等空間所有設備' },
+        product_data: { name: `等等空間 Stay Square 方案｜${PLAN_LABEL[plan]}`, description: plan.startsWith('day_') ? '等等空間單日方案，首次進場啟用' : '會員可使用等等空間共享工作區、電話亭與自助吧（會議室另外租借）' },
         unit_amount: PLAN_PRICE_TWD[plan] * 100,
       },
       quantity: 1,
