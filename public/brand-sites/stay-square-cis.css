@@ -255,3 +255,4 @@ body.ss{margin:0;font-family:var(--f-zh);background:var(--paper);color:var(--ink
 .ss-start .ss-btn--ghost{color:#fff}
 @media (max-width:900px){.ss-about2{grid-template-columns:1fr}}
 @media (max-width:560px){.ss-facts{grid-template-columns:1fr}}
+.ss-facts dd,.ss-start li span{word-break:keep-all;overflow-wrap:anywhere}
