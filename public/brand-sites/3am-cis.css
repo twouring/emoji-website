@@ -195,3 +195,15 @@
   .bs--3am .tam-hero .cis-hero__img{transform:none;transition:none}
   .bs--3am .cis-wvstage::after{animation:none;opacity:0}
 }
+
+/* 12/8 Sam：強調色（櫻梅）按鈕圓角；其餘按鈕維持直角 */
+.bs--3am .bs-btn.cis-cta,.bs--3am .bs-head__nav .bs-btn,.bs--3am .bs-dock .bs-btn:not(.bs-btn--line){border-radius:999px}
+.bs--3am .bs-btn.cis-cta:focus-visible,.bs--3am .bs-head__nav .bs-btn:focus-visible{outline-offset:4px;border-radius:999px}
+
+/* 12/8 Sam：「參」字圓印——關於三點水的落款、頁尾 Logo 旁 */
+.bs--3am .cis-seal{display:block;height:auto;pointer-events:none;user-select:none}
+.bs--3am .tam-story__text{position:relative}
+.bs--3am .cis-seal--about{width:72px;margin:28px 0 0 auto;opacity:.92}
+.bs--3am .bs-foot__brand{display:flex;align-items:center;gap:20px}
+.bs--3am .cis-seal--foot{width:56px;flex:none;opacity:.95}
+@media(max-width:760px){.bs--3am .cis-seal--about{width:60px;margin-top:20px}.bs--3am .cis-seal--foot{width:48px}}

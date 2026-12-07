@@ -622,7 +622,7 @@ def page_3am():
     ])
     out += f'''<section class="bs-story tam-story" aria-labelledby="story-h"><div class="wrap tam-story__in">
   <figure class="tam-story__photo"><img src="{TAM}clam-soup-960.webp" srcset="{TAM}clam-soup-960.webp 960w, {TAM}clam-soup-1800.webp 1800w" sizes="(max-width: 760px) 100vw, 42vw" width="1800" height="1200" alt="{t('剝皮辣椒蛤蜊雞湯與一杯酒', 'Clam chicken soup with pickled peppers, and a glass', 'あさりと鶏のスープと一杯')}" loading="lazy" decoding="async"></figure>
-  <div class="tam-story__text"><div class="bs-sec__head bs-sec__head--plain">{sec_h2('story-h', '關於三點水', 'About 3AM', '三點水について')}</div><div class="bs-story__body">{body}</div></div>
+  <div class="tam-story__text"><div class="bs-sec__head bs-sec__head--plain">{sec_h2('story-h', '關於三點水', 'About 3AM', '三點水について')}</div><div class="bs-story__body">{body}</div><img class="cis-seal cis-seal--about" src="{TAM}cis/seal-san-gold.webp" width="240" height="240" alt="" aria-hidden="true" loading="lazy" decoding="async"></div>
 </div></section>
 '''
     out += f'''<section class="bs-gallery" aria-labelledby="gallery-h"><div class="wrap">
@@ -663,6 +663,7 @@ def page_3am():
     out += footer_html(s, [(t('訂位', 'Book', '予約'), reserve), (t('查看菜單', 'View menu', 'メニュー'), '#menu')])
     out = out.replace('/brand-sites/assets/3am-logo-h.webp', '/brand-sites/assets/3am/cis/logo-white.webp').replace('/brand-sites/assets/3am-logo.webp"', '/brand-sites/assets/3am/cis/logo-white.webp"')
     out = out.replace('<footer class="bs-foot">', '<div class="cis-wvstage" role="presentation"></div>\n<footer class="bs-foot">', 1)
+    out = out.replace('<div class="bs-foot__brand">', '<div class="bs-foot__brand"><img class="cis-seal cis-seal--foot" src="/brand-sites/assets/3am/cis/seal-san-gold.webp" width="240" height="240" alt="" aria-hidden="true" loading="lazy" decoding="async">', 1)
     out = out.replace('<div class="bs-foot__bottom"><p class="bs-foot__legal">', '<div class="bs-foot__bottom"><div><p class="cis-credit">三點水 3AM ｜ emoji — Taiwan Talent Hub</p><p class="bs-foot__legal">', 1)
     out = out.replace('</p><nav class="lang-switch bs-lang bs-lang--foot"', '</p></div><nav class="lang-switch bs-lang bs-lang--foot"', 1)
     return out.replace('</body>', TAM_LIGHTBOX + TAM_CIS_JS + '</body>')
