@@ -381,3 +381,18 @@ body.ss{margin:0;font-family:var(--f-zh);background:var(--paper);color:var(--ink
 .ss-reno{position:absolute;left:12px;top:12px;background:var(--vermilion);color:var(--ink);font-weight:900;font-size:13px;padding:6px 10px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.15)}
 .ss-fig-reno figcaption,.ss-fig-cap{position:absolute;right:10px;bottom:8px;font-size:11px;color:#fff;background:rgba(27,26,23,.55);padding:2px 7px;border-radius:5px}
 .ss-h1sub{display:block;font-size:.42em;font-weight:700;color:var(--ink-soft);margin-top:8px;letter-spacing:0}
+
+/* 方案：給誰、可用範圍 */
+.ss-plan__who{font-size:15px;color:var(--ink-soft)}
+.ss-plan--dark .ss-plan__who{color:rgba(255,255,255,.88)}
+.ss-plan__who b{color:var(--navy)}
+.ss-plan--dark .ss-plan__who b{color:var(--sky)}
+.ss-plan__scope{margin:4px 0 18px;padding:14px 16px;border-radius:14px;background:var(--paper-2);display:grid;gap:6px;font-size:14px}
+.ss-plan--dark .ss-plan__scope{background:rgba(255,255,255,.08)}
+.ss-plan__scope div{display:grid;grid-template-columns:3.6em 1fr;gap:8px}
+.ss-plan__scope dt{font-weight:900}
+.ss-plan__scope div:nth-child(1) dt{color:var(--moss)}
+.ss-plan__scope div:nth-child(2) dt{color:#B5300F}
+.ss-plan--dark .ss-plan__scope div:nth-child(1) dt{color:#8FD3B6}
+.ss-plan--dark .ss-plan__scope div:nth-child(2) dt{color:#FFB29E}
+.ss-plan__scope dd{margin:0}

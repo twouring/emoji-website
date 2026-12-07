@@ -73,7 +73,7 @@
         <div><dt>在哪裡</dt><dd>台北車站 Z10 出口斜對面<br>重慶南路一段 11 號 3 樓<br><small>走樓梯上樓，沒有電梯</small></dd></div>
         <div><dt>什麼時候</dt><dd>24 小時開放<br><small>持有效方案的會員</small></dd></div>
         <div><dt>可以做什麼</dt><dd>共享座位、電話亭、自助吧<br><small>會議室另外租借</small></dd></div>
-        <div><dt>多少錢</dt><dd>單日 NT$200／4 小時起<br>進駐 NT$3,000／月</dd></div>
+        <div><dt>多少錢</dt><dd>共享座位方案<br>單日 NT$200／4 小時起・進駐 NT$3,000／月</dd></div>
       </dl>
       <div class="ss-start"><div class="ss-mascot ss-mascot--peek ss-mascot--corner" aria-hidden="true"><div class="ss-mascot__body"><svg viewBox="0 0 200 200"><use href="#m-focus"/></svg></div><span class="ss-mascot__shadow"></span></div>
         <h3>第一次來，這樣開始</h3>
@@ -114,9 +114,9 @@
 <!-- H09 方案（H10 會員登入併入） -->
 <section class="ss-section" id="membership">
   <div class="ss-wrap">
-    <div class="ss-section__head"><div><span class="ss-chip ss-chip--plan">Plan</span><h2>方案與價格：買了就能進來坐</h2><p>單日 NT$200 起，或月租 NT$3,000。含共享座位、電話亭、自助吧，24 小時都能用。</p></div><div class="ss-mascot ss-mascot--peek ss-mascot--side" aria-hidden="true"><div class="ss-mascot__body"><svg viewBox="0 0 200 200"><use href="#m-focus"/></svg></div><span class="ss-mascot__shadow"></span></div><span class="ss-note" style="margin:0">價格含稅</span></div>
+    <div class="ss-section__head"><div><span class="ss-chip ss-chip--plan">Plan</span><h2>等等空間 共享座位方案</h2><p>買的是<b>座位使用權</b>，不是會員資格：買了就能進來坐、用電話亭和自助吧。<b>不指定座位</b>，現場有空位就坐。單日 NT$200 起，或月租 NT$3,000。</p></div><div class="ss-mascot ss-mascot--peek ss-mascot--side" aria-hidden="true"><div class="ss-mascot__body"><svg viewBox="0 0 200 200"><use href="#m-focus"/></svg></div><span class="ss-mascot__shadow"></span></div><span class="ss-note" style="margin:0">價格含稅</span></div>
     <div class="ss-member" id="member">
-      <div data-sq-out><p>購買方案需要<b>言文字會員帳號</b>。單日方案到櫃台出示會員 App 的會員卡、掃碼入場後才開始計時。</p></div>
+      <div data-sq-out><p>購買要先登入<b>言文字會員帳號</b>（免費註冊，用來綁定你的方案與入場會員卡）。單日方案到櫃台出示會員 App 的會員卡、掃碼入場後才開始計時。</p></div>
       <div data-sq-out class="ss-member__acts"><button type="button" class="ss-btn ss-btn--outline ss-btn--sm" data-sq-login>會員登入</button></div>
       <div data-sq-in hidden><p data-sq-who></p><p data-sq-plan></p></div>
       <div data-sq-in hidden class="ss-member__acts"><a class="ss-btn ss-btn--outline ss-btn--sm" href="https://app.emoji.tw/">開啟會員 App</a><button type="button" class="sq-linkbtn" data-sq-logout>登出</button></div>
@@ -124,20 +124,21 @@
     <div class="ss-plans">
       <article class="ss-plan">
         <span class="ss-kicker">Day pass</span><h3>單日使用</h3>
-        <p class="ss-plan__lead">給轉乘、短時工作或半天會議。</p>
+        <p class="ss-plan__who"><b>適合：</b>臨時要開會、找地方唸書準備考試、轉車前有幾小時空檔的人</p>
         <div class="ss-plan__price"><span>NT$</span><b>200</b><span>／4 小時</span></div>
-        <ul class="ss-plan__pts"><li>超過 4 小時，每 1 小時 +NT$100</li><li>12 小時 NT$500</li><li>櫃台掃碼入場後開始計時</li></ul>
+        <ul class="ss-plan__pts"><li>超過 4 小時，每 1 小時 +NT$100</li><li>12 小時 NT$500</li><li>到櫃台掃會員卡入場後才開始計時</li></ul>
+        <dl class="ss-plan__scope"><div><dt>可使用</dt><dd>大廳、通廊、候車室、天橋的共享座位・電話亭・自助吧</dd></div><div><dt>不含</dt><dd>站長室（會議室，另外租借）</dd></div><div><dt>座位</dt><dd>不指定座位，現場有空位就坐</dd></div></dl>
         <ul class="sq-buylist"><li><span>4 小時</span><button type="button" class="sq-buy" data-plan="day_4h">購買 NT$200</button></li><li><span>12 小時</span><button type="button" class="sq-buy" data-plan="day_12h">購買 NT$500</button></li></ul>
       </article>
       <article class="ss-plan ss-plan--dark">
         <span class="ss-kicker">Resident</span><h3>進駐方案</h3>
-        <p class="ss-plan__lead">給把台北車站周邊當工作據點的人。</p>
+        <p class="ss-plan__who"><b>適合：</b>每週固定來工作的遠端工作者、自由接案者</p>
         <div class="ss-plan__price"><span>NT$</span><b>3,000</b><span>／月</span></div>
-        <ul class="ss-plan__pts"><li>年約 12 期，每月自動扣款</li><li>付款後立即生效</li></ul>
+        <ul class="ss-plan__pts"><li>24 小時隨時進出，不限次數</li><li>年約 12 期，每月自動扣款</li><li>付款後立即生效</li></ul>
+        <dl class="ss-plan__scope"><div><dt>可使用</dt><dd>大廳、通廊、候車室、天橋的共享座位・電話亭・自助吧</dd></div><div><dt>不含</dt><dd>站長室（會議室，另外租借）</dd></div><div><dt>座位</dt><dd>不指定座位，現場有空位就坐</dd></div></dl>
         <ul class="sq-buylist"><li><span>年約月繳</span><button type="button" class="sq-buy" data-plan="resident">購買 NT$3,000</button></li></ul>
       </article>
     </div>
-    <div class="ss-includes"><small>方案都包含</small><span>■ 共享座位（大廳・通廊・候車室・天橋）</span><span>◠ 電話亭</span><span>▲ 自助吧</span><small>會議室（等等站長室）不含，裝修完成後另外租借</small></div>
   </div>
 </section>
 
