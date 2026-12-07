@@ -69,3 +69,21 @@ test('麵量、飯量只能正常／減量，不能加量（KK 11/7）', () => {
   assert.deepEqual(O.optionGroups({ cat: 'MAIN', zh: '烤雞腿排' }, 'zh'), [], 'MAIN 類別本身不等於有飯');
   assert.deepEqual(O.optionGroups({ cat: 'BREAD', zh: '開放式三明治', note: '使用酸種麵包' }, 'zh'), [], '產品說明中的「麵包」不等於麵量');
 });
+
+test('12/7 在咖啡飲品固定甜度：美式、拿鐵以外的在咖啡飲品多一行「糖度：固定甜度」，三點水與餐點不變', () => {
+  const O = globalThis.OrderLib;
+  const M = { normalizeItem: x => x };   // optionGroups 只看 cat／zh／venue
+  const g = (zh, cat, venue, lang = 'zh') => O.optionGroups(M.normalizeItem({ zh, cat, venue, price: 100 }), lang);
+  const sugar = gs => gs.find(x => x.key === 'sugar');
+  for (const [zh, cat] of [['黑糖拿鐵', 'COFFEE'], ['柚子泡泡', 'SPARKLING'], ['在地台東紅烏龍（熱）', 'TEA'], ['抹茶牛乳', 'BEVERAGE'], ['宇治抹茶草莓牛乳', 'BEVERAGE']]) {
+    const s = sugar(g(zh, cat, 'CAFE'));
+    assert.ok(s, zh); assert.deepEqual(s.choices, ['固定甜度']); assert.equal(s.label, '糖度'); assert.equal(s.fixed, true);
+  }
+  assert.equal(sugar(g('美式咖啡', 'COFFEE', 'CAFE')), undefined);
+  assert.equal(sugar(g('拿鐵咖啡', 'COFFEE', 'CAFE')), undefined);
+  assert.equal(sugar(g('柚子氣泡', 'SPARKLING', 'BAR')), undefined);
+  assert.equal(sugar(g('鹽烤雞腿昆布飯糰', 'JAPANESE', 'CAFE')), undefined);
+  assert.deepEqual(sugar(g('黑糖拿鐵', 'COFFEE', 'CAFE', 'en')).choices, ['Fixed sweetness']);
+  assert.equal(O.optionZh('Sweetness：Fixed sweetness'), '糖度：固定甜度');
+  assert.equal(O.optionZh('甘さ：甘さ固定'), '糖度：固定甜度');
+});

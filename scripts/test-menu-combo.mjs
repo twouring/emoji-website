@@ -63,7 +63,7 @@ test('comboGroups：每欄一組單選；選到的品項帶出自己的規格，
   assert.ok(act().some(l => l.startsWith('拿鐵咖啡・溫度')));
   assert.ok(!act().some(l => /糖度/.test(l)), '全店已不問糖度');
   picks.drink = drink.choices[2];
-  assert.deepEqual(act().filter(l => l.startsWith('柚子氣泡')).length, 1, '氣泡只有冰塊');
+  assert.equal(act().filter(l => l.startsWith('柚子氣泡')).map(l => l.split('・')[1]).sort().join('|'), '冰塊|糖度', '氣泡：冰塊＋固定甜度（12/7 在咖啡美式、拿鐵以外的飲品標固定甜度）');
 });
 test('comboPayload：只送選中品項的規格，出餐單才不會混進別杯的選項', () => {
   const g = O.comboGroups(combo('貝果套餐'), items, 'zh'), picks = {};

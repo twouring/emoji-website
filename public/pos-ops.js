@@ -427,10 +427,10 @@ const specTone=label=>({溫度:'temperature',Temperature:'temperature','温度':
 /* 店內畫面與所有出餐單據一律中文（KK 11/2）：外國客人點的規格先經 OrderLib.optionZh 轉回中文 */
 const noteZh=t=>(typeof OrderLib!=='undefined'&&OrderLib.optionZh)?OrderLib.optionZh(t):String(t||'');
 /* 規格只取值：「溫度：熱；冰塊：少冰」→「熱／少冰」（套餐內容用） */
-const noteVals=p=>specParts({cat:p.cat,zh:p.zh,note:p.note}).map(x=>x.text).join('／');
+const noteVals=p=>specParts({cat:p.cat,zh:p.zh,note:p.note,venue:p.venue}).map(x=>x.text).join('／');
 const isIceHot=p=>p.tone==='temperature'||p.tone==='ice';
 function specParts(l){
-  const defaults={};try{for(const g of (typeof OrderLib!=='undefined'&&OrderLib.optionGroups)?OrderLib.optionGroups({cat:l.cat,zh:l.zh},'zh'):[])defaults[g.label]=g.choices[0];}catch(e){}
+  const defaults={};try{for(const g of (typeof OrderLib!=='undefined'&&OrderLib.optionGroups)?OrderLib.optionGroups({cat:l.cat,zh:l.zh,venue:l.venue},'zh'):[])defaults[g.label]=g.choices[0];}catch(e){}
   const parts=String(noteZh(l.note)).split(/[；;]/).map(s=>s.trim()).filter(Boolean).flatMap(s=>{
     const m=s.match(/^([^：:]{1,6})[：:](.+)$/);
     if(!m)return s.split(/[、,，]/).map(t=>t.trim()).filter(Boolean).map(text=>({text,kind:'custom',tone:'custom'})); // 常用備註膠囊以「、」連接，一顆一籤
@@ -3352,7 +3352,7 @@ function optionPaneHtml(o){
     <div class="pos-opt-body">
       <h2>${o.line?'編輯：':''}${esc(it.zh)}</h2><p class="hint hint--tight">NT$${num(it.price)}${it.en?' · '+esc(it.en):''}</p>
       <div class="pos-opt-group"><div class="pos-opt-title"><span>數量</span></div><div class="pos-opt-qty"><button type="button" data-oq="-1" aria-label="減少">−</button><b id="pos-opt-qty">${o.qty}</b><button type="button" data-oq="1" aria-label="增加">＋</button></div></div>
-      ${groups.map(g=>`<div class="pos-opt-group" data-opt="${esc(g.key)}"><div class="pos-opt-title"><span>${esc(g.label)}</span><small class="hint hint--tight">必選</small></div><div class="pos-opt-choices">${g.choices.map((c,i)=>`<label><input type="radio" name="pos_opt_${esc(g.key)}" value="${esc(c)}" ${(g.required?o.picks[g.key]:(o.picks[g.key]||g.choices[0]))===c?'checked':''}><span>${esc(c)}</span></label>`).join('')}</div></div>`).join('')}
+      ${groups.map(g=>`<div class="pos-opt-group" data-opt="${esc(g.key)}"><div class="pos-opt-title"><span>${esc(g.label)}</span><small class="hint hint--tight">${g.fixed?'固定':'必選'}</small></div><div class="pos-opt-choices">${g.choices.map((c,i)=>`<label><input type="radio" name="pos_opt_${esc(g.key)}" value="${esc(c)}" ${(g.required?o.picks[g.key]:(o.picks[g.key]||g.choices[0]))===c?'checked':''}><span>${esc(c)}</span></label>`).join('')}</div></div>`).join('')}
       <label class="pos-opt-group"><div class="pos-opt-title"><span>其他需求</span><small class="hint hint--tight">選填，點常用的或自己補</small></div>${noteChips('pos-opt-note',itemNotePresets(groups))}<textarea id="pos-opt-note" maxlength="80" placeholder="例如：不要蔥、醬另外放">${esc(o.extra||'')}</textarea></label>
     </div>
     <div class="op-card-actions pos-opt-actions"><button type="button" class="btn btn--ghost" id="pos-opt-cancel">取消</button><button type="button" class="btn btn--solid" id="pos-opt-add">確定</button></div>

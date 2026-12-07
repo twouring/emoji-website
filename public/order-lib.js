@@ -383,7 +383,7 @@
 
   const OPT = {
     zh: {
-      sugar: ['正常糖', '少糖', '半糖', '微糖', '無糖'],
+      sugar: ['正常糖', '少糖', '半糖', '微糖', '無糖', '固定甜度'],
       ice: ['正常冰', '少冰', '去冰（有小碎冰）'],
       temp: ['冰', '熱'],
       rice: ['正常飯', '少飯', '飯多'],
@@ -391,7 +391,7 @@
       serve: ['先上', '後上'],
     },
     en: {
-      sugar: ['Regular', 'Less sugar', 'Half sugar', 'Light sugar', 'No sugar'],
+      sugar: ['Regular', 'Less sugar', 'Half sugar', 'Light sugar', 'No sugar', 'Fixed sweetness'],
       ice: ['Regular ice', 'Less ice', 'No ice (small crushed ice)'],
       temp: ['Iced', 'Hot'],
       rice: ['Regular rice', 'Less rice', 'Extra rice'],
@@ -399,7 +399,7 @@
       serve: ['Serve first', 'Serve after meal'],
     },
     ko: {
-      sugar: ['보통', '적게', '반', '약간', '무설탕'],
+      sugar: ['보통', '적게', '반', '약간', '무설탕', '당도 고정'],
       ice: ['보통 얼음', '얼음 적게', '얼음 없이 (잘게 부순 얼음 약간)'],
       temp: ['아이스', '핫'],
       rice: ['보통', '적게', '많이'],
@@ -407,7 +407,7 @@
       serve: ['먼저', '식후'],
     },
     ja: {
-      sugar: ['通常', '少なめ', '半分', '微糖', '無糖'],
+      sugar: ['通常', '少なめ', '半分', '微糖', '無糖', '甘さ固定'],
       ice: ['通常', '少なめ', '氷なし（小さな砕氷あり）'],
       temp: ['アイス', 'ホット'],
       rice: ['通常', '少なめ', '多め'],
@@ -415,6 +415,7 @@
       serve: ['先に', '食後'],
     },
   };
+  const FIXED_SWEET_SKIP = new Set(['美式咖啡', '拿鐵咖啡']);
   function optionGroups(item, lang, ctx) {
     const l = lang === 'en' || lang === 'ja' || lang === 'ko' ? lang : 'zh';
     const labels = TEXT[l] || TEXT.zh;
@@ -439,6 +440,10 @@
       ice(true);
     } else if ((cat === 'COFFEE' || cat === 'BEVERAGE' || cat === 'TEA' || cat === 'SPARKLING') && fixedCold) {
       ice(false);
+    }
+    // 12/7 在咖啡：美式咖啡、拿鐵咖啡以外的飲品都標「糖度：固定甜度」（只有一個選項、不用選，點餐畫面與出餐單都看得到；不提供調整）
+    if (String(item?.venue || '').toUpperCase() === 'CAFE' && (cat === 'COFFEE' || cat === 'BEVERAGE' || cat === 'TEA' || cat === 'SPARKLING') && !FIXED_SWEET_SKIP.has(String(item?.zh || '').trim())) {
+      groups.push({ key: 'sugar', label: labels.sugar, choices: OPT[l].sugar.slice(5, 6), fixed: true });
     }
     // 麵量、飯量只能正常／減量（KK 11/7：不能加量）；OPT.rice/noodle 第 3 個「飯多／麵多」只留給舊單據的 optionZh 翻譯。
     // 只依品名判斷主食份量；麵優先，避免 MAIN/JAPANESE 麵類同時出現飯量。
