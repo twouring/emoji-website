@@ -43,7 +43,7 @@ window.__MENU_SEED = [
   { venue:"CAFE", cat:"BEVERAGE", zh:"可可牛乳", en:"Cocoa Milk", price:220, note:"可可粉、牛奶、奶泡。濃郁可可融入香醇鮮奶，口感柔滑細緻，微苦與甜香相互平衡，濃郁而不甜膩。", image:"/assets/menu-cocoa-milk.webp" },
   { venue:"CAFE", cat:"BEVERAGE", zh:"抹茶牛乳", en:"Matcha Milk", price:220, note:"抹茶粉、牛奶、奶泡。抹茶的微苦茶韻揉合香醇鮮奶，濃郁滑順，茶香與奶香平衡，留下淡雅抹茶餘韻。", image:U('1717603545758-88cc454db69b') },
   { venue:"CAFE", cat:"BEVERAGE", zh:"宇治抹茶草莓牛乳", en:"Uji Matcha Strawberry Milk", price:230, note:"草莓果醬鋪底，鮮奶與宇治抹茶分層。酸甜莓果與微苦茶香交織，攪拌後順口。", note_en:"Strawberry jam at the base, milk and Uji matcha layered. Sweet-tart berry meets gently bitter tea — stir to drink.", image:"/assets/menu-uji-matcha-strawberry-milk.webp" },
-  { venue:"CAFE", cat:"BEVERAGE", zh:"黑糖牛乳", en:"Brown Sugar Milk", price:180, note:"黑糖漿、牛奶、奶泡。黑糖焦香融入香醇鮮奶，溫潤柔滑，淡淡甜香隨奶香展開，簡單而耐喝。", image:U('1553909489-ec2175ef3f52') },
+  { venue:"CAFE", cat:"BEVERAGE", zh:"黑糖牛乳", en:"Brown Sugar Milk", price:180, note:"黑糖漿、牛奶、奶泡。黑糖焦香融入香醇鮮奶，溫潤柔滑，淡淡甜香隨奶香展開，簡單而耐喝。", image:"/assets/menu-brown-sugar-milk.webp" },
   { venue:"CAFE", cat:"BEVERAGE", zh:"紅烏龍牛乳", en:"Red Oolong Milk", price:250, note:"紅烏龍茶葉、牛奶、奶泡。紅烏龍的熟果香與焙火茶韻揉合鮮奶，醇厚溫潤，茶香清晰，尾韻帶著柔和奶香。" },
   // ── TEA ──
   { venue:"CAFE", cat:"TEA", zh:"在地台東紅烏龍", en:"Local Taitung Red Oolong Tea", price:220, note:"紅烏龍茶葉、熱水。熟果香伴隨細緻焙火茶韻，茶湯醇厚順口，香氣隨溫度展開，尾韻自然回甘。", image:U('1571934811356-5cc061b6821f') },
@@ -51,7 +51,7 @@ window.__MENU_SEED = [
   { venue:"CAFE", cat:"TEA", zh:"果茶（壺）", en:"Fruit Tea (Pot)", price:220, note:"果茶茶葉、熱水。清新果香隨茶湯慢慢舒展，酸甜柔和而不膩，風味明亮清爽，適合悠閒品飲。", image:U('1698302659204-ab2e13ac9e55') },
   { venue:"CAFE", cat:"TEA", zh:"草本茶（壺）", en:"Herbal Tea (Pot)", price:220, note:"草本茶葉、熱水。淡雅草本香氣隨茶湯緩緩展開，清透柔和、自然舒適，適合放慢步調細細品飲。", image:U('1675155337816-5002bb718d73') },
   // ── SPARKLING ──
-  { venue:"CAFE", cat:"SPARKLING", zh:"柚子氣泡", en:"Yuzu Sparkling", price:160, note:"柚子果漿、氣泡水。清新柚香搭配細緻氣泡，酸甜輕盈，明亮果香隨氣泡展開，口感清爽俐落。", image:U('1496318447583-f524534e9ce1') },
+  { venue:"CAFE", cat:"SPARKLING", zh:"柚子氣泡", en:"Yuzu Sparkling", price:160, note:"柚子果漿、氣泡水。清新柚香搭配細緻氣泡，酸甜輕盈，明亮果香隨氣泡展開，口感清爽俐落。", image:"/assets/menu-yuzu-bubble-v2.webp" },
   { venue:"CAFE", cat:"SPARKLING", zh:"莓果氣泡", en:"Berry Sparkling", price:160, note:"莓果果漿、氣泡水。莓果酸甜遇上細緻氣泡，明亮清爽，酸香與甜味平衡，留下輕盈鮮明的莓果香。", image:U('1623227314867-33230da9b493') },
   { venue:"CAFE", cat:"SPARKLING", zh:"鳳梨氣泡", en:"Pineapple Sparkling", price:160, note:"鳳梨果漿、氣泡水。鳳梨的熱帶果香搭配細緻氣泡，酸甜鮮活，果香隨氣泡展開，口感清爽輕盈。", image:U('1626388877564-269967fb8ba7') },
   // ── OTHER（POS 限定，現場輸入金額：菜單上沒列的客製需求、加購服務等） ──
