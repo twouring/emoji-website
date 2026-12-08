@@ -65,3 +65,24 @@ test('單場管理：返回連結、統計格、手機「切換功能」收合�
   assert.match(html, /if\(!autoOpened\) host\.scrollIntoView/);
   assert.match(html, /\.event-task-panel\{display:none\}\s*\.event-task-panel\.is-open\{display:block\}/);
 });
+
+test('單場管理：功能分類頁籤＋子項，票券子導覽在管理頁內隱藏', () => {
+  const mgr = html.slice(html.indexOf('function showEventManager('), html.indexOf('function applicationTime('));
+  assert.match(mgr, /class="ev-gtabs" role="tablist" aria-label="功能分類"/);
+  assert.match(mgr, /data-group-tab="\$\{k\}" aria-selected="false"/);
+  for (const key of ['guests', 'tickets', 'page', 'data', 'more']) assert.match(mgr, new RegExp(`'${key}'\\)`));
+  assert.match(mgr, /const setGroup=key=>/);
+  assert.match(html, /\.event-task-nav>\.event-task-group\{display:none\}/);
+  assert.match(html, /#ev-hosts \.ticket-workspace-nav\{display:none\}/);
+});
+
+test('名單：每列主動作＋「更多」選單，退款與拒絕標為危險，批次按鈕未勾選時停用', () => {
+  const regs = html.slice(html.indexOf('async function showRegs('), html.indexOf('async function showRegs(') + 30000);
+  assert.match(regs, /<details class="rg-more"><summary aria-label=/);
+  assert.match(regs, /class="rg-danger" data-refund=/);
+  assert.match(regs, /class="rg-danger" data-guest-decline=/);
+  assert.match(regs, /class="pill ev-pill ev-pill--\$\{st\[1\]\}"/);
+  assert.match(regs, /\['rg-approve-selected','rg-decline-selected','rg-status-selected'\]\.forEach\(id=>\{const b=document\.getElementById\(id\);if\(b\)b\.disabled=!n;\}\)/);
+  assert.doesNotMatch(regs, /id="rg-close"/, '名單是預設分頁，不再有「關閉名單」');
+  assert.match(html, /\.rg-more>summary\{[^}]*white-space:nowrap/);
+});
