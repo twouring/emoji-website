@@ -1451,10 +1451,9 @@ async function printTableQr(table,url,info={}){
   const cafeSvc=cafeMin&&MenuLib.cafeServiceActive&&MenuLib.cafeServiceActive(),svcZh=cafeSvc?'・另加 10% 服務費':'',svcEn=cafeSvc?' + 10% service':'';
   const cafeMinNote=cafeMin?(cafeCm&&cafeCm.type==='amount'?[`低消每人 ${cafeCm.per}${svcZh}`,`Min. NT$${cafeCm.per} pp${svcEn}`]:cafeCm?['低消每人一杯飲料'+svcZh,'Min. 1 drink pp'+svcEn]:[`低消 平日一杯／六日 ${MenuLib.CAFE_MIN_SPEND}${svcZh}`,`Min. 1 drink / NT$${MenuLib.CAFE_MIN_SPEND} wknd${svcEn}`]):null;
   if(qv==='CAFE')notes.push(['最後點餐 餐點 17:00／飲品 17:30','Last order 17:00 food · 17:30 drinks']);
-  /* 在咖啡自助（KK 11/2）：餐具與水自取、用餐完自助回收；「自助回收」獨立一條放大加粗（11/30） */
+  /* 在咖啡自助（KK 11/2）：餐具與水自取；自助回收已拔（12/8） */
   if(cafeMinNote)notes.push([cafeMinNote[0]+'・餐具水自取',cafeMinNote[1]+' · self-serve']);
   else if(qv==='CAFE')notes.push(['餐具、水自取','Self-serve cutlery, water']);
-  if(qv==='CAFE')notes.push(['用餐完請自助回收','Please return your dishes',30]);
   if(qv==='BAR')notes.push(['最後點餐 餐點 02:00／酒水 02:30','Last order 02:00 food · 02:30 drinks']);
   // 左對齊＋懸掛縮排：方塊符號在 M，文字從 M+16 起；同一條中英間 4、條與條之間空 12
   if(notes.length){rule(1,8);g.textAlign='left';const tx=M+16,tw=W-tx-M;
