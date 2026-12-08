@@ -161,7 +161,7 @@ def header(slug, nav):
     x, h = nav[-1]
     home = t(f'{b["zh"]} {b["en"]} 首頁', f'{b["en"]} home', f'{b["zh"]} {b["en"]} ホーム')
     return f'''<header class="bs-head"><div class="wrap bs-head__in">
-  <a class="bs-head__logo" href="{page_url(b['host'], L)}" aria-label="{e(home)}"><img src="/brand-sites/assets/{slug}-logo-h.webp" alt="{e(b['alt'][L])}" decoding="async"></a>
+  <a class="bs-head__logo" href="{page_url(b['host'], L, '')}" aria-label="{e(home)}"><img src="/brand-sites/assets/{slug}-logo-h.webp" alt="{e(b['alt'][L])}" decoding="async"></a>
   <nav class="bs-head__nav" aria-label="{t('主選單', 'Main navigation', 'メインナビゲーション')}">{links}<a class="bs-btn" href="{h}">{x}</a></nav>
   <div class="bs-head__end">{parent_link()}{lang_switch(b['host'])}</div>
 </div></header>
@@ -198,10 +198,7 @@ def footer_html(slug, dock):
     b = BRANDS[slug]
     dock_html = ''.join(f'<a class="bs-btn{" bs-btn--line" if i else ""}" href="{h}">{x}</a>' for i, (x, h) in enumerate(dock))
     more_links = ''
-    if slug in ('at-cafe', '3am'):
-        more_links += f'<li><a href="{www("/reserve")}">' + t('線上訂位', 'Reservations', 'オンライン予約') + '</a></li>'
-    if slug in HIRE:
-        more_links += '<li><a href="#hire">' + t('線上包場', 'Private hire', '貸切の予約') + '</a></li>'
+    more_links += f'<li><a href="{book_url(slug)}">' + t('線上預約', 'Book online', 'オンライン予約') + '</a></li>'
     tail = hire_tail() if slug in HIRE else ''
     legal = f'© 2026 {e(b["zh"])} {e(b["en"])} · {e(COMPANY[L])} · {parent_legal()}'
     ig_li = f'<li><a href="https://www.instagram.com/{b["ig"]}" target="_blank" rel="noopener">Instagram @{b["ig"]}</a></li>' if b['ig'] else ''
@@ -215,7 +212,7 @@ def footer_html(slug, dock):
 </div></footer>
 <nav class="bs-dock" aria-label="{t('快速動作', 'Quick actions', 'クイック操作')}">{dock_html}</nav>
 {tail}<script>(function(){{var n=document.querySelector('.bs-head');if(!n)return;function f(){{n.classList.toggle('is-scrolled',scrollY>8)}}addEventListener('scroll',f,{{passive:true}});f()}})()</script>
-<script>(function(){{var d=document.querySelector('.bs-dock'),h=document.querySelector('.bs-hero,.sq-hero');if(!d||!h||!('IntersectionObserver' in window))return;new IntersectionObserver(function(e){{d.classList.toggle('is-on',!e[0].isIntersecting)}}).observe(h)}})()</script>
+<script>(function(){{var d=document.querySelector('.bs-dock'),h=document.querySelector('.bs-hero,.sq-hero,.bk-hero');if(!d||!h||!('IntersectionObserver' in window))return;new IntersectionObserver(function(e){{d.classList.toggle('is-on',!e[0].isIntersecting)}}).observe(h)}})()</script>
 <script>(function(){{var m=document.querySelector('[data-menu]'),g=m&&m.querySelectorAll('.menu-group');if(!g||g.length<4)return;var n=document.createElement('nav');n.className='bs-menu__jump';n.setAttribute('aria-label','{t('菜單分類', 'Menu sections', 'メニューの分類')}');g.forEach(function(s,i){{var h=s.querySelector('.menu-group__zh');if(!h)return;s.id=s.id||'menu-g'+i;var a=document.createElement('a');a.href='#'+s.id;a.textContent=h.textContent;n.appendChild(a)}});m.parentNode.insertBefore(n,m)}})()</script>
 <script>(function(){{if(!matchMedia('(max-width: 640px)').matches)return;var more='{t('看完整說明', 'Show details', '詳しく見る')}';document.querySelectorAll('[data-menu] .menu-item').forEach(function(it){{var ns=it.querySelectorAll('.menu-item__note');if(!ns.length)return;var lh=parseFloat(getComputedStyle(ns[0]).lineHeight)||24,long=ns.length>1||ns[0].offsetHeight>lh*2+4;if(!long)return;it.classList.add('is-clamp');var b=document.createElement('button');b.type='button';b.className='menu-item__more';b.textContent=more;b.setAttribute('aria-expanded','false');it.appendChild(b);it.addEventListener('click',function(e){{if(e.target.closest('a'))return;it.classList.add('is-open');b.setAttribute('aria-expanded','true')}})}})}})()</script>
 </body>
@@ -351,7 +348,7 @@ def atc_jsonld(faqs, desc):
                                        'opens': ATC_OPEN, 'closes': ATC_CLOSE}],
         'servesCuisine': t(['早午餐', '咖啡', '和風輕食'], ['Brunch', 'Coffee', 'Japanese-style light meals'], ['ブランチ', 'コーヒー', '和風軽食']),
         'priceRange': 'NT$80–400', 'currenciesAccepted': 'TWD',
-        'acceptsReservations': www('/reserve'),
+        'acceptsReservations': book_url('at-cafe'),
         'hasMenu': page_url(b['host'], L) + '#menu',
         'amenityFeature': [{'@type': 'LocationFeatureSpecification', 'name': n, 'value': True}
                            for n in t(['Wi-Fi', '電源插座', '外帶窗口'], ['Wi-Fi', 'Power outlets', 'Takeaway window'], ['Wi-Fi', '電源', 'テイクアウト窓口'])],
@@ -366,7 +363,7 @@ def atc_jsonld(faqs, desc):
 
 def page_cafe():
     s = 'at-cafe'
-    reserve = www('/reserve')
+    reserve = book_url(s) + '#table'
     book = t('訂位', 'Book a table', '予約する')
     desc = t(f'在咖啡（at cafe）是台北車站旁的早午餐與咖啡店：早午餐套餐 NT$200–400、美式 NT$150、拿鐵 NT$180。每日 {ATC_OPEN}–{ATC_CLOSE}（餐點最後點餐 17:00、飲品最後點餐 17:30），重慶南路一段 11 號、站前地下街 Z10 出口斜對面。平日內用低消一杯飲料；可外帶。',
              f'at cafe is a brunch and coffee spot by Taipei Main Station: brunch sets NT$200–400, Americano NT$150, latte NT$180. Open daily {ATC_OPEN}–{ATC_CLOSE} (food last order 17:00, drinks 17:30) at No. 11, Sec. 1, Chongqing S. Rd, across from Exit Z10. Dine-in: one drink per person on weekdays. Takeaway available.',
@@ -564,7 +561,7 @@ document.querySelectorAll(".bs--3am .bs-btn").forEach(function(x){x.addEventList
 
 def page_3am():
     s = '3am'
-    reserve = www('/reserve')
+    reserve = book_url(s) + '#table'
     out = head(s, t('三點水 3AM｜台北車站旁的深夜食堂，營業到凌晨三點',
                     '3AM | Late-night Japanese dining by Taipei Main Station, open until 3 a.m.',
                     '三點水 3AM｜台北駅そばの深夜食堂、深夜3時まで営業'),
@@ -1127,7 +1124,7 @@ def page_book():
                  'Rest Book is your lounge by Taipei Main Station, across from Exit Z10: books to read or buy, a lounge, study seats, quiet rooms and two showers, same prices around the clock. Lounge entry from NT$150 an hour, including pour-over coffee, a snack and drinks bar, showers, manga, magazines, board games and a Switch; quiet rooms from NT$250.',
                  '約書旅（Rest Book）は台北駅のそばの、あなたのラウンジ。Z10 出口の斜め向かい。読める・買える本、ラウンジ、読書席、静読室、シャワー2室。24時間同一料金。ラウンジ入場は1時間 NT$150から（ハンドドリップコーヒー、スナック＆ドリンクバー、シャワー、マンガ・雑誌、ボードゲーム、Switch 込み）、静読室は NT$250から。'))
     out += header(s, [(t('這裡有什麼', 'What’s here', 'あるもの'), '#here'), (t('價目', 'Prices', '料金'), '#price'), (t('包場', 'Lounge hire', '貸切'), '#hire'),
-                      (t('常見問題', 'FAQ', 'よくある質問'), '#faq'), (t('怎麼來', 'Find us', 'アクセス'), '#visit')])
+                      (t('常見問題', 'FAQ', 'よくある質問'), '#faq'), (t('怎麼來', 'Find us', 'アクセス'), '#visit'), (t('線上預約', 'Book online', 'オンライン予約'), book_url(s))])
     # 價目：KK 2026-11-11 定案（含稅、24 小時同價；見 /workspace/local/約書旅/約書旅_貴賓室模型_20261109.md）
     # 兩層：貴賓室入場（交誼廳或讀書席、架上閱讀、自助軟飲、淋浴）／靜讀室（含入場，再加一席）。不設夜間價、一日上限與月費。
     plan_entry = [
@@ -1333,8 +1330,169 @@ if(!('IntersectionObserver' in window))return;var io=new IntersectionObserver(fu
 </dialog>
 <script src="/sso-client.js" defer></script>
 <script src="/brand-sites/rest-book-shop.js" defer></script>'''
-    out += footer_html(s, [(t('線上購買', 'Buy online', 'オンライン購入'), '#plan'), (t('怎麼來', 'Find us', 'アクセス'), '#visit')])
+    out += footer_html(s, [(t('線上預約', 'Book online', 'オンライン予約'), book_url(s)), (t('怎麼來', 'Find us', 'アクセス'), '#visit')])
     return out
+
+
+# ---------------------------------------------------------------- 各品牌預約頁 /book（KK 2026-12-08）
+# 「每個子品牌官網要有各自的預約頁面，講求風格一致；每個預約都要可以被廣告與行銷追蹤」。
+# 四站共用同一個版型（bk-*，樣式在 brand-sites/booking.css，顏色跟各站 --brand）：品牌色首屏 → 預約項目卡（01、02）→ 各項目表單 → 聯絡。
+# 表單沿用現有流程，不另寫一套：訂位＝/reserve.js（data-venue 鎖店別）、包場＝hire_form()＋stay-square-shop.js、
+# 等等空間方案＝sq_buy()＋stay-square-shop.js、約書旅入場＝data-rb-item＋rest-book-shop.js。
+# 追蹤：每頁載入 /pixel.js；送出時前端 fbq 與伺服器 Conversions API 用同一個 event_id，伺服器另寫 booking_attribution（lib/booking-attribution.js）。
+BOOK_SUB = 'book'
+RB_PASSES = [  # (種類, 分鐘, POS 品項 id, 價格)；價格與約書旅首頁 plan_entry／plan_room 一致（test-booking-pages 比對）
+    ('entry', 60, 'm_rest_space_lounge_entry_1_hour', 150), ('entry', 240, 'm_rest_space_lounge_entry_4_hours', 450),
+    ('entry', 480, 'm_rest_space_lounge_entry_8_hours', 720), ('room', 60, 'm_rest_space_quiet_room_1_hour', 250),
+    ('room', 240, 'm_rest_space_quiet_room_4_hours', 750), ('room', 480, 'm_rest_space_quiet_room_8_hours', 1200),
+]
+
+
+def book_url(slug, lang=None):
+    return page_url(BRANDS[slug]['host'], L if lang is None else lang, BOOK_SUB)
+
+
+def bk_options(items):
+    """預約項目卡：編號、名稱、一句說明、價格提示；點了捲到該區。"""
+    cards = ''.join(f'<li><a class="bk-opt" href="{h}"><span class="bk-opt__n" aria-hidden="true">{i:02d}</span>'
+                    f'<b>{e(name)}</b><span>{e(say)}</span><em>{e(price)}</em></a></li>' for i, (h, name, say, price) in enumerate(items, 1))
+    return f'<ol class="bk-opts">{cards}</ol>'
+
+
+def bk_sec(n, sid, zh, en, ja, lead, body, notes=()):
+    note = ('<ul class="bk-notes">' + ''.join(f'<li>{e(x)}</li>' for x in notes) + '</ul>') if notes else ''
+    return (f'<section class="bk-sec" id="{sid}" aria-labelledby="{sid}-h"><div class="wrap bk-sec__grid">\n'
+            f'  <div class="bk-sec__say"><p class="bk-sec__n" aria-hidden="true">{n:02d}</p>{sec_h2(sid + "-h", zh, en, ja)}<p>{e(lead)}</p>{note}</div>\n'
+            f'  <div class="bk-sec__form">{body}</div>\n'
+            f'</div></section>\n')
+
+
+def bk_table(venue):
+    """訂位表單（與 www /reserve 同一支 reserve.js；data-venue 鎖定本店）。"""
+    def lb(a, b, c):
+        return e(t(a, b, c))
+    party = ''.join(f'<label class="chip"><input type="radio" name="party_size" value="{n}" required><span>{t(f"{n} 位", str(n), f"{n} 名")}</span></label>' for n in range(1, 7))
+    return (f'<div class="bk-table"><form id="reserveForm" data-venue="{venue}" novalidate>\n'
+            f'  <div class="grid">\n'
+            f'    <div class="field"><span class="legend">{lb("想做什麼？", "What brings you in?", "ご利用目的")}</span>'
+            f'<div class="chips chips--purpose" id="purposeChips" role="radiogroup" aria-label="{lb("用餐目的", "Occasion", "ご利用目的")}"></div>'
+            f'<p class="venue-info" id="venueInfo" aria-live="polite"></p></div>\n'
+            f'    <div class="field"><span class="legend">{lb("哪一天？", "Which day?", "日付")}</span>'
+            f'<div class="chips chips--date" id="dateChips" role="radiogroup" aria-label="{lb("日期", "Date", "日付")}"></div>'
+            f'<label class="date-more">{lb("其他日期", "Another date", "その他の日付")}<input name="date" type="date" required></label></div>\n'
+            f'    <div class="field"><span class="legend">{lb("幾點？", "What time?", "時間")}</span><div id="slotGroups" role="radiogroup" aria-label="{lb("時段", "Time slot", "時間枠")}"></div></div>\n'
+            f'    <div class="field"><span class="legend">{lb("幾位？", "How many?", "人数")}</span><div class="chips chips--party" role="radiogroup" aria-label="{lb("人數", "Guests", "人数")}">{party}</div>'
+            f'<p class="hint">{lb("7 位以上請來電", "For 7 or more, please call", "7名以上はお電話で")} <a href="{TEL_HREF}">{e(TEL_TEXT)}</a></p></div>\n'
+            f'    <label class="field"><span>{lb("姓名", "Name", "お名前")}</span><input name="name" autocomplete="name" maxlength="80" required></label>\n'
+            f'    <label class="field"><span>{lb("手機", "Mobile", "携帯電話")}</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="32" required></label>\n'
+            f'    <label class="field"><span>{lb("Email（寄送確認信）", "Email (for your confirmation)", "メール（確認メール送付先）")}</span><input name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" required></label>\n'
+            f'    <label class="field"><span>{lb("備註（選填）", "Notes (optional)", "備考（任意）")}</span><textarea name="note" maxlength="500"></textarea></label>\n'
+            f'  </div>\n'
+            f'  <div class="actions"><button class="btn btn-primary" type="submit">{lb("確認訂位", "Book now", "予約を確定")}</button></div>\n'
+            f'  <div id="reserveStatus" class="status" role="status" aria-live="polite"></div>\n'
+            f'</form>\n'
+            f'<div id="reserveDone" class="done" aria-live="polite"><h2>{lb("訂位完成", "You’re booked", "ご予約が完了しました")}</h2>'
+            f'<p>{lb("確認信已寄出。座位保留至預約時間後 10 分鐘，若會遲到請來電。", "Confirmation sent. We hold your table for 10 minutes after your booking time — running late? Give us a call.", "確認メールをお送りしました。お席は予約時間から10分間確保します。遅れる場合はお電話ください。")}</p>'
+            f'<div class="summary" id="reserveSummary"></div>'
+            f'<div class="actions"><a class="btn btn-primary" href="{MAP}" target="_blank" rel="noopener">{lb("開 Google Maps 導航", "Open in Google Maps", "Google マップで開く")}</a>'
+            f'<a class="btn btn-ghost" href="{TEL_HREF}">{lb("撥電話", "Call", "電話")} {e(TEL_TEXT)}</a></div></div></div>')
+
+
+def bk_rb_passes():
+    """約書旅入場／靜讀室線上購買（rest-book-shop.js 讀 data-rb-item）。"""
+    kind = {'entry': t('貴賓室入場', 'Lounge entry', 'ラウンジ入場'), 'room': t('靜讀室', 'Quiet room', '静読室')}
+    hrs = lambda m: t(f'{m // 60} 小時', f'{m // 60} hour' + ('s' if m > 60 else ''), f'{m // 60}時間')
+    rows = ''.join(f'<li><span><b>{e(kind[k])}</b>{e(hrs(m))}</span><button type="button" class="sq-buy" data-rb-item="{i}" data-price="{p}">'
+                   f'{t("購買", "Buy", "購入")} NT${p:,}</button></li>' for k, m, i, p in RB_PASSES)
+    return f'<ul class="bk-list">{rows}</ul><p class="rb-flash" data-rb-flash role="status" aria-live="polite" hidden></p>'
+
+
+def bk_rb_login():
+    return (f'<dialog class="rb-login" id="rb-login" aria-labelledby="rb-login-h"><button type="button" class="rb-login__close" data-rb-close aria-label="{t("關閉", "Close", "閉じる")}">×</button>\n'
+            f'<h2 id="rb-login-h">{t("登入言文字帳號", "Sign in to emoji", "言文字アカウントでログイン")}</h2>\n'
+            f'<p>{t("用同一個言文字帳號購買。付款後到櫃檯出示 App 卡片入場。", "Use your emoji account. After paying, show the card in the app at the counter.", "同じ言文字アカウントで購入できます。支払い後、カウンターでアプリのカードを提示して入場します。")}</p>\n'
+            f'<a class="rb-btn rb-btn--gold" data-login="google" href="/auth/google">{t("使用 Google 登入", "Sign in with Google", "Google でログイン")}</a>\n'
+            f'<a class="rb-btn" data-login="line" href="/auth/line" hidden>{t("使用 LINE 登入", "Sign in with LINE", "LINE でログイン")}</a>\n'
+            f'<a class="rb-plan__go" data-login="email" href="/event-login.html">{t("使用 Email 登入", "Sign in with email", "メールでログイン")}</a>\n'
+            f'</dialog>\n')
+
+
+def page_booking(slug):
+    b = BRANDS[slug]
+    name = t(b['zh'], b['en'], b['zh'] + ' ' + b['en'])
+    home = page_url(b['host'], L, '')
+    hire_note = t('付款後由團隊確認檔期，以 Email 通知；無法安排時全額退費。', 'We confirm the date by email after payment; if we cannot host you, you get a full refund.', 'お支払い後、日程を確定してメールでご連絡します。お受けできない場合は全額返金します。')
+    hold = t('座位保留至預約時間後 10 分鐘；沒有訂位也歡迎直接來。', 'We hold your table for 10 minutes; walk-ins are welcome too.', 'お席は予約時間から10分間確保します。予約なしでもどうぞ。')
+    scripts = ''
+    if slug in ('at-cafe', '3am'):
+        cafe = slug == 'at-cafe'
+        fee = HIRE[slug][4]
+        opts = [('#table', t('訂位', 'Table', '席の予約'),
+                 t('早午餐、咖啡、工作都可以；30 秒完成。', 'Brunch, coffee or work; done in 30 seconds.', 'ブランチ、コーヒー、作業に。30秒で完了。') if cafe else
+                 t('晚餐、小酌、宵夜；30 秒完成。', 'Dinner, a drink or a late bite; done in 30 seconds.', 'ディナー、一杯、夜食に。30秒で完了。'),
+                 t('每日 09:00–17:00 可訂', 'Daily 09:00–17:00', '毎日 09:00–17:00') if cafe else t('每日 18:00–翌日 02:30 可訂', 'Daily 18:00–02:30', '毎日 18:00–翌02:30')),
+                ('#hire', t('包場', 'Private hire', '貸切'), t('整間包場，場地費全額折抵當場餐飲。', 'The whole place; the fee counts toward food and drinks.', 'まるごと貸切。会場費は飲食に全額充当。'),
+                 t(f'每時段 2 小時 NT${fee:,}', f'NT${fee:,} per 2-hour slot', f'1枠2時間 NT${fee:,}'))]
+        table_notes = [hold] + ([] if cafe else [t('未滿十八歲請勿飲酒，飲酒後請勿開車。', 'Please no alcohol under 18, and no driving after drinking.', '18 歳未満の方の飲酒、飲酒後の運転はご遠慮ください。')])
+        body = bk_sec(1, 'table', '訂位', 'Table', '席の予約',
+                      t('選目的、日期、時段與人數；確認信會寄到你的 Email。', 'Pick what you’re here for, a date, a time and party size; we email your confirmation.', '目的・日付・時間・人数を選ぶと、確認メールが届きます。'),
+                      bk_table(b['venue']), table_notes)
+        body += bk_sec(2, 'hire', '包場', 'Private hire', '貸切',
+                       t(f'每時段 2 小時 NT${fee:,}、至多 {HIRE[slug][5]} 人；場地費可全額折抵當場餐飲（不折現、不找零）。登入言文字帳號後線上付款。',
+                         f'NT${fee:,} per two-hour slot, up to {HIRE[slug][5]} people; the fee counts in full toward food and drinks on the day (no cash back). Sign in with your emoji account and pay online.',
+                         f'1枠2時間 NT${fee:,}、最大{HIRE[slug][5]}名。会場費は当日の飲食に全額充当（現金返金・お釣りなし）。言文字アカウントでログインしてオンライン決済。'),
+                       hire_form(), [hire_note, t(*CANCEL_RULE)])
+        scripts = '<script defer src="/menu-lib.js"></script>\n<script defer src="/reserve.js"></script>\n'
+        tail = hire_tail()
+        lead = t(f'{b["zh"]}線上預約：訂位或整間包場，都在這一頁完成。', f'Book {b["en"]} online: a table or the whole place, all on this page.', f'{b["zh"]}のオンライン予約。席の予約も貸切も、このページで。')
+    elif slug == 'rest-book':
+        fee = HIRE[slug][4]
+        opts = [('#pass', t('入場與靜讀室', 'Entry & quiet rooms', '入場・静読室'), t('線上先付，到櫃檯掃碼入場後才開始計時。', 'Pay online; the clock starts when you check in.', 'オンラインで先払い。入場スキャンから計時。'), t('1 小時 NT$150 起', 'From NT$150 an hour', '1時間 NT$150〜')),
+                ('#hire', t('交誼廳包場', 'Lounge hire', 'ラウンジ貸切'), t('約十人的小廳，24 小時都可包。', 'A small room for about ten, any hour of the day.', '約10名の小部屋。24時間いつでも。'), t(f'每時段 3 小時 NT${fee:,}', f'NT${fee:,} per 3-hour slot', f'1枠3時間 NT${fee:,}'))]
+        body = bk_sec(1, 'pass', '入場與靜讀室', 'Entry & quiet rooms', '入場・静読室',
+                      t('貴賓室入場含交誼廳或讀書席、架上閱讀、自助軟飲與淋浴；靜讀室含入場。24 小時同價。', 'Lounge entry covers the lounge or a study seat, the shelves, self-serve soft drinks and showers; a quiet room includes entry. Same price around the clock.', 'ラウンジ入場はラウンジか読書席、本棚、セルフドリンク、シャワー込み。静読室は入場込み。24時間同一料金。'),
+                      bk_rb_passes(), [t('超時 15 分鐘內不收費，超過以 1 小時計。', 'Up to 15 minutes over is free; beyond that it counts as an hour.', '15分以内の延長は無料、超えると1時間分。'),
+                                       t('23:00 後查驗證件，限 18 歲以上。', 'ID is checked after 23:00; 18 and over only.', '23:00以降は身分証を確認します。18歳以上のみ。')])
+        body += bk_sec(2, 'hire', '交誼廳包場', 'Lounge hire', 'ラウンジ貸切',
+                       t('有 100 吋電視、劇院音響、Switch、桌遊與麻將；只租交誼廳。登入言文字帳號後線上付款。', 'With a 100-inch TV, theatre sound, Switch, board games and mahjong; the lounge only. Sign in with your emoji account and pay online.', '100インチテレビ、シアター音響、Switch、ボードゲーム、麻雀あり。ラウンジのみ。言文字アカウントでログインしてオンライン決済。'),
+                       hire_form(), [hire_note, t(*CANCEL_RULE)])
+        tail = bk_rb_login() + hire_tail() + '<script src="/brand-sites/rest-book-shop.js" defer></script>\n'  # 要排在 sso-client.js 之後
+        lead = t('約書旅線上預約：先買入場或靜讀室，或包下交誼廳。', 'Book Rest Book online: buy entry or a quiet room, or hire the lounge.', '約書旅のオンライン予約。入場・静読室の購入、ラウンジの貸切。')
+    else:  # stay-square
+        venue_url = ('' if L == 'zh' else '/' + L) + '/venue'
+        opts = [('#plan', t('方案', 'Plans', 'プラン'), t('單日或進駐，線上先付。', 'A day pass or the resident plan, paid online.', '1日利用かレジデント、オンラインで先払い。'), t('4 小時 NT$200 起', 'From NT$200 for 4 hours', '4時間 NT$200〜')),
+                ('#venue', t('包場與會議室', 'Venue hire & meeting room', '貸切・会議室'), t('A–E 區線上查空檔、加購餐飲、線上付款。', 'Check A–E availability, add food and pay online.', 'A〜Eエリアの空き確認、飲食追加、オンライン決済。'), t('每時段 2 小時 NT$600 起', 'From NT$600 per 2-hour slot', '1枠2時間 NT$600〜'))]
+        plans = sq_buy([('day_4h', t('單日 4 小時', 'Day pass · 4 hours', '1日 4時間'), 200), ('day_12h', t('單日 12 小時', 'Day pass · 12 hours', '1日 12時間'), 500),
+                        ('resident', t('進駐方案｜年約月繳', 'Resident · monthly billing', 'レジデント｜月払い'), 3000)])
+        body = bk_sec(1, 'plan', '方案', 'Plans', 'プラン',
+                      t('單日方案到櫃檯出示會員 App 的會員卡、掃碼入場後才開始計時；進駐方案年約 12 期、每月自動扣款，付款後立即生效。', 'Day passes start when you show your member card at the counter and check in; the resident plan is a 12-month term billed monthly and starts on payment.', '1日利用はカウンターで会員カードを提示し、入場スキャンから計時。レジデントプランは12か月契約・毎月自動引き落とし、決済後すぐ利用可。'),
+                      plans + sq_member(), [t('價格皆含稅；超過 4 小時每 1 小時 NT$100。', 'All prices include tax; NT$100 for each hour over 4.', '価格は税込。4時間を超えると1時間ごとに NT$100。')])
+        body += bk_sec(2, 'venue', '包場與會議室', 'Venue hire & meeting room', '貸切・会議室',
+                       t('講座、工作坊、團隊討論或社群聚會：選區域與時段、需要的設備與餐飲，線上付款後由團隊確認。', 'Talks, workshops, team sessions or community meetups: choose areas, times, equipment and food, pay online and we confirm.', '講座、ワークショップ、チームの議論、コミュニティの集まりに。エリア・時間・機材・飲食を選び、オンライン決済後に確定します。'),
+                       f'<div class="bk-go"><p>{e(t("A–E 五個區域可單區或組合；加購 buffet 或套餐即免場地費。持有效方案，E 會議室免場地費。", "Five areas, A–E, alone or combined; add a buffet or set meal and the venue fee is waived. Room E is free with a valid plan.", "A〜Eの5エリア、単独でも組み合わせでも。ビュッフェかセットを追加すると会場費無料。有効なプランがあればE会議室は無料。"))}</p>'
+                       f'<a class="bs-btn" href="{venue_url}#book">{t("查空檔並預約", "Check availability and book", "空きを確認して予約")}</a><a class="bs-btn bs-btn--line" href="{venue_url}">{t("看區域介紹", "See the areas", "エリアを見る")}</a></div>',
+                       [hire_note, t(*CANCEL_RULE)])
+        tail = sq_login() + '<p class="sq-flash" data-sq-flash role="status" aria-live="polite" hidden></p>\n<script src="/sso-client.js" defer></script>\n<script src="/brand-sites/stay-square-shop.js" defer></script>\n'
+        lead = t('等等空間線上預約：買方案，或包下區域與會議室。', 'Book Stay Square online: buy a plan, or hire an area or the meeting room.', '等等空間のオンライン予約。プランの購入、エリアや会議室の貸切。')
+    title = t(f'線上預約｜{b["zh"]} {b["en"]}', f'Book online | {b["en"]}', f'オンライン予約｜{b["zh"]} {b["en"]}')
+    desc = lead + ' ' + '；'.join(f'{x[1]}（{x[3]}）' for x in opts) if L != 'en' else lead + ' ' + '; '.join(f'{x[1]} ({x[3]})' for x in opts)
+    out = head(slug, title, desc)
+    out = out.replace('</head>', ('<link rel="stylesheet" href="/brand-sites/hire.css">\n' if slug not in HIRE else '') + '<link rel="stylesheet" href="/brand-sites/booking.css">\n' + scripts + '</head>', 1)
+    out = out.replace(f'<body class="bs bs--{slug}"', f'<body class="bs bs--{slug} bk-page"', 1)
+    nav = [(t('品牌首頁', 'Home', 'ホーム'), home)] + [(x[1], x[0]) for x in opts[::-1]]
+    out += header(slug, nav)
+    out += (f'<main id="content" class="bk">\n<section class="bk-hero" aria-labelledby="bk-title"><div class="wrap">\n'
+            f'  <p class="bk-hero__kicker">Booking · {e(b["en"])}</p>\n'
+            f'  <h1 id="bk-title">{t("線上預約", "Book online", "オンライン予約")}<span>{e(name)}</span></h1>\n'
+            f'  <p class="bk-hero__lead">{e(lead)}</p>\n'
+            f'  {bk_options(opts)}\n</div></section>\n{body}'
+            f'<section class="bk-help" aria-label="{t("聯絡", "Contact", "お問い合わせ")}"><div class="wrap"><p>{t("預約有問題？", "Questions about a booking?", "ご予約についてのお問い合わせ")} '
+            f'<a href="{TEL_HREF}">{e(TEL_TEXT)}</a>・<a href="mailto:us@emoji.tw">us@emoji.tw</a>・<a href="{home}">{t("回", "Back to ", "")}{e(name)}{t("首頁", " home", " ホームへ")}</a></p></div></section>\n'
+            f'</main>\n')
+    out += footer_html(slug, [(x[1], x[0]) for x in opts])
+    if slug in HIRE:
+        return out.replace(hire_tail(), tail, 1)
+    return out.replace('<nav class="bs-dock"', tail + '<nav class="bs-dock"', 1)
 
 
 # ---------------------------------------------------------------- SEO／GEO（KK 2026-11-10）
@@ -1376,7 +1534,7 @@ def biz_ld(slug, html):
         node['openingHoursSpecification'] = [{'@type': 'OpeningHoursSpecification', 'dayOfWeek': DAYS, 'opens': hours[0], 'closes': hours[1]}]
     if slug in ('at-cafe', '3am'):
         node['servesCuisine'] = ['Coffee', 'Japanese'] if slug == 'at-cafe' else ['Japanese', 'Fusion']
-        node['acceptsReservations'] = www('/reserve')
+        node['acceptsReservations'] = book_url(slug)
     out = [node]
     qa = page_faq(html)
     if qa:
@@ -1417,8 +1575,7 @@ def llms_txt(slug, pages):
     lines += [f"- 電話 Phone：{TEL_TEXT}｜Email：us@emoji.tw"]
     if b['ig']:
         lines.append(f"- Instagram：https://www.instagram.com/{b['ig']}")
-    if slug in ('at-cafe', '3am'):
-        lines.append(f"- 訂位 Reservations：{WWW}/reserve")
+    lines.append(f"- 線上預約 Book online：https://{b['host']}/book")
     if slug in HIRE:
         lines.append(f"- 線上付費包場 Private hire：https://{b['host']}/#hire")
     elif slug == 'stay-square':
@@ -1450,6 +1607,14 @@ def build():
             (d / f'{slug}.html').write_text(page, encoding='utf-8')
             pages[slug][L].append((page_url(BRANDS[slug]['host'], L), page))
             print('wrote', d / f'{slug}.html')
+        SUB = BOOK_SUB
+        for slug in BRANDS:  # 各品牌預約頁 /book（KK 12/8）
+            CUR = slug
+            page = with_seo(slug, page_booking(slug))
+            (d / f'{slug}-book.html').write_text(page, encoding='utf-8')
+            pages[slug][L].append((page_url(BRANDS[slug]['host'], L), page))
+            print('wrote', d / f'{slug}-book.html')
+        SUB = ''
         CUR = 'stay-square'
         for SUB in SQ_PAGES:  # 等等空間子頁：/about、/spaces、/membership、/venue、/access（server.js BRAND_SUBPAGES）
             page = with_seo('stay-square', SQ_PAGE_FN[SUB]())

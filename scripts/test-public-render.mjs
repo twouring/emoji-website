@@ -254,7 +254,8 @@ test('HTTP：子品牌站 robots／sitemap／llms.txt（KK 11/10 SEO／GEO），
   assert.match(sm.headers.get('content-type'), /^application\/xml/);
   for (const loc of ['https://staysquare.emoji.tw/', 'https://staysquare.emoji.tw/en', 'https://staysquare.emoji.tw/ja'])
     assert.ok(sm.body.includes(`<loc>${loc}</loc>`), loc);
-  assert.equal((sm.body.match(/<url>/g) || []).length, 6, '等等空間：三語首頁＋三語包場頁（KK 11/29）');
+  assert.equal((sm.body.match(/<url>/g) || []).length, 9, '等等空間：三語首頁＋三語預約頁（KK 12/8）＋三語包場頁（KK 11/29）');
+  assert.ok(sm.body.includes('<loc>https://staysquare.emoji.tw/en/book</loc>'));
   assert.ok(sm.body.includes('<loc>https://staysquare.emoji.tw/ja/venue</loc>'));
   const old = await get('/ja/access', { host: 'staysquare.emoji.tw' });
   assert.equal(old.status, 301); assert.equal(old.headers.get('location'), '/ja#access', '舊子頁 301 到錨點');
@@ -263,7 +264,16 @@ test('HTTP：子品牌站 robots／sitemap／llms.txt（KK 11/10 SEO／GEO），
   const slash = await get('/ja/venue/', { host: 'staysquare.emoji.tw' });
   assert.equal(slash.status, 301); assert.equal(slash.headers.get('location'), '/ja/venue');
   const small = await get('/sitemap.xml', { host: 'restbook.emoji.tw' });
-  assert.equal((small.body.match(/<url>/g) || []).length, 3);
+  assert.equal((small.body.match(/<url>/g) || []).length, 6, '三語首頁＋三語預約頁');
+  // 各品牌預約頁（KK 12/8）：/book、/en/book、/ja/book；結尾斜線 302 回正規網址並保留 utm
+  for (const [host, venue] of [['atcafe.emoji.tw', 'CAFE'], ['3am.emoji.tw', 'BAR']]) {
+    const bk = await get('/book', { host, 'accept-language': 'zh-TW' });
+    assert.equal(bk.status, 200, host + ' /book'); assert.match(bk.body, new RegExp(`data-venue="${venue}"`)); assert.match(bk.body, /\/pixel\.js/);
+  }
+  const bkJa = await get('/ja/book', { host: 'restbook.emoji.tw' });
+  assert.equal(bkJa.status, 200); assert.match(bkJa.body, /<html lang="ja">/); assert.match(bkJa.body, /data-rb-item=/);
+  const bkSlash = await get('/en/book/?utm_source=meta', { host: 'staysquare.emoji.tw' });
+  assert.equal(bkSlash.status, 302); assert.equal(bkSlash.headers.get('location'), '/en/book?utm_source=meta');
   const llms = await get('/llms.txt', { host: 'restbook.emoji.tw' });
   assert.equal(llms.status, 200); assert.match(llms.headers.get('content-type'), /^text\/plain/); assert.match(llms.body, /^# 約書旅 Rest Book/);
   const cafe = await get('/', { host: 'atcafe.emoji.tw' });

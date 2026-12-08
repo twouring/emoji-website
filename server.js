@@ -74,6 +74,7 @@ const { sendMail, sendMailQuietly, NOTIFY_EMAIL } = require('./lib/mail');
 const { PLAN_PRICE_TWD, SALE_PLANS, RESIDENT_TERM_MONTHS } = require('./lib/plans');
 const { FEATURED_ID, eventPage, featuredEvent } = require('./lib/event-page');
 const { sendPage, layoutMiddleware, composeEventMeta, resolvePublicHtml } = require('./lib/layout');
+const bookingAttr = require('./lib/booking-attribution');  // 預約歸因（KK 12/8）：四品牌所有預約管道的來源與付款
 const { SPACE_SEED, missingSpaceSeedKeys } = require('./lib/space-content');
 const publicRender = require('./lib/public-render');
 const { publicText, publicContent, publicEventCopy } = require('./lib/public-copy');
@@ -989,6 +990,9 @@ async function migrate() {
   await q(`ALTER TABLE dining_reservations ADD COLUMN IF NOT EXISTS lang TEXT NOT NULL DEFAULT 'zh'`);
   await q(`CREATE INDEX IF NOT EXISTS dining_reservations_date_idx ON dining_reservations(reserve_date, reserve_time)`);
   await q(`CREATE INDEX IF NOT EXISTS dining_reservations_created_idx ON dining_reservations(created_at DESC)`);
+  // 預約歸因（KK 12/8）：訂位／包場／方案／入場一張表，記首次來源 cookie 與付款完成時間（lib/booking-attribution.js）
+  await q(bookingAttr.SCHEMA_SQL);
+  await q(`CREATE INDEX IF NOT EXISTS booking_attribution_created_idx ON booking_attribution(created_at DESC)`);
   // 訂位後台：客人 Email（寄確認信）、排桌、店內備註、處理人；狀態多 arrived（舊庫改 CHECK）
   await q(`ALTER TABLE dining_reservations ADD COLUMN IF NOT EXISTS email TEXT NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS table_no TEXT NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS staff_note TEXT NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS handled_by TEXT NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now()`);
   await q(`ALTER TABLE dining_reservations ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ`);
@@ -1597,6 +1601,7 @@ async function stayPlanLines(plan, price) {
 async function fulfillPlanCheckout(session) {
   const meta = session && session.metadata;
   if (!meta || meta.kind !== 'plan' || session.payment_status !== 'paid') return { ignored: true };
+  trackPaid('plan', session.id, Math.round(Number(session.amount_total) / 100), session.customer_details?.email || session.customer_email);
   if (session.mode === 'subscription') return session.invoice ? fulfillResidentInvoice(typeof session.invoice === 'string' ? session.invoice : session.invoice.id) : { ignored: true };
   if (!FLOOR_PLANS.includes(meta.plan) || !meta.user_id) return { ignored: true };
   if (session.currency !== 'twd' || session.amount_total !== PLAN_PRICE_TWD[meta.plan] * 100) throw new Error('會籍付款金額與方案不符');
@@ -1901,12 +1906,12 @@ app.use((req, res, next) => {
 app.use(require('./lib/lang-pref').langPrefMiddleware({
   applies: req => { const h = String(req.hostname || '').toLowerCase(); return !!BRAND_HOSTS[h] || (h === SITE_HOST && !ADMIN_MODE); },
   localized: (req, p) => BRAND_HOSTS[String(req.hostname || '').toLowerCase()]
-    ? /^\/(index\.html|cis\/?)?$/.test(p) || (String(req.hostname || '').toLowerCase() === 'staysquare.emoji.tw' && /^\/venue\/?$/.test(p))
+    ? /^\/(index\.html|cis\/?|book\/?)?$/.test(p) || (String(req.hostname || '').toLowerCase() === 'staysquare.emoji.tw' && /^\/venue\/?$/.test(p))
     : p === '/' || /^\/(events|event-application|halloween-2026|space|menu|at-cafe|3am|stay-square)\/?$/.test(p) || !!resolvePublicHtml(path.join(PUB, 'en'), p),
 }));
 // 子品牌 sitemap：首頁（＋等等空間子頁）× 三語，loc 與各頁 canonical 一致，每筆附 xhtml:link hreflang
 function brandSitemap(slug, host) {
-  const subs = [''].concat(slug === 'stay-square' ? ['venue'] : []);  // 等等空間一頁式（11/17）＋包場獨立頁（11/29）
+  const subs = ['', 'book'].concat(slug === 'stay-square' ? ['venue'] : []);  // 首頁＋預約頁（KK 12/8）；等等空間另有包場獨立頁（11/29）
   const loc = (lang, sub) => `https://${host}` + (lang === 'zh' ? (sub ? '/' + sub : '/') : '/' + lang + (sub ? '/' + sub : ''));
   const alts = sub => ['zh', 'en', 'ja'].map(l => `    <xhtml:link rel="alternate" hreflang="${l === 'zh' ? 'zh-Hant' : l}" href="${loc(l, sub)}"/>`).join('\n') + `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${loc('zh', sub)}"/>`;
   const urls = subs.flatMap(sub => ['zh', 'en', 'ja'].map(lang => `  <url>\n    <loc>${loc(lang, sub)}</loc>\n${alts(sub)}\n  </url>`));
@@ -1936,6 +1941,14 @@ app.use((req, res, next) => {
     // Approved CIS redesign is served in all three locales.
     const file = path.join(PUB, 'brand-sites', lang === 'zh' ? '' : lang, 'stay-square-venue-cis.html');
     return publicSnapshot().then(snapshot => { publicPageCache(req, res); sendPage(res, file, '/' + slug, html => publicRender.renderSpace(html, snapshot, lang, slug)); }, next);
+  }
+  // 各品牌預約頁（KK 12/8）：/book、/en/book、/ja/book（tools/build-brand-sites.py page_booking 產生）
+  const bookM = /^(?:\/(en|ja))?\/book\/?$/.exec(req.path);
+  if (bookM && (req.method === 'GET' || req.method === 'HEAD')) {
+    const lang = bookM[1] || 'zh', wanted = (lang === 'zh' ? '' : '/' + lang) + '/book';
+    if (req.path !== wanted) return res.redirect(302, wanted + (req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : ''));
+    publicPageCache(req, res);
+    return sendPage(res, path.join(PUB, 'brand-sites', lang === 'zh' ? '' : lang, slug + '-book.html'), '/' + slug + '/book');
   }
   const langM = /^\/(?:index\.html|(en|ja)\/?(?:index\.html)?)?$/.exec(req.path);
   if (langM) {
@@ -2410,6 +2423,19 @@ app.get('/api/health', (req, res) =>
    後台「訂位」分頁（/api/admin/reservations）可排桌、取消（寄婉拒信）、標記已到／未到。 */
 const reservations = require('./lib/reservations');
 const metaPixel = require('./lib/meta-pixel');
+/* 預約歸因（KK 12/8）：預約成立時記來源（不阻擋流程），付款完成時補 paid_at 並以 Conversions API 送 Purchase（event_id 固定，重送會被 Meta 去重） */
+function trackBooking(req, { kind, brand, refId, value }) {
+  if (!pool || !dbReady) return;
+  bookingAttr.record(q, { kind, brand, refId, value, req, src: srcOf(req), uid: () => uid('ba_') });
+}
+function trackPaid(kind, refId, value, email) {
+  if (!pool || !dbReady || !refId) return;
+  bookingAttr.markPaid(q, { kind, refId, value }).then(row => {
+    if (!row) return;
+    return metaPixel.sendEvent(metaPixel.buildEvent({ name: 'Purchase', eventId: `${kind}-paid-${refId}`.slice(0, 64), email, ip: row.ip, ua: row.ua, fbp: row.fbp, fbc: row.fbc,
+      url: row.landing, custom: { currency: 'TWD', value: row.value_twd, brand: row.brand, kind, campaign: row.campaign } }));
+  }).catch(e => console.error('[booking-paid]', e.message));
+}
 /* Meta Pixel 載入腳本（KK 12/7）：META_PIXEL_ID 未設時回空殼；各頁固定引用 /pixel.js，不必隨設定改 HTML */
 app.get('/pixel.js', (req, res) => {
   res.set({ 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
@@ -2427,8 +2453,11 @@ app.get('/api/agent/reservation-attribution', requireDb, wrap(async (req, res) =
   const rows = (await q(`SELECT reserve_time,party_size,source,status FROM dining_reservations
     WHERE deleted_at IS NULL AND (created_at AT TIME ZONE 'Asia/Taipei')::date BETWEEN $1::date AND $2::date`, [from, to])).rows;
   const visits = (await q(`SELECT source,medium,campaign,sum(hits)::int AS hits FROM utm_hits WHERE day BETWEEN $1::date AND $2::date GROUP BY 1,2,3 ORDER BY 4 DESC`, [from, to])).rows;
+  // 四品牌全部預約（訂位、包場、方案、入場；KK 12/8）：依類型／品牌／來源彙總，含已付款筆數與金額
+  const booked = (await q(`SELECT kind,brand,source,medium,campaign,value_twd,paid_at FROM booking_attribution
+    WHERE (created_at AT TIME ZONE 'Asia/Taipei')::date BETWEEN $1::date AND $2::date`, [from, to])).rows;
   res.set('Cache-Control', 'no-store');
-  res.json({ from, to, total: rows.length, by_source: metaPixel.summarize(rows, tableOrders.reservationVenue), visits });
+  res.json({ from, to, total: rows.length, by_source: metaPixel.summarize(rows, tableOrders.reservationVenue), visits, bookings: bookingAttr.summarize(booked) });
 }));
 /* 訂位編號 MMDD-NN（當天第 NN 筆，電話裡好報）：同一天先算已有幾筆再 +1，撞號（並發）就往後挪再試 */
 async function insertWithRequestId(run) {
@@ -2463,6 +2492,7 @@ app.post('/api/reservations', rateLimit({ max: 30, windowMs: 3600000 }), require
   sendMailQuietly({ to: r.email, subject: reservations.guestSubject(r), text: reservations.guestMail(r, requestId), replyTo: NOTIFY_EMAIL, idempotencyKey: 'reservation-confirm/' + id });
   sendMailQuietly({ to: NOTIFY_EMAIL, subject: `[訂位] ${r.date} ${r.time}｜${r.partySize} 位｜${r.name}`, text: reservations.staffMail(r, requestId, SITE_BASE) + `\n\n後台「訂位」分頁（排桌、取消、已到／未到）：${reservationAdminUrl(r)}`, replyTo: r.email });
   lineService.notifyStaffReservation(r, requestId, 'web');
+  trackBooking(req, { kind: 'table', brand: tableOrders.reservationVenue(r.time), refId: id });
   /* Meta Conversions API：與前端 fbq('track','Schedule') 用同一個 event_id 去重；失敗不影響訂位 */
   { const eventId = /^[\w-]{8,64}$/.test(String(req.body?.event_id || '')) ? String(req.body.event_id) : 'resv-' + id;
     metaPixel.sendEvent(metaPixel.buildEvent({ name: 'Schedule', eventId, email: r.email, phone: r.phone, ip: req.ip, ua: req.headers['user-agent'],
@@ -2491,6 +2521,7 @@ app.post('/api/me/reservations', auth, requireDb, rateLimit({ max: 20, windowMs:
   if (r.email) sendMailQuietly({ to: r.email, subject: reservations.guestSubject(r), text: reservations.guestMail(r, requestId), replyTo: NOTIFY_EMAIL, idempotencyKey: 'reservation-confirm/' + id });
   sendMailQuietly({ to: NOTIFY_EMAIL, subject: `[訂位] ${r.date} ${r.time}｜${r.partySize} 位｜${r.name}`, text: reservations.staffMail(r, requestId, SITE_BASE) + `\n\n後台「訂位」分頁（排桌、取消、已到／未到）：${reservationAdminUrl(r)}`, replyTo: r.email || undefined });
   lineService.notifyStaffReservation(r, requestId, 'app');
+  trackBooking(req, { kind: 'table', brand: tableOrders.reservationVenue(r.time), refId: id });
   res.status(201).json({ ok: true, id, request_id: requestId, period: r.period, hold_until: reservations.holdUntil(r.time), hold_minutes: reservations.HOLD_MINUTES });
 }));
 app.get('/api/me/reservations', auth, requireDb, wrap(async (req, res) => {
@@ -3477,6 +3508,12 @@ app.post('/api/event-applications', auth, requireDb, wrap(async (req, res) => {
     application.updates = [applicationMail.publicUpdate(update)];
     notifyAdminApplication(application);
     drainApplicationMail();
+    // 預約歸因＋Meta Lead（前端 fbq 與 CAPI 同一個 event_id 去重；KK 12/8）
+    trackBooking(req, { kind: 'hire', brand: bookingAttr.hireBrand(application.zone, venueFees.STAY_ZONES), refId: application.id, value: application.deposit_twd });
+    { const eventId = /^[\w-]{8,64}$/.test(String(req.body?.event_id || '')) ? String(req.body.event_id) : 'hire-' + application.id;
+      metaPixel.sendEvent(metaPixel.buildEvent({ name: 'Lead', eventId, email: application.contact_email, phone: application.contact_phone, ip: req.ip, ua: req.headers['user-agent'],
+        fbp: metaPixel.cookieOf(req, '_fbp'), fbc: metaPixel.cookieOf(req, '_fbc'), url: req.headers.referer || '',
+        custom: { currency: 'TWD', value: application.deposit_twd || 0, kind: 'hire', brand: bookingAttr.hireBrand(application.zone, venueFees.STAY_ZONES) } })).catch(e => console.error('[meta-capi]', e.message)); }
     res.status(201).json({ ok: true, application, venue_fee: applicationVenueQuote(application) });
   } catch (err) { await client.query('ROLLBACK'); throw err; }
   finally { client.release(); }
@@ -3492,6 +3529,7 @@ async function fulfillApplicationDeposit(session) {
     [meta.application_id, meta.user_id, intent, session.currency, session.amount_total])).rows[0];
   if (!row && !(await q('SELECT 1 FROM event_applications WHERE id=$1 AND deposit_paid_at IS NOT NULL', [meta.application_id])).rowCount)
     throw new Error('訂金付款與申請不符');
+  trackPaid('hire', meta.application_id, Math.round(Number(session.amount_total) / 100), session.customer_details?.email || session.customer_email);
   return { ok: true, already: !row };
 }
 
@@ -3506,7 +3544,7 @@ app.post('/api/event-applications/:id/deposit/checkout', auth, requireDb, wrap(a
     line_items: [{ price_data: { currency: 'twd', product_data: { name: `${a.zone ? (venueFees.hireZone(a.zone)?.brand || '言文字') + (a.addons ? '包場費用' : '包場場地費') : a.visibility === 'private' ? '言文字包場活動場地費' : '言文字場地茶飲費'}｜${a.title}`.slice(0, 250) }, unit_amount: a.deposit_twd * 100 }, quantity: 1 }],
     success_url: appPaidUrl(req.body, 'deposit_paid={CHECKOUT_SESSION_ID}'),
     cancel_url: brandReturnBase(req.body) ? `${brandReturnBase(req.body)}?deposit_canceled=1` : `${SITE_BASE}${base}/events?apply=1`,
-    metadata: { kind: 'application-deposit', application_id: a.id, user_id: req.auth.sub },
+    metadata: { kind: 'application-deposit', application_id: a.id, user_id: req.auth.sub, src: srcOf(req) || undefined },
   });
   res.json({ url: session.url });
 }));
@@ -6310,6 +6348,7 @@ app.post('/api/me/plans/checkout', auth, requireDb, wrap(async (req, res) => {
       cancel_url: `${brandReturnBase(req.body) || APP_BASE + '/'}?plan_canceled=1`,
       metadata: meta,
     });
+    trackBooking(req, { kind: 'plan', brand: 'STAY', refId: session.id, value: PLAN_PRICE_TWD.resident });
     return res.json({ url: session.url });
   }
   const session = await stripe.checkout.sessions.create({
@@ -6329,6 +6368,7 @@ app.post('/api/me/plans/checkout', auth, requireDb, wrap(async (req, res) => {
     cancel_url: `${brandReturnBase(req.body) || APP_BASE + '/'}?plan_canceled=1`,
     metadata: { kind: 'plan', plan, user_id: req.auth.sub, src: srcOf(req) || undefined },
   });
+  trackBooking(req, { kind: 'plan', brand: 'STAY', refId: session.id, value: PLAN_PRICE_TWD[plan] });
   res.json({ url: session.url });
 }));
 
@@ -6380,6 +6420,7 @@ app.post('/api/me/lounge/checkout', auth, requireDb, wrap(async (req, res) => {
     expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
     metadata: { kind: 'lounge', item_id: it.id, price: String(it.price), user_id: req.auth.sub },
   });
+  trackBooking(req, { kind: 'lounge', brand: 'REST', refId: session.id, value: it.price });
   res.json({ url: session.url });
 }));
 app.post('/api/me/lounge/verify', auth, requireDb, wrap(async (req, res) => {
@@ -6398,6 +6439,7 @@ app.post('/api/me/lounge/verify', auth, requireDb, wrap(async (req, res) => {
 async function fulfillLoungeCheckout(session) {
   const meta = session && session.metadata;
   if (!meta || meta.kind !== 'lounge' || session.payment_status !== 'paid' || !meta.user_id) return { ignored: true };
+  trackPaid('lounge', session.id, Math.round(Number(session.amount_total) / 100), session.customer_details?.email || session.customer_email);
   const amountPaid = Math.round(Number(session.amount_total) / 100), intent = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id || null;
   const client = await pool.connect();
   let out;

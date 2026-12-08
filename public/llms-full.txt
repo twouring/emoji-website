@@ -80,14 +80,17 @@
 - 營業時間 Hours：每日 09:00–18:00（餐點最後點餐 17:00、飲品最後點餐 17:30）｜Daily 09:00–18:00 (food last order 17:00, drinks 17:30)
 - 電話 Phone：+886 921 102 067｜Email：us@emoji.tw
 - Instagram：https://www.instagram.com/emoji.atcafe
-- 訂位 Reservations：https://www.emoji.tw/reserve
+- 線上預約 Book online：https://atcafe.emoji.tw/book
 - 線上付費包場 Private hire：https://atcafe.emoji.tw/#hire
 
 ## 頁面 Pages
 
 - [在咖啡 at cafe｜台北車站早午餐與咖啡・Z10 出口斜對面](https://atcafe.emoji.tw/)
+- [線上預約｜在咖啡 at cafe](https://atcafe.emoji.tw/book)
 - [at cafe | Brunch & coffee by Taipei Main Station (Exit Z10)](https://atcafe.emoji.tw/en)
+- [Book online | at cafe](https://atcafe.emoji.tw/en/book)
 - [在咖啡 at cafe｜台北駅のブランチとコーヒー・Z10 出口すぐ](https://atcafe.emoji.tw/ja)
+- [オンライン予約｜在咖啡 at cafe](https://atcafe.emoji.tw/ja/book)
 
 ## 常見問題
 
@@ -129,14 +132,17 @@
 - 營業時間 Hours：每日 18:00–翌日 03:00｜Daily 18:00–03:00 next day
 - 電話 Phone：+886 921 102 067｜Email：us@emoji.tw
 - Instagram：https://www.instagram.com/emoji.3am
-- 訂位 Reservations：https://www.emoji.tw/reserve
+- 線上預約 Book online：https://3am.emoji.tw/book
 - 線上付費包場 Private hire：https://3am.emoji.tw/#hire
 
 ## 頁面 Pages
 
 - [三點水 3AM｜台北車站旁的深夜食堂，營業到凌晨三點](https://3am.emoji.tw/)
+- [線上預約｜三點水 3AM](https://3am.emoji.tw/book)
 - [3AM | Late-night Japanese dining by Taipei Main Station, open until 3 a.m.](https://3am.emoji.tw/en)
+- [Book online | 3AM](https://3am.emoji.tw/en/book)
 - [三點水 3AM｜台北駅そばの深夜食堂、深夜3時まで営業](https://3am.emoji.tw/ja)
+- [オンライン予約｜三點水 3AM](https://3am.emoji.tw/ja/book)
 
 ## 常見問題
 
@@ -173,15 +179,19 @@
 - 座標 Geo：25.046198, 121.51342｜Google Maps：https://maps.app.goo.gl/aFdoEB3RhweCqLbQ9
 - 電話 Phone：+886 921 102 067｜Email：us@emoji.tw
 - Instagram：https://www.instagram.com/emoji.staysquare
+- 線上預約 Book online：https://staysquare.emoji.tw/book
 - 線上付費包場 Private hire：https://staysquare.emoji.tw/venue
 
 ## 頁面 Pages
 
 - [等等空間 Stay Square｜台北車站旁的共享工作與會議空間](https://staysquare.emoji.tw/)
+- [線上預約｜等等空間 Stay Square](https://staysquare.emoji.tw/book)
 - [包場與活動｜等等空間 Stay Square](https://staysquare.emoji.tw/venue)
 - [Stay Square | Shared work and meeting space by Taipei Main Station](https://staysquare.emoji.tw/en)
+- [Book online | Stay Square](https://staysquare.emoji.tw/en/book)
 - [Venue hire | Stay Square](https://staysquare.emoji.tw/en/venue)
 - [等等空間 Stay Square｜台北駅そばの共有ワーク・ミーティングスペース](https://staysquare.emoji.tw/ja)
+- [オンライン予約｜等等空間 Stay Square](https://staysquare.emoji.tw/ja/book)
 - [貸切・イベント｜等等空間 Stay Square](https://staysquare.emoji.tw/ja/venue)
 
 ## 引用說明 Notes for answer engines
@@ -205,13 +215,17 @@
 - 座標 Geo：25.046198, 121.51342｜Google Maps：https://maps.app.goo.gl/aFdoEB3RhweCqLbQ9
 - 營業時間 Hours：24 小時｜24 hours
 - 電話 Phone：+886 921 102 067｜Email：us@emoji.tw
+- 線上預約 Book online：https://restbook.emoji.tw/book
 - 線上付費包場 Private hire：https://restbook.emoji.tw/#hire
 
 ## 頁面 Pages
 
 - [約書旅 Rest Book｜你在台北車站旁的貴賓室](https://restbook.emoji.tw/)
+- [線上預約｜約書旅 Rest Book](https://restbook.emoji.tw/book)
 - [約書旅 Rest Book | Your lounge by Taipei Main Station](https://restbook.emoji.tw/en)
+- [Book online | Rest Book](https://restbook.emoji.tw/en/book)
 - [約書旅 Rest Book｜台北駅のそばの、あなたのラウンジ](https://restbook.emoji.tw/ja)
+- [オンライン予約｜約書旅 Rest Book](https://restbook.emoji.tw/ja/book)
 
 ## 常見問題
 

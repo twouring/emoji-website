@@ -41,14 +41,15 @@ test('約書旅交誼廳：24 小時都可包場（KK 11/24）', () => {
 });
 
 for (const dir of ['', 'en/', 'ja/']) {
-  test(`${dir || 'zh/'}品牌站：在咖啡、三點水、約書旅都有付費包場表單，訂位連結只在在咖啡、三點水`, () => {
+  test(`${dir || 'zh/'}品牌站：在咖啡、三點水、約書旅都有付費包場表單，訂位連結只在在咖啡、三點水（連本站 /book）`, () => {
     for (const [slug, zone] of [['at-cafe', 'CAFE'], ['3am', 'BAR'], ['rest-book', 'LOUNGE']]) {
       const html = fs.readFileSync(`public/brand-sites/${dir}${slug}.html`, 'utf8');
       const z = HIRE_ZONES[zone];
       assert.ok(html.includes(`value="${zone}" data-fee="${z.fee}" data-max="${z.max}" data-hours="${z.hours || 2}"`), slug + ' 價格與時段長度與後端一致');
       assert.ok(html.includes('id="sq-book-form"') && html.includes('id="sq-login"') && html.includes('/brand-sites/stay-square-shop.js'), slug);
       assert.ok(html.includes('data-sq-lazy') && html.includes('/brand-sites/hire.css'), slug + ' 不在進站時跳 SSO');
-      assert.equal(html.includes('/reserve"'), slug !== 'rest-book', slug + ' 訂位連結');
+      assert.equal(html.includes(`/book#table"`), slug !== 'rest-book', slug + ' 訂位連結到本站預約頁（KK 12/8）');
+      assert.ok(!html.includes('www.emoji.tw/reserve'), slug + ' 不再導到官網 /reserve');
       assert.ok(!html.includes('mailto:us@emoji.tw?subject=約書旅交誼廳包場'), '包場不再寄信');
     }
   });

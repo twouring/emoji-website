@@ -49,8 +49,9 @@
     var dur = pl.querySelector('[data-g=' + (kind && kind.dataset.k === 'room' ? 'room' : 'entry') + '] [aria-pressed=true]');
     return ITEMS[(kind && kind.dataset.k || 'entry') + ':' + (dur && dur.dataset.k || '60')] || '';
   }
-  function buy(btn) {
-    var id = itemId(); if (!id) return;
+  function buy(btn, item) {
+    var id = item || itemId(); if (!id) return;
+    if (window.EmojiTrack) EmojiTrack.checkout({ brand: 'REST', kind: 'lounge', item: id, value: Number(btn && btn.getAttribute('data-price')) || 0 });
     if (!token) return openLogin({ item: id });
     if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
     api('/api/me/lounge/checkout', { item_id: id, return_host: location.hostname, lang: L }).then(function (j) { location.href = j.url; }, function (e) {
@@ -61,6 +62,8 @@
   }
   var buyBtn = $('[data-rb-buy]');
   if (buyBtn) buyBtn.addEventListener('click', function () { buy(buyBtn); });
+  // 預約頁 /book（KK 12/8）：每個方案一顆購買鈕，data-rb-item＝POS 品項 id
+  Array.prototype.forEach.call(document.querySelectorAll('[data-rb-item]'), function (b) { b.addEventListener('click', function () { buy(b, b.getAttribute('data-rb-item')); }); });
   function start() {
     var qs = new URLSearchParams(location.search), clean = false;
     var go = token ? Promise.resolve(true) : Promise.resolve(false);
@@ -71,7 +74,7 @@
       } else if (qs.get('lounge_canceled')) { say(T.canceled); clean = true; }
       if (clean) history.replaceState(null, '', location.pathname);
       var pend = null; try { pend = JSON.parse(store.get(PENDING) || 'null'); } catch (e) {}
-      if (pend && token && Date.now() - pend.at < 30 * 60e3) { store.set(PENDING, null); if (pend.item) buy(buyBtn); }
+      if (pend && token && Date.now() - pend.at < 30 * 60e3) { store.set(PENDING, null); if (pend.item) buy(buyBtn || $('[data-rb-item="' + pend.item + '"]'), pend.item); }
       else if (pend && Date.now() - pend.at >= 30 * 60e3) store.set(PENDING, null);
     });
   }

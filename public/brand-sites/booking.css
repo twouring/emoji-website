@@ -1,0 +1,118 @@
+/* 各品牌預約頁 /book（KK 2026-12-08：每個子品牌要有各自的預約頁，風格一致）。
+ * 四站同一個版型：品牌色首屏 → 預約項目卡 → 01／02 分區（左說明、右表單）→ 聯絡列。
+ * 顏色只用各站 --brand 與紙／墨（--bk-hero 為首屏底色，白字需 ≥ 4.5:1）；不用母品牌黃。公開文字一律 ≥ 1rem。 */
+.bk-page { --bk-hero: var(--brand); --bk-on: #fff; --bk-card: #fff; --bk-line: rgba(127, 120, 105, .35); --bk-soft: var(--muted, #6b6558); }
+.bk-page.bs--3am { --bk-hero: var(--night-raised, #17242d); --bk-card: var(--night-raised, #17242d); --bk-line: rgba(238, 240, 234, .18); --bk-soft: var(--soft, #bac4c3); }
+.bk-page.bs--rest-book { background: #f6f1e7; }
+
+/* 首屏：品牌色帶＋兩張預約項目卡 */
+.bk-page .bk-hero { padding: clamp(40px, 7vw, 88px) 0 clamp(32px, 5vw, 56px); background: var(--bk-hero); color: var(--bk-on); }
+.bk-page.bs--3am .bk-hero { padding-top: clamp(120px, 14vw, 148px); }
+.bk-hero__kicker { margin: 0 0 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .86; }
+.bk-hero h1 { margin: 0; font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1.15; letter-spacing: .02em; word-break: keep-all; }
+.bk-hero h1 span { display: block; margin-top: 8px; font-size: clamp(1.1rem, 2.4vw, 1.4rem); font-weight: 500; letter-spacing: .04em; opacity: .9; }
+.bk-hero__lead { max-width: 40em; margin: 16px 0 0; line-height: 1.8; opacity: .92; }
+.bk-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 32px 0 0; padding: 0; list-style: none; }
+.bk-opt { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; height: 100%; padding: 20px 22px; border-radius: 14px; background: var(--bk-card); color: var(--ink, #1b1a17); text-decoration: none; transition: transform .18s ease, box-shadow .18s ease; }
+.bk-page.bs--3am .bk-opt { background: var(--night, #11191f); color: var(--paper, #eef0ea); border: 1px solid var(--bk-line); }
+.bk-opt:hover, .bk-opt:focus-visible { transform: translateY(-2px); box-shadow: 0 18px 36px -24px rgba(0, 0, 0, .55); }
+.bk-opt__n { grid-row: span 3; align-self: start; min-width: 2.4em; padding-top: 2px; color: var(--brand); font-weight: 600; font-variant-numeric: tabular-nums; }
+.bk-page.bs--3am .bk-opt__n { color: var(--blue-light, #9fb6c9); }
+.bk-opt b { font-size: 1.2rem; line-height: 1.4; }
+.bk-opt span:not(.bk-opt__n) { color: var(--bk-soft); line-height: 1.7; }
+.bk-opt em { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .bk-opts { grid-template-columns: minmax(0, 1fr); } }
+
+/* 分區：左側說明（桌機 sticky）＋右側表單 */
+.bs.bk-page .bk-sec { padding: clamp(48px, 7vw, 88px) 0; border-bottom: 1px solid var(--bk-line); }
+.bk-sec__grid { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(28px, 5vw, 72px); align-items: start; }
+.bk-sec__say { position: sticky; top: 96px; }
+.bk-sec__n { margin: 0 0 8px; color: var(--brand); font-size: 1.4rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bk-page.bs--3am .bk-sec__n { color: var(--blue-light, #9fb6c9); }
+.bk-sec__say > p:not(.bk-sec__n) { margin: 14px 0 0; color: var(--bk-soft); line-height: 1.9; }
+.bk-notes { margin: 18px 0 0; padding-left: 1.2em; display: grid; gap: 6px; color: var(--bk-soft); line-height: 1.8; }
+@media (max-width: 860px) { .bk-sec__grid { grid-template-columns: minmax(0, 1fr); } .bk-sec__say { position: static; } }
+
+/* 通用清單（約書旅入場、等等空間方案）與導向卡 */
+.bk-sec__form .sq-buylist, .bk-list { list-style: none; margin: 0; padding: clamp(8px, 2vw, 16px) clamp(16px, 3vw, 28px); border-radius: 16px; background: var(--bk-card); border: 1px solid var(--bk-line); }
+.bk-sec__form .sq-buylist li, .bk-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--bk-line); }
+.bk-sec__form .sq-buylist li:last-child, .bk-list li:last-child { border-bottom: 0; }
+.bk-list li > span { display: grid; gap: 2px; min-width: 0; }
+.bk-list li b { font-weight: 600; }
+.bk-sec__form .sq-buy { flex: none; min-height: 44px; padding: 8px 18px; border: 1.5px solid var(--brand); border-radius: 999px; background: var(--brand); color: var(--on-brand, #fff); font-family: inherit; font-size: 1rem; font-weight: 600; cursor: pointer; }
+.bk-sec__form .sq-buy:disabled { opacity: .6; cursor: progress; }
+.bk-sec__form .sq-member { margin-top: 20px; padding: 20px 24px; border-radius: 16px; background: var(--bk-card); border: 1px solid var(--bk-line); }
+.bk-sec__form .sq-member h2 { margin: 0 0 8px; font-size: 1.15rem; }
+.bk-sec__form .sq-member p { margin: 0 0 12px; color: var(--bk-soft); line-height: 1.8; }
+.bk-go { display: grid; gap: 16px; justify-items: start; padding: clamp(20px, 3vw, 32px); border-radius: 16px; background: var(--bk-card); border: 1px solid var(--bk-line); }
+.bk-go p { margin: 0; line-height: 1.9; }
+.bk-go .bs-btn--line { background: transparent; color: var(--brand); }
+.bk-page .rb-flash { width: auto; margin: 12px 0 0; }
+
+/* 訂位表單（reserve.js 的 DOM；與 www /reserve 同一套互動，換成品牌色） */
+.bk-table { padding: clamp(18px, 3vw, 28px); border-radius: 16px; background: var(--bk-card); border: 1px solid var(--bk-line); }
+.bk-table .grid { display: grid; gap: 18px; }
+.bk-table .field { display: grid; gap: 8px; }
+.bk-table .field > span, .bk-table .legend { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.bk-table .field input, .bk-table .field textarea { width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid var(--bk-line); border-radius: 10px; background: #fff; color: #1b1a17; font-family: inherit; font-size: 1rem; }
+.bk-table .field textarea { min-height: 88px; resize: vertical; }
+.bk-table :is(input, textarea):focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.bk-table .chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.bk-table .chips--party { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.bk-table .chips--purpose { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bk-table .chips--date { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; padding-bottom: 2px; }
+.bk-table .chips--date::-webkit-scrollbar { display: none; }
+.bk-table .chips--date .chip { flex: 0 0 74px; scroll-snap-align: start; }
+.bk-table .chip { position: relative; }
+.bk-table .chip input { position: absolute; inset: 0; opacity: 0; }
+.bk-table .chip span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 48px; padding: 6px 8px; border: 1px solid var(--bk-line); border-radius: 10px; background: #fff; color: #1b1a17; font-weight: 600; text-align: center; line-height: 1.35; font-variant-numeric: tabular-nums; word-break: keep-all; }
+.bk-table .chips--purpose .chip span { min-height: 76px; }
+.bk-table .chip span small { display: block; font-size: 1rem; font-weight: 400; opacity: .75; }
+.bk-table .chip input:checked + span { background: var(--brand); border-color: var(--brand); color: var(--on-brand, #fff); }
+.bk-table .chip input:disabled + span { opacity: .35; text-decoration: line-through; }
+.bk-table .chip input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 2px; }
+.bk-table .slot-group { margin-top: 10px; }
+.bk-table .slot-group h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; margin: 0 0 8px; font-size: 1rem; }
+.bk-table .slot-group h3 small { font-size: 1rem; font-weight: 400; color: var(--bk-soft); }
+.bk-table .venue-info { margin: 0; padding: 10px 14px; border-radius: 10px; background: rgba(127, 120, 105, .1); line-height: 1.7; }
+.bk-table .venue-info:empty { display: none; }
+.bk-table .date-more { display: flex; align-items: center; gap: 10px; color: var(--bk-soft); }
+.bk-table .date-more input { flex: 1; min-height: 46px; }
+.bk-table .hint { margin: 0; color: var(--bk-soft); }
+.bk-table .hint a { color: inherit; font-weight: 600; }
+.bk-table .actions { display: grid; gap: 10px; margin-top: 18px; }
+.bk-table form .actions { position: sticky; bottom: 0; padding-top: 14px; background: linear-gradient(transparent, var(--bk-card) 14px); }
+.bk-table .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 12px 18px; border: 1.5px solid var(--brand); border-radius: 999px; font-family: inherit; font-size: 1rem; font-weight: 600; line-height: 1.35; text-decoration: none; cursor: pointer; }
+.bk-table .btn-primary { background: var(--brand); color: var(--on-brand, #fff); }
+.bk-table .btn-primary:disabled { opacity: .55; cursor: wait; }
+.bk-table .btn-ghost { background: transparent; color: inherit; }
+.bk-table .status { display: none; margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-weight: 600; }
+.bk-table .status.ok { display: block; background: #eaf4e7; color: #24512b; }
+.bk-table .status.err { display: block; background: #fbedeb; color: #9f2a1e; }
+.bk-table .done { display: none; }
+.bk-table .done h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 1.6rem; }
+.bk-table .done .summary { display: grid; gap: 6px; margin-top: 14px; padding: 14px; border-radius: 12px; background: rgba(127, 120, 105, .1); }
+.bk-table .done .summary strong { margin-right: 8px; }
+.bk-table .ico { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bk-table .chips--purpose .ico { width: 28px; height: 28px; }
+.bk-table .btn .ico { margin-right: 8px; }
+.bk-table .hero-art { display: none; }
+@media (max-width: 520px) { .bk-table .chips, .bk-table .chips--party { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* 三點水暗底：表單維持深色卡片、輸入框白底 */
+.bk-page.bs--3am .bk-table .chip span { background: var(--night, #11191f); color: var(--paper, #eef0ea); }
+.bk-page.bs--3am .bk-table .chip input:checked + span { background: var(--blue-light, #9fb6c9); border-color: var(--blue-light, #9fb6c9); color: #11191f; }
+.bk-page.bs--3am .bk-table .btn-primary, .bk-page.bs--3am .bk-sec__form .sq-buy { background: var(--blue-light, #9fb6c9); border-color: var(--blue-light, #9fb6c9); color: #11191f; }
+.bk-page.bs--3am .bk-table .status.ok { background: #1e3a2a; color: #d6f0dc; }
+.bk-page.bs--3am .bk-table .status.err { background: #3e1d19; color: #ffd9d3; }
+
+/* 聯絡列 */
+.bs.bk-page .bk-help { padding: 28px 0 40px; }
+.bk-help p { margin: 0; color: var(--bk-soft); line-height: 1.9; }
+.bk-help a { color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+
+/* 標題中英：英文副標另起一行（與品牌站其他區塊同節奏） */
+.bk-sec__say h2 { margin: 0; line-height: 1.3; }
+.bk-sec__say h2 .en { display: block; margin-top: 6px; font-size: 1rem; font-weight: 500; letter-spacing: .08em; color: var(--bk-soft); }
+/* 三點水首屏與頁面同為深色：加細線與品牌藍色條區隔 */
+.bk-page.bs--3am .bk-hero { border-bottom: 1px solid var(--bk-line); box-shadow: inset 0 -3px 0 var(--blue, #6b8fab); }

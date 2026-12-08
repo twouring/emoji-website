@@ -109,11 +109,15 @@
 
   var params=new URLSearchParams(location.search);
   var P='',V='';     // 目的 key、店別篩選（''｜CAFE｜BAR）
+  // 子品牌站預約頁（atcafe／3am.emoji.tw/book，KK 12/8）：表單帶 data-venue 鎖定店別，只列該店的目的與時段
+  var LOCK=/^(CAFE|BAR)$/.test(form.getAttribute('data-venue')||'')?form.getAttribute('data-venue'):'';
+  if(LOCK)PURPOSES=PURPOSES.filter(function(x){return !x.v||x.v===LOCK;});
   (function(){
     var pp=params.get('purpose'),vv=String(params.get('venue')||'').toLowerCase();
     PURPOSES.forEach(function(x){if(x.k===pp){P=x.k;V=x.v;}});
     if(!P&&(vv==='cafe'||vv==='atcafe'))V='CAFE';
     if(!P&&(vv==='bar'||vv==='3am'))V='BAR';
+    if(LOCK)V=LOCK;
   })();
   date.min=now.date;
   date.max=addDays(now.date,119);
@@ -183,7 +187,7 @@
       var grid=el('div','chips');
       g.times.forEach(function(t){
         var c=chip('time',t,t,keep===t,false),input=c.querySelector('input');
-        input.required=true;input.dataset.label=VENUE_NAME[g.v];
+        input.required=true;input.dataset.label=VENUE_NAME[g.v];input.dataset.venue=g.v;
         grid.appendChild(c);any=true;
       });
       sec.appendChild(grid);slotHost.appendChild(sec);
@@ -208,7 +212,7 @@
 
   purposeHost.addEventListener('change',function(e){
     var x=PURPOSES.filter(function(p){return p.k===e.target.value;})[0];if(!x)return;
-    P=x.k;V=x.v;refresh(true);
+    P=x.k;V=LOCK||x.v;refresh(true);
   });
   dateHost.addEventListener('change',function(e){if(e.target.name==='date_pick'){date.value=e.target.value;refresh(false);}});
   date.addEventListener('change',function(){if(!date.value)return;refresh(false);fetchSlots(date.value).then(function(){refresh(false);});});
@@ -248,13 +252,16 @@
     if(!picked){msg(T.pick,'err');slotHost.scrollIntoView({behavior:'smooth',block:'center'});return;}
     if(!form.reportValidity())return;
     var bizDate=val('date'),calDate=isLate(picked.value)?addDays(bizDate,1):bizDate;
-    var data={lang:LANG,purpose:P&&P!=='any'?P:'',date:calDate,time:picked.value,party_size:Number(val('party_size')),name:val('name'),phone:val('phone'),email:val('email'),note:val('note'),source:params.get('utm_source')||document.referrer||'direct',event_id:'resv-'+Date.now().toString(36)+Math.random().toString(36).slice(2,10)};
+    var data={lang:LANG,purpose:P&&P!=='any'?P:'',date:calDate,time:picked.value,party_size:Number(val('party_size')),name:val('name'),phone:val('phone'),email:val('email'),note:val('note'),source:params.get('utm_source')||document.referrer||'direct',event_id:window.EmojiTrack?EmojiTrack.id('resv'):'resv-'+Date.now().toString(36)+Math.random().toString(36).slice(2,10)};
     submit.disabled=true;msg(T.sending,'ok');
     try{
       var res=await fetch('/api/reservations',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});
       var body=await res.json().catch(function(){return {};});
       if(!res.ok)throw new Error(body.error||T.fail);
-      if(window.fbq)try{fbq('track','Schedule',{num_guests:data.party_size},{eventID:data.event_id});}catch(_){}  /* Meta Pixel；伺服器端 CAPI 用同一個 event_id 去重 */
+      /* Meta Pixel；伺服器端 CAPI 用同一個 event_id 去重 */
+      var brand=(picked.dataset.venue||'')||(LOCK||'');
+      if(window.EmojiTrack)EmojiTrack.schedule({num_guests:data.party_size,brand:brand},data.event_id);
+      else if(window.fbq)try{fbq('track','Schedule',{num_guests:data.party_size},{eventID:data.event_id});}catch(_){}
       form.style.display='none';done.style.display='block';
       summary.textContent='';
       addLine(T.id,body.request_id||'');

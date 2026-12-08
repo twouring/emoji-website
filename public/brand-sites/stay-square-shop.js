@@ -121,6 +121,7 @@
   function buy(plan, btn) {
     if (!token) return openLogin({ kind: 'plan', plan: plan });
     if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
+    if (window.EmojiTrack) EmojiTrack.checkout({ brand: 'STAY', kind: 'plan', item: plan, value: ({ day_4h: 200, day_12h: 500, resident: 3000 })[plan] || 0 });
     api('/api/me/plans/checkout', { plan: plan, return_host: location.hostname, lang: L }).then(function (j) { location.href = j.url; }, function (e) {
       if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); if ($('[data-sq-next]')) $('[data-sq-next]').disabled = false; }
       if (e.status === 401) return openLogin({ kind: 'plan', plan: plan });
@@ -446,14 +447,17 @@
       btn.disabled = true; btn.setAttribute('aria-busy', 'true'); if ($('[data-sq-next]')) $('[data-sq-next]').disabled = true;
       var rid = form.getAttribute('data-request') || (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, function (c) { return (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16); }));
       form.setAttribute('data-request', rid);
+      var evId = form.getAttribute('data-ev') || (window.EmojiTrack ? EmojiTrack.id('hire') : ''); form.setAttribute('data-ev', evId);
       api('/api/event-applications', {
-        request_id: rid, kind: 'business', visibility: 'private', zone: form.zone.value,
+        request_id: rid, kind: 'business', visibility: 'private', zone: form.zone.value, event_id: evId,
         starts_at: t.starts_at, ends_at: t.ends_at, attendees: String(form.attendees.value),
         community_name: form.community_name.value.trim() || form.contact_name.value.trim(), contact_name: form.contact_name.value, contact_email: form.contact_email.value,
         contact_phone: form.contact_phone.value, title: form.title.value, description: form.description.value, requirements: form.requirements.value, consent: form.consent.checked,
         catering: extra.catering, alcohol: extra.alcohol, outside_food: extra.outside_food, equipment: extra.equipment,
       }).then(function (j) {
-        var a = j.application;
+        var a = j.application, brand = { CAFE: 'CAFE', BAR: 'BAR', LOUNGE: 'REST' }[a.zone] || 'STAY';
+        if (window.EmojiTrack) { EmojiTrack.lead({ brand: brand, kind: 'hire', zone: a.zone, value: a.deposit_twd || 0 }, evId); if (a.deposit_twd > 0 && !a.deposit_paid_at) EmojiTrack.checkout({ brand: brand, kind: 'hire', item: a.zone, value: a.deposit_twd }); }
+        form.removeAttribute('data-ev');
         if (a.deposit_twd > 0 && !a.deposit_paid_at) return payDeposit(a.id, btn);
         btn.disabled = false; btn.removeAttribute('aria-busy'); if ($('[data-sq-next]')) $('[data-sq-next]').disabled = false; form.reset(); form.removeAttribute('data-request'); avail = null; week = null; reached = 1; quote(); if (stay) go(1, false); say(T.sent); loadApps();
       }, function (e) {
