@@ -191,9 +191,152 @@
   .pill-done{color:var(--muted);text-decoration:line-through}
 
   /* 登入 */
+  /* 登入：單一主動作（密碼登入），其餘登入方式為次要全寬按鈕；錯誤貼在欄位下方 */
   .a-login{min-height:100vh;display:grid;place-items:center;padding:calc(var(--a-top) + 24px) 16px 40px}
-  .a-login-card{width:min(100%,400px);background:var(--card);border:1px solid var(--line);border-radius:var(--a-r);padding:28px}
-  .a-login-card .a-brand{width:auto;margin-bottom:20px}
+  .a-login-card{width:min(100%,420px);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:32px 28px}
+  .a-login-eyebrow{margin:0 0 6px;color:var(--muted);letter-spacing:.06em}
+  .a-login-title{font-size:1.5rem;font-weight:700;line-height:1.3;margin:0 0 8px}
+  .a-login-sub{color:var(--muted);margin:0 0 24px;line-height:1.6}
+  .a-login-notice{margin:0 0 24px;padding:12px 14px;border:1px solid var(--line);border-inline-start:4px solid var(--ink);border-radius:6px;background:var(--paper-alt);line-height:1.6}
+  .a-login-notice a{color:var(--ink)}
+  .a-login-form{display:grid;gap:16px}
+  .a-login-field{display:grid;gap:6px;min-width:0}
+  .a-login-field>label{font-weight:500;color:var(--ink)}
+  .a-login-input{width:100%;min-width:0;min-height:48px;padding:10px 12px;font:inherit;font-size:1rem;border:1px solid var(--muted);border-radius:6px;background:var(--card);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+  .a-login-input:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px var(--accent-soft)}
+  .a-login-input[aria-invalid=true],.a-login-input[aria-invalid=true]:focus{border:2px solid #B3261E}
+  .a-login-pw{position:relative}
+  .a-login-pw .a-login-input{padding-right:80px}
+  .a-login-eye{position:absolute;top:1px;right:1px;bottom:1px;min-width:68px;border:0;border-left:1px solid var(--line);border-radius:0 5px 5px 0;background:transparent;font:inherit;font-size:1rem;color:var(--ink-soft);cursor:pointer}
+  .a-login-eye:hover{background:var(--paper-alt);color:var(--ink)}
+  .a-login-ferr{margin:0;color:#B3261E;font-weight:500;line-height:1.5}
+  .a-login .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;text-align:center}
+  .a-login-submit[aria-busy=true]{cursor:progress}
+  .a-login-or{display:flex;align-items:center;gap:12px;color:var(--muted);margin:24px 0 16px}
+  .a-login-or::before,.a-login-or::after{content:"";flex:1;height:1px;background:var(--line)}
+  .a-login-alts{display:grid;gap:10px}
+  .a-login-alts svg{width:18px;height:18px;fill:currentColor;flex:none}
+  .a-login-foot{margin:20px 0 0;color:var(--muted);line-height:1.6}
+  .a-login-foot a{color:var(--ink)}
+  .a-login .nb{display:inline-block}
+  @media(max-width:560px){.a-login{place-items:start center;padding-top:calc(var(--a-top) + 20px)}.a-login-card{padding:24px 20px;border-radius:10px}}
+
+  /* 活動清單：狀態膠囊篩選、語意色狀態、手機改卡片（ui-ux-pro-max：表格窄螢幕改卡片、狀態不只靠顏色） */
+  .ev-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .ev-muted{color:var(--muted);font-weight:400}
+  .ev-summary{margin:4px 0 0!important}
+  .ev-pending-link{all:unset;cursor:pointer;color:#8A5200;font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center}
+  .ev-pending-link:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+  .ev-help{margin-top:4px}.ev-help summary{cursor:pointer;color:var(--ink-soft);min-height:44px;display:inline-flex;align-items:center;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+  .ev-help-list{display:grid;grid-template-columns:5em minmax(0,1fr);gap:6px 12px;margin:4px 0 8px;max-width:65ch;color:var(--ink-soft)}.ev-help-list dt{font-weight:600;color:var(--ink)}.ev-help-list dd{margin:0}
+  .event-list-tools{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px;margin:16px 0 12px}
+  .event-list-tools .ev-search-field{flex:0 1 320px;min-width:min(100%,240px)}
+  .ev-chips{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 auto;min-width:0}
+  .ev-chip{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);white-space:nowrap;transition:background .15s,border-color .15s}
+  .ev-chip:hover{border-color:var(--muted)}
+  .ev-chip:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+  .ev-chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:500}
+  .ev-chip-n{font-variant-numeric:tabular-nums;min-width:1.6em;text-align:center;padding:0 6px;border-radius:999px;background:var(--paper-alt);color:var(--ink);line-height:1.6}
+  .ev-chip[aria-pressed=true] .ev-chip-n{background:var(--paper);color:var(--ink)}
+  .ev-count{color:var(--muted);align-self:center}
+  .ev-empty{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.ev-empty p{margin:0}
+  .ev-pill{font-weight:500}
+  .ev-pill--live{color:#1E5E33;border-color:#A8D5B5;background:#EAF6EE}.ev-pill--live::before{background:#1E7A3C;opacity:1}
+  .ev-pill--wait{color:#8A5200;border-color:#E8C98A;background:#FFF6E5}.ev-pill--wait::before{background:#B26A00;opacity:1}
+  .ev-pill--bad{color:#B3261E;border-color:#E9B4AF;background:#FCEEEE}.ev-pill--bad::before{background:#B3261E;opacity:1}
+  .ev-pill--soon{color:var(--ink);border-color:var(--line);background:var(--card)}.ev-pill--soon::before{background:var(--ink);opacity:.6}
+  .ev-pill--draft{color:var(--muted);border-style:dashed}
+  .ev-pill--done,.ev-pill--cancel{color:var(--muted);background:var(--paper-alt)}
+  .ev-pill--cancel{text-decoration:line-through}
+  .a-events-table td{vertical-align:top;padding-top:12px;padding-bottom:12px}
+  .a-events-table td.ev-col-title{min-width:24ch;max-width:40ch}
+  .ev-title{display:block;color:var(--ink)!important;font-weight:600;text-decoration:none!important;line-height:1.45}
+  .ev-title:hover{text-decoration:underline!important}
+  .ev-public{display:inline-flex;align-items:center;min-height:32px;color:var(--muted)!important}
+  .a-events-table td.ev-col-when{white-space:nowrap;font-variant-numeric:tabular-nums}
+  .ev-when-t{color:var(--ink-soft)}
+  .a-events-table td.ev-col-loc{min-width:14ch;max-width:30ch;color:var(--ink-soft)}
+  .ev-loc-sub{display:block;color:var(--muted)}
+  .a-events-table td.ev-col-reg{white-space:nowrap;min-width:8ch}
+  .ev-bar{display:block;width:72px;height:4px;margin:6px 0 2px auto;border-radius:999px;background:var(--line);overflow:hidden}.ev-bar>i{display:block;height:100%;background:var(--ink)}.ev-bar--full>i{background:#B3261E}
+  .ev-checkin{display:block}
+  .a-events-table td.ev-col-price,.a-events-table td.ev-col-status,.a-events-table td.ev-col-act{white-space:nowrap}
+  .a-events-table .event-manage-button{min-width:5em;max-width:none;white-space:nowrap}
+  .ev-row--wait td:first-child{box-shadow:inset 4px 0 0 #B26A00}
+  @media(max-width:860px){
+    .ev-table-wrap{border:0;overflow:visible;max-height:none}
+    .a-events-table,.a-events-table tbody{display:block;min-width:0!important}
+    .a-events-table caption,.a-events-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+    .a-events-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:14px;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+    .a-events-table tbody tr:hover td{background:transparent}
+    .a-events-table td{display:block;padding:0!important;border:0!important;white-space:normal!important;min-width:0!important;max-width:none!important;text-align:left!important}
+    .a-events-table td.ev-col-title{grid-column:1;grid-row:1}
+    .a-events-table td.ev-col-status{grid-column:2;grid-row:1;justify-self:end}
+    .a-events-table td.ev-col-when,.a-events-table td.ev-col-loc,.a-events-table td.ev-col-act{grid-column:1/-1}
+    .a-events-table td.ev-col-reg,.a-events-table td.ev-col-price{grid-column:span 1;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px}
+    .a-events-table td[data-label]::before{content:attr(data-label);color:var(--muted);margin-right:2px}
+    .ev-bar{margin:0;align-self:center;width:56px}
+    .ev-checkin{display:inline}
+    .a-events-table td.ev-col-reg{grid-column:1/-1}
+    .a-events-table td.ev-col-price{grid-column:1/-1;justify-self:start}
+    .ev-loc-sub{display:none}
+    .ev-row--wait td:first-child{box-shadow:none}.ev-row--wait{border-left:4px solid #B26A00!important}
+    .a-events-table .event-manage-button{width:100%;margin-top:4px}
+    .a-events-table td.a-empty{grid-column:1/-1}
+    .event-list-tools .ev-search-field{flex:1 1 100%}
+    .ev-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px 2px}
+    .ev-chips::-webkit-scrollbar{display:none}
+  }
+  /* 單場管理頁：返回連結、統計列、手機功能切換收合 */
+  .ev-back{display:inline-flex;align-items:center;min-height:44px;color:var(--ink-soft);text-decoration:none;align-self:flex-start}
+  .ev-back:hover{color:var(--ink);text-decoration:underline}
+  .event-manager-title{min-width:0;flex:1 1 420px}
+  .event-manager-head h2{font-size:1.375rem!important;line-height:1.35;margin:0 0 8px!important;overflow-wrap:anywhere}
+  .event-manager-meta{gap:6px 14px!important;color:var(--ink-soft)!important}
+  .ev-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin:0;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;max-width:640px}
+  .ev-stats>div{background:var(--card);padding:10px 14px;min-width:0}
+  .ev-stats dt{color:var(--muted)}
+  .ev-stats dd{margin:0;font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.4}
+  .event-task{min-height:44px!important}
+  .event-task-toggle{display:none}
+  @media(max-width:860px){
+    #ev-manager.a-sec{padding:14px}
+    .ev-back{min-height:40px;margin:-6px 0 -8px}
+    .event-manager-head{gap:8px!important}
+    .event-manager-head h2{font-size:1.25rem!important;margin-bottom:6px!important}
+    .event-manager-head__actions .ui-button{min-height:40px;padding:6px 12px;border-color:var(--line)}
+    .ev-stats dt{font-size:1rem}
+    .ev-stats dd{font-size:1.0625rem;white-space:nowrap}
+    .ev-stats>div{padding:6px 10px}
+    .event-task-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:10px 14px;border:1px solid var(--ink);border-radius:8px;background:var(--card);font:inherit;color:var(--ink);cursor:pointer;text-align:left}
+    .event-task-toggle span{color:var(--muted)}
+    .event-task-toggle b{flex:1;font-weight:600}
+    .event-task-toggle::after{content:"▾";flex:none}
+    .event-task-toggle[aria-expanded=true]::after{content:"▴"}
+    .event-task-panel{display:none}
+    .event-task-panel.is-open{display:block}
+    .event-task-nav{border-top:0!important;padding-top:0!important}
+  }
+  /* 名單面板 */
+  .rg-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .rg-title{font-size:1.125rem;font-weight:600;margin:0}
+  .rg-checkin{padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--paper-alt)}
+  .rg-checkin>label{flex:1 1 280px}
+  .rg-tools{display:flex;flex-wrap:wrap;gap:8px 24px;margin:0 0 12px}
+  .rg-tool-g{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .rg-tool-l{color:var(--muted);margin-right:2px}
+  @media(max-width:860px){
+    #ev-regs,#ev-manager,#ev-hosts{min-width:0;max-width:100%}
+    .rg-tools{flex-direction:column;gap:8px;min-width:0}
+    .rg-tool-g{min-width:0}
+    .rg-tool-g .btn{flex:1 1 auto;white-space:nowrap;padding-left:12px;padding-right:12px}
+    .rg-tool-l{flex:1 1 100%}
+  }
+  @media(max-width:640px){
+    .rg-filters.a-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+    .rg-filters.a-form>label:first-child,.rg-filters.a-form>#rg-count{grid-column:1/-1}
+    .rg-checkin.a-form>.btn{flex:1 1 calc(50% - 6px)}
+  }
 
   /* 場地申請卡 */
   .application-card{border-top:1px solid var(--line);padding:16px 0;overflow-wrap:anywhere}.application-updates{margin:12px 0}.application-updates summary{cursor:pointer}.application-timeline{list-style:none;margin:8px 0 0;padding:0 0 0 14px;border-left:2px solid var(--line,#ddd)}.application-timeline li{padding:0 0 10px 10px;line-height:1.6}.application-timeline .btn{margin-left:6px}
@@ -517,38 +660,61 @@ function renderLogin(msg){
   const here = location.origin + location.pathname;   // 登入後回到原本那頁（主辦邀請信連到單場活動）
   const redirect = encodeURIComponent(globalThis.EmojiSSO ? EmojiSSO.wrap(here) : here);   // 單一登入：經 sso.emoji.tw 記住登入
   // 後台服務（admin.emoji.tw）自己處理 Google callback；若後台暫由官網服務代管，/auth/google 會先在伺服器端跳到正確 host 再發起
+  const appHost = msg==='活動請到 App 管理。' ? '<a class="btn btn--ghost" href="https://app.emoji.tw/host">前往 App 活動管理</a>' : '';
   app.innerHTML = `<div class="a-login"><div class="a-login-card">
-    <div class="a-brand"><img src="/cis/assets/emoji-h.svg" alt="言文字 emoji" width="120" height="40" style="object-fit:contain"><span>後台管理</span></div>
-    <h1 class="a-h1">登入後台</h1>
-    <p class="a-sub">${msg || '請使用管理員 Email 與密碼，或選擇 Google 登入。'}</p>
-    <form id="admin-password-login" style="display:grid;gap:12px;text-align:left;margin-bottom:20px">
-      <label for="admin-login-email">Email</label>
-      <input class="input" id="admin-login-email" name="email" type="email" autocomplete="username" maxlength="254" required>
-      <label for="admin-login-password">密碼</label>
-      <input class="input" id="admin-login-password" name="password" type="password" autocomplete="current-password" required>
-      <p id="admin-login-error" role="alert" style="color:var(--danger,#b42318);margin:0" hidden></p>
-      <button class="btn btn--solid" type="submit">使用密碼登入</button>
+    <p class="a-login-eyebrow">言文字 · 後台管理</p>
+    <h1 class="a-login-title">登入後台</h1>
+    ${msg ? `<p class="a-login-notice" role="status">${msg}</p>` : '<p class="a-login-sub"><span class="nb">限總公司管理員。</span><span class="nb">門市請用 POS，</span><span class="nb">活動主辦請用 App。</span></p>'}
+    <form id="admin-password-login" class="a-login-form" novalidate>
+      <div class="a-login-field">
+        <label for="admin-login-email">Email</label>
+        <input class="a-login-input" id="admin-login-email" name="email" type="email" autocomplete="username" inputmode="email" spellcheck="false" maxlength="254" required aria-describedby="admin-login-email-error">
+        <p id="admin-login-email-error" class="a-login-ferr" hidden></p>
+      </div>
+      <div class="a-login-field">
+        <label for="admin-login-password">密碼</label>
+        <div class="a-login-pw">
+          <input class="a-login-input" id="admin-login-password" name="password" type="password" autocomplete="current-password" maxlength="200" required aria-describedby="admin-login-error">
+          <button class="a-login-eye" id="admin-login-eye" type="button" aria-controls="admin-login-password" aria-pressed="false" aria-label="顯示密碼">顯示</button>
+        </div>
+        <p id="admin-login-error" class="a-login-ferr" role="alert" hidden></p>
+      </div>
+      <button class="btn btn--solid a-login-submit" type="submit">使用密碼登入</button>
     </form>
-    <a class="btn btn--solid" href="/auth/google?redirect=${redirect}">使用 Google 登入</a>
-    <a class="btn btn--ghost" href="/event-login.html?redirect=${redirect}">使用 Email 登入連結</a>${msg==='活動請到 App 管理。'?'<a class="btn btn--ghost" href="https://app.emoji.tw/host">前往 App 活動管理</a>':''}
+    <div class="a-login-or" role="separator" aria-label="或使用其他方式">或</div>
+    <div class="a-login-alts">
+      <a class="btn btn--ghost" href="/auth/google?redirect=${redirect}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"/></svg>使用 Google 登入</a>
+      <a class="btn btn--ghost" href="/event-login.html?redirect=${redirect}">使用 Email 登入連結</a>${appHost}
+    </div>
+    <p class="a-login-foot"><span class="nb">忘記密碼請聯絡超級管理員重設；</span><span class="nb">Google 登入不需密碼。</span></p>
   </div></div>`;
   {
     const form=document.getElementById('admin-password-login');
+    const fieldError=(input,box,text)=>{ if(!input||!box)return; input.setAttribute('aria-invalid',text?'true':'false'); box.textContent=text||''; box.hidden=!text; };
+    const eye=document.getElementById('admin-login-eye');
+    if(eye) eye.onclick=()=>{ const pw=document.getElementById('admin-login-password'),show=pw.type==='password'; pw.type=show?'text':'password'; eye.setAttribute('aria-pressed',String(show)); eye.setAttribute('aria-label',show?'隱藏密碼':'顯示密碼'); eye.textContent=show?'隱藏':'顯示'; pw.focus(); };
     form.onsubmit=async event=>{
       event.preventDefault();
-      const button=form.querySelector('button'),error=document.getElementById('admin-login-error');
-      button.disabled=true;error.hidden=true;
+      const button=form.querySelector('[type=submit]'),email=form.elements.email,password=form.elements.password,error=document.getElementById('admin-login-error'),emailError=document.getElementById('admin-login-email-error');
+      const mail=email.value.trim();
+      fieldError(email,emailError,!mail?'請輸入 Email。':!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)?'Email 格式不正確，請再確認。':'');
+      fieldError(password,error,password.value?'':'請輸入密碼。');
+      const firstBad=[email,password].find(el=>el.getAttribute('aria-invalid')==='true');
+      if(firstBad){ firstBad.focus(); return; }
+      button.disabled=true;button.setAttribute('aria-busy','true');button.textContent='登入中…';
       try{
-        const result=await api('/auth/admin/password',{method:'POST',body:{email:form.elements.email.value,password:form.elements.password.value}});
-        form.elements.password.value='';
+        const result=await api('/auth/admin/password',{method:'POST',body:{email:mail,password:password.value}});
+        password.value='';
         token=result.token;localStorage.setItem(KEY,token);
         // 單一登入：密碼登入也交給 sso.emoji.tw 記住，再帶 token 回來
         if(globalThis.EmojiSSO&&EmojiSSO.enabled){location.href=EmojiSSO.wrap(location.origin+location.pathname)+'#token='+encodeURIComponent(token);return;}
         location.reload();
       }catch(e){
-        form.elements.password.value='';error.textContent=e.message;error.hidden=false;button.disabled=false;
+        password.value='';fieldError(password,error,e.message);password.focus();
+        button.disabled=false;button.removeAttribute('aria-busy');button.textContent='使用密碼登入';
       }
     };
+    if(form.elements)['email','password'].forEach(name=>form.elements[name].addEventListener('input',()=>{ const el=form.elements[name]; if(el.getAttribute('aria-invalid')==='true') fieldError(el,document.getElementById(name==='email'?'admin-login-email-error':'admin-login-error'),''); }));
   }
 }
 
@@ -710,25 +876,36 @@ function tabCommitments(d){
 
 function tabEvents(d){
   const evStatusPill = s => s==='報名中'?'pill-live':(s==='已結束'?'pill-done':'pill-draft');
-  const body = (d.events||[]).map(e=>{
-    const shown = REVIEW_LABEL[e.review_status] || e.status;   // 場地申請＝待審的活動：未通過審核前以審核狀態為準
-    const cap = e.capacity>0 ? `${e.reg_count}／${e.capacity}` : `${e.reg_count}／不限`;
+  const events = d.events||[];
+  const shownOf = e => REVIEW_LABEL[e.review_status] || e.status;   // 場地申請＝待審的活動：未通過審核前以審核狀態為準
+  const counts = {}; events.forEach(e=>{ const k=shownOf(e); counts[k]=(counts[k]||0)+1; });
+  const body = events.map(e=>{
+    const shown = shownOf(e);
     const link = e.id==='e_halloween_2026' ? '/halloween-2026' : '/events/' + encodeURIComponent(e.slug||e.id);
-    return `<tr data-event-row data-event-search="${esc(((e.title||'')+' '+(e.location||'')+' '+(e.slug||e.id||'')).toLowerCase())}" data-event-status="${esc(shown)}">
-      <td><b style="font-weight:500">${esc(e.title)}</b>
-        <br><a href="${link}" target="_blank" rel="noopener" style="color:var(--muted);font-size:.82rem">${e.visibility==='private'?'私人連結':e.visibility==='members'?'會員限定':'公開頁'} ↗</a></td>
-      <td class="a-mono">${esc(e.starts_at||'未定')}${e.ends_at?'<br>至 '+esc(e.ends_at):''}</td>
-      <td>${esc(e.location||'')}</td>
-      <td class="num" id="ev-cap-${e.id}">${cap}<br><span style="color:var(--muted)">已到 ${e.checkin_count||0}</span></td>
-      <td class="num">${e.status==='預告'?'尚未開放':(()=>{const ts=(e.tickets||[]).filter(t=>t.active&&!t.hidden).map(t=>Number(t.price_twd));if(!ts.length)return (e.tickets||[]).some(t=>t.active)?'無公開票':'尚未開賣';const lo=Math.min(...ts);return (lo>0?NT(lo):'免費')+(ts.length>1&&Math.max(...ts)!==lo?' 起':'');})()}</td>
-      <td><span class="pill ${shown===e.status?evStatusPill(e.status):'pill-wait'}">${esc(shown)}</span></td>
-      <td><a class="ui-button ui-button--secondary event-manage-button" href="${BASE}/events/${encodeURIComponent(e.id)}" data-ev-manage="${e.id}">管理</a></td>
+    const manage = `${BASE}/events/${encodeURIComponent(e.id)}`;
+    return `<tr class="ev-row ev-row--${EV_TONE[shown]||'draft'}" data-event-row data-event-search="${esc(((e.title||'')+' '+(e.location||'')+' '+(e.slug||e.id||'')).toLowerCase())}" data-event-status="${esc(shown)}">
+      <td class="ev-col-title"><a class="ev-title" href="${manage}">${esc(e.title)}</a>
+        <a class="ev-public" href="${link}" target="_blank" rel="noopener">${e.visibility==='private'?'私人連結':e.visibility==='members'?'會員限定':'公開頁'} ↗</a></td>
+      <td class="ev-col-when">${evWhen(e)}</td>
+      <td class="ev-col-loc">${evLoc(e.location)}</td>
+      <td class="num ev-col-reg" data-label="報名" id="ev-cap-${e.id}">${evRegCell(e)}</td>
+      <td class="num ev-col-price" data-label="票價">${evPrice(e)}</td>
+      <td class="ev-col-status"><span class="pill ev-pill ev-pill--${EV_TONE[shown]||'draft'} ${shown===e.status?evStatusPill(e.status):'pill-wait'}">${esc(shown)}</span></td>
+      <td class="ev-col-act"><a class="ui-button ui-button--secondary event-manage-button" href="${manage}" data-ev-manage="${e.id}">管理</a></td>
     </tr>`;
-  }).join('') || '<tr><td colspan="7" class="a-empty">尚無活動</td></tr>';
+  }).join('') || '<tr><td colspan="7" class="a-empty">尚無活動。按「建立新活動」開始，場地申請送出後也會出現在這裡。</td></tr>';
+  const chips = [['','全部',events.length]].concat(EV_STATUS_ORDER.filter(k=>counts[k]).map(k=>[k,k,counts[k]]));
+  const pending = counts['待審']||0;
   return `<div class="a-sec">
     <div id="event-list-view">
     <div class="event-list-head"><div><h2>活動管理</h2>
-    <p class="hint">場地申請送出後就是清單裡一場「待審」活動，點「管理」審核；通過後原地轉為公開活動。預告會公開顯示但不接受報名；草稿不公開。切換報名中後，0 元為免費票，付費票經 Stripe 確認後成立。請先確認票價與活動須知。</p></div>
+    <p class="hint ev-summary">共 ${events.length} 場活動${pending?`，<button type="button" class="ev-pending-link" data-ev-chip="待審">${pending} 場場地申請待審 →</button>`:''}</p>
+    <details class="ev-help"><summary>狀態怎麼用？</summary><dl class="ev-help-list">
+      <dt>待審</dt><dd>場地申請送出後就是清單裡一場「待審」活動；點「管理」審核，通過後原地轉為公開活動。</dd>
+      <dt>草稿</dt><dd>不公開，可先準備票種、報名表與活動頁。</dd>
+      <dt>預告</dt><dd>公開顯示但不接受報名。</dd>
+      <dt>報名中</dt><dd>0 元為免費票，付費票經 Stripe 確認後成立。開賣前請先確認票價與活動須知。</dd>
+    </dl></details></div>
     ${false&&!d.can_create_events?'<a class="ui-button" href="/events?apply=1#ev-apply">申請新活動 →</a>':''}
     <details id="event-editor" ${false&&!d.can_create_events?'hidden':''}><summary id="event-editor-title">建立新活動</summary><p id="event-editor-context" class="hint">建立活動後，再設定票種、報名表與公開頁內容。</p><div class="a-form">
       <input type="hidden" id="ev-id">
@@ -751,14 +928,46 @@ function tabEvents(d){
       <button class="btn btn--solid btn-sm" id="ev-save" ${false&&!d.can_create_events?'disabled':''}>建立活動</button>
       <button class="btn btn--ghost btn-sm" id="ev-reset" style="display:none">取消編輯</button>
     </div>
-    </details></div><div class="ui-scope ui-row event-list-tools"><label class="ui-field">搜尋活動<input id="ev-search" type="search" placeholder="名稱、地點或網址"></label><label class="ui-field">活動狀態<select id="ev-list-status"><option value="">全部狀態</option><option>待審</option><option>未通過</option><option>草稿</option><option>預告</option><option>報名中</option><option>已結束</option><option>已取消</option></select></label><span id="ev-list-count" role="status" aria-live="polite"></span></div><p id="ev-list-empty" class="ui-scope ui-notice" hidden>沒有符合條件的活動，請調整搜尋或狀態。</p><div class="a-wrap2" tabindex="0" role="region" aria-label="活動清單，可橫向捲動"><table class="a-tbl a-events-table">
-      <caption>活動清單</caption><thead><tr><th scope="col">活動</th><th scope="col">時間</th><th scope="col">地點</th><th scope="col" class="num">報名／名額</th><th scope="col" class="num">票價</th><th scope="col">狀態</th><th scope="col">操作</th></tr></thead>
+    </details></div>
+    <div class="ui-scope event-list-tools">
+      <label class="ui-field ev-search-field">搜尋活動<input id="ev-search" type="search" placeholder="名稱、地點或網址" autocomplete="off" maxlength="100"></label>
+      <div class="ev-chips" role="group" aria-label="依狀態篩選">${chips.map(([v,l,n])=>`<button type="button" class="ev-chip" data-ev-chip="${esc(v)}" aria-pressed="${v===''}">${esc(l)}<span class="ev-chip-n">${n}</span></button>`).join('')}</div>
+      <select id="ev-list-status" hidden aria-hidden="true" tabindex="-1"><option value="">全部狀態</option>${EV_STATUS_ORDER.map(k=>`<option>${k}</option>`).join('')}</select>
+      <span id="ev-list-count" class="ev-count" role="status" aria-live="polite"></span>
+    </div>
+    <div id="ev-list-empty" class="ui-scope ui-notice ev-empty" hidden><p>沒有符合條件的活動。</p><button type="button" class="btn btn--ghost btn-sm" id="ev-list-clear">清除搜尋與篩選</button></div>
+    <div class="a-wrap2 ev-table-wrap" tabindex="0" role="region" aria-label="活動清單"><table class="a-tbl a-events-table">
+      <caption>活動清單</caption><thead><tr><th scope="col">活動</th><th scope="col">時間</th><th scope="col">地點</th><th scope="col" class="num">報名／名額</th><th scope="col" class="num">票價</th><th scope="col">狀態</th><th scope="col"><span class="ev-sr">操作</span></th></tr></thead>
       <tbody>${body}</tbody></table></div></div>
     <section id="ev-manager" class="a-sec" aria-label="目前活動管理" hidden></section>
     <div id="ev-hosts" class="a-sec" hidden></div>
     <div id="ev-regs" class="a-regs" style="display:none"></div>
     <div id="applications-body" hidden></div>
   </div>`;
+}
+
+const EV_STATUS_ORDER=['待審','未通過','草稿','預告','報名中','已結束','已取消'];
+const EV_TONE={'待審':'wait','未通過':'bad','草稿':'draft','預告':'soon','報名中':'live','已結束':'done','已取消':'cancel'};
+// 「2026/12/11 19:00」→ 12/11（五）19:00–21:00；跨日顯示「至 12/12 10:00」；非今年才帶年份
+function evWhen(e){
+  const s=String(e.starts_at||''),t=String(e.ends_at||'');
+  if(!s)return '<span class="ev-muted">時間未定</span>';
+  const fmt=v=>{const m=v.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})(?: (\d{1,2}:\d{2}))?/);if(!m)return {day:esc(v),time:''};const wd='日一二三四五六'[new Date(Date.UTC(+m[1],m[2]-1,+m[3])).getUTCDay()];return {key:m[1]+m[2]+m[3],day:(+m[1]!==new Date().getFullYear()?m[1]+'/':'')+(+m[2])+'/'+(+m[3])+'（'+wd+'）',time:m[4]||''};};
+  const a=fmt(s),b=t?fmt(t):null;
+  const tail=!b?'':b.key===a.key?(b.time?'–'+b.time:''):'<br><span class="ev-muted">至 '+b.day+' '+b.time+'</span>';
+  return `<span class="ev-when-d">${a.day}</span> <span class="ev-when-t">${a.time}${b&&b.key===a.key?tail:''}</span>${b&&b.key!==a.key?tail:''}`;
+}
+// 「場地名｜地址」只在清單顯示場地名，地址換成第二行淡色
+function evLoc(v){const [name,...rest]=String(v||'').split(/[｜|]/);if(!name.trim())return '<span class="ev-muted">—</span>';return esc(name.trim())+(rest.length?`<span class="ev-loc-sub">${esc(rest.join('｜').trim())}</span>`:'');}
+function evRegCell(e){
+  const n=Number(e.reg_count||0),cap=Number(e.capacity||0),pct=cap>0?Math.min(100,Math.round(n/cap*100)):0;
+  return `<b>${n}</b><span class="ev-muted">／${cap>0?cap:'不限'}</span>${cap>0?`<span class="ev-bar${pct>=100?' ev-bar--full':''}" aria-hidden="true"><i style="width:${pct}%"></i></span>`:''}${e.checkin_count?`<span class="ev-muted ev-checkin">已到 ${e.checkin_count}</span>`:''}`;
+}
+function evPrice(e){
+  if(e.status==='預告')return '<span class="ev-muted" title="預告中，尚未開放報名">未開放</span>';
+  const ts=(e.tickets||[]).filter(t=>t.active&&!t.hidden).map(t=>Number(t.price_twd));
+  if(!ts.length)return `<span class="ev-muted">${(e.tickets||[]).some(t=>t.active)?'無公開票':'尚未開賣'}</span>`;
+  const lo=Math.min(...ts);return (lo>0?NT(lo):'免費')+(ts.length>1&&Math.max(...ts)!==lo?' 起':'');
 }
 
 const REVIEW_LABEL={pending:'待審',rejected:'未通過'};   // 場地審核未通過前，活動以審核狀態示人
@@ -859,12 +1068,15 @@ function showEventManager(id,d){
   const link=event.id==='e_halloween_2026'?'/halloween-2026':'/events/'+encodeURIComponent(event.slug||event.id);
   const task=(name,label,danger=false)=>`<button type="button" class="event-task${danger?' event-task--danger':''}" data-event-task="${name}">${eico(name)}<span class="l">${label}</span></button>`;
   const group=(label,items)=>`<div class="event-task-group"><span class="event-task-group__label">${label}</span><div class="event-task-group__items">${items}</div></div>`;
-  manager.hidden=false;manager.innerHTML=`<div class="ui-scope ui-stack"><div class="event-manager-head"><div><p class="hint" style="margin:0">正在管理</p><h2>${esc(event.title)}</h2><p class="event-manager-meta"><span class="ui-badge">${esc(REVIEW_LABEL[event.review_status]||event.status)}</span><span>報名 <b id="ev-meta-count">${event.reg_count||0}${event.capacity>0?'／'+event.capacity:'／不限'}</b></span><span>已到 <b id="ev-meta-checkin">${event.checkin_count||0}</b></span><span>${esc(event.starts_at||'時間未定')}</span><span>${esc(event.location||'')}</span></p></div><div class="event-manager-head__actions"><a class="ui-button ui-button--secondary" href="${BASE}/events" data-event-manager-close>返回活動清單</a><a class="ui-button ui-button--secondary" href="${link}" target="_blank" rel="noopener">預覽活動頁 ↗</a></div></div><nav class="event-task-nav" aria-label="活動管理項目">${event.review_status?group('場地審核',task('application','場地申請'+(REVIEW_LABEL[event.review_status]?'｜'+REVIEW_LABEL[event.review_status]:''))):''}${group('報名與來賓',task('regs','名單／簽到')+task('import','新增／匯入來賓')+task('messages','來賓通知')+task('hosts','主辦團隊'))}${group('票券與報名流程',task('tickets','票種管理')+task('coupons','優惠碼')+task('questions','報名表')+task('settings','進階設定'))}${group('活動頁與分享',task('edit','基本資料')+task('details','頁面與地點')+task('content','詳細內容')+task('links','分享連結'))}${group('成效與紀錄',task('insights','活動數據')+task('payments','票款紀錄')+task('feedback','活動回饋')+task('activity','操作紀錄')+task('integration','API 與 Webhook'))}<details class="event-task-more"><summary>更多</summary><div class="event-task-group__items">${task('duplicate',false?'複製並申請新場次':'複製為新草稿')}${task('delete','刪除活動',true)}</div></details></nav></div>`;
+  const shown=REVIEW_LABEL[event.review_status]||event.status,tone=EV_TONE[shown]||'draft';
+  manager.hidden=false;manager.innerHTML=`<div class="ui-scope ui-stack"><a class="ev-back" href="${BASE}/events" data-event-manager-close>‹ 返回活動清單</a><div class="event-manager-head"><div class="event-manager-title"><h2>${esc(event.title)}</h2><p class="event-manager-meta"><span class="pill ev-pill ev-pill--${tone}">${esc(shown)}</span><span>${evWhen(event)}</span>${event.location?`<span>${esc(event.location)}</span>`:''}</p></div><div class="event-manager-head__actions"><a class="ui-button ui-button--secondary" href="${link}" target="_blank" rel="noopener">預覽活動頁 ↗</a></div></div><dl class="ev-stats"><div><dt>報名</dt><dd id="ev-meta-count">${event.reg_count||0}${event.capacity>0?'／'+event.capacity:'／不限'}</dd></div><div><dt>已到</dt><dd id="ev-meta-checkin">${event.checkin_count||0}</dd></div><div><dt>票價</dt><dd>${evPrice(event)}</dd></div></dl><button type="button" class="event-task-toggle" aria-expanded="false" aria-controls="ev-task-panel"><span>切換功能</span><b id="ev-task-current">名單／簽到</b></button><div id="ev-task-panel" class="event-task-panel"><nav class="event-task-nav" aria-label="活動管理項目">${event.review_status?group('場地審核',task('application','場地申請'+(REVIEW_LABEL[event.review_status]?'｜'+REVIEW_LABEL[event.review_status]:''))):''}${group('報名與來賓',task('regs','名單／簽到')+task('import','新增／匯入來賓')+task('messages','來賓通知')+task('hosts','主辦團隊'))}${group('票券與報名流程',task('tickets','票種管理')+task('coupons','優惠碼')+task('questions','報名表')+task('settings','進階設定'))}${group('活動頁與分享',task('edit','基本資料')+task('details','頁面與地點')+task('content','詳細內容')+task('links','分享連結'))}${group('成效與紀錄',task('insights','活動數據')+task('payments','票款紀錄')+task('feedback','活動回饋')+task('activity','操作紀錄')+task('integration','API 與 Webhook'))}<details class="event-task-more"><summary>更多</summary><div class="event-task-group__items">${task('duplicate',false?'複製並申請新場次':'複製為新草稿')}${task('delete','刪除活動',true)}</div></details></nav></div></div>`;
   const crumb=document.getElementById('a-crumb-cur');if(crumb)crumb.textContent='活動｜'+event.title;document.title=event.title+' · 活動管理 · 言文字';
   const actions={application:()=>showEventApplication(id,d),edit:()=>openEventEditor(event,d),regs:()=>showRegs(id,d),import:()=>showGuestImport(id,d),messages:()=>showEventMessages(id),hosts:()=>showEventHosts(id),tickets:()=>showEventTickets(id,d),coupons:()=>showEventCoupons(id),questions:()=>showEventQuestions(id,d),settings:()=>showRegistrationSettings(id,d),details:()=>showEventDetails(id,d),content:()=>showEventRichContent(id,api,document.getElementById('ev-hosts'),async()=>Object.assign(event,await api('/admin/events/'+id+'/content'))).catch(e=>toast(e.message)),links:()=>showEventLinks(id,d),insights:()=>showEventInsights(id),payments:()=>showEventPayments(id),feedback:()=>showEventFeedback(id),activity:()=>showEventActivity(id),integration:()=>showEventIntegration(id),duplicate:()=>showEventDuplicate(id,d),delete:()=>{if(confirm('確定刪除此活動？已有報名紀錄的活動不能刪除。'))doThen(async()=>{const out=await api('/admin/events/'+id,{method:'DELETE'});go('events',true);return out;},'已刪除活動');}};
-  manager.querySelectorAll('[data-event-task]').forEach(button=>button.onclick=()=>{manager.querySelectorAll('[data-event-task]').forEach(item=>item.removeAttribute('aria-pressed'));button.setAttribute('aria-pressed','true');document.getElementById('ev-hosts').hidden=true;document.getElementById('ev-regs').style.display='none';document.getElementById('applications-body').hidden=true;APPLICATION_EVENT='';actions[button.dataset.eventTask]?.();});
-  const requestedTask=typeof location!=='undefined'&&location.search?new URLSearchParams(location.search).get('task'):'';manager.querySelector(`[data-event-task="${actions[requestedTask]?requestedTask:event.review_status==='pending'?'application':'regs'}"]`)?.click?.();
-  manager.scrollIntoView({behavior:'smooth',block:'start'});return true;
+  const taskToggle=manager.querySelector('.event-task-toggle'),taskPanel=manager.querySelector('#ev-task-panel');
+  if(taskToggle&&taskPanel&&taskToggle.setAttribute)taskToggle.onclick=()=>{const open=taskToggle.getAttribute('aria-expanded')!=='true';taskToggle.setAttribute('aria-expanded',String(open));taskPanel.classList.toggle('is-open',open);};
+  manager.querySelectorAll('[data-event-task]').forEach(button=>button.onclick=()=>{manager.querySelectorAll('[data-event-task]').forEach(item=>item.removeAttribute('aria-pressed'));button.setAttribute('aria-pressed','true');{const cur=manager.querySelector('#ev-task-current'),label=button.querySelector&&button.querySelector('.l');if(cur&&label)cur.textContent=label.textContent;if(taskToggle&&taskPanel&&taskPanel.classList&&taskToggle.getAttribute&&taskToggle.getAttribute('aria-expanded')==='true'){taskToggle.setAttribute('aria-expanded','false');taskPanel.classList.remove('is-open');}}document.getElementById('ev-hosts').hidden=true;document.getElementById('ev-regs').style.display='none';document.getElementById('applications-body').hidden=true;APPLICATION_EVENT='';actions[button.dataset.eventTask]?.();});
+  const requestedTask=typeof location!=='undefined'&&location.search?new URLSearchParams(location.search).get('task'):'';globalThis.__evAutoTask=true;try{manager.querySelector(`[data-event-task="${actions[requestedTask]?requestedTask:event.review_status==='pending'?'application':'regs'}"]`)?.click?.();}finally{globalThis.__evAutoTask=false;}
+  manager.scrollIntoView({block:'start'});return true;
 }
 
 function applicationTime(iso){
@@ -1615,8 +1827,10 @@ function bind(d, x){
     }}).then(async out=>{const sel=document.getElementById('ev-partner');if(editing&&sel&&!document.getElementById('ev-partner-wrap').hidden&&sel.value!==(sel.dataset.saved||''))await api('/admin/events/'+encodeURIComponent(document.getElementById('ev-id').value)+'/partner',{method:'POST',body:{partner_id:sel.value||null}});return out;}), editing?out=>out.notice||'已更新活動':'已建立活動'); });
   ['ev-title','ev-when','ev-end','ev-loc'].forEach(id=>on(id,'input',syncCriticalEventUpdateNote));
   on('ev-reset','click',()=>resetEventForm());
-  const filterEvents=()=>{if(!document.getElementById('ev-search'))return;const query=document.getElementById('ev-search').value.trim().toLowerCase(),status=document.getElementById('ev-list-status').value,rows=[...document.querySelectorAll('[data-event-row]')];let visible=0;for(const row of rows){row.hidden=!!((query&&!row.dataset.eventSearch.includes(query))||(status&&row.dataset.eventStatus!==status));if(!row.hidden)visible++;}document.getElementById('ev-list-count').textContent='顯示 '+visible+'／'+rows.length+' 場';document.getElementById('ev-list-empty').hidden=visible>0||rows.length===0;};
+  const filterEvents=()=>{if(!document.getElementById('ev-search'))return;const query=document.getElementById('ev-search').value.trim().toLowerCase(),status=document.getElementById('ev-list-status').value,rows=[...document.querySelectorAll('[data-event-row]')];let visible=0;for(const row of rows){row.hidden=!!((query&&!row.dataset.eventSearch.includes(query))||(status&&row.dataset.eventStatus!==status));if(!row.hidden)visible++;}document.querySelectorAll('.ev-chip[data-ev-chip]').forEach(chip=>chip.setAttribute('aria-pressed',String(chip.dataset.evChip===status)));document.getElementById('ev-list-count').textContent=(query||status)?'顯示 '+visible+'／'+rows.length+' 場':'';document.getElementById('ev-list-empty').hidden=visible>0||rows.length===0;};
   on('ev-search','input',filterEvents);on('ev-list-status','change',filterEvents);filterEvents();
+  document.querySelectorAll('[data-ev-chip]').forEach(chip=>chip.onclick=()=>{const sel=document.getElementById('ev-list-status');sel.value=chip.dataset.evChip;sel.dispatchEvent(new Event('change'));});
+  on('ev-list-clear','click',()=>{const sel=document.getElementById('ev-list-status'),q=document.getElementById('ev-search');q.value='';sel.value='';sel.dispatchEvent(new Event('change'));q.focus();});
   document.querySelectorAll('[data-ev-duplicate]').forEach(b=>b.onclick=()=>{
     if(!confirm('複製活動資訊為新草稿？不會複製來賓、付款或團隊權限。'))return;
     doThen(()=>api('/admin/events/'+b.dataset.evDuplicate+'/duplicate',{method:'POST'}),'已複製為草稿，請編輯名稱、日期與網址後再發布');
@@ -2182,6 +2396,7 @@ function eventAnswer(value){
 }
 
 async function showRegs(eventId, d){
+  const autoOpened=!!globalThis.__evAutoTask;   // 進入活動時自動開的預設分頁：載入完不捲動，首屏留給活動摘要
   stopEventScanner();
   const host = document.getElementById('ev-regs');
   const ev = (d.events||[]).find(e=>e.id===eventId) || {};
@@ -2197,18 +2412,21 @@ async function showRegs(eventId, d){
         :`<button class="btn btn--solid btn-sm" data-checkin="${r.id}">簽到</button>`):''}
         ${['pending_approval','waitlisted'].includes(r.status)?`<button class="btn btn--solid btn-sm" data-guest-approve="${r.id}">${r.capture_required?'核准並請款 '+NT(r.amount_due):'核准'}</button><button class="btn btn--ghost btn-sm" data-guest-decline="${r.id}">拒絕</button>`:''}
         ${!false&&['registered','pending_approval'].includes(r.status)&&r.amount_paid>0?`<button class="btn btn--ghost btn-sm" data-refund="${r.id}" data-refund-amount="${Math.max(0,r.amount_paid-Number(r.amount_refunded||0))}">辦理退款</button>`:''}</td></tr>`).join('')
-      || '<tr><td colspan="8" class="a-empty">尚無報名</td></tr>';
-    host.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap">
-        <b>「${esc(ev.title||'')}」名單（${regs.length} 筆／${regs.reduce((n,r)=>n+(r.quantity||1),0)} 人）</b>
-        <span><button class="btn btn--ghost btn-sm" id="rg-select-visible">選取目前篩選</button><button class="btn btn--ghost btn-sm" id="rg-approve-selected">批次核准</button><button class="btn btn--ghost btn-sm" id="rg-decline-selected">批次拒絕</button><button class="btn btn--ghost btn-sm" id="rg-status-selected">批次變更狀態</button><button class="btn btn--ghost btn-sm" id="rg-csv">匯出選取／篩選 CSV</button><button class="btn btn--ghost btn-sm" id="rg-checkin-csv">匯出驗票 CSV</button>
-        <button class="btn btn--ghost btn-sm" id="rg-close">關閉</button></span>
+      || '<tr><td colspan="8" class="a-empty">尚無報名。可從「分享連結」取得報名網址，或用「新增／匯入來賓」直接加入名單。</td></tr>';
+    host.innerHTML = `<div class="rg-head">
+        <h3 class="rg-title">名單 <span class="ev-muted">（${regs.length} 筆／${regs.reduce((n,r)=>n+(r.quantity||1),0)} 人）</span></h3>
+        <button type="button" class="btn btn--ghost btn-sm" id="rg-close">關閉名單</button>
       </div>
-      <div class="a-form" style="align-items:end">
-        <label style="flex:1">QR 票券內容<input id="rg-token" autocomplete="off" placeholder="掃描槍輸入或貼上票券"></label>
-        <button class="btn btn--solid btn-sm" id="rg-scan">驗票簽到</button>
-        <button class="btn btn--ghost btn-sm" id="rg-camera">開啟相機掃描</button>
+      <div class="a-form rg-checkin">
+        <label>QR 票券內容<input id="rg-token" autocomplete="off" maxlength="2000" placeholder="掃描槍輸入或貼上票券"></label>
+        <button type="button" class="btn btn--solid btn-sm" id="rg-scan">驗票簽到</button>
+        <button type="button" class="btn btn--ghost btn-sm" id="rg-camera">開啟相機掃描</button>
       </div>
-      <div class="a-form" style="align-items:end">
+      <div class="rg-tools" role="toolbar" aria-label="名單批次操作與匯出">
+        <div class="rg-tool-g"><span class="rg-tool-l">批次</span><button type="button" class="btn btn--ghost btn-sm" id="rg-select-visible">選取目前篩選</button><button type="button" class="btn btn--ghost btn-sm" id="rg-approve-selected">批次核准</button><button type="button" class="btn btn--ghost btn-sm" id="rg-decline-selected">批次拒絕</button><button type="button" class="btn btn--ghost btn-sm" id="rg-status-selected">批次變更狀態</button></div>
+        <div class="rg-tool-g"><span class="rg-tool-l">匯出</span><button type="button" class="btn btn--ghost btn-sm" id="rg-csv">匯出選取／篩選 CSV</button><button type="button" class="btn btn--ghost btn-sm" id="rg-checkin-csv">匯出驗票 CSV</button></div>
+      </div>
+      <div class="a-form rg-filters">
         <label>搜尋來賓<input id="rg-search" type="search" placeholder="姓名、Email 或網域"></label>
         <label>票種<select id="rg-ticket"><option value="">全部票種</option>${(ev.tickets||[]).map(ticket=>`<option value="${esc(ticket.id)}">${esc(ticket.name)}</option>`).join('')}</select></label>
         <label>票券狀態<select id="rg-status"><option value="">全部</option><option value="registered">已報名</option><option value="invited">受邀未報名</option><option value="approved">已核准待付款</option><option value="pending_approval">待審核</option><option value="waitlisted">候補</option><option value="declined">已拒絕</option><option value="pending_payment">待付款</option><option value="cancelled">已取消</option><option value="refunded">已退款</option><option value="expired">已逾期</option></select></label>
@@ -2312,7 +2530,7 @@ async function showRegs(eventId, d){
         tick();
       }catch(e){ stopEventScanner(); toast('無法開啟相機：'+e.message); }
     };
-    host.scrollIntoView({behavior:'smooth',block:'nearest'});
+    if(!autoOpened) host.scrollIntoView({behavior:'smooth',block:'nearest'});
   }catch(e){ host.innerHTML='<p class="a-sub">'+esc(e.message)+'</p>'; }
 }
 
