@@ -40,7 +40,7 @@ window.__MENU_SEED = [
   { venue:"CAFE", cat:"COFFEE", zh:"黑糖拿鐵", en:"Brown Sugar Latte", price:190, note:"黑糖漿、濃縮、牛奶、奶泡。黑糖焦香融入濃縮咖啡與鮮奶，溫潤滑順，甜香與咖啡微苦交織，醇厚而不膩。", image:U('1653122025505-eb23942cf527') },
   { venue:"CAFE", cat:"COFFEE", zh:"柚子美式", en:"Yuzu Americano", price:180, note:"柚子果漿、美式咖啡。清新柚香遇上醇厚咖啡，微酸微甜平衡咖啡苦韻，輕盈爽口，尾韻清新淡雅。" },
   // ── BEVERAGE ──
-  { venue:"CAFE", cat:"BEVERAGE", zh:"可可牛乳", en:"Cocoa Milk", price:220, note:"可可粉、牛奶、奶泡。濃郁可可融入香醇鮮奶，口感柔滑細緻，微苦與甜香相互平衡，濃郁而不甜膩。", image:U('1542990253-0d0f5be5f0ed') },
+  { venue:"CAFE", cat:"BEVERAGE", zh:"可可牛乳", en:"Cocoa Milk", price:220, note:"可可粉、牛奶、奶泡。濃郁可可融入香醇鮮奶，口感柔滑細緻，微苦與甜香相互平衡，濃郁而不甜膩。", image:"/assets/menu-cocoa-milk.webp" },
   { venue:"CAFE", cat:"BEVERAGE", zh:"抹茶牛乳", en:"Matcha Milk", price:220, note:"抹茶粉、牛奶、奶泡。抹茶的微苦茶韻揉合香醇鮮奶，濃郁滑順，茶香與奶香平衡，留下淡雅抹茶餘韻。", image:U('1717603545758-88cc454db69b') },
   { venue:"CAFE", cat:"BEVERAGE", zh:"宇治抹茶草莓牛乳", en:"Uji Matcha Strawberry Milk", price:230, note:"草莓果醬鋪底，鮮奶與宇治抹茶分層。酸甜莓果與微苦茶香交織，攪拌後順口。", note_en:"Strawberry jam at the base, milk and Uji matcha layered. Sweet-tart berry meets gently bitter tea — stir to drink.", image:"/assets/menu-uji-matcha-strawberry-milk.webp" },
   { venue:"CAFE", cat:"BEVERAGE", zh:"黑糖牛乳", en:"Brown Sugar Milk", price:180, note:"黑糖漿、牛奶、奶泡。黑糖焦香融入香醇鮮奶，溫潤柔滑，淡淡甜香隨奶香展開，簡單而耐喝。", image:U('1553909489-ec2175ef3f52') },
