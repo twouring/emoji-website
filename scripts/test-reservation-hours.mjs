@@ -11,11 +11,14 @@ test('沒設定＝全部開放', () => {
   assert.deepEqual(H.slotsFor(H.parse(''), '2026-10-20'), H.ALL);
 });
 test('每週設定、特定日期優先、空陣列＝公休', () => {
-  const cfg = H.parse({ weekly: { 1: ['08:00', '08:30', 'bogus'] }, dates: { '2026-10-26': [] , '2026-10-19': ['19:00'] } });
+  const cfg = H.parse({ weekly: { 1: ['09:00', '09:30', 'bogus'] }, dates: { '2026-10-26': [] , '2026-10-19': ['19:00'] } });
   assert.deepEqual(H.slotsFor(cfg, '2026-10-26'), []);            // 週一但日期例外＝公休
   assert.deepEqual(H.slotsFor(cfg, '2026-10-19'), ['19:00']);
-  assert.deepEqual(H.slotsFor(cfg, '2026-11-02'), ['08:00', '08:30']); // 一般週一
+  assert.deepEqual(H.slotsFor(cfg, '2026-11-02'), ['09:00', '09:30']); // 一般週一
   assert.deepEqual(H.slotsFor(cfg, '2026-10-20'), H.ALL);         // 週二沒設定
+  // 12/9：在咖啡 09:00 開門，舊設定若存了 08:00／08:30 會被濾掉
+  assert.deepEqual(H.slotsFor(H.parse({ weekly: { 3: ['08:00', '08:30', '09:00'] } }), '2026-12-09'), ['09:00']);
+  assert.equal(H.ALL[0], '09:00');
 });
 test('normalize：丟過期日期、全開的星期不存', () => {
   const c = H.normalize({ weekly: { 2: H.ALL }, dates: { '2026-10-01': ['08:00'], '2026-10-30': [] } }, '2026-10-18');

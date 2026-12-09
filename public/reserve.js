@@ -82,11 +82,11 @@
   // 目的 → 店別（''＝兩店都可）。key 送到伺服器，伺服器把中文標籤寫進備註給店內看（lib/reservations.js PURPOSES）
   var PURPOSES=[{k:'coffee',v:'CAFE'},{k:'work',v:'',noLate:true},{k:'meal',v:'BAR'},{k:'drinks',v:'BAR'},{k:'celebrate',v:''},{k:'any',v:''}];
 
-  // 時段：每 30 分鐘一格，依時間帶分組。在咖啡 08:00–17:00；三點水 18:00–03:00（00:00–02:30＝所選營業日的隔天凌晨）
+  // 時段：每 30 分鐘一格，依時間帶分組。在咖啡 09:00–17:00（12/9 起）；三點水 18:00–03:00（00:00–02:30＝所選營業日的隔天凌晨）
   function pad(n){return (n<10?'0':'')+n;}
   function slots(startMin,endMin){var out=[];for(var m=startMin;m<endMin;m+=30)out.push(pad(Math.floor(m/60))+':'+pad(m%60));return out;}
   var PARTS=[
-    {k:'morning',v:'CAFE',times:slots(8*60,11*60)},
+    {k:'morning',v:'CAFE',times:slots(9*60,11*60)},   // 12/9 在咖啡 09:00 開門
     {k:'noon',v:'CAFE',times:slots(11*60,14*60)},
     {k:'afternoon',v:'CAFE',times:slots(14*60,17*60)},
     {k:'evening',v:'BAR',times:slots(18*60,21*60)},
