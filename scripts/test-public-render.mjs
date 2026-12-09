@@ -238,6 +238,9 @@ test('HTTP：動態 sitemap 含活動頁、application/xml、快取一小時；�
   assert.equal(sm.headers.get('cache-control'), 'public, max-age=3600');
   assert.match(sm.body, /<loc>https:\/\/www\.emoji\.tw\/ja\/events\/ai-night<\/loc>/);
   assert.match(sm.body, /<loc>https:\/\/www\.emoji\.tw\/space<\/loc>/);
+  // pos.emoji.tw 整站 noindex，不回官網 sitemap（Search Console 11/26）
+  const posSm = await get('/sitemap.xml', { host: 'pos.emoji.tw' });
+  assert.equal(posSm.status, 404); assert.doesNotMatch(posSm.body, /<urlset/);
   const css = await get('/style.css', { 'accept-encoding': 'gzip' });
   assert.equal(css.status, 200); assert.equal(css.headers.get('cache-control'), 'public, max-age=600');
   assert.equal(css.headers.get('content-encoding'), 'gzip'); assert.ok(css.headers.get('etag'));

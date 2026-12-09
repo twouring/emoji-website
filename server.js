@@ -1835,6 +1835,8 @@ app.use((req, res, next) => {
   if (!isPosHost(req)) return next();
   // 沒有 /pos（KK 11/4）：首頁＝品牌選擇頁，品牌 POS 在 /atcafe、/3am；舊的 /pos、/pos/*、/admin 一律轉回首頁選品牌
   if ((req.method === 'GET' || req.method === 'HEAD') && req.path === '/') return sendPosPage(res);
+  // POS 整站 noindex，不提供 sitemap（Search Console 11/26：原本會回官網 sitemap，造成跨網域重複清單）
+  if (req.path === '/sitemap.xml') return res.status(404).set('X-Robots-Tag', 'noindex').type('text/plain').send('Not found');
   if (req.path === '/index.html' || req.path === '/admin' || req.path === '/admin.html' || /^\/pos(\/|\.html$|$)/.test(req.path)) return res.redirect(302, '/');
   // POS 依店別分網址（KK 11/4）：/atcafe＝在咖啡、/3am＝三點水（含子分頁 /atcafe/sales…）；要在官網 /3am 品牌頁路由之前攔下
   if ((req.method === 'GET' || req.method === 'HEAD') && /^\/(atcafe|3am|staysquare|restbook)(\/|$)/.test(req.path)) return sendPosPage(res);
