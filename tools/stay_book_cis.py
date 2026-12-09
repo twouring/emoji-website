@@ -6,17 +6,17 @@ import re
 HOST = 'https://staysquare.emoji.tw'
 
 TXT = {
-    'zh': dict(title='線上預約｜等等空間 Stay Square', kicker='Booking ・ 線上預約', h1='線上預約', h1sub='等等空間 Stay Square',
+    'zh': dict(title='線上預約｜等等空間 Stay Square', kicker='Booking ・ 線上預約', h1='線上預約', h1sub='等等空間 Stay&nbsp;Square',
                lead='買個人共享座位方案，或包下區域辦活動。方案線上付款後到櫃台掃會員卡入場；包場線上查空檔、算好總價，先付 50% 訂金。',
                desc='等等空間線上預約：買單日或月租的個人共享座位方案，或包下大廳、通廊、候車室、天橋辦活動。線上查空檔、看到總價再付款。台北車站旁。',
                plan_btn='買方案', venue_btn='包場預約', meta_plan='方案 <b>NT$200</b>／4 小時起', meta_venue='包場 <b>NT$1,200</b>／2 小時起',
                venue_h2='包場：整區租下來辦活動', book='查空檔並預約', zones='看五個區域', img_alt='等等空間實景：長桌與和紙屏風'),
-    'en': dict(title='Book online | Stay Square', kicker='Booking ・ Book online', h1='Book online', h1sub='Stay Square',
+    'en': dict(title='Book online | Stay Square', kicker='Booking ・ Book online', h1='Book online', h1sub='Stay&nbsp;Square',
                lead='Buy a personal shared-seat plan, or hire an area for your event. Pay for plans online and scan your member card at the counter; for venue hire, check availability, see the total and pay a 50% deposit online.',
                desc='Book Stay Square online: buy a day pass or monthly shared-seat plan, or hire the Concourse, Passage, Waiting Room or Skybridge for events. Check availability and see the total before paying. Near Taipei Main Station.',
                plan_btn='Buy a plan', venue_btn='Book a venue', meta_plan='Plans from <b>NT$200</b> / 4 hours', meta_venue='Venue hire from <b>NT$1,200</b> / 2 hours',
                venue_h2='Venue hire: rent an entire area for events', book='Check availability and book', zones='View the five areas', img_alt='Stay Square interior: long table and paper screens'),
-    'ja': dict(title='オンライン予約｜等等空間 Stay Square', kicker='Booking ・ オンライン予約', h1='オンライン予約', h1sub='等等空間 Stay Square',
+    'ja': dict(title='オンライン予約｜等等空間 Stay Square', kicker='Booking ・ オンライン予約', h1='オンライン予約', h1sub='等等空間 Stay&nbsp;Square',
                lead='個人用の共有席プランの購入、またはエリアを貸切ってイベントを。プランはオンライン決済後、カウンターで会員カードをスキャンして入場。貸切はオンラインで空き状況と合計金額を確認し、50%の予約金を支払います。',
                desc='等等空間のオンライン予約：1日または月額の共有席プランの購入、コンコース・通路・待合室・スカイブリッジの貸切。空き状況と合計金額を確認してから支払い。台北駅近く。',
                plan_btn='プランを購入', venue_btn='貸切を予約', meta_plan='プラン <b>NT$200</b>／4時間から', meta_venue='貸切 <b>NT$1,200</b>／2時間から',
