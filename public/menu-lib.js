@@ -5,7 +5,7 @@
   const ITEM_VENUES = VENUES;
   // 順序＝前台分組順序（餐點在前、飲品在後，依 2026-10-07 定稿菜單）；ALCOHOL／FOOD／SNACK 保留給舊資料相容
   const CATS = [
-    'COMBO', 'SERIES',
+    'LUNCH', 'COMBO', 'SERIES',   // 商業午餐（12/9）：在咖啡 11:00–13:00 午餐價品項用 display_cat 放進來，排最前
     'SALAD', 'BREAD', 'JAPANESE', 'TEATIME', 'DESSERT',   // 下午茶排在日式主食後面（12/2）
     'COLD_APP', 'HOT_APP', 'FRIED', 'GRILL', 'MAIN', 'SOUP',
     'COFFEE', 'BEVERAGE', 'TEA', 'SPARKLING',
@@ -20,6 +20,7 @@
     REST: { zh: '約書旅', en: 'Rest Book', ja: '約書旅', ko: 'Rest Book' },
   };
   const CAT_LABEL = {
+    LUNCH: { zh: '商業午餐', en: 'Business Lunch', ja: 'ビジネスランチ', ko: '비즈니스 런치' },
     COMBO: { zh: '套餐', en: 'Set', ja: 'セット', ko: '세트' },
     SERIES: { zh: '在咖啡 X Healing Forest', en: 'at cafe X Healing Forest', ja: '在咖啡 X Healing Forest', ko: 'at cafe X Healing Forest' },
     TEATIME: { zh: '下午茶', en: 'Afternoon Tea', ja: 'アフタヌーンティー', ko: '애프터눈 티' },   // 12/2 在咖啡新分類：甜點與和風蜂蜜乳酪厚吐司用 display_cat 放進來

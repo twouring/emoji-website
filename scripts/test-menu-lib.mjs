@@ -196,3 +196,18 @@ test('12/6 店別分類名：在咖啡 咖啡→香香咖啡、氣泡飲→泡�
   const bar = M.renderMenuHtml(M.sortItems([M.normalizeItem({ venue: 'BAR', cat: 'SPARKLING', zh: '柚子氣泡', price: 160 })]), 'zh');
   assert.match(bar, />氣泡飲</); assert.doesNotMatch(bar, /泡泡飲/);
 });
+
+test('商業午餐分類（12/9）：LUNCH 排在最前，午餐價品項用 display_cat 放進來，計價分類不變', () => {
+  assert.equal(M.CATS[0], 'LUNCH');
+  assert.ok(M.CATS.indexOf('LUNCH') < M.CATS.indexOf('COMBO'));
+  assert.deepEqual(['zh', 'en', 'ja', 'ko'].map(l => M.CAT_LABEL.LUNCH[l]).join('|'), '商業午餐|Business Lunch|ビジネスランチ|비즈니스 런치');
+  const lunch = M.normalizeItem({ venue: 'CAFE', cat: 'JAPANESE', display_cat: 'LUNCH', zh: '商業午餐｜日式醬燒雞腿排定食', price: 320, hours_from: '11:00', hours_to: '13:00' });
+  const reg = M.normalizeItem({ venue: 'CAFE', cat: 'JAPANESE', zh: '日式醬燒雞腿排定食', price: 340, hours_from: '13:00', hours_to: '11:00' });
+  const set = M.normalizeItem({ venue: 'CAFE', cat: 'COMBO', zh: '晨光貝果套餐', price: 200 });
+  assert.equal(lunch.display_cat, 'LUNCH'); assert.equal(lunch.cat, 'JAPANESE');
+  assert.equal(M.shownCat(lunch), 'LUNCH');
+  const sorted = M.sortItems([reg, set, lunch]).map(i => i.zh);
+  assert.equal(sorted[0], '商業午餐｜日式醬燒雞腿排定食');
+  const html = M.renderMenuHtml(M.sortItems([reg, set, lunch]), 'zh');
+  assert.ok(html.indexOf('>商業午餐<') > -1 && html.indexOf('>商業午餐<') < html.indexOf('>套餐<'));
+});
