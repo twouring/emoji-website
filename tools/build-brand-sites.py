@@ -6,7 +6,9 @@
 識別依 cis.emoji.tw/brands；菜單（data-menu）與空間文案（data-md／data-image）由 lib/public-render.renderSpace 依語系伺服器端填入。
 英日文案以 www.emoji.tw 的 /en、/ja 子品牌頁與 cis.emoji.tw 的詞彙為準（Hub rate／ハブ価格、late-night diner & bistro…）。
 改內容改這支再重跑：python3 tools/build-brand-sites.py"""
-import html, pathlib, re
+import html, pathlib, re, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import stay_book_cis  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'public' / 'brand-sites'
@@ -1611,7 +1613,10 @@ def build():
         SUB = BOOK_SUB
         for slug in BRANDS:  # 各品牌預約頁 /book（KK 12/8）
             CUR = slug
-            page = with_seo(slug, page_booking(slug))
+            if slug == 'stay-square':  # 等等空間 /book 改用 CIS 版型（母版 stay-square-cis.html／stay-square-venue-cis.html），見 tools/stay_book_cis.py
+                page = with_seo(slug, stay_book_cis.build(L, OUT))
+            else:
+                page = with_seo(slug, page_booking(slug))
             (d / f'{slug}-book.html').write_text(page, encoding='utf-8')
             pages[slug][L].append((page_url(BRANDS[slug]['host'], L), page))
             print('wrote', d / f'{slug}-book.html')

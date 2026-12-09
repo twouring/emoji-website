@@ -21,14 +21,23 @@ for (const [slug, host] of Object.entries(SITES)) {
       const url = `https://${host}/${lang === 'zh' ? '' : lang + '/'}book`;
       assert.ok(html.includes(`<link rel="canonical" href="${url}">`), 'canonical');
       for (const l of Object.keys(LANGS)) assert.ok(html.includes(`href="https://${host}/${l === 'zh' ? '' : l + '/'}book"`), 'hreflang／語言切換 ' + l);
-      assert.ok(html.includes(`class="bs bs--${slug} bk-page"`), '共用版型 class');
-      assert.ok(html.includes('/brand-sites/booking.css'), '共用樣式');
       assert.ok(html.includes('<script async src="/pixel.js"></script>'), 'Meta Pixel');
       assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, '只有一個 h1');
-      assert.equal((html.match(/class="bk-opt"/g) || []).length, 2, '兩張預約項目卡');
-      assert.equal((html.match(/class="bk-sec"/g) || []).length, 2, '兩個預約分區');
-      assert.ok(!/FFDE34/i.test(html), '不用母品牌黃');
-      assert.ok(!/style="/.test(html), '沒有行內樣式');
+      if (slug === 'stay-square') {
+        // 等等空間 /book 用 CIS 版型（tools/stay_book_cis.py，母版 stay-square-cis.html／stay-square-venue-cis.html），不再用舊 bs 版型
+        assert.ok(html.includes('<body class="ss ss-bookpage">'), 'CIS 版型 class');
+        assert.ok(html.includes('/brand-sites/stay-square-cis.css') && html.includes('/brand-sites/stay-square-cis-book.css'), 'CIS 樣式');
+        assert.ok(!html.includes('/brand-sites/stay-square.css') && !html.includes('/brand-sites/booking.css') && !html.includes('class="bs '), '不混用舊版型');
+        assert.ok(html.includes('id="plan"') && html.includes('id="venue"'), '方案與包場兩個分區');
+        assert.doesNotMatch(html, /免場地費|and the venue fee is waived|会場費無料/, '餐飲只折抵 1 個時段，不寫免場地費');
+      } else {
+        assert.ok(html.includes(`class="bs bs--${slug} bk-page"`), '共用版型 class');
+        assert.ok(html.includes('/brand-sites/booking.css'), '共用樣式');
+        assert.equal((html.match(/class="bk-opt"/g) || []).length, 2, '兩張預約項目卡');
+        assert.equal((html.match(/class="bk-sec"/g) || []).length, 2, '兩個預約分區');
+        assert.ok(!/FFDE34/i.test(html), '不用母品牌黃');
+        assert.ok(!/style="/.test(html), '沒有行內樣式');
+      }
       for (const h of Object.values(SITES).filter(h => h !== host)) assert.ok(!html.includes(h), '不連其他子品牌 ' + h);
       if (slug === 'at-cafe' || slug === '3am') {
         assert.ok(html.includes(`id="reserveForm" data-venue="${slug === 'at-cafe' ? 'CAFE' : 'BAR'}"`), '訂位鎖定本店');
