@@ -33,3 +33,12 @@ test('every event uses ticket types: default ticket, at least one ticket, single
  assert.throws(()=>selectTicket(two,undefined),/請選擇有效票種/);
  assert.equal(lowestTicketPrice(two),150);assert.equal(lowestTicketPrice([]),0);
 });
+test('Offer.validFrom：公開票種最早開賣時間優先，否則活動建立時間；ISO 8601 +08:00，無資料不編造',()=>{
+ const {offerValidFrom}=require('../lib/event-tickets');
+ const tickets=[{id:'t_a',active:true,hidden:false,opens_at:'2026-11-20T04:00:00.000Z'},{id:'t_b',active:true,hidden:false,opens_at:'2026-11-10T16:00:00.000Z'},{id:'t_h',active:true,hidden:true,opens_at:'2026-11-01T00:00:00.000Z'},{id:'t_off',active:false,hidden:false,opens_at:'2026-10-01T00:00:00.000Z'}];
+ assert.equal(offerValidFrom(tickets,'2026-09-01T00:00:00Z'),'2026-11-11T00:00:00+08:00','只看啟用且公開的票種');
+ assert.equal(offerValidFrom([{id:'t_default',active:true,hidden:false,opens_at:null}],new Date('2026-12-01T03:04:05Z')),'2026-12-01T11:04:05+08:00','沒有開賣時間用建立時間');
+ assert.equal(offerValidFrom([{id:'t_default',active:true,opens_at:null}],'2026-12-01T03:04:05.000Z'),'2026-12-01T11:04:05+08:00','字串建立時間');
+ assert.equal(offerValidFrom([{id:'t_default',active:true,opens_at:null}],undefined),'','沒有任何時間就不輸出');
+ assert.match(offerValidFrom([],new Date()),/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00$/);
+});

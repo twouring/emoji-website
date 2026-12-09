@@ -20,6 +20,7 @@ const EVENT = {
   translations: { en: { title: 'Generative AI Night', description: 'An evening on AI' }, ja: { title: '生成AIナイト' } },
   starts_at: '2026/11/20 19:00', starts_at_iso: '2026-11-20T19:00', ends_at_iso: '2026-11-20T21:00',
   price_twd: 999, tickets: [{ id: 't_default', name: '一般票', active: true, price_twd: 300 }], status: '報名中', visibility: 'public',
+  created_at: new Date('2026-11-01T02:30:00Z'),
 };
 const DRAFTISH = { ...EVENT, id: 'e2', slug: 'ended', title: '已結束', status: '已結束' };
 const PRIVATE = { ...EVENT, id: 'e3', slug: 'secret', title: '私人', visibility: 'private' };
@@ -59,7 +60,7 @@ test('renderHome：公告、活動（連到活動頁）、消息填入並解除 
   assert.equal(ev['@type'], 'Event'); assert.equal(ev.name, '生成式 AI 之夜');
   assert.equal(ev.startDate, '2026-11-20T19:00:00+08:00'); assert.equal(ev.url, 'https://www.emoji.tw/events/ai-night');
   assert.equal(ev.location.address, '台北市中正區重慶南路一段 11 號');
-  assert.deepEqual(ev.offers, { '@type': 'Offer', price: 300, priceCurrency: 'TWD', availability: 'https://schema.org/InStock', url: 'https://www.emoji.tw/events/ai-night' });
+  assert.deepEqual(ev.offers, { '@type': 'Offer', price: 300, priceCurrency: 'TWD', availability: 'https://schema.org/InStock', url: 'https://www.emoji.tw/events/ai-night', validFrom: '2026-11-01T10:30:00+08:00' });
   assert.doesNotMatch(html, /<!--FEATURED_EVENT-->[\s\S]*<!--FEATURED_EVENT-->/);
 });
 

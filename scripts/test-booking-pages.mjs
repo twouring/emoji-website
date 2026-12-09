@@ -63,6 +63,19 @@ test('品牌首頁與 CIS 頁都連到本站預約頁、載入 Pixel', () => {
   }
 });
 
+// Search Console 11/26「重複網頁、Google 選的標準網頁不同」：等等空間 en／ja 首頁與包場頁 canonical、og:url 要自我參照，與 sitemap loc 一致
+test('等等空間首頁與 /venue 三語 canonical、og:url 自我參照', () => {
+  for (const [lang, dir] of Object.entries(LANGS)) {
+    const pre = lang === 'zh' ? '' : '/' + lang;
+    for (const [f, url] of [['stay-square-cis.html', `https://staysquare.emoji.tw${pre || '/'}`], ['stay-square-venue-cis.html', `https://staysquare.emoji.tw${pre}/venue`]]) {
+      const html = read(`public/brand-sites/${dir}${f}`);
+      assert.ok(html.includes(`<link rel="canonical" href="${url}">`), `${lang}/${f} canonical`);
+      assert.ok(html.includes(`<meta property="og:url" content="${url}">`), `${lang}/${f} og:url`);
+      assert.equal((html.match(/rel="canonical"/g) || []).length, 1, `${lang}/${f} 只有一個 canonical`);
+    }
+  }
+});
+
 test('約書旅入場價格與首頁價目一致', () => {
   for (const [k, p] of [['entry_1_hour', 150], ['entry_4_hours', 450], ['entry_8_hours', 720], ['quiet_room_1_hour', 250], ['quiet_room_4_hours', 750], ['quiet_room_8_hours', 1200]]) {
     assert.match(read('public/brand-sites/rest-book-book.html'), new RegExp(`data-rb-item="m_rest_space_(?:lounge_)?${k}" data-price="${p}"`), k);

@@ -6622,7 +6622,7 @@ let snapshotCache = { at: 0, value: null, pending: null };
 async function loadPublicSnapshot() {
   await autoEndEvents.maybe();
   const updates = numify((await q(`SELECT ${SEL_UPD} FROM updates ORDER BY published_at DESC`)).rows);
-  const events = (await q(`SELECT ${SEL_EVENT} FROM events e WHERE status IN ('預告','報名中') AND visibility='public' ORDER BY starts_at ASC NULLS LAST`)).rows;
+  const events = (await q(`SELECT ${SEL_EVENT},e.created_at FROM events e WHERE status IN ('預告','報名中') AND visibility='public' ORDER BY starts_at ASC NULLS LAST`)).rows;
   const content = await readContent();
   const partners = (await loadPartners(true)).map(partnersLib.publicPartner);
   return { updates, events, content, partners };
@@ -6731,7 +6731,7 @@ app.get(['/events/:slug', '/en/events/:slug', '/ja/events/:slug'], async (req, r
     await autoEndEvents.maybe();
     try {
       event = (await q(
-        `SELECT ${SEL_EVENT} FROM events e WHERE (e.slug=$1 OR (e.id=(SELECT event_id FROM event_slug_redirects WHERE old_slug=$1) AND NOT EXISTS(SELECT 1 FROM events current WHERE current.slug=$1))) AND e.status<>'草稿' ORDER BY (e.slug=$1) DESC LIMIT 1`,
+        `SELECT ${SEL_EVENT},e.created_at FROM events e WHERE (e.slug=$1 OR (e.id=(SELECT event_id FROM event_slug_redirects WHERE old_slug=$1) AND NOT EXISTS(SELECT 1 FROM events current WHERE current.slug=$1))) AND e.status<>'草稿' ORDER BY (e.slug=$1) DESC LIMIT 1`,
         [req.params.slug]
       )).rows[0] || null;
     } catch (error) {
