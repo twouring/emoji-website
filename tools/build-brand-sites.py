@@ -250,11 +250,11 @@ _SQ = (560, 900, 900, 560)
 _S45 = (540, 854, 854, 540)  # 2026-11-17 手機優先：套餐改 4:5 直式（影棚 054／037／068／047 重裁）
 ATC_SIZES = {'latte': (640, 1080, 1080, 640), 
              'moji-wall-v2': (514, 804, 1000, 640), 'entrance': (514, 804, 1000, 640),
-             'toast': _SQ, 'croissant': _SQ, 'bagel': _SQ, 'vinyl-hero': (800, 1400, 1400, 800),
+             'toast': _SQ, 'croissant': _SQ, 'vinyl-hero': (800, 1400, 1400, 800),
              'salmon': _SQ, 'fig': _SQ, 'onigiri': _SQ, 'soba': _SQ, 'yogurt': _SQ,
              'set-salmon': _S45, 'set-fig': _S45, 'set-onigiri': _S45, 'set-soba': _S45}
 ATC_RATIO = {'latte': (1080, 1350),  'moji-wall-v2': (804, 1000),
-             'entrance': (804, 1000), 'toast': (900, 900), 'croissant': (900, 900), 'bagel': (900, 900),
+             'entrance': (804, 1000), 'toast': (900, 900), 'croissant': (900, 900),
              'vinyl-hero': (1400, 1750), 'salmon': (900, 674), 'fig': (900, 674), 'onigiri': (900, 674), 'soba': (900, 674),
              'yogurt': (900, 674), 'set-salmon': (854, 1066), 'set-fig': (854, 1066), 'set-onigiri': (854, 1066),
              'set-soba': (854, 1066)}
@@ -284,7 +284,7 @@ ATC_ALC = [
     # 生火腿酪梨優格碗已下架（12/2），單點卡片拿掉
     ('croissant', 320, ('明太子美式炒蛋可頌', 'Mentaiko Scrambled Egg Croissant', '明太子スクランブルエッグのクロワッサン')),
     ('toast', 300, ('奶油松露野菇炒蛋開放式三明治', 'Truffle Mushroom & Egg Open Sandwich', 'トリュフバターきのこ玉子のオープンサンド')),
-    ('bagel', 260, ('柚子胡椒雞腿貝果', 'Yuzu Kosho Chicken Bagel', '柚子胡椒チキンのベーグル')),
+    # 柚子胡椒雞腿貝果已下架，單點卡片拿掉
 ]
 # 咖啡（價格, 名稱, 一句話）
 ATC_COFFEE = [
