@@ -89,6 +89,7 @@ test('桌號 QR 單：不印桌號（KK 11/14）；印人數、單號、開桌�
   {const {context,texts}=mk('BAR',false);await context.printTableQr('B2','url',{});
     assert.ok(!texts.some(t=>t.includes('低消')||t.includes('服務費')),'11/1 前不印低消、服務費');}
   {const {context,texts}=mk('CAFE');await context.printTableQr('A1','url',{party_size:2});
+    assert.ok(texts.includes('用餐時間 平日不限時／假日 2 小時'),texts.join('|'));
     assert.ok(texts.includes('最後點餐 餐點 17:00／飲品 17:30'));assert.ok(texts.includes('低消每人一杯飲料・餐具水自取'),texts.join('|'));assert.ok(!texts.some(t=>t.includes('服務費')),'在咖啡服務費暫停（12/1 起）不印');assert.ok(!texts.some(t=>t.includes('自助回收')),'自助回收已拔（12/8）');
     assert.ok(texts.includes('大人 2　・　小孩 0'));}
 });
@@ -114,4 +115,10 @@ test('在咖啡 QR 單（低消生效＋鼓勵小語）：整張仍壓在 90mm �
   await r.context.printTableQr('A12','https://example.test/order?s=1&k=x',{people:4,opened_at:'2026-11-30T03:00:00Z'});
   assert.ok(!r.texts.some(t=>t.includes('自助回收')));
   const out=r.canvases.at(-1);assert.ok(out.height-200<=720,'留白以下 '+(out.height-200)+' 點超過 90mm');
+});
+
+test('在咖啡用餐時間：平日不限時、假日限時 2 小時，印在 QR 單與帳單',()=>{
+  assert.match(ops,/const cafeDineHint=iso=>cafeWeekend\(iso\)\?'假日限時 2 小時':'平日不限時'/);
+  assert.match(ops,/用餐時間 平日不限時／假日 2 小時/);
+  assert.match(ops,/SCOPE==='CAFE'\?`用餐時間 \$\{elapsedText/);
 });
