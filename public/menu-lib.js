@@ -569,9 +569,9 @@
     }
     if (items.some(it => it.venue === 'CAFE') && cafePolicyActive()) {
       const C = {
-        zh: cafeServiceActive() ? '在咖啡內用：平日每人低消一杯飲料；週六日每人低消 NT$300；另加 10% 服務費（外帶不收）。' : '在咖啡內用：平日每人低消一杯飲料；週六日每人低消 NT$300。外帶不適用。',
-        en: cafeServiceActive() ? 'For dine-in at cafe: one drink per person on weekdays; NT$300 minimum spend per person on Saturday and Sunday; plus a 10% service charge (not for takeaway).' : 'For dine-in at cafe: one drink per person on weekdays; NT$300 minimum spend per person on Saturday and Sunday. Not applicable to takeaway.',
-        ja: cafeServiceActive() ? '在咖啡の店内利用は、平日お一人様1ドリンク、土日はお一人様 NT$300 の最低利用額に、サービス料 10% を別途頂戴します（お持ち帰りは除く）。' : '在咖啡の店内利用は、平日お一人様1ドリンク、土日はお一人様 NT$300 の最低利用額です。テイクアウトは対象外です。',
+        zh: cafeServiceActive() ? '在咖啡內用：平日每人低消一杯飲料；週六日每人低消 NT$300；平日不限時、假日限時 2 小時；另加 10% 服務費（外帶不收）。' : '在咖啡內用：平日每人低消一杯飲料；週六日每人低消 NT$300。平日不限時、假日限時 2 小時。外帶不適用。',
+        en: cafeServiceActive() ? 'For dine-in at cafe: one drink per person on weekdays; NT$300 minimum spend per person on Saturday and Sunday; no time limit on weekdays, 2 hours on Sat–Sun; plus a 10% service charge (not for takeaway).' : 'For dine-in at cafe: one drink per person on weekdays; NT$300 minimum spend per person on Saturday and Sunday. No time limit on weekdays; 2 hours on Sat–Sun. Not applicable to takeaway.',
+        ja: cafeServiceActive() ? '在咖啡の店内利用は、平日お一人様1ドリンク、土日はお一人様 NT$300 の最低利用額。平日は時間制限なし、土日は2時間。サービス料 10% を別途頂戴します（お持ち帰りは除く）。' : '在咖啡の店内利用は、平日お一人様1ドリンク、土日はお一人様 NT$300 の最低利用額。平日は時間制限なし、土日は2時間。テイクアウトは対象外です。',
       };
       html += '<p class="menu-notice">' + esc(pick(C, lang)) + '</p>';
     }
