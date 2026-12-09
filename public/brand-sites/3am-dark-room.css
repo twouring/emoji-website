@@ -162,3 +162,9 @@ html[lang="ja"] .bs--3am .tam-hero .bs-hero__lede{word-break:normal}
 .bs--3am .tam-keep{white-space:nowrap}
 @media(min-width:1101px){.bs--3am .tam-hero__photo{left:37%}.bs--3am .tam-hero::after{left:37%}}
 .bs--3am .bs-parent{color:var(--paper);border-color:rgba(238,240,234,.4)}.bs--3am .bs-parent:hover{color:var(--blue-light);border-color:var(--blue-light)}
+/* 檔期公告（data-until 到期由腳本移除）— 2026-12 聖誕冬宴 */
+.bs--3am .tam-season{display:inline-block;max-width:34em;margin:0 0 24px;padding:10px 14px;border:1px solid var(--paper);background:rgba(17,25,31,.72);color:var(--paper);font-size:1rem;line-height:1.55;text-decoration:none}
+.bs--3am .tam-season:hover,.bs--3am .tam-season:focus-visible{background:var(--paper);color:var(--ink)}
+@media(max-width:760px){.bs--3am .tam-season{margin-bottom:16px}}
+.bs--3am .tam-season{word-break:keep-all;overflow-wrap:anywhere}
+html[lang^="ja"] .bs--3am .tam-season{word-break:normal}

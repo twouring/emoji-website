@@ -550,7 +550,7 @@ TAM_LIGHTBOX = '''<script>(function(){var d=document.createElement("dialog"),lan
 
 TAM_CIS_JS = '''<script src="/brand-sites/3am-rain.js" defer></script>
 <script>(function(){var b=document.body;b.classList.add("cis-js");
-var h=document.querySelector(".tam-hero");if(h){var c=h.querySelector(".tam-hero__copy");if(c)[].forEach.call(c.children,function(x,i){x.classList.add("rv");x.style.transitionDelay=(1.1+i*.15)+"s"});
+document.querySelectorAll("[data-until]").forEach(function(e){if(new Date()>=new Date(e.getAttribute("data-until")+"T00:00:00+08:00"))e.remove()});var h=document.querySelector(".tam-hero");if(h){var c=h.querySelector(".tam-hero__copy");if(c)[].forEach.call(c.children,function(x,i){x.classList.add("rv");x.style.transitionDelay=(1.1+i*.15)+"s"});
 var go=function(){if(h.classList.contains("go"))return;h.classList.add("go");h.querySelectorAll(".rv").forEach(function(r){r.classList.add("seen")});setTimeout(function(){b.classList.add("cis-done")},2800)};var start=function(){setTimeout(function(){requestAnimationFrame(function(){requestAnimationFrame(go)})},400);setTimeout(go,1000)};if(document.visibilityState!=="hidden")start();else document.addEventListener("visibilitychange",function v(){if(document.visibilityState!=="hidden"){document.removeEventListener("visibilitychange",v);start()}})}
 var secs=document.querySelectorAll("main>section:not(.tam-hero)");secs.forEach(function(s){s.classList.add("cis-io");s.querySelectorAll(".bs-sec__head,.tam-food__head,.tam-combo,.tam-bites>li,.bs-facts,.bs-gallery figure,.tam-story__photo,.bs-story__body,.cis-seal--about,.bs-faq,.bs-visit,.bs-hire__say").forEach(function(r,i){r.classList.add("rv");if(r.matches(".tam-combo,.tam-bites>li,.bs-gallery figure"))r.style.transitionDelay=((i%4)*.12)+"s"})});
 if("IntersectionObserver" in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("seen");io.unobserve(e.target)}})},{threshold:.12});
@@ -579,6 +579,7 @@ def page_3am():
   <div class="cis-curtain" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
   <div class="wrap tam-hero__in">
     <div class="tam-hero__copy">
+      <a class="tam-season" href="{reserve}" data-until="2026-12-28">{t('12.18–12.27 聖誕冬宴｜雙人 NT$1,490・單人 NT$790，另加一成服務費。平安夜建議提前訂位 →', '12.18–12.27 Christmas sets | NT$1,490 for two, NT$790 for one, plus 10% service. Book ahead for Christmas Eve →', '12.18–12.27 クリスマスコース｜おふたり NT$1,490・おひとり NT$790（サービス料10%別）。イブはご予約がおすすめです →')}</a>
       <h1>{t('車站旁的餐酒館', 'A bistro by the station', '駅そばのビストロ')}<span class="en">三點水 3AM</span></h1>
       <p class="bs-hero__lede">{t('晚餐、宵夜，或是下班後想好好吃一頓飯，都歡迎您來。我們以<span class="tam-keep">日式料理</span>為主，也備有清酒與梅酒，每天營業到凌晨三點。', 'Whether it is dinner, a late-night bite or a proper meal after work, you are welcome here. We serve Japanese-style dishes with sake and umeshu, open every day until 3 a.m.', '夕食にも夜食にも、仕事帰りにしっかり食べたい夜にも、どうぞお越しください。和の料理を中心に、日本酒や梅酒もご用意しています。毎日深夜3時まで営業しています。')}</p>
       <div class="bs-hero__actions"><a class="bs-btn cis-cta" href="{reserve}">{t('線上訂位', 'Book a table', 'オンライン予約')}</a><a class="bs-text-link" href="#menu">{t('看菜單與價格', 'See menu and prices', 'メニューと価格を見る')}</a></div>
