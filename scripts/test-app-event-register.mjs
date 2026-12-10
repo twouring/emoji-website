@@ -65,6 +65,8 @@ test('App 報名頁純函式：路徑、場地茶飲費、合計、按鈕金額�
   assert.equal(MEvent.orderTotal(member, { price_twd: 300 }, 1), 450, '規格 §8 第 18 條：票價 300 結帳 450');
   assert.equal(MEvent.orderTotal(member, { price_twd: 0 }, 2), 300, '免費票仍收茶飲費');
   assert.equal(MEvent.orderTotal(platform, { price_twd: 300 }, 2), 600);
+  assert.equal(MEvent.orderTotal(member, { price_twd: 1000, attendees_per_unit: 3 }, 1), 1450, '同行票以一組計價、以三人收取場地茶飲費');
+  assert.equal(MEvent.orderTotal(platform, { price_twd: 1500, attendees_per_unit: 5 }, 1), 1500, '平台自辦同行票不附加場地茶飲費');
   const T = MEvent.L.zh;
   assert.equal(MEvent.primaryLabel(member, { price_twd: 300 }, 450, T), '前往付款 · NT$450');
   assert.equal(MEvent.primaryLabel(platform, { price_twd: 0 }, 0, T), '立即報名');

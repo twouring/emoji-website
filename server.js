@@ -3746,8 +3746,8 @@ async function reservedEventSeats(client,eventId,ticketId=null,excludeUser=null)
  (status IN ('registered','capture_pending','pending_payment','refund_pending') OR (status='approved' AND checkout_expires_at>now()))),
  extras AS (SELECT o.* FROM event_ticket_orders o JOIN active r ON r.id=o.registration_id AND r.ticket_version=o.ticket_version
  WHERE o.status IN ('registered','refund_pending') OR o.status='pending_payment')
- SELECT (COALESCE((SELECT SUM(CASE WHEN $2::text IS NULL THEN r.quantity WHEN r.ticket_snapshot->>'id'=$2 THEN r.quantity-COALESCE((SELECT SUM(o.quantity) FROM extras o WHERE o.registration_id=r.id AND o.status IN ('registered','refund_pending')),0) ELSE 0 END) FROM active r),0)+
- COALESCE((SELECT SUM(quantity) FROM extras WHERE ($2::text IS NULL AND status='pending_payment') OR ($2::text IS NOT NULL AND ticket_snapshot->>'id'=$2)),0))::int AS n`,[eventId,ticketId,excludeUser]);return result.rows[0].n;
+ SELECT (COALESCE((SELECT SUM(CASE WHEN $2::text IS NULL THEN r.quantity*COALESCE(NULLIF(r.ticket_snapshot->>'attendees_per_unit','')::int,1) WHEN r.ticket_snapshot->>'id'=$2 THEN r.quantity*COALESCE(NULLIF(r.ticket_snapshot->>'attendees_per_unit','')::int,1)-COALESCE((SELECT SUM(o.quantity*COALESCE(NULLIF(o.ticket_snapshot->>'attendees_per_unit','')::int,1)) FROM extras o WHERE o.registration_id=r.id AND o.status IN ('registered','refund_pending')),0) ELSE 0 END) FROM active r),0)+
+ COALESCE((SELECT SUM(quantity*COALESCE(NULLIF(ticket_snapshot->>'attendees_per_unit','')::int,1)) FROM extras WHERE ($2::text IS NULL AND status='pending_payment') OR ($2::text IS NOT NULL AND ticket_snapshot->>'id'=$2)),0))::int AS n`,[eventId,ticketId,excludeUser]);return result.rows[0].n;
 }
 
 async function changeRegistrationTicket(client,event,reg,ticket){
@@ -5303,7 +5303,7 @@ app.delete('/api/events/:id/orders/:orderId',auth,requireDb,wrap(async(req,res)=
  }finally{await client.query('ROLLBACK');client.release();}
 }));
 app.post('/api/events/:id/additional-tickets',auth,requireDb,wrap(async(req,res)=>{
- const quantity=Number(req.body?.quantity||1);if(!Number.isInteger(quantity)||quantity<1||quantity>MAX_EVENT_TICKETS_PER_ORDER||req.body?.coupon_code)return res.status(400).json({error:`每次可加購 1–${MAX_EVENT_TICKETS_PER_ORDER} 張票，且不適用優惠碼。`});
+ const quantity=Number(req.body?.quantity||1);if(!Number.isInteger(quantity)||quantity<1||quantity>MAX_EVENT_TICKETS_PER_ORDER||req.body?.coupon_code)return res.status(400).json({error:`每次可加購 1–${MAX_EVENT_TICKETS_PER_ORDER} 組票，且不適用優惠碼。`});
  const client=await pool.connect();try{await client.query('BEGIN');const event=(await client.query('SELECT * FROM events WHERE id=$1 FOR UPDATE',[req.params.id])).rows[0];
  const reg=(await client.query('SELECT r.*,u.name,u.email FROM event_regs r JOIN users u ON u.id=r.user_id WHERE event_id=$1 AND user_id=$2 FOR UPDATE OF r',[req.params.id,req.auth.sub])).rows[0];
  if(!event||event.status!=='報名中'||!reg||reg.status!=='registered')return res.status(409).json({error:'僅有效報名的購買者可加購開放中的活動。'});
@@ -5317,12 +5317,13 @@ app.post('/api/events/:id/additional-tickets',auth,requireDb,wrap(async(req,res)
   await client.query("UPDATE event_ticket_orders SET status='expired' WHERE id=$1",[pending.id]);
  }
  let ticket=null,price,taxSnapshot;try{if(!event.tickets?.some(t=>t.active))throw Error('這場活動尚未開賣。');ticket=selectTicket(event.tickets,req.body?.ticket_id,Date.now(),req.body?.unlock_code);if(ticket?.requires_approval)throw Error('需審核票種不可自行加購，請聯絡主辦人。');const priced=taxPrice(event.registration_settings?.tax,ticketPrice(ticket,req.body?.amount_twd)*quantity);price=priced.price;taxSnapshot=priced.tax;}catch(e){return res.status(400).json({error:e.message});}
- // 會員公開活動：加購的每張票同樣加收場地茶飲費
- const venueFeeTwd=venueFees.attendeeVenueFeePerTicket(event)*quantity,ticketTotalTwd=price;price+=venueFeeTwd;
- if(event.capacity>0&&(await reservedEventSeats(client,event.id))+quantity>event.capacity)return res.status(409).json({error:'剩餘名額不足。'});
- if(ticket?.capacity>0&&(await reservedEventSeats(client,event.id,ticket.id))+quantity>ticket.capacity)return res.status(409).json({error:'此票種剩餘名額不足。'});
+ const seatCount=quantity*Number(ticket?.attendees_per_unit||1);
+ // 會員公開活動：加購的每位入場者同樣加收場地茶飲費
+ const venueFeeTwd=venueFees.attendeeVenueFeePerTicket(event)*seatCount,ticketTotalTwd=price;price+=venueFeeTwd;
+ if(event.capacity>0&&(await reservedEventSeats(client,event.id))+seatCount>event.capacity)return res.status(409).json({error:'剩餘名額不足。'});
+ if(ticket?.capacity>0&&(await reservedEventSeats(client,event.id,ticket.id))+seatCount>ticket.capacity)return res.status(409).json({error:'此票種剩餘名額不足。'});
  if(price>0&&(!stripe||!STRIPE_WEBHOOK_SECRET))return res.status(503).json({error:'付款服務尚未設定。'});
- const id=uid('order_'),attendees=Array.from({length:quantity},()=>({name:reg.name,email:reg.email}));
+ const id=uid('order_'),attendees=Array.from({length:seatCount},()=>({name:reg.name,email:reg.email}));
  await client.query('INSERT INTO event_ticket_orders(id,registration_id,ticket_version,ticket_snapshot,quantity,attendees,amount_due,status,tax_snapshot,venue_fee_twd) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',[id,reg.id,reg.ticket_version,ticket?JSON.stringify(ticket):null,quantity,JSON.stringify(attendees),price,price?'pending_payment':'registered',taxSnapshot?JSON.stringify(taxSnapshot):null,venueFeeTwd]);
  if(!price){await activateAdditionalOrder(client,{id,quantity,attendees},reg);await client.query('COMMIT');return res.json({ok:true});}
  const lang=['en','ja'].includes(req.body?.lang)?'/'+req.body.lang:'',url=SITE_BASE+lang+'/events/'+encodeURIComponent(event.slug);
@@ -5551,19 +5552,21 @@ app.post('/api/events/:id/register', optionalAuth, requireDb, wrap(async (req, r
     const invited=mine?.status==='invited'||invitation?.status==='pending_payment',approved=mine?.status==='approved'&&mine.checkout_expires_at>new Date();
     if(mine?.status==='approved'&&!approved){await client.query("UPDATE event_regs SET status='pending_approval',checkout_expires_at=NULL WHERE id=$1",[mine.id]);await client.query('COMMIT');return res.status(409).json({error:'付款保留時間已到期，已轉回待審核，請聯絡主辦人。'});}
     const quantity=approved?mine.quantity:Number(req.body?.quantity??1);
-    if(!Number.isInteger(quantity)||quantity<1||quantity>MAX_EVENT_TICKETS_PER_ORDER){await client.query('ROLLBACK');return res.status(400).json({error:`每筆報名可購買 1–${MAX_EVENT_TICKETS_PER_ORDER} 張票。`});}
+    if(!Number.isInteger(quantity)||quantity<1||quantity>MAX_EVENT_TICKETS_PER_ORDER){await client.query('ROLLBACK');return res.status(400).json({error:`每筆報名可購買 1–${MAX_EVENT_TICKETS_PER_ORDER} 組票。`});}
     if(!approved&&quantity>1&&ev.registration_settings?.group_registration===false){await client.query('ROLLBACK');return res.status(400).json({error:'此活動僅開放單人報名。'});}
     let attendees;
+    let selectedTicket=approved?mine.ticket_snapshot:null;
+    if(!approved){try{if(!ev.tickets?.some(t=>t.active))throw new Error('這場活動尚未開賣。');selectedTicket=selectTicket(ev.tickets,req.body?.ticket_id,Date.now(),req.body?.unlock_code);}catch(e){await client.query('ROLLBACK');return res.status(400).json({error:e.message});}}
+    const attendeesPerUnit=Number(selectedTicket?.attendees_per_unit||1),seatCount=quantity*attendeesPerUnit;
+    if(!Number.isSafeInteger(seatCount)||seatCount<1){await client.query('ROLLBACK');return res.status(400).json({error:'票種入場人數設定不正確。'});}
     if(!approved){
       if(registrationSettings.split_name&&!invitation&&(!first||!last||first.length>60||last.length>60)){await client.query('ROLLBACK');return res.status(400).json({error:'請填寫姓與名，每欄最多 60 字。'});}
       const primary={name:submittedName||buyer.name,email:buyer.email};
-      if(Array.isArray(req.body?.additional_attendees)&&req.body.additional_attendees.length<=quantity-1)attendees=[primary,...req.body.additional_attendees,...Array.from({length:quantity-1-req.body.additional_attendees.length},()=>primary)];
-      else attendees=req.body?.attendees??Array.from({length:quantity},()=>primary);
-      if(!Array.isArray(attendees)||attendees.length!==quantity||attendees.some(a=>!a||typeof a.name!=='string'||!a.name.trim()||a.name.length>120||typeof a.email!=='string'||a.email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email))){await client.query('ROLLBACK');return res.status(400).json({error:'請填寫每位參加者的姓名與 Email，票數需與參加者人數一致。'});}
+      if(Array.isArray(req.body?.additional_attendees)&&req.body.additional_attendees.length<=seatCount-1)attendees=[primary,...req.body.additional_attendees,...Array.from({length:seatCount-1-req.body.additional_attendees.length},()=>primary)];
+      else attendees=req.body?.attendees??Array.from({length:seatCount},()=>primary);
+      if(!Array.isArray(attendees)||attendees.length!==seatCount||attendees.some(a=>!a||typeof a.name!=='string'||!a.name.trim()||a.name.length>120||typeof a.email!=='string'||a.email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email))){await client.query('ROLLBACK');return res.status(400).json({error:'請填寫每位參加者的姓名與 Email，票組對應的入場人數必須一致。'});}
       attendees=attendees.map(a=>({name:a.name.trim(),email:a.email.trim().toLowerCase()}));
     }
-    let selectedTicket=approved?mine.ticket_snapshot:null;
-    if(!approved){try{if(!ev.tickets?.some(t=>t.active))throw new Error('這場活動尚未開賣。');selectedTicket=selectTicket(ev.tickets,req.body?.ticket_id,Date.now(),req.body?.unlock_code);}catch(e){await client.query('ROLLBACK');return res.status(400).json({error:e.message});}}
     const walletCollection=registrationSettings.wallet_collection||{};let walletSnapshot=approved&&mine.wallet_address?{chain:'ethereum',address:mine.wallet_address}:null,solanaWallet=approved?mine.solana_wallet_address:null,nft=approved&&mine.nft_token_id?{contract:mine.nft_contract,token_id:mine.nft_token_id}:null;
     if(!approved&&(walletCollection.ethereum||selectedTicket?.token_gate?.enabled)){try{walletSnapshot=eventCrypto.verifyEthereum(req.body?.ethereum_wallet_proof||req.body?.wallet_proof||{},ev.id,verifyToken);if(selectedTicket?.token_gate?.enabled){const balance=await eventCrypto.tokenBalance(selectedTicket.token_gate,walletSnapshot.address,process.env.ETHEREUM_RPC_URL,String(req.body?.nft_token_id??''));if(!balance.eligible){await client.query('ROLLBACK');return res.status(403).json({error:'此錢包未持有票種要求的 Token。'});}if(selectedTicket.token_gate.type==='erc721'){nft={contract:selectedTicket.token_gate.contract,token_id:balance.token_id};if((await client.query('SELECT 1 FROM event_regs WHERE event_id=$1 AND nft_contract=$2 AND nft_token_id=$3 AND user_id<>$4',[ev.id,nft.contract,nft.token_id,userId])).rowCount){await client.query('ROLLBACK');return res.status(409).json({error:'此 NFT 已用於本活動報名。'});}}}if((await client.query('SELECT 1 FROM event_regs WHERE event_id=$1 AND wallet_address=$2 AND user_id<>$3',[ev.id,walletSnapshot.address,userId])).rowCount){await client.query('ROLLBACK');return res.status(409).json({error:'此 Ethereum 錢包已用於本活動報名。'});}}catch(error){await client.query('ROLLBACK');return res.status(error.status||400).json({error:error.message});}}
     if(!approved&&walletCollection.solana){try{solanaWallet=eventCrypto.verifySolana(req.body?.solana_wallet_proof||{},ev.id,verifyToken).address;if((await client.query('SELECT 1 FROM event_regs WHERE event_id=$1 AND solana_wallet_address=$2 AND user_id<>$3',[ev.id,solanaWallet,userId])).rowCount){await client.query('ROLLBACK');return res.status(409).json({error:'此 Solana 錢包已用於本活動報名。'});}}catch(error){await client.query('ROLLBACK');return res.status(error.status||400).json({error:error.message});}}
@@ -5577,7 +5580,7 @@ app.post('/api/events/:id/register', optionalAuth, requireDb, wrap(async (req, r
     }
     // 會員活動（review_status 非 NULL）＋公開＋言文字售票：每張票加收場地茶飲費 NT$150（不打折、不課稅；免費票也要付，因此走 Stripe）。
     // 平台自建活動 review_status 為 NULL，venueFeeTwd＝0，金額與行為完全不變。核准後付款（approved）沿用報名當時的快照。
-    const venueFeeTwd=approved?Number(mine.venue_fee_twd||0):venueFees.attendeeVenueFeePerTicket(ev)*quantity;
+    const venueFeeTwd=approved?Number(mine.venue_fee_twd||0):venueFees.attendeeVenueFeePerTicket(ev)*seatCount;
     if(!approved)price+=venueFeeTwd;
     const ticketTotalTwd=price-venueFeeTwd;
     const settings=registrationSettings;
@@ -5587,11 +5590,11 @@ app.post('/api/events/:id/register', optionalAuth, requireDb, wrap(async (req, r
 
     if (Number(ev.capacity) > 0) {
       const n=await reservedEventSeats(client,ev.id,null,userId);
-      if (n+quantity > Number(ev.capacity) && (!settings.waitlist||approved)) {
+      if (n+seatCount > Number(ev.capacity) && (!settings.waitlist||approved)) {
         await client.query('ROLLBACK');
         return res.status(409).json({ error: '此活動名額已滿。' });
       }
-      waitlisted=n+quantity>Number(ev.capacity);
+      waitlisted=n+seatCount>Number(ev.capacity);
     }
 
     let answerSnapshot;try{answerSnapshot=approved?mine.answers:eventQuestions.answers(settings.questions||[],req.body?.answers||{});}catch(e){await client.query('ROLLBACK');return res.status(400).json({error:e.message});}
@@ -5599,7 +5602,7 @@ app.post('/api/events/:id/register', optionalAuth, requireDb, wrap(async (req, r
     if(approved&&selectedTicket&&!currentTicket?.active){await client.query('ROLLBACK');return res.status(409).json({error:'此票種已停售，請聯絡主辦人。'});}
     if(currentTicket?.capacity>0){
       const used=await reservedEventSeats(client,ev.id,selectedTicket.id,userId);
-      if(used+quantity>currentTicket.capacity){if(settings.waitlist&&!approved)waitlisted=true;else{await client.query('ROLLBACK');return res.status(409).json({error:'這個票種已售完。'});}}
+      if(used+seatCount>currentTicket.capacity){if(settings.waitlist&&!approved)waitlisted=true;else{await client.query('ROLLBACK');return res.status(409).json({error:'這個票種已售完。'});}}
     }
     if(mine&&['cancelled','refunded','expired','pending_payment'].includes(mine.status)){
       await client.query('INSERT INTO event_registration_history(event_id,registration_id,user_id,snapshot) VALUES($1,$2,$3,$4)',[ev.id,mine.id,userId,JSON.stringify({...mine,attendees:(await client.query('SELECT * FROM event_attendees WHERE registration_id=$1 ORDER BY ordinal',[mine.id])).rows})]);

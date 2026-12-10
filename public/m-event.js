@@ -64,8 +64,8 @@ function ticketSale(t,now,locale){const day=(iso,ex)=>new Date(Date.parse(iso)-(
  if(t.opens_at&&now<Date.parse(t.opens_at))return {off:true,kind:'onSale',day:day(t.opens_at)};
  if(t.closes_at&&now>=Date.parse(t.closes_at))return {off:true,kind:'ended'};
  return {off:false,kind:t.closes_at?'until':'',day:t.closes_at?day(t.closes_at,true):''};}
-// 合計：票價（含稅）× 張數 ＋ 場地茶飲費 × 張數
-function orderTotal(e,ticket,qty,flexAmount){const n=Math.max(1,Number(qty)||1),base=ticket?(ticket.flexible_price&&flexAmount!==''&&flexAmount!=null?Number(flexAmount):ticket.price_twd):0;return taxed(e,Number(base)||0)*n+venueFeePerTicket(e)*n;}
+// 合計：票價（含稅）× 購買組數 ＋ 場地茶飲費 × 實際入場人數
+function orderTotal(e,ticket,qty,flexAmount){const units=Math.max(1,Number(qty)||1),seats=units*Math.max(1,Number(ticket?.attendees_per_unit)||1),base=ticket?(ticket.flexible_price&&flexAmount!==''&&flexAmount!=null?Number(flexAmount):ticket.price_twd):0;return taxed(e,Number(base)||0)*units+venueFeePerTicket(e)*seats;}
 function attributionFrom(params,referrer){let src='direct';try{src=referrer?new URL(referrer).hostname:'direct';}catch{}const g=k=>params.get(k)||'';return {source:g('utm_source')||src,campaign:g('utm_campaign'),referral:g('ref'),medium:g('utm_medium'),content:g('utm_content'),term:g('utm_term'),gclid:g('gclid'),fbclid:g('fbclid'),li_fat_id:g('li_fat_id')};}
 // 主按鈕文字（付費時帶金額）
 function primaryLabel(e,t,total,T){const s=e.registration_settings||{},full=e.capacity>0&&e.reg_count>=e.capacity;if(full&&s.waitlist)return T.waitlist;if(s.requires_approval||t?.requires_approval)return T.request;if(e.registration_status==='pending_payment')return T.resume+(total>0?' · '+money(total):'');return total>0?T.pay+' · '+money(total):T.register;}

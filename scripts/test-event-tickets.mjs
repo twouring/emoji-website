@@ -16,6 +16,13 @@ test('ticket types reject invalid inventory, prices, dates and closed sales',()=
  assert.throws(()=>selectTicket(normalizeTickets([{...value,opens_at:'2100-01-01T00:00:00Z'}]),'t_one'),/銷售期間/);
  assert.throws(()=>normalizeTickets([{...value,opens_at:'2100-01-01',closes_at:'2000-01-01'}]),/截止/);
 });
+test('ticket types persist attendees per unit and reject invalid group-size multipliers',()=>{
+ const basic={id:'t_group',name:'三人同行票',price_twd:1000,capacity:20,active:true};
+ assert.equal(normalizeTickets([basic])[0].attendees_per_unit,1,'既有單人票預設每組一位');
+ assert.equal(normalizeTickets([{...basic,attendees_per_unit:3}])[0].attendees_per_unit,3,'同行票保存每組實際入場人數');
+ assert.throws(()=>normalizeTickets([{...basic,attendees_per_unit:0}]),/每組入場人數/);
+ assert.throws(()=>normalizeTickets([{...basic,attendees_per_unit:1.5}]),/每組入場人數/);
+});
 test('tax is added after discounts with an auditable TWD breakdown',()=>{
  const tax=normalizeTax({enabled:true,name:'營業稅',rate_bps:500}),price=discountPrice(normalizeCoupons([{code:'SAVE',type:'fixed',value:100,max_uses:0,active:true}]),'SAVE',1000).price,out=taxPrice(tax,price);
  assert.deepEqual(out,{price:945,tax:{name:'營業稅',rate_bps:500,taxable_twd:900,tax_twd:45,total_twd:945}});
