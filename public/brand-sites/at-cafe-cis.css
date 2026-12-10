@@ -35,6 +35,8 @@
 @media(max-width:760px){.atc-hero__facts li.atc-fact{grid-template-columns:46px minmax(0,1fr);padding:14px!important}.atc-fact__icon{width:40px;height:40px}.atc-hero__facts b{font-size:1.18rem!important}}
 /* 手機首屏必須單欄：桌機雙欄規則帶 !important，若不在此覆寫，主圖會被擠出畫面左側並與標題重疊。 */
 @media(max-width:760px){.atc-hero__grid{grid-template-columns:minmax(0,1fr)!important}}
+/* 全幅照片的裝飾金幣改為內縮定位，避免負偏移在 390px 視窗邊緣被裁切。 */
+@media(max-width:760px){.atc-photo__token{right:.5rem!important;bottom:.5rem!important}}
 
 /* 可辨識的像素狀態圖示：以幾何形狀避免字型字元在不同裝置失真。 */
 .atc-fact--clock .atc-fact__icon{font-size:1rem;text-indent:-9999px;overflow:hidden}.atc-fact--clock .atc-fact__icon::before{content:'';position:absolute;width:20px;height:20px;border:3px solid var(--at-cream);border-radius:50%}.atc-fact--clock .atc-fact__icon::after{content:'';position:absolute;width:3px;height:10px;background:var(--at-cream);transform:translate(-2px,-2px) rotate(-42deg);transform-origin:50% 100%;box-shadow:5px 5px 0 -1px var(--at-cream)}.atc-fact--bagel .atc-fact__icon{font-size:1.7rem}.atc-fact--coffee .atc-fact__icon{font-size:1.55rem}.atc-hero__title::after{color:var(--at-cream)!important;font-size:1.05rem!important}.atc-hero__main{border-radius:0!important}.atc-hero__main img{border-radius:0!important}
