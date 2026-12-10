@@ -107,3 +107,5 @@
 .bk-page .atc-book-hud{font-family:var(--at-pixel)!important;font-weight:400!important}
 .bk-page .bk-hero .bk-hero__kicker{justify-self:start!important;width:fit-content!important;max-width:100%}
 .bk-page .bk-hero h1 span{text-shadow:none!important;letter-spacing:.04em!important}.bk-page .bk-hero h1{text-shadow:5px 5px 0 var(--at-terra)!important}
+/* booking.css 的 background:var(--bk-hero)（=--brand 陶土紅）載入順序在後，同權重覆寫 CRT 底，使陶土紅標籤與硬陰影隱沒；以 !important 固定 CIS 首屏 CRT 底。 */
+.bk-page .bk-hero{background:var(--at-crt)!important;color:var(--at-cream)!important}
