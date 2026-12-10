@@ -6732,6 +6732,8 @@ app.get(['/halloween-2026','/en/halloween-2026','/ja/halloween-2026'], wrap(asyn
   sendPage(res,path.join(PUB,pre || '', 'halloween-2026.html'),req.path,html => eventPage(html,event,req.path));
 }));
 app.get(['/halloween-2026.html','/en/halloween-2026.html','/ja/halloween-2026.html'], (req,res) => res.redirect(301,req.path.replace(/\.html$/,'')));
+// 跨年活動短網址：保留 canonical URL，避免 /rewind 與正式頁產生重複索引。
+app.get(['/rewind','/rewind/'], (_req,res) => res.redirect(301,'/rewind-nye-2026/'));
 // 公開內容快照（首頁公告／活動／消息、空間文案、菜單）：與 /api/public 同查詢，記憶體快取 60 秒，
 // 讓首頁與空間頁在伺服器端渲染完成（SEO／GEO 可讀、不再每次到訪抓 ~100 KB JSON）。DB 未就緒回 null → 頁面維持靜態版（區塊隱藏、菜單顯示準備中）。
 const SNAPSHOT_TTL_MS = 60_000;
