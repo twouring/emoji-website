@@ -67,3 +67,31 @@
 @media(max-width:760px){.bk-page .bk-opts .bk-opt{padding:1.2rem 1.2rem 4.4rem!important}.bk-page .bk-table form .actions{position:static!important;bottom:auto!important;background:none!important;padding-top:0!important}}
 /* 日期列為橫向捲動容器：右緣漸隱提示可滑動，避免最後一顆被視為裁切破版。 */
 @media(max-width:760px){.bk-page .bk-table .chips--date{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent);padding-right:2rem}}
+
+/* 「在咖啡的一天」依 CIS「A DAY @ CAFE」關卡規格重建：奶油底、白底粗框關卡卡、HUD 時間、STAGE 標籤、陶土紅虛線路徑與行走 moji。
+   選擇器以 li:nth-child(n) 提高權重，覆寫前段桌機交錯排版（li:nth-child(odd) 規則）在手機造成的左右錯位。 */
+.atc-day.bs-alt{background:var(--at-cream)!important;background-image:none!important;color:var(--at-roast)!important}
+.atc-day h2{background:var(--at-roast)!important;color:var(--at-cream)!important;box-shadow:5px 5px 0 var(--at-terra)!important}
+.atc-day .atc-day__list{position:relative;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:16px!important;margin:2.5rem 0 0!important;padding:70px 0 0!important;border:0!important;background:none!important;list-style:none;counter-reset:atc-stage}
+.atc-day .atc-day__list::before{content:'';position:absolute;left:4%;right:4%;top:34px;height:8px;background:repeating-linear-gradient(90deg,var(--at-terra) 0 12px,transparent 12px 20px)}
+.atc-day .atc-day__list>li:nth-child(n):not(.atc-day__walker){position:relative;display:flex!important;flex-direction:column;min-width:0;margin:0!important;padding:14px 16px 18px!important;border:3px solid var(--at-roast)!important;background:#fff!important;box-shadow:4px 4px 0 var(--at-terra);counter-increment:atc-stage}
+.atc-day .atc-day__list>li:nth-child(n):not(.atc-day__walker)::before{content:'STAGE ' counter(atc-stage)!important;order:1;position:static!important;display:block!important;width:auto!important;height:auto!important;margin:.4rem 0 .6rem!important;border:0!important;background:none!important;box-shadow:none!important;color:#8a6f58;font-family:var(--at-hud);font-size:1rem;line-height:1.2;transform:none!important}
+.atc-day .atc-day__list>li:nth-child(n):last-child::before{content:'LAST STAGE'!important}
+.atc-day .atc-day__list>li:nth-child(n)::after{display:none!important;content:none!important}
+.atc-day .atc-day__list>li:nth-child(n) time{order:0;display:block!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;color:var(--at-terra)!important;font-family:var(--at-hud)!important;font-size:1.1rem!important;line-height:1.2!important}
+.atc-day .atc-day__list>li:nth-child(n) p{order:2;display:grid!important;gap:.45rem;margin:0!important;color:var(--at-roast)!important}
+.atc-day .atc-day__list>li:nth-child(n) p b{color:var(--at-roast)!important;font-family:var(--at-pixel);font-size:1.15rem;font-weight:400;line-height:1.35}
+.atc-day .atc-day__list>li:nth-child(n) p span{max-width:none!important;color:#5b4536!important;font-family:var(--at-body);font-size:1rem!important;line-height:1.65}
+.atc-day .atc-day__walker{position:absolute!important;z-index:2;top:2px;left:2%;width:48px;height:36px;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;list-style:none;pointer-events:none}
+.atc-day .atc-day__walker::before,.atc-day .atc-day__walker::after{display:none!important;content:none!important}
+.atc-day .atc-day__walker img{display:block;width:100%;height:100%;image-rendering:pixelated;filter:drop-shadow(2px 2px 0 rgba(43,23,18,.25))}
+@media(prefers-reduced-motion:no-preference){.atc-day .atc-day__walker{animation:atc-day-walk 10s steps(40,end) infinite}}
+@keyframes atc-day-walk{from{left:2%}to{left:calc(96% - 48px)}}
+@media(max-width:760px){
+.atc-day .atc-day__list{grid-template-columns:minmax(0,1fr)!important;gap:18px!important;margin-top:2rem!important;padding:0 0 0 46px!important}
+.atc-day .atc-day__list::before{left:14px;right:auto;top:0;bottom:0;width:8px;height:auto;background:repeating-linear-gradient(180deg,var(--at-terra) 0 12px,transparent 12px 20px)}
+.atc-day .atc-day__walker{top:0;left:0;width:40px;height:30px;transform:none}
+@media(prefers-reduced-motion:no-preference){.atc-day .atc-day__walker{animation:atc-day-walk-v 10s steps(40,end) infinite}}
+}
+@keyframes atc-day-walk-v{from{top:0}to{top:calc(100% - 30px)}}
+.atc-day .atc-day__list>li:nth-child(n):last-child p span::first-letter{color:inherit!important}

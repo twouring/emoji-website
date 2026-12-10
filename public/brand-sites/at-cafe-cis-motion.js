@@ -195,6 +195,18 @@
   const cisMojiRows = ['..........k.k.......','...........k........','.......kkkkkkk......','.....kkwwwwwwwkk....','....kwwwwwwwwwwwk...','...kwwwwwwwwwwkwwk..','..kwwwkkkkwwwwwwwwk.','..kwwkppppkwwwwwwwk.','.kkwwkppppkwwwwwkwwk','ykkwwwkkkkwwwwwwkwwk','.kkwwwwwwwwwwwwwkwwk','..kwwwwwwwwwwwwk.kwk','..kwwkkwwwwkkwwk..kk','..kwwk.kwwk.kwwk....','..kkkk.kkkk.kkkk....'];
   const cisMojiPalette = { k: '#2B1712', w: '#FFFBF2', p: '#F4A9BE', y: '#F0C15C' };
   const cisMojiData = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 15" shape-rendering="crispEdges">${cisMojiRows.map((row, y) => [...row].map((pixel, x) => cisMojiPalette[pixel] ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${cisMojiPalette[pixel]}"/>` : '').join('')).join('')}</svg>`)}`;
+  /* CIS「A DAY @ CAFE」：moji 沿關卡虛線行走；以 aria-hidden 的 li 掛載，避免 <ol> 出現非 li 子節點。 */
+  const dayWalkList = document.querySelector('.atc-day__list');
+  if (dayWalkList && !dayWalkList.querySelector('.atc-day__walker')) {
+    const walker = document.createElement('li');
+    walker.className = 'atc-day__walker';
+    walker.setAttribute('aria-hidden', 'true');
+    const walkerImg = document.createElement('img');
+    walkerImg.src = cisMojiData;
+    walkerImg.alt = '';
+    walker.append(walkerImg);
+    dayWalkList.prepend(walker);
+  }
   const menu = document.querySelector('.atc-menu');
   const menuTitle = menu?.querySelector('#menu-h');
   if (menu && menuTitle) {
