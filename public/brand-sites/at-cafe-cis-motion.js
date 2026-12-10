@@ -325,7 +325,7 @@
     const hud = document.createElement('p');
     hud.className = 'atc-book-hud';
     hud.setAttribute('aria-hidden', 'true');
-    hud.textContent = document.documentElement.lang === 'ja' ? '予約端末　● ONLINE' : document.documentElement.lang === 'en' ? 'RESERVATION TERMINAL　● ONLINE' : '訂位終端　● 線上服務中';
+    hud.textContent = document.documentElement.lang === 'ja' ? '● オンライン予約受付中' : document.documentElement.lang === 'en' ? '● BOOKING OPEN' : '● 線上預約開放中';
     bookingHero.append(hud);
   }
 })();
