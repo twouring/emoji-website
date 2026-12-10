@@ -7647,7 +7647,11 @@ app.post('/api/admin/orders/:id/void',auth,adminOnly,requireDb,wrap(async(req,re
     if(nextInvoice.status==='issued'){try{nextInvoice=await ezpayInvoice.invalidInvoice(cfg,o,nextInvoice,reason);}catch(e){return keepRefund(e.status||502,e.message);}}
   }
   // 作廢＝這張單不計營收；品項退回未結帳（可重新結或清桌作廢），避免「作廢後想改付款方式」要重點一次
-  const method=o.payer?.method||null,cash_refund=req.body?.refund_cash===true?tableOrders.cashPaid(o.payer,o.amount):0;
+  const method=o.payer?.method||null;
+  // 已取消品項退過的現金不能在整單作廢時重退；混合付款以原始實收扣累計退款核對。
+  const cashOriginal=Array.isArray(o.payer?.payments)?o.payer.payments.filter(p=>p.method==='cash').reduce((n,p)=>n+(Number(p.amount)||0),0):tableOrders.cashPaid(o.payer,o.amount);
+  const cashRefunded=Object.values(o.payer?.drawer_refunds||{}).reduce((n,v)=>n+(Number(v)||0),0);
+  const cash_refund=req.body?.refund_cash===true?Math.max(0,cashOriginal-cashRefunded):0;
   const event_key=cash_refund>0?`refund:${o.id}`:undefined;
   const payer={...o.payer,...(event_key?{drawer_refunds:{...o.payer?.drawer_refunds,[event_key]:cash_refund}}:{}),...(onlineRefundRec?{online_refund:onlineRefundRec}:{})};
     await reverseYanForOrder(client,o.id);
