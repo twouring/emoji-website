@@ -99,7 +99,8 @@
   function taipeiNow(){var p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()),o={};p.forEach(function(x){o[x.type]=x.value;});return {date:o.year+'-'+o.month+'-'+o.day,minutes:Number(o.hour==='24'?0:o.hour)*60+Number(o.minute)};}
   function addDays(iso,n){var t=new Date(iso+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10);}
   var cal=taipeiNow();
-  var now=cal.minutes<180?{date:addDays(cal.date,-1),minutes:cal.minutes+1440}:cal;   // 營業日＋從營業日 00:00 起算的分鐘
+  // 在咖啡鎖定頁的「今天」必須是台北曆日；跨午夜營業日僅保留給未鎖定的共用訂位頁與三點水凌晨時段。
+  var now=(form.getAttribute('data-venue')==='CAFE'||cal.minutes>=180)?cal:{date:addDays(cal.date,-1),minutes:cal.minutes+1440};
   function dow(iso){return new Date(iso+'T12:00:00Z').getUTCDay();}
   function md(iso){var t=new Date(iso+'T12:00:00Z');return (t.getUTCMonth()+1)+'/'+t.getUTCDate();}
   function dayLabel(iso){return md(iso)+(LANG==='en'?' ('+T.wd[dow(iso)]+')':'（'+T.wd[dow(iso)]+'）');}

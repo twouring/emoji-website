@@ -61,6 +61,21 @@ for (const [slug, host] of Object.entries(SITES)) {
   }
 }
 
+test('在咖啡首頁僅提供訂位與包場入口，付款表單只保留在 /book', () => {
+  for (const [lang, dir] of Object.entries(LANGS)) {
+    const home = read(`public/brand-sites/${dir}at-cafe.html`);
+    const base = `https://atcafe.emoji.tw/${lang === 'zh' ? '' : lang + '/'}`;
+    assert.doesNotMatch(home, /id="sq-book-form"/, `${lang} 首頁不嵌入包場付款表單`);
+    assert.ok(home.includes(`${base}book#table`) && home.includes(`${base}book#hire`), `${lang} 訂位與包場入口`);
+  }
+});
+
+test('在咖啡鎖定訂位頁以台北曆日標示今天，不套用跨午夜營業日倒退', () => {
+  const reserve = read('public/reserve.js');
+  assert.match(reserve, /form\.getAttribute\('data-venue'\)==='CAFE'\|\|cal\.minutes>=180/, 'CAFE 使用曆日基準');
+  assert.match(reserve, /跨午夜營業日僅保留給未鎖定的共用訂位頁/, '保留三點水凌晨營業日邏輯');
+});
+
 test('品牌首頁與 CIS 頁都連到本站預約頁、載入 Pixel', () => {
   for (const dir of Object.values(LANGS)) {
     for (const slug of ['at-cafe', '3am', 'rest-book']) assert.match(read(`public/brand-sites/${dir}${slug}.html`), new RegExp(`https://${SITES[slug].replace(/\./g, '\\.')}/(?:(?:en|ja)/)?book`), slug);

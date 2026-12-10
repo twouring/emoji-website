@@ -45,6 +45,12 @@ for (const dir of ['', 'en/', 'ja/']) {
     for (const [slug, zone] of [['at-cafe', 'CAFE'], ['3am', 'BAR'], ['rest-book', 'LOUNGE']]) {
       const html = fs.readFileSync(`public/brand-sites/${dir}${slug}.html`, 'utf8');
       const z = HIRE_ZONES[zone];
+      if (slug === 'at-cafe') {
+        /* 在咖啡首頁僅保留資訊與跳轉；實際付款表單必須集中於 /book#hire。 */
+        assert.ok(html.includes(`https://atcafe.emoji.tw/${dir ? dir : ''}book#hire`), 'at-cafe 包場入口指向本站 /book#hire');
+        assert.doesNotMatch(html, /id="sq-book-form"/, 'at-cafe 首頁不嵌入付款表單');
+        continue;
+      }
       assert.ok(html.includes(`value="${zone}" data-fee="${z.fee}" data-max="${z.max}" data-hours="${z.hours || 2}"`), slug + ' 價格與時段長度與後端一致');
       assert.ok(html.includes('id="sq-book-form"') && html.includes('id="sq-login"') && html.includes('/brand-sites/stay-square-shop.js'), slug);
       assert.ok(html.includes('data-sq-lazy') && html.includes('/brand-sites/hire.css'), slug + ' 不在進站時跳 SSO');

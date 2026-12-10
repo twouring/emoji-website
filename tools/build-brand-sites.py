@@ -293,7 +293,7 @@ ATC_COFFEE = [
     (150, ('美式咖啡', 'Americano', 'アメリカーノ'), ('濃縮加水，乾淨俐落。套餐內含。', 'Espresso and water, clean finish. Included in every set.', 'エスプレッソと水、すっきり。セットに含まれます。')),
     (180, ('拿鐵咖啡', 'Latte', 'カフェラテ'), ('濃縮、牛奶、奶泡。套餐換拿鐵 +30。', 'Espresso, milk, foam. +30 in a set.', 'エスプレッソ、ミルク、フォーム。セットでは +30。')),
     (190, ('黑糖拿鐵', 'Brown Sugar Latte', '黒糖ラテ'), ('黑糖焦香配濃縮與鮮奶。', 'Caramelized brown sugar with espresso and milk.', '黒糖の香ばしさにエスプレッソとミルク。')),
-    (180, ('西西里咖啡', 'Espresso Romano', 'シチリアコーヒー'), ('濃縮、檸檬、氣泡水，酸甜清爽。', 'Espresso, lemon and sparkling water; bright and tart.', 'エスプレッソ、レモン、炭酸水。甘酸っぱく爽やか。')),
+    (180, ('西西里咖啡', 'Sicilian Coffee', 'シチリアコーヒー'), ('濃縮、檸檬、氣泡水，酸甜清爽。', 'Espresso, lemon and sparkling water; bright and tart.', 'エスプレッソ、レモン、炭酸水。甘酸っぱく爽やか。')),
     (180, ('柚子美式', 'Yuzu Americano', '柚子アメリカーノ'), ('柚子果漿加美式，微酸回甘。', 'Yuzu purée with Americano; lightly tart.', '柚子ピューレとアメリカーノ。ほのかな酸味。')),
 ]
 
@@ -375,7 +375,7 @@ def page_cafe():
     faqs = atc_faq_items()
     out = head(s, t('在咖啡 at cafe｜台北車站早午餐與咖啡・Z10 出口斜對面',
                     'at cafe | Brunch & coffee by Taipei Main Station (Exit Z10)',
-                    '在咖啡 at cafe｜台北駅のブランチとコーヒー・Z10 出口すぐ'), desc, ld_override=atc_jsonld(faqs, desc))
+                    '在咖啡 at cafe｜台北駅のブランチとコーヒー・Z10 出口の斜め向かい'), desc, ld_override=atc_jsonld(faqs, desc))
     out += header(s, [(t('早午餐', 'Brunch', 'ブランチ'), '#brunch'), (t('咖啡', 'Coffee', 'コーヒー'), '#coffee'), (t('空間', 'The room', '店内'), '#room'),
                       (t('菜單', 'Menu', 'メニュー'), '#menu'), (t('怎麼來', 'Visit', 'アクセス'), '#visit'), (book, reserve)])
 
@@ -392,7 +392,7 @@ def page_cafe():
 <section class="bs-hero atc-hero"><div class="wrap atc-hero__grid">
   <div class="atc-hero__copy">
     <div class="atc-hero__title"><p class="atc-hero__kicker">{t('台北車站旁・早午餐與咖啡', 'Brunch &amp; coffee by Taipei Main Station', '台北駅そば・ブランチとコーヒー')}</p>
-    <h1>在咖啡<span class="en">at cafe</span></h1></div>
+    <h1>在咖啡 <span class="en" lang="en">at cafe</span></h1></div>
     <p class="atc-hero__lede">{lede}</p>
     <ul class="atc-hero__facts">{hf}</ul>
     <div class="atc-hero__actions"><a class="bs-btn" href="#brunch">{t('看早午餐', 'See brunch', 'ブランチを見る')}</a><a class="bs-btn bs-btn--line" href="{reserve}">{book}</a></div>
@@ -477,7 +477,7 @@ def page_cafe():
     # —— 空間：文字＋兩張直幅＋寬幅 ——
     story_p = ''.join(f'<p>{e(t(*p))}</p>' for p in [
         ('在咖啡開在台北車站旁一棟民國 58 年的老屋裡。白天明亮安靜，一張長吧檯，座位有插座與 Wi-Fi。',
-         'at cafe sits in a 1969 house by Taipei Main Station. Bright and quiet by day, with a takeaway window: about 25 ping, 32 seats and a long counter, with outlets and Wi-Fi.',
+         'at cafe sits in a 1969 house by Taipei Main Station. Bright and quiet by day, with a takeaway window: about 83 m², 32 seats and a long counter, with outlets and Wi-Fi.',
          '在咖啡は、台北駅そばの 1969 年築の古い建物にあります。昼は明るく静かで、テイクアウト窓口もあります。約 25 坪、32 席、ロングカウンター。電源と Wi-Fi あり。'),
         ('牆上有一整面黑膠，也藏了一隻大象 moji，讓你靜靜地欣賞。台北車站每天有很多人經過；我們的目標很小，讓其中一個人坐下來，把這杯喝完，並且感受到家的溫馨感꒰ঌ(˶ˆᗜˆ˵)໒꒱',
          'There is a wall of vinyl, and an elephant named moji hiding on another. A great many people pass Taipei Main Station every day; our goal is small: get one of them to sit down and finish the cup.',
@@ -500,7 +500,9 @@ def page_cafe():
   <div class="bs-menu__cta"><a class="bs-btn" href="{reserve}">{book}</a></div>
 </div></section>
 
-{hire_section(t('包場時段不對外營業；開始時間 08:00–15:00，可連續訂多個時段。', 'We close to other guests during your slots. Start between 08:00 and 15:00; book several slots in a row if you need.', '貸切中は一般営業を休止します。開始は 08:00–15:00、連続した枠も予約できます。'))}
+<section class="bs-hire" id="hire" aria-labelledby="hire-h"><div class="wrap bs-hire__grid">
+  <div class="bs-hire__say">{sec_h2('hire-h', '包場', 'Private hire', '貸切')}<p>{t('整間包場每時段 2 小時 NT$30,000，最多 50 人；場地費可全額折抵當場餐飲。線上訂位頁可選日期、時段與人數，登入後完成付款。', 'Hire the whole café for NT$30,000 per 2-hour slot, for up to 50 guests; the fee credits food and drinks on the day. Choose a date, time and party size on the booking page, then sign in to pay.', 'カフェ全体を1枠2時間 NT$30,000、最大50名で貸切できます。会場費は当日の飲食に全額充当できます。予約ページで日付・時間・人数を選び、ログイン後にお支払いください。')}</p><ul class="bs-hire__rules"><li>{t('包場時段不對外營業；開始時間 08:00–15:00，可連續訂多個時段。', 'We close to other guests during your slots. Start between 08:00 and 15:00; book several slots in a row if you need.', '貸切中は一般営業を休止します。開始は 08:00–15:00、連続した枠も予約できます。')}</li><li>{t('取消：活動日 14 日前全額退費、8–13 日前退 50%、7 日內不退；無法安排時全額退費。', 'Cancellation: full refund 14+ days before, 50% refund 8–13 days before, no refund within 7 days; full refund if we cannot host.', 'キャンセル：14日前まで全額、8〜13日前は50%、7日以内は返金不可。開催できない場合は全額返金。')}</li></ul><a class="bs-btn" href="{book_url(s)}#hire">{t('前往包場預約', 'Book private hire', '貸切を予約する')}</a></div>
+</div></section>
 <section id="faq" class="atc-faq" aria-labelledby="faq-h"><div class="wrap atc-faq__in">
   {sec_h2('faq-h', '常見問題', 'FAQ', 'よくある質問')}
   {faq(faqs)}

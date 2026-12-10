@@ -531,8 +531,8 @@
       (item.image ? '<img class="menu-item__img" src="' + esc(item.image) + '" alt="' + esc(item.zh) + '" loading="lazy">' : '') +
       '<div class="menu-item__names">' +
       (item.series ? '<span class="menu-item__series">' + esc(item.series) + '</span>' : '') +
-      '<span class="menu-item__zh">' + esc(lang === 'ja' && item.ja ? item.ja : item.zh) + '</span>' +
-      (lang === 'ja' ? (item.ja ? '<span class="menu-item__en">' + esc(item.zh) + '</span>' : '') : (item.en ? '<span class="menu-item__en">' + esc(item.en) + '</span>' : '')) +
+      '<span class="menu-item__zh">' + esc(lang === 'en' && item.en ? item.en : lang === 'ja' && item.ja ? item.ja : item.zh) + '</span>' +
+      (lang === 'en' ? (item.en ? '<span class="menu-item__en">' + esc(item.zh) + '</span>' : '') : lang === 'ja' ? (item.ja ? '<span class="menu-item__en">' + esc(item.zh) + '</span>' : '') : (item.en ? '<span class="menu-item__en">' + esc(item.en) + '</span>' : '')) +
       (function (n) { return n ? '<div class="menu-item__note">' + esc(n) + '</div>' : ''; })(lang === 'ja' && item.note_ja ? item.note_ja : lang === 'en' && item.note_en ? item.note_en : item.note) +
       (item.cat === 'COMBO' && item.combo && item.combo.length ? '<div class="menu-item__note">' + item.combo.map(function (s) { return esc(comboSlotLabel(s.label, lang) + (lang === 'en' ? ': ' : '：') + s.choices.map(function (c) { var n = comboChoiceName(c, lang, ctxItems); return n + (c.add ? (lang === 'en' ? ' (+' + c.add + ')' : '（+' + c.add + '）') : ''); }).join(' / ')); }).join('<br>') + '</div>' : '') +
       '</div><div class="menu-item__price">' + priceHtml + '</div></li>';

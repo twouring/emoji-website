@@ -36,7 +36,7 @@ window.__MENU_SEED = [
   // ── COFFEE ──
   { venue:"CAFE", cat:"COFFEE", zh:"拿鐵咖啡", en:"Latte", price:180, note:"濃縮、牛奶、奶泡。濃縮咖啡揉合香醇鮮奶，咖啡與奶香平衡，口感柔滑溫潤，留下細緻醇厚的咖啡香。", image:"/assets/menu-latte-cafe-v2.webp" },
   { venue:"CAFE", cat:"COFFEE", zh:"美式咖啡", en:"Americano", price:150, note:"濃縮、水。以濃縮咖啡調製，保留純粹清晰的咖啡香，口感輕盈順口，尾韻乾淨俐落。", image:U('1551030173-122aabc4489c') },
-  { venue:"CAFE", cat:"COFFEE", zh:"西西里咖啡", en:"Espresso Romano", price:180, note:"濃縮、檸檬汁、糖漿、黑糖漿、氣泡水。清新的檸檬酸香融入咖啡，明亮果香平衡咖啡微苦，酸甜清爽，尾韻乾淨俐落。", image:"/assets/menu-sicily-coffee.webp" },
+  { venue:"CAFE", cat:"COFFEE", zh:"西西里咖啡", en:"Sicilian Coffee", price:180, note:"濃縮、檸檬汁、糖漿、黑糖漿、氣泡水。清新的檸檬酸香融入咖啡，明亮果香平衡咖啡微苦，酸甜清爽，尾韻乾淨俐落。", image:"/assets/menu-sicily-coffee.webp" },
   { venue:"CAFE", cat:"COFFEE", zh:"黑糖拿鐵", en:"Brown Sugar Latte", price:190, note:"黑糖漿、濃縮、牛奶、奶泡。黑糖焦香融入濃縮咖啡與鮮奶，溫潤滑順，甜香與咖啡微苦交織，醇厚而不膩。", image:U('1653122025505-eb23942cf527') },
   { venue:"CAFE", cat:"COFFEE", zh:"柚子美式", en:"Yuzu Americano", price:180, note:"柚子果漿、美式咖啡。清新柚香遇上醇厚咖啡，微酸微甜平衡咖啡苦韻，輕盈爽口，尾韻清新淡雅。" },
   // ── BEVERAGE ──
