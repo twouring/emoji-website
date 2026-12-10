@@ -37,6 +37,8 @@
 @media(max-width:760px){.atc-hero__grid{grid-template-columns:minmax(0,1fr)!important}}
 /* 全幅照片的裝飾金幣改為內縮定位，避免負偏移在 390px 視窗邊緣被裁切。 */
 @media(max-width:760px){.atc-photo__token{right:.5rem!important;bottom:.5rem!important}}
+/* 手機版移除首圖：首屏僅保留標題、標語、營業資訊與 CTA，消除主圖與標題卡片的層疊（業主 12/11 指示）。 */
+@media(max-width:760px){.atc-hero__media{display:none!important}.bs--at-cafe .atc-hero{padding-block:2.5rem 3rem!important}.atc-hero__copy{padding-top:0!important}}
 
 /* 可辨識的像素狀態圖示：以幾何形狀避免字型字元在不同裝置失真。 */
 .atc-fact--clock .atc-fact__icon{font-size:1rem;text-indent:-9999px;overflow:hidden}.atc-fact--clock .atc-fact__icon::before{content:'';position:absolute;width:20px;height:20px;border:3px solid var(--at-cream);border-radius:50%}.atc-fact--clock .atc-fact__icon::after{content:'';position:absolute;width:3px;height:10px;background:var(--at-cream);transform:translate(-2px,-2px) rotate(-42deg);transform-origin:50% 100%;box-shadow:5px 5px 0 -1px var(--at-cream)}.atc-fact--bagel .atc-fact__icon{font-size:1.7rem}.atc-fact--coffee .atc-fact__icon{font-size:1.55rem}.atc-hero__title::after{color:var(--at-cream)!important;font-size:1.05rem!important}.atc-hero__main{border-radius:0!important}.atc-hero__main img{border-radius:0!important}

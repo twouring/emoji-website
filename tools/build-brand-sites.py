@@ -109,7 +109,7 @@ def head(slug, title, desc, ld_override=None):
                      '\n<link rel="stylesheet" href="/brand-sites/at-cafe-cis-map.css">'
                      '\n<script defer src="/brand-sites/at-cafe-cis-motion.js"></script>'
                      '\n<link rel="preload" as="font" type="font/woff2" href="/brand-sites/assets/fonts/Cubic_11.woff2" crossorigin>'
-                     '\n<link rel="preload" as="image" href="/brand-sites/assets/atcafe/vinyl-hero-800.webp" '
+                     '\n<link rel="preload" as="image" media="(min-width: 761px)" href="/brand-sites/assets/atcafe/vinyl-hero-800.webp" '
                      'imagesrcset="/brand-sites/assets/atcafe/vinyl-hero-800.webp 800w, /brand-sites/assets/atcafe/vinyl-hero-1400.webp 1400w" imagesizes="(max-width: 760px) 100vw, 50vw">'
                      '\n<script>document.documentElement.classList.add("js")</script>')
     fonts = FONTS_CAFE if cafe else (FONTS_3AM + ('&family=Noto+Serif+JP:wght@500' if L == 'ja' else '')) if slug == '3am' else FONTS_DEFAULT
