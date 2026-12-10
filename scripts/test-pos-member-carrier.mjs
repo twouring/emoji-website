@@ -20,7 +20,7 @@ test('lookup 只對驗證過身分的會員回載具（KK 11/5）', () => {
   const fn = server.slice(server.indexOf("app.post('/api/admin/yan/lookup'"), server.indexOf('/* POS 合併會員'));
   assert.match(fn, /const carrier = verified \? ezpayInvoice\.lastCarrier/);
   assert.match(fn, /WHERE user_id=\$1 AND invoice->>'mode' IN \('mobile','citizen'\)/);
-  assert.match(fn, /carrier \}\);/);
+  assert.match(fn, /carrier, wallet: verified \?/);
 });
 
 test('POS 綁定會員時自動帶入載具，換會員還原紙本', () => {
