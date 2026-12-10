@@ -141,11 +141,16 @@
   const mobileDock = document.querySelector('.bs--at-cafe .bs-dock');
   if (mobileDock) {
     const lang = document.documentElement.lang || 'zh';
+    /* 語系根路徑由 html[lang] 決定，不由目前 pathname 推導；否則在 /book 頁會產生 /book/book 的重複路徑。 */
+    const localeRoot = lang.startsWith('en') ? '/en' : lang.startsWith('ja') ? '/ja' : '';
+    const onHome = Boolean(document.getElementById('brunch'));
+    const homeAnchor = (id) => (onHome ? `#${id}` : `${location.origin}${localeRoot}/#${id}`);
+    const bookHref = `${location.origin}${localeRoot}/book#table`;
     const labels = lang.startsWith('en')
-      ? [['food', 'Brunch', '#brunch'], ['coffee', 'Coffee', '#coffee'], ['room', 'Room', '#room'], ['map', 'Map', '#visit'], ['book', 'Book', `${location.origin}${location.pathname.replace(/\/$/, '')}/book#table`]]
+      ? [['food', 'Brunch', homeAnchor('brunch')], ['coffee', 'Coffee', homeAnchor('coffee')], ['room', 'Room', homeAnchor('room')], ['map', 'Map', homeAnchor('visit')], ['book', 'Book', bookHref]]
       : lang.startsWith('ja')
-        ? [['food', 'フード', '#brunch'], ['coffee', 'コーヒー', '#coffee'], ['room', '店内', '#room'], ['map', '地図', '#visit'], ['book', '予約', `${location.origin}${location.pathname.replace(/\/$/, '')}/book#table`]]
-        : [['food', '餐點', '#brunch'], ['coffee', '咖啡', '#coffee'], ['room', '空間', '#room'], ['map', '地圖', '#visit'], ['book', '訂位', `${location.origin}${location.pathname.replace(/\/$/, '')}/book#table`]];
+        ? [['food', 'フード', homeAnchor('brunch')], ['coffee', 'コーヒー', homeAnchor('coffee')], ['room', '店内', homeAnchor('room')], ['map', '地図', homeAnchor('visit')], ['book', '予約', bookHref]]
+        : [['food', '餐點', homeAnchor('brunch')], ['coffee', '咖啡', homeAnchor('coffee')], ['room', '空間', homeAnchor('room')], ['map', '地圖', homeAnchor('visit')], ['book', '訂位', bookHref]];
     const icon = (name) => ({
       food: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16v5H4zM6 8h12v4H6zM9 5h6v3H9z"/><path class="atc-game-dock__accent" d="M7 10h2v2H7zm4-2h2v2h-2zm4 2h2v2h-2z"/></svg>',
       coffee: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h12v8H5zM17 12h3v4h-3zM8 7V4h2v3m3 0V3h2v4"/><path class="atc-game-dock__accent" d="M8 13h6v2H8z"/></svg>',
@@ -159,9 +164,11 @@
       const link = document.createElement('a');
       link.className = 'atc-game-dock__item';
       link.href = href;
-      link.dataset.target = href.startsWith('#') ? href.slice(1) : 'book';
+      /* 目標識別碼以圖示類型對映，不依賴 href 形式；首頁錨點與跨頁絕對網址因此共用同一狀態機。 */
+      link.dataset.target = { food: 'brunch', coffee: 'coffee', room: 'room', map: 'visit', book: 'book' }[name];
+      /* icon() 與 text 皆為本檔固定字串常數，未混入使用者輸入或遠端資料，故 innerHTML 無注入面。 */
       link.innerHTML = `<span class="atc-game-dock__icon atc-game-dock__icon--${name}">${icon(name)}</span><span>${text}</span>`;
-      if (index === 0) link.setAttribute('aria-current', 'page');
+      if (onHome ? index === 0 : name === 'book') link.setAttribute('aria-current', 'page');
       return link;
     }));
     const dockItems = [...mobileDock.querySelectorAll('.atc-game-dock__item')];
