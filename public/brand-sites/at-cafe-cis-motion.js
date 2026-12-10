@@ -137,6 +137,52 @@
     frame.append(chrome);
   });
 
+  /* CIS 手機版固定五格遊戲選單：以實際頁面錨點導覽，桌機仍保留原本頁首導覽。 */
+  const mobileDock = document.querySelector('.bs--at-cafe .bs-dock');
+  if (mobileDock) {
+    const lang = document.documentElement.lang || 'zh';
+    const labels = lang.startsWith('en')
+      ? [['food', 'Brunch', '#brunch'], ['coffee', 'Coffee', '#coffee'], ['room', 'Room', '#room'], ['map', 'Map', '#visit'], ['book', 'Book', `${location.origin}${location.pathname.replace(/\/$/, '')}/book#table`]]
+      : lang.startsWith('ja')
+        ? [['food', 'フード', '#brunch'], ['coffee', 'コーヒー', '#coffee'], ['room', '店内', '#room'], ['map', '地図', '#visit'], ['book', '予約', `${location.origin}${location.pathname.replace(/\/$/, '')}/book#table`]]
+        : [['food', '餐點', '#brunch'], ['coffee', '咖啡', '#coffee'], ['room', '空間', '#room'], ['map', '地圖', '#visit'], ['book', '訂位', `${location.origin}${location.pathname.replace(/\/$/, '')}/book#table`]];
+    const icon = (name) => ({
+      food: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16v5H4zM6 8h12v4H6zM9 5h6v3H9z"/><path class="atc-game-dock__accent" d="M7 10h2v2H7zm4-2h2v2h-2zm4 2h2v2h-2z"/></svg>',
+      coffee: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h12v8H5zM17 12h3v4h-3zM8 7V4h2v3m3 0V3h2v4"/><path class="atc-game-dock__accent" d="M8 13h6v2H8z"/></svg>',
+      room: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM6 8h12v8H6z"/><path class="atc-game-dock__accent" d="M10 10h4v4h-4z"/></svg>',
+      map: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h5v3h3v5h-3v3h-5v-3H7V6h3zM4 16h16v4H4z"/><path class="atc-game-dock__accent" d="M11 7h3v3h-3z"/></svg>',
+      book: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM11 7h2v6h-2zM8 12h8v2H8z"/><path class="atc-game-dock__accent" d="M11 5h2v2h-2z"/></svg>'
+    })[name];
+    mobileDock.className = 'atc-game-dock';
+    mobileDock.setAttribute('aria-label', lang.startsWith('en') ? 'Game navigation' : lang.startsWith('ja') ? 'ゲームナビゲーション' : '遊戲導覽');
+    mobileDock.replaceChildren(...labels.map(([name, text, href], index) => {
+      const link = document.createElement('a');
+      link.className = 'atc-game-dock__item';
+      link.href = href;
+      link.dataset.target = href.startsWith('#') ? href.slice(1) : 'book';
+      link.innerHTML = `<span class="atc-game-dock__icon atc-game-dock__icon--${name}">${icon(name)}</span><span>${text}</span>`;
+      if (index === 0) link.setAttribute('aria-current', 'page');
+      return link;
+    }));
+    const dockItems = [...mobileDock.querySelectorAll('.atc-game-dock__item')];
+    const setDockActive = (id) => dockItems.forEach((item) => item.toggleAttribute('aria-current', item.dataset.target === id));
+    dockItems.forEach((item) => item.addEventListener('click', () => { if (item.dataset.target !== 'book') setDockActive(item.dataset.target); }));
+    const dockTargets = ['brunch', 'coffee', 'room', 'visit'].map((id) => document.getElementById(id)).filter(Boolean);
+    const syncDockByScroll = () => {
+      const marker = innerHeight * .46;
+      const current = dockTargets.reduce((chosen, section) => section.getBoundingClientRect().top <= marker ? section : chosen, dockTargets[0]);
+      if (current) setDockActive(current.id);
+    };
+    addEventListener('scroll', syncDockByScroll, { passive: true });
+    syncDockByScroll();
+    if ('IntersectionObserver' in window) {
+      const dockObserver = new IntersectionObserver((entries) => entries.forEach((entry) => {
+        if (entry.isIntersecting) setDockActive(entry.target.id);
+      }), { rootMargin: '-35% 0px -48% 0px', threshold: .01 });
+      dockTargets.forEach((target) => dockObserver.observe(target));
+    }
+  }
+
   /* 菜單彩蛋：右下角 moji 是唯一觸發器；固定竊取菜單標題旁的獨立金幣，不觸及任何價格。 */
   /* 此為 CIS 手冊中 moji／moji2 的原始像素矩陣；內嵌後不依賴預覽網域的靜態 SVG 同步。 */
   const cisMojiRows = ['..........k.k.......','...........k........','.......kkkkkkk......','.....kkwwwwwwwkk....','....kwwwwwwwwwwwk...','...kwwwwwwwwwwkwwk..','..kwwwkkkkwwwwwwwwk.','..kwwkppppkwwwwwwwk.','.kkwwkppppkwwwwwkwwk','ykkwwwkkkkwwwwwwkwwk','.kkwwwwwwwwwwwwwkwwk','..kwwwwwwwwwwwwk.kwk','..kwwkkwwwwkkwwk..kk','..kwwk.kwwk.kwwk....','..kkkk.kkkk.kkkk....'];
