@@ -10,6 +10,16 @@ const body = (date, time) => ({ date, time, party_size: 2, name: '王', phone: '
 test('沒設定＝全部開放', () => {
   assert.deepEqual(H.slotsFor(H.parse(''), '2026-10-20'), H.ALL);
 });
+test('在咖啡假日訂位：兩小時一檔、每檔 20 位', () => {
+  const sun = H.slotsFor(H.parse(''), '2026-12-13');
+  assert.deepEqual(sun.filter(t => R.SLOTS.get(t) === '在咖啡'), ['09:00', '11:00', '13:00', '15:00']);
+  assert.ok(sun.includes('18:00'));
+  assert.ok(!sun.includes('09:30'));
+  assert.ok(!sun.includes('10:00'));
+  const fri = H.slotsFor(H.parse(''), '2026-12-11');
+  assert.ok(fri.includes('09:30'));
+  assert.equal(fri.length, H.ALL.length);
+});
 test('每週設定、特定日期優先、空陣列＝公休', () => {
   const cfg = H.parse({ weekly: { 1: ['09:00', '09:30', 'bogus'] }, dates: { '2026-10-26': [] , '2026-10-19': ['19:00'] } });
   assert.deepEqual(H.slotsFor(cfg, '2026-10-26'), []);            // 週一但日期例外＝公休

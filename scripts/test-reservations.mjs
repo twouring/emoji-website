@@ -130,6 +130,8 @@ test('reservation API confirms immediately, stores email and lang, mails guest i
   assert.match(server, /sendMailQuietly\(\{ to: r\.email, subject: reservations\.guestSubject\(r\), text: reservations\.guestMail\(r, requestId\)/);
   assert.match(server, /sendMailQuietly\(\{ to: NOTIFY_EMAIL, subject: `\[訂位\]/);
   assert.match(server, /hold_until: reservations\.holdUntil\(r\.time\), hold_minutes: reservations\.HOLD_MINUTES/);
+  assert.match(server, /assertCafeHolidayCap/);
+  assert.match(server, /CAFE_HOLIDAY_CAP/);
 });
 
 test('reservation slots: fixed 30-minute grid, brand derived from time, past slots rejected', () => {
@@ -145,6 +147,11 @@ test('reservation slots: fixed 30-minute grid, brand derived from time, past slo
   assert.equal(SLOTS.get('02:30'), '三點水');
   assert.equal(SLOTS.get('03:00'), undefined);
   assert.equal(SLOTS.get('07:30'), undefined);
+  assert.deepEqual(reservations.CAFE_HOLIDAY_TIMES, ['09:00', '11:00', '13:00', '15:00']);
+  assert.equal(reservations.CAFE_HOLIDAY_CAP, 20);
+  assert.equal(reservations.cafeHolidayDate('2026-12-12'), true, '週六');
+  assert.equal(reservations.cafeHolidayDate('2026-12-13'), true, '週日');
+  assert.equal(reservations.cafeHolidayDate('2026-12-11'), false, '週五');
   assert.equal(holdUntil('19:00'), '19:10');
   assert.equal(holdUntil('23:30'), '23:40');
   assert.equal(holdUntil('02:30'), '02:40');
@@ -157,9 +164,17 @@ test('reservation slots: fixed 30-minute grid, brand derived from time, past slo
   assert.equal(ok.lang, 'zh', '未帶 lang 預設中文');
   assert.throws(() => normalizeReservation({ ...base, time: '19:15' }, now), /時段/);
   assert.throws(() => normalizeReservation({ ...base, time: '07:30' }, now), /時段/);
-  assert.throws(() => normalizeReservation({ ...base, date: '2026-10-11', time: '12:00' }, now), /已經過了/);
-  assert.throws(() => normalizeReservation({ ...base, date: '2026-10-11', time: '12:30' }, now), /已經過了/);
+  assert.throws(() => normalizeReservation({ ...base, date: '2026-10-11', time: '12:00' }, now), /時段/, '假日沒有 12:00 這一格');
+  assert.throws(() => normalizeReservation({ ...base, date: '2026-10-11', time: '12:30' }, now), /時段/);
+  assert.throws(() => normalizeReservation({ ...base, date: '2026-10-16', time: '12:00' }, new Date('2026-10-16T12:00:00+08:00')), /已經過了/, '平日已過的 30 分鐘格仍擋');
   assert.equal(normalizeReservation({ ...base, date: '2026-10-11', time: '13:00' }, now).period, '在咖啡');
+  assert.throws(() => normalizeReservation({ ...base, date: '2026-12-12', time: '09:30' }, now), /時段/, '假日不能訂 30 分鐘格');
+  assert.throws(() => normalizeReservation({ ...base, date: '2026-12-12', time: '10:00' }, now), /時段/);
+  assert.equal(normalizeReservation({ ...base, date: '2026-12-12', time: '09:00' }, now).period, '在咖啡');
+  assert.equal(normalizeReservation({ ...base, date: '2026-12-12', time: '11:00' }, now).period, '在咖啡');
+  assert.equal(normalizeReservation({ ...base, date: '2026-12-12', time: '15:00' }, now).period, '在咖啡');
+  assert.throws(() => normalizeReservation({ ...base, date: '2026-12-12', time: '09:00', party_size: 21 }, now), /人數/);
+  assert.equal(normalizeReservation({ ...base, date: '2026-12-11', time: '09:30' }, now).period, '在咖啡', '平日仍 30 分鐘');
   assert.throws(() => normalizeReservation({ ...base, date: '2026-10-10' }, now), /早於今天/);
   assert.throws(() => normalizeReservation({ ...base, date: '2027-03-01' }, now), /120 天/);
   assert.throws(() => normalizeReservation({ ...base, email: 'nope' }, now), /Email/);
@@ -181,7 +196,7 @@ test('reservation errors and guest confirmation follow the visitor language; sta
   assert.throws(() => normalizeReservation({ ...base, lang: 'en', time: '19:15' }, now), /Please choose a time slot/);
   assert.throws(() => normalizeReservation({ ...base, lang: 'en', email: 'nope' }, now), /valid email/);
   assert.throws(() => normalizeReservation({ ...base, lang: 'ja', time: '19:15' }, now), /時間枠を選んでください/);
-  assert.throws(() => normalizeReservation({ ...base, lang: 'ja', date: '2026-10-11', time: '12:00' }, now), /その枠は終了しています/);
+  assert.throws(() => normalizeReservation({ ...base, lang: 'ja', date: '2026-10-16', time: '12:00' }, new Date('2026-10-16T12:00:00+08:00')), /その枠は終了しています/);
   assert.equal(normalizeReservation({ ...base, lang: 'en' }, now).phone, '+44 7700 900123', '國際電話格式可通過');
 
   const en = normalizeReservation({ ...base, lang: 'en' }, now);
