@@ -10,6 +10,18 @@ test('analytics filters business-day range, void and venue; pg Dates and first m
  const d=T.analyticsSummary(rows,{from:'2026-10-16',to:'2026-10-16',venues:['CAFE'],firstPaid:{old:new Date('2026-10-01T04:00Z'),new:new Date('2026-10-16T04:00Z')}});
  assert.equal(d.orders,1);assert.equal(d.amount,100);assert.equal(d.qty,1);assert.equal(d.customers.new_members,1);assert.equal(d.customers.qr.orders,1);
 });
+test('analytics includes combo selections in product quantities without double-counting revenue',()=>{
+ const order={id:'combo-1',paid_at:new Date('2026-10-16T04:00:00Z'),status:'paid',table_no:'A1',amount:300,items:[{item_id:'set',zh:'早午餐套餐',venue:'CAFE',qty:2,price:150,cat:'COMBO',parts:[{item_id:'coffee',zh:'美式咖啡',venue:'CAFE',cat:'COFFEE'},{item_id:'tea',zh:'紅茶',venue:'CAFE',cat:'TEA'}]}]};
+ const d=T.analyticsSummary([order],{venues:['CAFE']});
+ const coffee=d.items.find(x=>x.id==='coffee'),tea=d.items.find(x=>x.id==='tea'),set=d.items.find(x=>x.id==='set');
+ assert.deepEqual({qty:coffee.qty,solo:coffee.solo_qty,combo:coffee.combo_qty,amount:coffee.amount,orders:coffee.orders},{qty:2,solo:0,combo:2,amount:0,orders:1});
+ assert.deepEqual({qty:tea.qty,solo:tea.solo_qty,combo:tea.combo_qty,amount:tea.amount},{qty:2,solo:0,combo:2,amount:0});
+ const coffeeCategory=d.categories.find(x=>x.cat==='COFFEE'), teaCategory=d.categories.find(x=>x.cat==='TEA');
+ assert.deepEqual({qty:coffeeCategory.qty,solo:coffeeCategory.solo_qty,combo:coffeeCategory.combo_qty,amount:coffeeCategory.amount},{qty:2,solo:0,combo:2,amount:0});
+ assert.deepEqual({qty:teaCategory.qty,solo:teaCategory.solo_qty,combo:teaCategory.combo_qty,amount:teaCategory.amount},{qty:2,solo:0,combo:2,amount:0});
+ assert.deepEqual({qty:set.qty,solo:set.solo_qty,combo:set.combo_qty,amount:set.amount},{qty:2,solo:2,combo:0,amount:300});
+ assert.equal(d.amount,300);assert.equal(d.qty,2);
+});
 test('analytics range accepts calendar dates only and defaults to exactly seven business days',()=>{
  const r=T.analyticsRange({},new Date('2026-10-17T04:00:00Z'));
  assert.equal(r.from,'2026-10-11');assert.equal(r.to,'2026-10-17');
