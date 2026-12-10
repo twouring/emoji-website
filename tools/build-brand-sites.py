@@ -105,6 +105,9 @@ def head(slug, title, desc, ld_override=None):
                  'rest-book': '\n<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=' + ('Shippori+Mincho:wght@400;500;600' if L == 'ja' else 'Noto+Serif+TC:wght@400;500;600') + '&display=swap" rel="stylesheet">\n<link rel="stylesheet" href="/brand-sites/rest-book.css">'}.get(slug, '')
     if cafe:  # 在咖啡專用樣式＋首圖預載＋js 旗標（捲動淡入）
         extra_css = ('\n<link rel="stylesheet" href="/brand-sites/at-cafe.css">'
+                     '\n<link rel="stylesheet" href="/brand-sites/at-cafe-cis.css">'
+                     '\n<link rel="stylesheet" href="/brand-sites/at-cafe-cis-map.css">'
+                     '\n<script defer src="/brand-sites/at-cafe-cis-motion.js"></script>'
                      '\n<link rel="preload" as="font" type="font/woff2" href="/brand-sites/assets/fonts/Cubic_11.woff2" crossorigin>'
                      '\n<link rel="preload" as="image" href="/brand-sites/assets/atcafe/vinyl-hero-800.webp" '
                      'imagesrcset="/brand-sites/assets/atcafe/vinyl-hero-800.webp 800w, /brand-sites/assets/atcafe/vinyl-hero-1400.webp 1400w" imagesizes="(max-width: 760px) 100vw, 50vw">'
