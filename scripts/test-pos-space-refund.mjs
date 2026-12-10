@@ -28,7 +28,7 @@ function harness({inAt=null,prepaid=true,entActivated=null,purchased=new Date(),
  const routes=new Map();
  const ctx={app:{post:(path,...h)=>routes.set(path,h.at(-1))},auth:0,adminOnly:0,requireDb:0,superOrManagerPin:0,wrap:f=>f,ORDER_ID_RE:/^ts_/,pool:{connect:async()=>client},
   q:async(s,p)=>{st.later.push({s,p});return {rows:[]};},tableOrders,spaceRefund,autoActivateAt,stripe,actorOf:()=>'tester',SEL_ENT:'*',rowToEnt:r=>r||null,
-  spaceErr:(res,status,error)=>res.status(status).json({error}),reverseYanForOrder:async()=>{st.yan++;},invoiceCfg:()=>({}),noInvoiceCfg:()=>'未設定',
+  spaceErr:(res,status,error)=>res.status(status).json({error}),reverseYanForOrder:async()=>{st.yan++;},reverseWalletForOrder:async()=>0,invoiceCfg:()=>({}),noInvoiceCfg:()=>'未設定',
   ezpayInvoice:{searchInvoice:async(c,o,i)=>i,invalidInvoice:async(c,o,i)=>{if(invoiceFail)throw Object.assign(Error('ezPay 暫停'),{status:502});return {...i,status:'void'};}}};
  const route='/api/admin/orders/sessions/:id/space/refund';const at=source.indexOf(`app.post('${route}'`);
  vm.runInNewContext(source.slice(at,source.indexOf('\n}));',at)+6),ctx);

@@ -84,7 +84,7 @@ test('前端與伺服器接線：混合付款 UI、先收部分金額、作廢�
   const server = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
   assert.match(server, /tableOrders\.settleItems\(s\.items,out\.lines,orderId,out\.credit\)/);
   assert.match(server, /const cash=tableOrders\.cashPaid\(payer,order\.amount\);/);
-  assert.match(server, /cash_refund=req\.body\?\.refund_cash===true\?tableOrders\.cashPaid\(o\.payer,o\.amount\):0/);
+  assert.match(server, /cash_refund=req\.body\?\.refund_cash===true\?Math\.max\(0,cashOriginal-cashRefunded\):0/);
   assert.match(server, /Math\.min\(refund,tableOrders\.cashPaid\(o\.payer,o\.amount\)\)/);
   assert.match(server, /o\.payer\?\.prepay\?s\.items\.filter\(l=>l\.order_id!==o\.id&&l\.credit_of!==o\.id\)/);
   assert.match(server, /這筆預收已抵扣在後面的結帳單/);

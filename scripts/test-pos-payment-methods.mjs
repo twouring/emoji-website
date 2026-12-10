@@ -98,7 +98,7 @@ test('pos-ops.js：結帳付款方式選項改讀 DATA.payment_methods，不再�
   assert.match(ops, /const payMethodLabel=code=>/);
   assert.match(ops, /const payMethodsActive=\(\)=>/);
   assert.doesNotMatch(ops, /\['cash','card','linepay','transfer'\]\.map/, '結帳按鈕不該再寫死內建四個付款方式');
-  assert.match(ops, /payMethodsActive\(\)\.map\(pm=>/);
+  assert.match(ops, /payMethodsForBill\(\{prepay:!!\(aa&&!aa\.last\)\}\)\.map\(pm=>/);
 });
 
 test('admin.html：系統設定分頁只有超管看得到收款帳戶管理區，可新增／改名／停用自訂收款帳戶', () => {

@@ -1037,6 +1037,23 @@ async function migrate() {
   await q(`ALTER TABLE yan_ledger ADD CONSTRAINT yan_ledger_kind_check CHECK (kind IN ('earn','void_earn','redeem','void_redeem','grant'))`);
   await q(`CREATE INDEX IF NOT EXISTS yan_ledger_user_idx ON yan_ledger(user_id, created_at)`);
   await q(`CREATE UNIQUE INDEX IF NOT EXISTS yan_ledger_kind_ref_uidx ON yan_ledger(kind, ref_id)`);
+  // 會員錢包（現金點數，KK 12/10）：1 點＝NT$1、無到期、跨品牌折抵；append-only 流水，餘額由加總重建（lib/wallet.js）。與 yan_ledger（消費點數）分開
+  await q(`CREATE TABLE IF NOT EXISTS wallet_ledger (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('topup','adjust','spend','void_spend','refund')),
+    delta INT NOT NULL,
+    brand TEXT NOT NULL DEFAULT '',
+    ref_type TEXT NOT NULL DEFAULT 'order',
+    ref_id TEXT NOT NULL,
+    reason TEXT NOT NULL DEFAULT '',
+    operator_id TEXT,
+    operator_name TEXT NOT NULL DEFAULT '',
+    actor TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`);
+  await q(`CREATE INDEX IF NOT EXISTS wallet_ledger_user_idx ON wallet_ledger(user_id, created_at)`);
+  await q(`CREATE UNIQUE INDEX IF NOT EXISTS wallet_ledger_kind_ref_uidx ON wallet_ledger(kind, ref_id)`);
   await q(`ALTER TABLE table_orders ADD COLUMN IF NOT EXISTS user_id TEXT`);
   // POS 合併會員紀錄：被刪掉那個帳號的快照、搬了哪些資料、誰合併的（永久留存）
   await q(`CREATE TABLE IF NOT EXISTS pos_member_merges (
@@ -5752,6 +5769,50 @@ async function reverseYanForOrder(client, orderId) {
   await persistYanDiff(client, before, rows);
 }
 
+/* 會員錢包（現金點數，KK 12/10，lib/wallet.js）：入金／調整只在 POST /api/admin/yan/wallet（店長識別碼）；結帳折抵在 checkout 同一交易扣（ref_id＝單號、冪等）；
+   整單作廢退回剩餘實扣、取消品項退該品項金額（不超過實扣）。鎖會員用與點數不同的鍵（hashtextextended(id,3)），兩本帳互不影響 */
+const wallet = require('./lib/wallet');
+async function walletRowsFor(clientOrPool, userId) {
+  const run = clientOrPool.query ? clientOrPool : { query: (...a) => q(...a) };
+  return (await run.query('SELECT id,user_id,kind,delta,brand,ref_type,ref_id,reason,operator_id,operator_name,actor,created_at FROM wallet_ledger WHERE user_id=$1 ORDER BY created_at,id',[userId])).rows;
+}
+async function persistWalletDiff(client, before, after) {
+  const known = new Set(before.map(r => r.id));
+  for (const rec of after) if (!known.has(rec.id)) await client.query(`INSERT INTO wallet_ledger(id,user_id,kind,delta,brand,ref_type,ref_id,reason,operator_id,operator_name,actor,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+    [rec.id, rec.user_id, rec.kind, rec.delta, rec.brand || '', rec.ref_type || 'order', rec.ref_id, rec.reason || '', rec.operator_id || null, rec.operator_name || '', rec.actor || '', rec.created_at]);
+}
+async function applyWalletForCheckout(client, { user, orderId, amount, brand }) {
+  if (!user || !orderId || !(amount > 0)) return null;
+  await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,3))',[user.id]);
+  const before = await walletRowsFor(client, user.id);
+  const r = wallet.applySpend(before, { userId: user.id, orderId, amount, brand });   // 餘額不足丟 400，整筆結帳 ROLLBACK
+  await persistWalletDiff(client, before, r.rows);
+  return { debited: r.used, balance: wallet.balance(r.rows) };
+}
+async function reverseWalletForOrder(client, orderId) {
+  const existing = (await client.query("SELECT user_id FROM wallet_ledger WHERE kind='spend' AND ref_id=$1 LIMIT 1",[orderId])).rows[0];
+  if (!existing) return 0;
+  await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,3))',[existing.user_id]);
+  const before = await walletRowsFor(client, existing.user_id);
+  const r = wallet.applyVoidSpend(before, { orderId });
+  await persistWalletDiff(client, before, r.rows);
+  return r.delta;
+}
+async function refundWalletForLine(client, order, line, amount) {
+  if (!order || !(amount > 0) || !tableOrders.walletPaid(order.payer, order.amount)) return 0;
+  const existing = (await client.query("SELECT user_id FROM wallet_ledger WHERE kind='spend' AND ref_id=$1 LIMIT 1",[order.id])).rows[0];
+  if (!existing) return 0;
+  await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,3))',[existing.user_id]);
+  const before = await walletRowsFor(client, existing.user_id);
+  const r = wallet.applyRefund(before, { orderId: order.id, line, amount });
+  await persistWalletDiff(client, before, r.rows);
+  return r.delta;
+}
+app.get('/api/me/wallet', auth, requireDb, wrap(async (req, res) => {
+  if (!req.auth.sub) return res.status(403).json({ error: '請以會員身分登入。' });
+  res.set('Cache-Control', 'no-store');
+  res.json({ ok: true, ...wallet.publicView(await walletRowsFor({ query: (...a) => q(...a) }, req.auth.sub)) });
+}));
 /* App 掃桌碼兌換（KK 11/5）：加進購物車時只檢查餘額、不扣；送出點餐（或櫃檯先結後做）時才由 chargeAppRedeems 扣（ref_id='rl_'+行號，冪等）。
    送出後被作廢／清桌由 refundAppRedeems 退回；沒扣過的行退點是空操作。 */
 async function chargeAppRedeems(client, lines) {
@@ -6117,7 +6178,41 @@ app.post('/api/admin/yan/lookup', auth, adminOnly, requireDb, wrap(async (req, r
   // 載具自動帶入（KK 11/5）：只對驗證過身分的會員（掃會員卡／桌邊登入），帶出他上一次結帳用的手機載具或自然人憑證；只報手機不帶，避免把別人的載具帶出來
   const carrier = verified ? ezpayInvoice.lastCarrier((await q(`SELECT invoice FROM table_orders WHERE user_id=$1 AND invoice->>'mode' IN ('mobile','citizen') AND COALESCE(invoice->>'carrier_num','')<>'' ORDER BY paid_at DESC LIMIT 1`, [user.id])).rows[0]?.invoice) : null;
   // 身分標籤只在驗證過身分時回（只報手機不能拿到員工／股東折扣）
-  res.json({ tag: verified ? memberTags.tagOf(user.member_tag) : null, ok: true, member: { id: user.id, name: user.name, phone: user.phone_e164 || user.phone || '' }, balance: yan.balance(rows), active, verified, created: !!user.created, carrier });
+  // 錢包餘額只對驗證過身分的回（只報手機不能拿到別人的錢包）；null＝未驗證，POS 不顯示也不列「會員錢包」付款方式
+  res.json({ tag: verified ? memberTags.tagOf(user.member_tag) : null, ok: true, member: { id: user.id, name: user.name, phone: user.phone_e164 || user.phone || '' }, balance: yan.balance(rows), active, verified, created: !!user.created, carrier, wallet: verified ? wallet.balance(await walletRowsFor({ query: (...a) => q(...a) }, user.id)) : null });
+}));
+/* 會員錢包（KK 12/10）：POS 會員分頁看餘額與流水；入金／調整要店長識別碼（超管／ADMIN_API_KEY 免），每次掃該會員的卡確認身分、填原因 */
+app.get('/api/admin/yan/members/:id/wallet', auth, adminOnly, requireDb, wrap(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const id = String(req.params.id || '').slice(0, 64), limit = Number(req.query.limit ?? 50);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 200) return res.status(400).json({ error: '查詢條件不正確。' });
+  const user = (await q('SELECT id,name FROM users WHERE id=$1', [id])).rows[0];
+  if (!user) return res.status(404).json({ error: '找不到這位會員。' });
+  const rows = await walletRowsFor({ query: (...a) => q(...a) }, id);
+  const sorted = [...rows].sort((a, b) => new Date(b.created_at) - new Date(a.created_at) || String(b.id).localeCompare(String(a.id)));
+  res.json({ ok: true, member: { id: user.id, name: user.name || '' }, balance: wallet.balance(rows), ledger: sorted.slice(0, limit).map(r => ({ id: r.id, kind: r.kind, delta: r.delta, brand: r.brand || '', ref_type: r.ref_type, ref_id: r.ref_type === 'manual' ? '' : r.ref_id, reason: r.reason || '', operator_name: r.operator_name || '', created_at: r.created_at })) });
+}));
+app.post('/api/admin/yan/wallet', rateLimit({ max: 30 }), auth, adminOnly, requireDb, superOrManagerPin, wrap(async (req, res) => {
+  const userId = String(req.body?.user_id || '').trim().slice(0, 64), kind = req.body?.kind === 'adjust' ? 'adjust' : 'topup';
+  const card = typeof req.body?.member_token === 'string' && req.body.member_token.length < 4096 ? verifyAccessToken(req.body.member_token, process.env.ACCESS_QR_SECRET || SECRET) : null;
+  if (!req.auth.agent && (!card || card.plan !== 'yan-card' || card.sub !== userId)) return res.status(400).json({ error: '請重新掃描這位會員的有效會員卡。' });
+  const operator = req.managerPin ? { id: req.managerPin.id, name: req.managerPin.name } : await resolveOperator(req, req.body?.operator_id);
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,3))',[userId]);
+    const user = (await client.query('SELECT id,name FROM users WHERE id=$1',[userId])).rows[0];
+    if (!user) { await client.query('ROLLBACK'); return res.status(404).json({ error: '找不到這位會員。' }); }
+    const before = await walletRowsFor(client, userId);
+    let r;
+    try { r = (kind === 'adjust' ? wallet.applyAdjust : wallet.applyTopup)(before, { userId, amount: req.body?.amount, reason: req.body?.reason, operator, actor: actorOf(req.auth) || '' }); }
+    catch (e) { await client.query('ROLLBACK'); return res.status(e.status || 400).json({ error: e.message }); }
+    await persistWalletDiff(client, before, r.rows);
+    await client.query('COMMIT');
+    req.posLogDetail = { member_id: userId, kind, amount: r.delta, reason: r.rec.reason, by: operator?.name || '' };
+    res.json({ ok: true, kind, delta: r.delta, balance: wallet.balance(r.rows), operator });
+  } catch (e) { await client.query('ROLLBACK').catch(()=>{}); throw e; }
+  finally { client.release(); }
 }));
 /* 設定會員身分標籤（KK 11/19）：店長識別碼（超管免）；tag 空字串＝清除。改前改後記進 POS 操作紀錄 */
 app.post('/api/admin/yan/members/:id/tag', rateLimit({ max: 30 }), auth, adminOnly, requireDb, superOrManagerPin, wrap(async (req, res) => {
@@ -7358,18 +7453,23 @@ app.post('/api/admin/orders/sessions/:id/checkout',auth,adminOnly,requireDb,wrap
     if(tagDisc){req.body.discount=tagDisc;memberActive=false;}
     if(!tableOrders.MenuLib.HUB_PRICE_ON)memberActive=false;/* 聚落價暫停（KK 11/23）：不套價、payer.member 記 false */
     if(req.body?.redeem_lines?.length&&!verified){await client.query('ROLLBACK');return res.status(400).json({error:'點數兌換請先掃會員條碼確認身分。'});}
-    let out,invoice,regWarn='',yanOut={earned:0,redeemed:0,balance:0};try{out=tableOrders.posCheckout(s.items,{...req.body,member:memberActive,staff:actorOf(req.auth)||'',operator},menuAll,await activePaymentCodes(posPaymentMethods.groupsOf(venues||posRegister.sessionVenues(s))),{table:s.table_no,sentOnly:true});invoice=ezpayInvoice.invoiceForm(req.body?.invoice||{});
+    let out,invoice,regWarn='',yanOut={earned:0,redeemed:0,balance:0},walletOut=null;try{out=tableOrders.posCheckout(s.items,{...req.body,member:memberActive,staff:actorOf(req.auth)||'',operator},menuAll,await activePaymentCodes(posPaymentMethods.groupsOf(venues||posRegister.sessionVenues(s))),{table:s.table_no,sentOnly:true});invoice=ezpayInvoice.invoiceForm(req.body?.invoice||{});
       // 開關帳：品項所屬品牌今天的帳要開著（關帳後不能再結；沒開帳時超管放行但回警告，子帳號擋）
       regWarn=posRegister.checkoutAllowed(out.lines,await registersOpenMap(client,tableOrders.MenuLib.businessDay()),{strict:!!venues}).warning;
     }catch(e){await client.query('ROLLBACK');return res.status(e.status||400).json({error:e.message});}
     if(!out.lines.every(l=>tableOrders.itemInVenues(l,venues))){await client.query('ROLLBACK');return res.status(403).json({error:'這桌含有其他品牌品項，請只勾選自己店別的品項結帳，或由言文字管理員處理。'});}
     if(memberUser){out.payer={...out.payer,member:memberActive,member_id:memberUser.id,member_phone:memberUser.phone_e164||memberUser.phone||''};}
+    // 會員錢包折抵（KK 12/10）：只有掃卡／桌邊登入驗證過的會員才能用；金額由伺服器依 payer 算，前端數字不採信
+    const walletAmt=tableOrders.walletPaid(out.payer,out.amount);
+    const walletVerified=!!cardTok&&memberUser?.id===out.payer?.member_id || !!memberIdRaw&&Array.isArray(s.members)&&s.members.some(m=>m.id===memberIdRaw);
+    if(walletAmt>0&&!(memberUser&&walletVerified)){await client.query('ROLLBACK');return res.status(400).json({error:'錢包折抵請先掃會員條碼確認身分。'});}
     const orderId=uid('to_');
     // 櫃檯點的視同已送單（KK 11/7）：結帳時還沒送單的餐點補上送單（ticket＋placed_at），進出單佇列印出餐單＋帳本夾點餐明細；平均分攤預收不送
     const fresh=new Set(out.lines.filter(l=>!l.placed_at).map(l=>l.line));
     if(!out.credit){const tk=uid('tk_'),at=new Date().toISOString();out.lines=out.lines.map(l=>!l.placed_at&&!l.song&&!l.tip&&l.cat!=='SHOP'&&l.cat!=='BOOK'?{...l,ticket:tk,placed_at:at}:l);}
     const set=new Set(out.lines.map(l=>l.line)),orderLines=out.lines.map(l=>({...l,order_id:orderId})),items=tableOrders.settleItems(s.items,out.lines,orderId,out.credit);
     if(memberUser){try{yanOut=await applyYanForCheckout(client,{user:memberUser,orderId,amount:out.revenue,brand:(out.lines.find(l=>l.venue)||{}).venue||'',prepay:!!out.payer.prepay,redeemPoints:out.payer.yan_redeem_points});}catch(e){await client.query('ROLLBACK');return res.status(e.status||400).json({error:e.message});}if(yanOut.redeemed)out.payer={...out.payer,yan_redeemed:yanOut.redeemed,yan_earned:yanOut.earned};else out.payer={...out.payer,yan_earned:yanOut.earned};}
+    if(walletAmt>0){try{walletOut=await applyWalletForCheckout(client,{user:memberUser,orderId,amount:walletAmt,brand:(out.lines.find(l=>l.venue)||{}).venue||''});}catch(e){await client.query('ROLLBACK');return res.status(e.status||400).json({error:e.message});}out.payer={...out.payer,wallet_paid:walletAmt};}
     // 桌邊送單且全部已出餐的品項，結帳時直接記為已取餐（不再回到出餐看板）；有還沒出的照舊進看板
     const served=out.lines.every(l=>l.served_at);
     await client.query('INSERT INTO table_orders(id,session_id,table_no,items,amount,payer,invoice,status,done_at,user_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',[orderId,s.id,s.table_no,JSON.stringify(orderLines),out.amount,JSON.stringify(out.payer),JSON.stringify(invoice||{}),served?'done':'paid',served?new Date():null,memberUser?.id||null]);
@@ -7389,7 +7489,7 @@ app.post('/api/admin/orders/sessions/:id/checkout',auth,adminOnly,requireDb,wrap
     await kitchenPrint.enqueue(client.query.bind(client),[{id:orderId,session_id:s.id,table_no:s.table_no,items:orderLines.filter(l=>fresh.has(l.line)&&l.ticket),status:'paid'}]);
     await client.query('COMMIT');
     const invoiceOut=await storeInvoiceResult({id:orderId,table_no:s.table_no,items:orderLines,amount:out.amount,payer:out.payer,discount:out.discount,service_charge:out.service},invoice);
-    res.json({ok:true,order_id:orderId,amount:out.amount,subtotal:out.subtotal,discount:out.discount,service_charge:out.service||undefined,received:out.payer.received,change:out.payer.change,method:out.payer.method,payments:out.payer.payments,prepay:!!out.payer.prepay,member:out.payer.member,yan:memberUser?yanOut:undefined,member_created:!!memberUser?.created,closed:closed&&!held,remaining:tableOrders.sum(tableOrders.billable(items)),invoice:invoiceOut,warning:regWarn||undefined,space_started:spaceStart?{paid_at:new Date().toISOString(),in_at:spaceNow.in_at,due_at:(()=>{const m=items.filter(l=>l.space_role==='plan'&&!l.cancelled&&!l.credit_of).reduce((a,l)=>a+(Number(l.space_minutes)||0),0);return m>0?new Date(Date.parse(spaceNow.in_at)+m*60000).toISOString():null;})(),seat:spaceNow.seat||s.table_no,headcount:spaceNow.headcount||1,plan:out.lines.filter(l=>l.space_role==='plan').map(l=>l.zh).join('、')}:undefined});
+    res.json({ok:true,order_id:orderId,amount:out.amount,subtotal:out.subtotal,discount:out.discount,service_charge:out.service||undefined,received:out.payer.received,change:out.payer.change,method:out.payer.method,payments:out.payer.payments,prepay:!!out.payer.prepay,member:out.payer.member,yan:memberUser?yanOut:undefined,wallet:walletOut||undefined,member_created:!!memberUser?.created,closed:closed&&!held,remaining:tableOrders.sum(tableOrders.billable(items)),invoice:invoiceOut,warning:regWarn||undefined,space_started:spaceStart?{paid_at:new Date().toISOString(),in_at:spaceNow.in_at,due_at:(()=>{const m=items.filter(l=>l.space_role==='plan'&&!l.cancelled&&!l.credit_of).reduce((a,l)=>a+(Number(l.space_minutes)||0),0);return m>0?new Date(Date.parse(spaceNow.in_at)+m*60000).toISOString():null;})(),seat:spaceNow.seat||s.table_no,headcount:spaceNow.headcount||1,plan:out.lines.filter(l=>l.space_role==='plan').map(l=>l.zh).join('、')}:undefined});
   }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
 }));
 app.post('/api/admin/orders/:id/invoice/issue',auth,adminOnly,requireDb,wrap(async(req,res)=>{
@@ -7547,10 +7647,15 @@ app.post('/api/admin/orders/:id/void',auth,adminOnly,requireDb,wrap(async(req,re
     if(nextInvoice.status==='issued'){try{nextInvoice=await ezpayInvoice.invalidInvoice(cfg,o,nextInvoice,reason);}catch(e){return keepRefund(e.status||502,e.message);}}
   }
   // 作廢＝這張單不計營收；品項退回未結帳（可重新結或清桌作廢），避免「作廢後想改付款方式」要重點一次
-  const method=o.payer?.method||null,cash_refund=req.body?.refund_cash===true?tableOrders.cashPaid(o.payer,o.amount):0;
+  const method=o.payer?.method||null;
+  // 已取消品項退過的現金不能在整單作廢時重退；混合付款以原始實收扣累計退款核對。
+  const cashOriginal=Array.isArray(o.payer?.payments)?o.payer.payments.filter(p=>p.method==='cash').reduce((n,p)=>n+(Number(p.amount)||0),0):tableOrders.cashPaid(o.payer,o.amount);
+  const cashRefunded=Object.values(o.payer?.drawer_refunds||{}).reduce((n,v)=>n+(Number(v)||0),0);
+  const cash_refund=req.body?.refund_cash===true?Math.max(0,cashOriginal-cashRefunded):0;
   const event_key=cash_refund>0?`refund:${o.id}`:undefined;
   const payer={...o.payer,...(event_key?{drawer_refunds:{...o.payer?.drawer_refunds,[event_key]:cash_refund}}:{}),...(onlineRefundRec?{online_refund:onlineRefundRec}:{})};
     await reverseYanForOrder(client,o.id);
+    await reverseWalletForOrder(client,o.id);   // 會員錢包（KK 12/10）：退回這張單還留在錢包的實扣，冪等
     await client.query("UPDATE table_orders SET status='void',void_reason=$2,voided_by=$3,voided_at=now(),invoice=$4,payer=$5 WHERE id=$1",[o.id,reason,actorOf(req.auth)||'',JSON.stringify(nextInvoice),JSON.stringify(payer)]);
     // 退回未結帳：會員價還原為原價；贈送（comp_reason）維持贈送
     // 部分付款（預收）單作廢：這張單的「部分付款」行與桌上的「已預收」抵扣行一起拿掉，不退回未結帳
@@ -7561,7 +7666,7 @@ app.post('/api/admin/orders/:id/void',auth,adminOnly,requireDb,wrap(async(req,re
     }
     else if(s&&s.status==='open')await client.query('UPDATE table_sessions SET items=$2,updated_at=now() WHERE id=$1',[s.id,backItems]);
     await client.query('COMMIT');committed=true;
-  res.json({ok:true,reason,method,cash_refund,event_key,online_refund:onlineRefundRec||o.payer?.online_refund||null,reopened,returned:!!(s&&!o.payer?.prepay&&(reopened||s.status==='open')),table_no:o.table_no});
+  res.json({ok:true,reason,method,cash_refund,wallet_refund:tableOrders.walletPaid(o.payer,o.amount)||undefined,event_key,online_refund:onlineRefundRec||o.payer?.online_refund||null,reopened,returned:!!(s&&!o.payer?.prepay&&(reopened||s.status==='open')),table_no:o.table_no});
   }finally{if(!committed)await client.query('ROLLBACK').catch(()=>{});client.release();}
 }));
 /* 取消已結帳單裡的單一品項（做不出來／客人退菜），不必作廢整張單：單價歸零、從單上金額扣除這項小計 */
@@ -7634,16 +7739,22 @@ app.post('/api/admin/orders/:id/items/:line/void',auth,adminOnly,requireDb,wrap(
   if(!o||!tableOrders.orderOwnedByVenues(o,venues))return res.status(404).json({error:'找不到這筆出餐單。'});
   let out;try{out=tableOrders.voidOrderLine(o,String(req.params.line),req.body?.reason);}catch(e){return res.status(e.status||400).json({error:e.message});}
   const refund=Math.max(0,Number(o.amount)-out.amount),method=o.payer?.method||null;
+  const walletMix=tableOrders.walletPaid(o.payer,o.amount)>0;
+  let allocation=null;try{if(walletMix)allocation=tableOrders.allocateWalletRefund(o.payer,refund);}catch(e){return res.status(e.status||400).json({error:e.message});}
+  if(allocation&&(allocation.by_method.cash||0)>(Number(o.payer?.payment_refunds?.cash)||0)&&req.body?.refund_cash!==true)return res.status(400).json({error:'錢包餘額不足以退滿本品項；剩餘金額須退現金，請勾選退現金並開錢櫃。'});
   // 線上刷卡（TapPay／Stripe）取消品項＝自動部分退款，成功才改帳（KK 11/17）
   const refundKey=`line-${o.id}-${req.params.line}`;let onlineRefundRec=null;
   try{onlineRefundRec=await onlineRefund.refundPart(o,refund,refundKey,{tappay:tableOrders.tappayConfig(),stripe,by:actorOf(req.auth)||''});}catch(e){return res.status(e.status||502).json({error:e.message});}
   if(onlineRefundRec)o.payer={...o.payer,online_refunds:{...o.payer?.online_refunds,[refundKey]:onlineRefundRec}};
   if(out.service)o.payer={...o.payer,service_charge:out.service};
-  const cash_refund=req.body?.refund_cash===true?Math.min(refund,tableOrders.cashPaid(o.payer,o.amount)):0,event_key=cash_refund>0?`refund:${o.id}:${req.params.line}`:undefined;
-  const payer={...o.payer,...(event_key?{drawer_refunds:{...o.payer?.drawer_refunds,[event_key]:cash_refund}}:{})};
+  const cash_refund=req.body?.refund_cash===true?(allocation?Math.max(0,(allocation.by_method.cash||0)-(Number(o.payer?.payment_refunds?.cash)||0)):Math.min(refund,tableOrders.cashPaid(o.payer,o.amount))):0,event_key=cash_refund>0?`refund:${o.id}:${req.params.line}`:undefined;
+  // 錢包優先退、其餘來源依原付款分攤；同一交易更新流水及付款方式淨額，不能同時退超過品項應退額
+  const wallet_refund=await refundWalletForLine(client,o,String(req.params.line),allocation?allocation.wallet:refund);
+  if(allocation&&wallet_refund!==allocation.wallet)throw Object.assign(Error('錢包退款與付款來源分攤不一致，已取消本次交易。'),{status:409});
+  const payer={...o.payer,...(allocation?{payment_refunds:allocation.by_method}:{}),...(event_key?{drawer_refunds:{...o.payer?.drawer_refunds,[event_key]:cash_refund}}:{}),...(wallet_refund?{wallet_refunds:{...o.payer?.wallet_refunds,[`line:${req.params.line}`]:wallet_refund}}:{})};
   await client.query('UPDATE table_orders SET items=$2,amount=$3,payer=$4 WHERE id=$1',[o.id,JSON.stringify(out.items),out.amount,JSON.stringify(payer)]);
   await client.query('COMMIT');committed=true;
-  res.json({ok:true,reason:out.reason,refund,amount:out.amount,method,cash_refund,event_key,online_refund:onlineRefundRec});
+  res.json({ok:true,reason:out.reason,refund,amount:out.amount,method,cash_refund,wallet_refund:wallet_refund||undefined,event_key,online_refund:onlineRefundRec});
   }finally{if(!committed)await client.query('ROLLBACK').catch(()=>{});client.release();}
 }));
 /* 估清（今日售完）與暫停點餐：只改單一欄位，不會蓋掉另一台平板正在編輯的菜單 */
@@ -8160,6 +8271,7 @@ async function registerSummary(reg){
     .map(r=>({table_no:r.table_no,member:r.space?.member_name||'',in_at:r.space?.in_at,paid_at:r.paid_at,plan:posSpace.planLines(r.items).map(l=>l.zh).join('、'),amount:posSpace.planLines(r.items).reduce((a,l)=>a+(Number(l.price)||0)*(Number(l.qty)||0),0),earlier:!!r.paid_at&&tableOrders.MenuLib.businessDay(r.paid_at)<regDayStr}));
   summary.prepaid_waiting=posRegister.prepaidWaiting((await q(`SELECT s.table_no,s.space,s.items,(SELECT max(o.paid_at) FROM table_orders o WHERE o.session_id=s.id AND o.status<>'void') AS paid_at FROM table_sessions s
     WHERE s.status='open' AND s.venue=$1 AND s.space->>'prepaid'='true' AND s.space->>'in_at' IS NULL`,[reg.venue])).rows);
+  summary.wallet_paid=sales.by_method.wallet||0;   /* 會員錢包折抵（KK 12/10）：營收照算、另列給店員看；不是店員經手的錢，不進帳戶核對、不算收款總額 */
   summary.reconciliation_accounts=accounts;summary.account_labels=labels;
   return {sales,moves,counts,summary,report:posRegister.registerReport({...reg,day:String(reg.day instanceof Date?reg.day.toISOString().slice(0,10):reg.day).slice(0,10),note:reg.close_note||reg.note},summary,sales,moves,counts[0]||null)};
 }
@@ -8335,7 +8447,7 @@ app.post('/api/admin/registers/:id/close',auth,adminOnly,requireDb,wrap(async(re
   const s=await registerSummary(r);
   const version=JSON.stringify([s.summary.expected,s.summary.opening_cash,s.summary.cash_in,s.summary.cash_out,s.sales.amount,s.summary.reconciliation_accounts]);
   if(req.body?.reconciliation_version!==version)return res.status(409).json({error:'營收或帳戶已變更，請重新載入日結並逐項確認。'});
-  let c;try{c=posRegister.closeRegister(req.body,s.summary,{accounts:s.summary.reconciliation_accounts,labels:s.summary.account_labels,order_total:s.sales.collected==null?undefined:s.sales.collected-(s.summary.online_prepaid?.amount||0)});/* 收款總額（營收＋打賞代收），帳戶實收對得起來 */}catch(e){return res.status(e.status||400).json({error:e.message});}
+  let c;try{c=posRegister.closeRegister(req.body,s.summary,{accounts:s.summary.reconciliation_accounts,labels:s.summary.account_labels,order_total:s.sales.collected==null?undefined:s.sales.collected-(s.summary.online_prepaid?.amount||0)-(s.summary.wallet_paid||0)});/* 收款總額（營收＋打賞代收）扣掉線上預付與錢包折抵，帳戶實收才對得起來 */}catch(e){return res.status(e.status||400).json({error:e.message});}
   const operator=await resolveOperator(req,req.body?.operator_id);
   if(!operator)return res.status(400).json({error:'關帳須輸入員工 PIN，請先選擇有效的操作人員。'});
   const closedBy=operator.name,closedAt=new Date().toISOString();
@@ -9208,6 +9320,7 @@ app.post('/api/admin/orders/sessions/:id/space/refund',auth,adminOnly,requireDb,
     if(invoice.status==='issued'){const cfg=invoiceCfg(o);if(!cfg)return keep(503,noInvoiceCfg(o));
       try{if(!invoice.number)invoice=await ezpayInvoice.searchInvoice(cfg,o,invoice);if(invoice.status==='issued')invoice=await ezpayInvoice.invalidInvoice(cfg,o,invoice,reason);}catch(e){return keep(e.status||502,e.message);}}
     await reverseYanForOrder(client,o.id);
+    await reverseWalletForOrder(client,o.id);
     await client.query("UPDATE table_orders SET status='void',void_reason=$2,voided_by=$3,voided_at=now(),invoice=$4,payer=$5 WHERE id=$1",[o.id,reason,actorOf(req.auth)||'',JSON.stringify(invoice),JSON.stringify({...o.payer,online_refund:rec})]);
     await client.query("UPDATE table_sessions SET status='closed',updated_at=now() WHERE id=$1",[s.id]);
     if(ent)await client.query('DELETE FROM entitlements WHERE id=$1 AND activated_at IS NULL',[ent.id]);

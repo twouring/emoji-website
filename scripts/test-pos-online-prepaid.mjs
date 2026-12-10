@@ -45,7 +45,7 @@ test('接線：三條線上付款入帳後自動開票、排程補開、日結�
   assert.match(server, /accounts\.stripe=\(accounts\.stripe\|\|0\)-onlineAmt/);
   assert.match(server, /order_total:s\.sales\.collected==null\?undefined:s\.sales\.collected-\(s\.summary\.online_prepaid\?\.amount\|\|0\)/);
   assert.match(ops, /\$\{done\?'':shiftRevenueHtml\(r\)\}\$\{prepaidHtml\(r\)\}/);
-  assert.match(ops, /actual-\(\(r\.sales\.collected\?\?r\.sales\.amount\)-\(r\.online_prepaid\?\.amount\|\|0\)\)/);
+  assert.match(ops, /actual-\(\(r\.sales\.collected\?\?r\.sales\.amount\)-\(r\.wallet_paid\|\|0\)-\(r\.online_prepaid\?\.amount\|\|0\)\)/);
 });
 
 test('關帳：扣掉線上預付後帳戶總額對得上', () => {
