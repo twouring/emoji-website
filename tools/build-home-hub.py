@@ -43,6 +43,7 @@ T = {
   lead='咖啡館、深夜食堂、共享工作空間與書店，各自獨立經營，聚在同一個街區。從早上八點到深夜，工程師、設計師、創業者與旅居台灣的人，在這裡進進出出。',
   dir_label='聚落案內', dir_sub='Directory',
   loc='台北市中正區重慶南路一段 11 號・台北車站 Z10 出口斜對面', access=('/access', '怎麼走'),
+  note='先留空，再落筆。',
   roles={'cafe': '日式簡餐與工作咖啡', 'bar': '深夜食堂與餐酒館', 'stay': '共享工作空間', 'book': '貴賓室與閱讀'},
   hours={'cafe': '09:00–18:00', 'bar': '18:00–翌日 03:00', 'stay': '24 小時', 'book': '24 小時'},
   copy={'cafe': '早晨的手沖，午間的日式定食。約人碰面、等車的空檔，都從一杯咖啡開始。',
@@ -77,6 +78,7 @@ T = {
   lead='A café, a late-night diner, a coworking space and a bookshop, each run on its own, gathered on one block. From eight in the morning until late at night, engineers, designers, founders and people living in Taiwan come and go.',
   dir_label='Directory', dir_sub='',
   loc='No. 11, Sec. 1, Chongqing S. Rd · across from Exit Z10, Taipei Main Station', access=('/en/access', 'Directions'),
+  note='Leave space first.',
   roles={'cafe': 'Japanese set meals & working coffee', 'bar': 'Late-night diner & bistro', 'stay': 'Coworking space', 'book': 'Lounge & reading'},
   hours={'cafe': '09:00–18:00', 'bar': '18:00–03:00', 'stay': '24 hours', 'book': '24 hours'},
   copy={'cafe': 'Pour-over in the morning, a Japanese set meal at noon. Meetings and the wait for a train both start with a cup of coffee.',
@@ -111,6 +113,7 @@ T = {
   lead='喫茶、深夜食堂、コワーキング、そして本屋。それぞれが独立して営み、ひとつの街区に集まっています。朝八時から深夜まで、エンジニア、デザイナー、起業家、台湾に暮らす人たちが行き交います。',
   dir_label='集落案内', dir_sub='Directory',
   loc='台北市中正区重慶南路一段11号・台北駅Z10出口の斜め向かい', access=('/ja/access', '行き方'),
+  note='まず余白を置く。',
   roles={'cafe': '和定食とワーキングコーヒー', 'bar': '深夜食堂・ビストロ', 'stay': 'コワーキングスペース', 'book': 'ラウンジと読書'},
   hours={'cafe': '09:00〜18:00', 'bar': '18:00〜翌03:00', 'stay': '24時間', 'book': '24時間'},
   copy={'cafe': '朝はハンドドリップ、昼は和の定食。打ち合わせも、電車までの待ち時間も、一杯のコーヒーから。',
@@ -188,10 +191,15 @@ def block(t, lang):
 <section class="vl-hero" id="top">
   <div class="wrap vl-hero__grid">
     {tate}<div class="vl-hero__copy">
+      <div class="vl-hero__sheet">
+      <span class="cis-tape cis-tape--grid" aria-hidden="true"></span>
       <p class="vl-hero__brand">{t["brand"]}</p>
       <h1>{t["h1"]}</h1>
       <p class="vl-hero__lead">{t["lead"]}</p>
       <p class="vl-hero__loc"><span>{t["loc"]}</span><a href="{t["access"][0]}">{t["access"][1]} →</a></p>
+      <span class="cis-stamp cis-stamp--seal" aria-hidden="true">言</span>
+      </div>
+      <p class="vl-hero__note">{t["note"]}</p>
     </div>
     {directory(t)}
   </div>

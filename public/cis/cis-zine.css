@@ -4,7 +4,7 @@
    黃 #FFDE34 只給書籤緞帶（立即預約）與少量螢光底線。
    ============================================================ */
 
-.cis-page.cis-zine{
+body.cis-zine{
   --zine-desk:#EFE6D2;
   --zine-sheet:#F7F1E4;
   --zine-sheet-2:#FFFBF2;
@@ -27,7 +27,7 @@
   color:var(--zine-ink);
   overflow-x:clip;
 }
-.cis-page.cis-zine::before{
+body.cis-zine::before{
   content:"";
   pointer-events:none;
   position:fixed;
@@ -37,14 +37,15 @@
   mix-blend-mode:multiply;
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.12  0 0 0 0 0.1  0 0 0 0 0.07  0 0 0 .35 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
-.cis-page.cis-zine .skip-link,
-.cis-page.cis-zine header.site-nav,
-.cis-page.cis-zine main,
-.cis-page.cis-zine footer{
+body.cis-zine .skip-link,
+body.cis-zine header.site-nav,
+body.cis-zine main,
+body.cis-zine footer{
   position:relative;
   z-index:2;
 }
-.cis-page.cis-zine .wrap{max-width:1120px;padding-right:96px}
+body.cis-zine{padding-right:64px}
+.cis-page.cis-zine .wrap{max-width:1120px}
 
 /* —— Emoji Yellow 書籤緞帶：本頁唯一黃物件 —— */
 .cis-ribbon{
@@ -99,8 +100,8 @@
   border-top:1.5px solid #1B1A17;
 }
 @media (max-width:720px){
-  .cis-page.cis-zine .wrap{padding-right:64px}
-  .cis-ribbon{width:52px;padding:16px 4px 30px;right:10px}
+  body.cis-zine{padding-right:48px}
+  .cis-ribbon{width:52px;padding:16px 4px 30px;right:8px}
   .cis-ribbon__kana{display:none}
   .cis-ribbon__main{font-size:1.05rem;height:6.2em;letter-spacing:.12em}
 }
@@ -460,4 +461,137 @@
 
 @media (prefers-reduced-motion:reduce){
   .cis-ribbon{transition:none}
+}
+
+/* —— 母品牌官網（首頁／關於／活動等）：同一套紙膠帶語彙 —— */
+body.cis-zine header.site-nav{
+  background:var(--zine-sheet);
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+body.cis-zine header.site-nav.scrolled{
+  background:var(--zine-sheet-2);
+  border-bottom-color:var(--zine-kraft);
+}
+body.cis-zine .site-nav__menu{
+  background:var(--zine-sheet);
+  border:0;
+  border-radius:0;
+  box-shadow:6px 8px 0 rgba(90,70,40,.14);
+}
+
+body.cis-zine .vl-hero{border-bottom:0}
+body.cis-zine .vl-hero__sheet{
+  position:relative;
+  background:var(--zine-sheet);
+  clip-path:var(--torn);
+  padding:36px 32px 32px;
+  filter:drop-shadow(10px 12px 0 var(--zine-kraft));
+}
+body.cis-zine .vl-hero__sheet .cis-tape{top:-12px;left:18%}
+body.cis-zine .vl-hero__sheet .cis-stamp--seal{
+  top:14px;right:14px;bottom:auto;
+  width:72px;height:72px;font-size:1.2rem;
+}
+body.cis-zine .vl-hero__note{
+  margin:16px 8px 0;
+  font-family:var(--zine-hand);
+  font-size:1.2rem;
+  transform:rotate(-4deg);
+}
+body.cis-zine .vl-dir{
+  border:0;
+  background:var(--zine-sheet);
+  clip-path:var(--torn);
+  filter:drop-shadow(8px 10px 0 var(--zine-kraft));
+  position:relative;
+}
+body.cis-zine .vl-dir__label{background:var(--ink)}
+body.cis-zine .vl-dir a{transition:none}
+body.cis-zine .vl-dir a:hover,
+body.cis-zine .vl-dir a:focus-visible{background:var(--zine-sheet-2)}
+body.cis-zine .vl-brand{
+  border-top:0;
+  background:var(--zine-sheet);
+  padding:18px 16px 20px;
+  filter:drop-shadow(6px 8px 0 rgba(90,70,40,.12));
+}
+body.cis-zine .vl-brand__media{
+  background:#FFFEFA;
+  padding:12px 12px 28px;
+  aspect-ratio:auto;
+  overflow:visible;
+}
+body.cis-zine .vl-brand__media img,
+body.cis-zine .vl-brand__media img[width][height]{
+  aspect-ratio:3/2;
+  height:auto;
+}
+body.cis-zine .vl-brand__media::before{
+  content:"";
+  position:absolute;
+  top:-10px;left:28%;
+  width:92px;height:28px;
+  background:url("/cis/assets/zine/washi-grid.svg") repeat;
+  opacity:.85;
+  mix-blend-mode:multiply;
+  transform:rotate(-7deg);
+  z-index:2;
+}
+body.cis-zine .vl-brand:nth-child(even) .vl-brand__media::before{
+  background-image:url("/cis/assets/zine/washi-stripe.svg");
+  transform:rotate(8deg);
+  left:18%;
+}
+body.cis-zine .vl-brand__logo{
+  background:var(--zine-sheet-2);
+  border:0;
+  filter:drop-shadow(4px 5px 0 rgba(90,70,40,.12));
+}
+body.cis-zine .vl-brand dl,
+body.cis-zine .vl-hero__loc,
+body.cis-zine .vl-dayband,
+body.cis-zine .vl-idea__steps,
+body.cis-zine .vl-more__grid,
+body.cis-zine .vl-more__item+.vl-more__item{
+  border-color:var(--zine-kraft);
+}
+body.cis-zine .vl-dayband{
+  background:transparent;
+  border:0;
+}
+body.cis-zine .vl-day li{border-bottom-color:var(--zine-kraft)}
+body.cis-zine .vl-more__grid{border:0}
+body.cis-zine .vl-more__item{
+  background:var(--zine-sheet);
+  filter:drop-shadow(6px 8px 0 rgba(90,70,40,.12));
+  clip-path:var(--torn);
+}
+body.cis-zine .vl-more__item:hover,
+body.cis-zine .vl-more__item:focus-visible{background:var(--zine-sheet-2)}
+body.cis-zine .vl-head p,
+body.cis-zine .vl-hero__lead,
+body.cis-zine .vl-brand__copy{color:var(--ink)}
+
+body.cis-zine .about-hero .about-narrow{
+  background:var(--zine-sheet);
+  clip-path:var(--torn);
+  padding:40px 32px 36px;
+  filter:drop-shadow(10px 12px 0 var(--zine-kraft));
+  max-width:720px;
+}
+body.cis-zine .about-prose .pull{
+  box-shadow:inset 0 -.4em 0 rgba(255,222,52,.55);
+}
+body.cis-zine .about-kk img{
+  border-radius:0;
+  padding:8px 8px 22px;
+  background:#FFFEFA;
+  width:104px;height:auto;
+  filter:drop-shadow(4px 5px 0 rgba(90,70,40,.12));
+}
+
+@media (max-width:760px){
+  body.cis-zine .vl-hero__sheet{padding:28px 20px 24px}
+  body.cis-zine .vl-brand__media::before{width:72px}
 }

@@ -205,10 +205,15 @@
   <div class="wrap vl-hero__grid">
     <p class="vl-tate" aria-hidden="true">台北車站前　人才聚落</p>
     <div class="vl-hero__copy">
+      <div class="vl-hero__sheet">
+      <span class="cis-tape cis-tape--grid" aria-hidden="true"></span>
       <p class="vl-hero__brand"><span class="keep">言文字｜台灣人才聚落</span> <span class="keep">Taiwan Talent Hub</span></p>
       <h1>台北車站旁，<span class="keep">一座<span class="swash">人才聚落</span>。</span></h1>
       <p class="vl-hero__lead">咖啡館、深夜食堂、共享工作空間與書店，各自獨立經營，聚在同一個街區。從早上八點到深夜，工程師、設計師、創業者與旅居台灣的人，在這裡進進出出。</p>
       <p class="vl-hero__loc"><span>台北市中正區重慶南路一段 11 號・台北車站 Z10 出口斜對面</span><a href="/access">怎麼走 →</a></p>
+      <span class="cis-stamp cis-stamp--seal" aria-hidden="true">言</span>
+      </div>
+      <p class="vl-hero__note">先留空，再落筆。</p>
     </div>
     <nav class="vl-dir" aria-label="聚落案內"><p class="vl-dir__label">聚落案內<span lang="en">Directory</span></p><ol><li><a href="#brand-cafe" style="--brand:#984C37"><span class="vl-dir__no">01</span><i aria-hidden="true"></i><b>在咖啡<span lang="en">at cafe</span></b><small>日式簡餐與工作咖啡</small></a></li><li><a href="#brand-bar" style="--brand:#6B8FAB"><span class="vl-dir__no">02</span><i aria-hidden="true"></i><b>三點水<span lang="en">3AM</span></b><small>深夜食堂與餐酒館</small></a></li><li><a href="#brand-stay" style="--brand:#2B4064"><span class="vl-dir__no">03</span><i aria-hidden="true"></i><b>等等空間<span lang="en">Stay Square</span></b><small>共享工作空間</small></a></li><li><a href="#brand-book" style="--brand:#687C70"><span class="vl-dir__no">04</span><i aria-hidden="true"></i><b>約書旅<span lang="en">Rest Book</span></b><small>貴賓室與閱讀</small></a></li></ol></nav>
   </div>
@@ -265,8 +270,6 @@
 </section>
 <!-- HUB:END -->
 
-<!-- ===== 合作夥伴（後台「合作夥伴」管理；伺服器端渲染，無資料則整區隱藏） ===== -->
-<style>.partner-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}.partner-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:120px;padding:18px 14px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);text-decoration:none;text-align:center;transition:border-color .15s}a.partner-card:hover{border-color:var(--ink)}.partner-card img{max-width:100%;max-height:56px;object-fit:contain}.partner-name{font-size:1rem;line-height:1.4}</style>
 <section id="our-partners" hidden style="padding:54px 0">
   <div class="wrap">
     <div class="sec-head reveal">
@@ -277,7 +280,6 @@
     <div id="our-partners-list" class="partner-grid"></div>
   </div>
 </section>
-
 
 <!-- ===== 最新消息／近期活動（後台可管理；伺服器端渲染，無資料則整區隱藏） ===== -->
 <section id="news" hidden style="padding:54px 0">
