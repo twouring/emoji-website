@@ -33,6 +33,7 @@
     repeating-linear-gradient(0deg, transparent 0 46px, rgba(26,34,30,.035) 46px 47px),
     #E8E0C4;
   color: var(--rb-ink);
+  overflow-x: clip;
 }
 .bs--rest-book:lang(ja) { --rb-serif: "EB Garamond", "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif TC", serif; }
 
@@ -54,7 +55,7 @@
 .bs--rest-book { accent-color: var(--rb-act); caret-color: var(--rb-act); scrollbar-color: var(--rb-soft) var(--rb-tone); }
 
 .rb, .rb button { font-family: var(--rb-serif); }
-.rb { overflow: hidden; }
+.rb { overflow: visible; }
 .rb h1, .rb h2, .rb h3, .rb p, .rb figure, .rb dl, .rb dd, .rb ol, .rb ul { margin: 0; }
 .rb h1, .rb h2, .rb h3 { font-family: var(--rb-serif); font-weight: 500; letter-spacing: .04em; color: var(--rb-ink); text-wrap: balance; line-break: strict; }
 .rb:lang(en) h1, .rb:lang(en) h2, .rb:lang(en) h3 { letter-spacing: -.01em; }
@@ -86,7 +87,7 @@
 .rb-hero__bg { position: absolute; inset: 0; z-index: -1; }
 .rb .rb-hero__bg img[width][height] { height: 100%; filter: sepia(.12) saturate(.9); }
 .rb-hero__bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(26, 34, 30, .18) 0%, rgba(26, 34, 30, .08) 35%, rgba(26, 34, 30, .72) 100%); }
-.rb .rb-hero::before { content: ""; position: absolute; top: 0; right: clamp(28px, 8vw, 88px); width: 16px; height: 38%; background: var(--rb-brass); z-index: 2; }
+.rb .rb-hero::before { content: ""; position: absolute; top: 0; left: clamp(28px, 6vw, 72px); width: 36px; height: 46%; background: var(--rb-brass); z-index: 3; clip-path: polygon(0 0, 100% 0, 100% 88%, 50% 100%, 0 88%); filter: drop-shadow(8px 10px 0 var(--rb-kraft)); }
 .rb-hero__in { width: min(100%, calc(var(--rb-max) + var(--rb-m) * 2)); margin-inline: auto; padding: 0 var(--rb-m) clamp(140px, 14vw, 190px); }
 .rb .rb-hero__where { font-size: 1rem; letter-spacing: .2em; color: rgba(255, 255, 255, .86); margin-bottom: 20px; }
 .rb .rb-title { color: #fff; font-size: max(1rem, var(--s-display)); line-height: 1.12; letter-spacing: .06em; }
@@ -276,3 +277,140 @@
 .rb-login{position:relative}
 @media (max-width:1080px){.rb-plan__buy{grid-column:1/-1}}
 .bs--rest-book .bs-parent { color: var(--rb-ink); border-color: var(--rb-line); }
+
+
+/* —— 剪紙加力：切口、底紙、書籤剪口。不改文案。 —— */
+.bs--rest-book {
+  --rb-cut: polygon(0% 1.4%, 3% 0%, 7% 1.8%, 12% 0.2%, 18% 1.6%, 24% 0%, 31% 1.8%, 38% 0.4%, 46% 1.2%, 54% 0%, 62% 1.6%, 70% 0.2%, 78% 1.4%, 86% 0%, 93% 1.6%, 100% 0.4%, 100% 98.4%, 94% 100%, 87% 98.2%, 79% 100%, 71% 98.6%, 63% 100%, 54% 98.2%, 46% 100%, 38% 98.4%, 29% 100%, 21% 98.2%, 13% 100%, 6% 98.6%, 0% 100%);
+  --rb-sheet:
+    0 2px 0 rgba(26,34,30,.08),
+    14px 18px 0 -2px #E7E1C8,
+    28px 34px 0 -8px #CDB892,
+    40px 48px 0 -16px #687C70,
+    0 22px 40px -18px rgba(26,34,30,.32);
+}
+.rb-hero__in { isolation: isolate; }
+.rb .rb-hero__where {
+  display: inline-block;
+  background: var(--rb-moss);
+  color: var(--rb-paper);
+  padding: 8px 16px;
+  clip-path: var(--rb-cut);
+  transform: rotate(-1.6deg);
+  box-shadow: 8px 10px 0 var(--rb-kraft);
+}
+.rb .rb-title {
+  color: var(--rb-ink);
+  background: var(--rb-paper);
+  display: inline-block;
+  max-width: 14em;
+  padding: 18px 26px 20px;
+  clip-path: var(--rb-cut);
+  transform: rotate(-1.8deg);
+  box-shadow:
+    12px 16px 0 -2px var(--rb-kraft),
+    26px 32px 0 -10px var(--rb-moss);
+}
+.rb .rb-hero__sub {
+  display: inline-block;
+  margin-top: 18px;
+  background: var(--rb-brass);
+  color: var(--rb-ink);
+  padding: 10px 18px;
+  clip-path: var(--rb-cut);
+  transform: rotate(1.2deg);
+  box-shadow: 8px 10px 0 var(--rb-kraft);
+}
+.rb .rb-hero__tate {
+  background: var(--rb-paper);
+  color: var(--rb-ink);
+  padding: 16px 10px;
+  clip-path: var(--rb-cut);
+  box-shadow: 8px 10px 0 var(--rb-kraft);
+}
+.rb .rb-plan {
+  overflow: visible;
+  isolation: isolate;
+  clip-path: var(--rb-cut);
+  transform: rotate(-0.7deg);
+}
+.rb .rb-plan::before,
+.rb .rb-plan::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  clip-path: var(--rb-cut);
+}
+.rb .rb-plan::before {
+  inset: 22px -28px -34px 36px;
+  background: var(--rb-kraft);
+  transform: rotate(3.2deg);
+}
+.rb .rb-plan::after {
+  inset: -16px 40px 28px -22px;
+  background: var(--rb-moss);
+  transform: rotate(-2.4deg);
+}
+.rb .rb-band {
+  clip-path: var(--rb-cut);
+  box-shadow:
+    18px 22px 0 -6px var(--rb-kraft),
+    32px 38px 0 -14px var(--rb-paper);
+  transform: rotate(0.4deg);
+}
+.rb .rb-band p {
+  background: var(--rb-paper);
+  color: var(--rb-ink);
+  display: inline-block;
+  padding: 18px 28px;
+  clip-path: var(--rb-cut);
+  transform: rotate(-1.1deg);
+  box-shadow: 10px 12px 0 var(--rb-kraft);
+}
+.rb-price__block {
+  overflow: visible;
+  isolation: isolate;
+  clip-path: var(--rb-cut);
+  transform: rotate(-0.8deg);
+}
+.rb-price__block:nth-child(2) { transform: rotate(0.9deg); }
+.rb-price__block--night { clip-path: var(--rb-cut); }
+.rb-slide__say {
+  background: var(--rb-paper);
+  clip-path: var(--rb-cut);
+  box-shadow: var(--rb-sheet);
+  transform: rotate(0.6deg);
+}
+.rb-slide figure { isolation: isolate; }
+.rb-slide figure::after {
+  content: "";
+  position: absolute;
+  inset: 18px -22px -26px 28px;
+  background: var(--rb-kraft);
+  z-index: -1;
+  clip-path: var(--rb-cut);
+  transform: rotate(2.4deg);
+}
+.rb .rb-faq {
+  clip-path: var(--rb-cut);
+  box-shadow: var(--rb-sheet);
+}
+.rb-colophon {
+  background: var(--rb-paper);
+  padding: 16px 18px !important;
+  clip-path: var(--rb-cut);
+  box-shadow: var(--rb-sheet);
+  transform: rotate(0.5deg);
+}
+.rb-btn, .bs--rest-book .bs-btn {
+  clip-path: polygon(0 8%, 8% 0, 92% 0, 100% 10%, 100% 90%, 92% 100%, 8% 100%, 0 92%);
+}
+@media (max-width: 760px) {
+  .bs--rest-book { overflow-x: clip; }
+  .rb .rb-title, .rb .rb-plan, .rb .rb-band, .rb-slide__say, .rb-price__block, .rb-colophon { transform: none; }
+  .rb .rb-title { max-width: 100%; padding: 14px 16px 16px; }
+  .rb .rb-plan::before, .rb .rb-plan::after, .rb-slide figure::after { display: none; }
+  .rb .rb-hero::before { width: 22px; height: 32%; left: 16px; right: auto; }
+  .rb .rb-hero__tate { padding: 10px 6px; }
+}

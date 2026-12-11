@@ -21,7 +21,18 @@
 .bk-page.bs--rest-book .bk-table .btn,
 .bk-page.bs--rest-book .bk-sec__form .sq-buy { border-radius: 2px; box-shadow: 5px 6px 0 #CDB892; }
 .bk-page.bs--rest-book .bk-hero { position: relative; }
-.bk-page.bs--rest-book .bk-hero::after { content: ""; position: absolute; top: 0; right: clamp(24px, 6vw, 72px); width: 16px; height: 38%; background: #C9A55C; }
+.bk-page.bs--rest-book .bk-hero::after { content: ""; position: absolute; top: 0; right: clamp(24px, 6vw, 72px); width: 32px; height: 46%; background: #C9A55C; clip-path: polygon(0 0, 100% 0, 100% 88%, 50% 100%, 0 88%); filter: drop-shadow(8px 10px 0 #CDB892); }
+.bk-page.bs--rest-book .bk-opt,
+.bk-page.bs--rest-book .bk-list,
+.bk-page.bs--rest-book .bk-go,
+.bk-page.bs--rest-book .bk-table,
+.bk-page.bs--rest-book .bk-sec__form .sq-buylist,
+.bk-page.bs--rest-book .bk-sec__form .sq-member {
+  clip-path: polygon(0% 1.4%, 8% 0%, 18% 1.6%, 32% 0.2%, 48% 1.4%, 64% 0%, 80% 1.6%, 92% 0.4%, 100% 1.2%, 100% 98.4%, 90% 100%, 74% 98.2%, 58% 100%, 42% 98.4%, 26% 100%, 12% 98.2%, 0% 100%);
+  transform: rotate(-0.5deg);
+}
+.bk-page.bs--rest-book .bk-opt:nth-child(2n),
+.bk-page.bs--rest-book .bk-opts li:nth-child(2n) .bk-opt { transform: rotate(0.7deg); }
 
 /* 首屏：品牌色帶＋兩張預約項目卡 */
 .bk-page .bk-hero { padding: clamp(40px, 7vw, 88px) 0 clamp(32px, 5vw, 56px); background: var(--bk-hero); color: var(--bk-on); }
