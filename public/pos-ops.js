@@ -14,6 +14,7 @@ function tabLogs(){ return '<div class="a-sec" id="logs-body"></div>'; }
 let POS_OPT=null,POS_MENU_SCROLL=0,POS_LEFT_SCROLL=0,POS_CATS_LEFT=0;
 let ORDERS_TIMER=null,ORDERS_SEEN=null,PAYREQ_SEEN=null,POS_PAYREQ=null,POS_AA=null,POS_TIMER=null,POS_DATA=null,POS_TABLE='',POS_PICK=null,POS_QTY={},POS_SPLIT={},POS_MEMBER=false,POS_YAN={phone:'',name:'',balance:null},POS_INVOICE={mode:'paper'},POS_METHOD='',POS_CAT='',POS_DISCOUNT=null,POS_DISC_OPEN=false,POS_SVC_WAIVE=null,POS_SVC_OPEN=false,POS_RECEIVED='',RESV_FROM='',RESV_DAYS=7,RESV_EDIT=null,RESV_HOURS=null,RESV_HOURS_ERR='',RESV_HOURS_OPEN=false,RESV_ADD_OPEN=false,SALES_DAY='',HIST_DAY='',HIST_Q='',HIST_OPEN=new Set(),REG_DATA=null,REG_CASH_OPEN=false,REG_CASH_EDIT=null,REG_CLOSE_OPEN=false,REG_COUNT_OPEN=false,REG_OPEN_FORM='',CLOCK_PIN='',CLOCK_MSG=null,SHIFT_WEEK='',SHIFT_FORM={},ATT_FROM='',ATT_TO='',STAFF_EDIT=null;
 let POS_UNSENT_ALERTED=new Set();
+let POS_DINE_ALERTED=new Set();
 const CHECKOUT_TIP='<b>這桌的帳</b><br>品項依點餐人分組；勾選左邊決定這次結哪些，組頭「只結這組」＝各付各的、「結帳全部」＝整桌一起結，「依人數分次收款」＝平均分攤；可分多次收款，全部結清自動清桌。數量旁「−／＋」改份數，品項有「本次結」可只結幾份。<br>'
  +'<b>＋ 加點</b>：展開菜單點品項，備註可點常用的。送單後會出現在「出餐」。<br>'
  +'<b>換桌／併桌、清桌</b>：搬到別桌或合併；客人走了、沒有未結帳的品項才清桌。<br>'
@@ -451,6 +452,9 @@ const ORDER_STATE={placed:'待出餐',paid:'準備中',ready:'可取餐',done:'�
 const IDLE_WARN_MIN=10;
 const idleWarn=s=>!s.takeout&&s.state==='empty'&&s.created_at&&(Date.now()-new Date(s.created_at))>=IDLE_WARN_MIN*60000;
 const UNSENT_WARN_MIN=2;
+/* 在咖啡假日（週六日）內用限時 2 小時：開桌滿 120 分鐘桌卡轉紅、響鈴＋彈窗提醒一次（12/11） */
+const CAFE_DINE_LIMIT_MIN=120;
+const dineOverMin=(s,now=Date.now())=>{if(SCOPE!=='CAFE'||s.takeout||!s.created_at||!cafeWeekend(s.created_at))return null;const m=Math.floor((now-new Date(s.created_at))/60000);return m>=CAFE_DINE_LIMIT_MIN?m-CAFE_DINE_LIMIT_MIN:null;};
 // 只看尚未送出的有效品項；同桌多次加點時，以最早一筆未送單品項開始算。
 const unsentReminder=(s,now=Date.now())=>{
   if(typeof posSpaceOn==='function'&&posSpaceOn())return null;   /* 空間情境（等等空間／約書旅）沒有送單流程，入場單不算未送單（KK 11/17） */
@@ -534,6 +538,16 @@ async function opsThen(fn,msg,reload){try{const out=await fn();toast(typeof msg=
 function ordersBeep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=660;g.gain.value=.2;o.start();o.stop(c.currentTime+.5);}catch(e){}}
 // 未送單提醒使用低→高雙音，和新單的單一提示音明確區別。
 function unsentAlertBeep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),g=c.createGain();g.gain.value=.18;g.connect(c.destination);[440,880].forEach((frequency,i)=>{const o=c.createOscillator();o.frequency.value=frequency;o.connect(g);o.start(c.currentTime+i*.22);o.stop(c.currentTime+i*.22+.16);});}catch(e){}}
+function alertDineOver(sessions){
+  const active=new Map((sessions||[]).map(s=>{const m=dineOverMin(s);return m==null?null:[`${s.id}:${s.created_at}`,{session:s,over:m}];}).filter(Boolean));
+  POS_DINE_ALERTED=new Set([...POS_DINE_ALERTED].filter(k=>active.has(k)));
+  const fresh=[...active].filter(([key])=>!POS_DINE_ALERTED.has(key));
+  if(!fresh.length)return;
+  fresh.forEach(([key])=>POS_DINE_ALERTED.add(key));
+  const tables=fresh.map(([,v])=>`${v.session.table}（已用餐 ${elapsedShort(v.session.created_at)}）`).join('、');
+  unsentAlertBeep();setTimeout(unsentAlertBeep,700);
+  void posConfirm(`假日限時 2 小時，以下桌次已超時：\n${tables}`,{title:'用餐超時提醒',ok:'知道了',cancel:null});
+}
 function alertUnsentOrders(sessions){
   const active=new Map((sessions||[]).map(s=>{const r=unsentReminder(s);return r?.overdue?[`${s.id}:${r.since}`,{session:s,reminder:r}]:null;}).filter(Boolean));
   POS_UNSENT_ALERTED=new Set([...POS_UNSENT_ALERTED].filter(k=>active.has(k)));
@@ -1622,6 +1636,7 @@ async function loadPos(){
   const reqIds=new Set(POS_DATA.sessions.flatMap(s=>(s.pay_requests||[]).map(r=>r.id)));if(PAYREQ_SEEN&&[...reqIds].some(id=>!PAYREQ_SEEN.has(id)))ordersBeep();PAYREQ_SEEN=reqIds;
   // 客人點餐後兩分鐘未送單：POS 只彈一次，送單後同桌再次累積未送單可重新提醒。
   if(TAB==='pos')alertUnsentOrders(POS_DATA.sessions);
+  if(TAB==='pos')alertDineOver(POS_DATA.sessions);
   // 開帳表單打開時不要被 15 秒自動刷新重畫（會清掉正在填的張數）
   if(POS_EDIT&&host.querySelector('.pos-floor-edit')){POS_TIMER=setTimeout(()=>{if(document.getElementById('pos-body')&&TAB==='pos')loadPos();},globalThis.POS_LIVE_OK?60000:15000);return;}
   if(!CHECKOUT_BUSY.size&&((host.dataset.sig!==sig&&!(REG_OPEN_FORM&&host.querySelector('.reg-open-form')))||!host.querySelector('.pos-grid'))){host.dataset.sig=sig;paintPos();}
@@ -1741,7 +1756,9 @@ let LAST_DRAG=0;
 if(typeof document!=='undefined'&&typeof setInterval==='function'&&!globalThis.__posDwellTick)globalThis.__posDwellTick=setInterval(()=>{
   for(const e of document.querySelectorAll?.('.tk-dwell[data-since]')||[])e.textContent=elapsedShort(e.dataset.since);
   for(const e of document.querySelectorAll?.('.pos-unsentwarn[data-unsent-since]')||[]){const m=Math.max(0,Math.floor((Date.now()-new Date(e.dataset.unsentSince))/60000)),overdue=m>=UNSENT_WARN_MIN;e.textContent=`未送單 ${m}分`;e.hidden=!overdue;e.closest('.pos-table')?.classList.toggle('unsentwarn',overdue);}
+  for(const e of document.querySelectorAll?.('.pos-dinewarn[data-dine-since]')||[]){const m=Math.floor((Date.now()-new Date(e.dataset.dineSince))/60000)-CAFE_DINE_LIMIT_MIN,over=m>=0;e.textContent=`超時 ${elapsedShort(new Date(Date.now()-m*60000).toISOString())}`;e.hidden=!over;e.closest('.pos-table')?.classList.toggle('dinewarn',over);}
   if(TAB==='pos'&&POS_DATA?.sessions)alertUnsentOrders(POS_DATA.sessions);
+  if(TAB==='pos'&&POS_DATA?.sessions)alertDineOver(POS_DATA.sessions);
 },15000);
 function bindOrderDrag(host,onDrop){
   // 綁在桌況＋外帶列的共同外層（外帶列在置底按鈕上方，KK 11/7），外帶單也能拖回桌位（轉內用）
@@ -2076,8 +2093,8 @@ function paintPos(){
     const at=s.pickup_at||s.created_at;
     // 點餐人：客人掃碼點餐時填的名字（櫃檯代點不算），最多列 3 個，其餘「等 N 人」
     const who=[...new Set((s.lines||[]).filter(l=>!l.credit_of&&!l.cancelled).map(ordererOf).filter(Boolean))];
-    const unsent=unsentReminder(s);
-    return `<button type="button" class="pos-table pos-ticket ${s.placed?'is-placed':''} ${s.table===POS_TABLE?'on':''} ${s.takeout?'takeout':''} ${s.pay_requests?.length?'payreq':''} ${idleWarn(s)?'idlewarn':''} ${unsent?.overdue?'unsentwarn':''}" data-pos-table="${esc(s.table)}" aria-label="${s.takeout?'外帶 ':''}${esc(s.table)}${s.pay_requests?.length?'，要結帳':''}${unsent?.overdue?'，未送單超過兩分鐘':''}" title="${esc(applicationTime(at||''))}"><span class="tk-head">${s.takeout?`<b>${esc(s.table)}</b>`:''}<span class="pill ${cls}">${label}</span>${s.party_size?`<span class="tk-party">${Number(s.party_size)} 位</span>`:''}</span><span class="tk-time pos-order-time">${s.pickup_at?`取餐 ${esc(clockText(at))}`:s.created_at?`<span class="tk-dwell" data-since="${esc(s.created_at)}">${elapsedShort(s.created_at)}</span>`:'—'}</span>${unsent?`<span class="pos-unsentwarn-tag pos-unsentwarn" data-unsent-since="${esc(unsent.since)}"${unsent.overdue?'':' hidden'}>未送單 ${unsent.minutes}分</span>`:''}${who.length?`<span class="tk-who" title="${esc(who.join('、'))}">${who.slice(0,3).map(n=>`<span class="tk-who-pill">${esc(n)}</span>`).join('')}${who.length>3?`<span class="tk-who-pill tk-who-more">+${who.length-3}</span>`:''}</span>`:''}</button>`;
+    const unsent=unsentReminder(s),dineOver=dineOverMin(s),dineWatch=SCOPE==='CAFE'&&!s.takeout&&s.created_at&&cafeWeekend(s.created_at);
+    return `<button type="button" class="pos-table pos-ticket ${s.placed?'is-placed':''} ${s.table===POS_TABLE?'on':''} ${s.takeout?'takeout':''} ${s.pay_requests?.length?'payreq':''} ${idleWarn(s)?'idlewarn':''} ${unsent?.overdue?'unsentwarn':''} ${dineOver!=null?'dinewarn':''}" data-pos-table="${esc(s.table)}" aria-label="${s.takeout?'外帶 ':''}${esc(s.table)}${s.pay_requests?.length?'，要結帳':''}${unsent?.overdue?'，未送單超過兩分鐘':''}" title="${esc(applicationTime(at||''))}"><span class="tk-head">${s.takeout?`<b>${esc(s.table)}</b>`:''}<span class="pill ${cls}">${label}</span>${s.party_size?`<span class="tk-party">${Number(s.party_size)} 位</span>`:''}</span><span class="tk-time pos-order-time">${s.pickup_at?`取餐 ${esc(clockText(at))}`:s.created_at?`<span class="tk-dwell" data-since="${esc(s.created_at)}">${elapsedShort(s.created_at)}</span>`:'—'}</span>${unsent?`<span class="pos-unsentwarn-tag pos-unsentwarn" data-unsent-since="${esc(unsent.since)}"${unsent.overdue?'':' hidden'}>未送單 ${unsent.minutes}分</span>`:''}${dineWatch?`<span class="pos-dinewarn-tag pos-dinewarn" data-dine-since="${esc(s.created_at)}"${dineOver!=null?'':' hidden'}>超時 ${elapsedShort(new Date(Date.now()-(dineOver||0)*60000).toISOString())}</span>`:''}${who.length?`<span class="tk-who" title="${esc(who.join('、'))}">${who.slice(0,3).map(n=>`<span class="tk-who-pill">${esc(n)}</span>`).join('')}${who.length>3?`<span class="tk-who-pill tk-who-more">+${who.length-3}</span>`:''}</span>`:''}</button>`;
   };
   // 桌位固定：每桌一格（桌號在格頭、不會動）；單卡放在格子裡，可以拖到別的桌位（目標桌有單＝併桌）。外帶單沒有桌位，排在右側直欄
   const slotHtml=t=>`<div class="pos-slot ${layoutPos[t]?'is-placed':''}" data-slot="${esc(t)}"><span class="pos-slot-name">${esc(t)}</span>${cardHtml(byTable.get(t)||{table:t,empty:true})}${byTable.get(t)?`<span class="pos-slot-resv">${resvHtml(t)}</span>`:''}</div>`;
