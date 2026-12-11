@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { renderSpace } = require('../lib/public-render.js');
 
-const SITES = { 'at-cafe': ['atcafe.emoji.tw', '#984C37', 'CAFE'], '3am': ['3am.emoji.tw', '#6B8FAB', 'BAR'], 'stay-square': ['staysquare.emoji.tw', '#2B4064', null], 'rest-book': ['restbook.emoji.tw', '#5A4632', null] };
+const SITES = { 'at-cafe': ['atcafe.emoji.tw', '#984C37', 'CAFE'], '3am': ['3am.emoji.tw', '#050A16', 'BAR'], 'stay-square': ['staysquare.emoji.tw', '#2B4064', null], 'rest-book': ['restbook.emoji.tw', '#5A4632', null] };
 const LANGS = { zh: ['', 'zh-Hant', 'zh_TW'], en: ['en/', 'en', 'en_US'], ja: ['ja/', 'ja', 'ja_JP'] };
 const floors = /[一二三四五]樓|樓上|樓下|樓層|[1-5]F\b|\bfloor\b|階/i;
 const stay = /住宿|過夜|入住|旅館|床位|hotel|hostel|overnight|accommodation|宿泊|ホテル|ベッド/i;
@@ -37,7 +37,7 @@ for (const [slug, [host, color, venue]] of Object.entries(SITES)) {
       assert.ok(html.includes(`og:locale" content="${ogLocale}"`));
       assert.equal((html.match(/class="lang-switch bs-lang/g) || []).length, 2, '頁首與頁尾各一個語言切換');
       assert.ok(html.includes(`hreflang="${htmlLang}" lang="${htmlLang}" aria-current="page"`), '目前語系標 aria-current');
-      assert.ok(html.includes(`content="${color}"`), 'theme-color 用品牌色');
+      assert.ok(html.includes(`content="${color}"`), 'theme-color 對齊頁面底色');
       assert.ok(!/FFDE34/i.test(html), '黃屬母品牌');
       assert.ok(!html.includes('/cis/assets/emoji-h.svg'), '不放母品牌標誌');
       assert.ok(/言文字股份有限公司|emoji Co\., Ltd\./.test(body), '公司名稱');

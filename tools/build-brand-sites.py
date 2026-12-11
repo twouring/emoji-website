@@ -134,7 +134,7 @@ def head(slug, title, desc, ld_override=None):
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="{b['color']}">
+<meta name="theme-color" content="{'#050A16' if slug == '3am' else b['color']}">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{url}">

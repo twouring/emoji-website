@@ -510,6 +510,25 @@
   .bs--3am .tam-combo:hover,.bs--3am .tam-plate:hover,.bs--3am .bs-gallery figure:hover{transform:none}
 }
 
+/* web-design-guidelines：只動 transform/opacity、循環動畫停、對比數字、觸控、安全區、主題色層 */
+html:has(body.bs--3am){color-scheme:dark}
+.bs--3am h1,.bs--3am h2,.bs--3am h3{text-wrap:balance}
+.bs--3am .tam-combo__price,.bs--3am .menu-item__price,.bs--3am .tam-hero .bs-hero__meta b{font-variant-numeric:tabular-nums}
+.bs--3am a,.bs--3am button,.bs--3am .bs-btn,.bs--3am summary{
+  touch-action:manipulation;-webkit-tap-highlight-color:rgba(217,76,45,.28)
+}
+.bs--3am .tam-lightbox,.bs--3am .tam-lightbox[open]{overscroll-behavior:contain}
+.bs--3am .tam-hero__in{
+  padding-left:max(24px,env(safe-area-inset-left));
+  padding-right:max(24px,env(safe-area-inset-right))
+}
+.bs--3am .bs-dock{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.bs--3am .tam-hero.go .tam-hero__photo img{animation:none}
+.bs--3am .cis-wvstage::after{animation:none}
+.bs--3am.cis-js .tam-bites>li.rv .tam-bite,.bs--3am.cis-js .bs-gallery figure.rv img,.bs--3am.cis-js .tam-story__photo.rv img{
+  transition:transform .7s ease
+}
+
 @supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
   .bs--3am .bs-head,.bs--3am .bs-head.is-scrolled,.bs--3am .bs-lang,.bs--3am .tam-hero__copy,.bs--3am .bs-hero__meta,.bs--3am .tam-hero .bs-hero__actions,.bs--3am .bs-gallery figcaption,.bs--3am .bs-menu__jump,.bs--3am .bs-dock,.bs--3am .menu-notice,.bs--3am .tam-lightbox__close,.bs--3am .sq-form,.bs--3am .tam-combo,.bs--3am .tam-combo__body,.bs--3am .tam-plate figcaption,.bs--3am .bs-facts>div,.bs--3am.bk-page .bk-opt,.bs--3am.bk-page .bk-table,.bs--3am.bk-page .bk-go{background:var(--3am-glass-solid)!important}
 }
