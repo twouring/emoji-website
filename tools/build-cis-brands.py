@@ -18,7 +18,7 @@ WWW = "https://www.emoji.tw/"
 A = "/cis/brands/assets"  # absolute asset base, valid on www and on every sub-brand host
 # Sub-brands with their own site: CIS lives at https://<host>/cis
 HOSTS = {"at-cafe": "atcafe.emoji.tw", "3am": "3am.emoji.tw", "stay-square": "staysquare.emoji.tw", "rest-book": "restbook.emoji.tw"}
-UPDATED = "2026-12-11"
+UPDATED = "2026-12-12"
 LANGS = ("zh", "en", "ja")
 HTML_LANG = {"zh": "zh-Hant", "en": "en", "ja": "ja"}
 OG_LOCALE = {"zh": "zh_TW", "en": "en_US", "ja": "ja_JP"}
@@ -98,9 +98,9 @@ BRANDS = [
             "ja": ["3am＋Bistro", "Bistro 右上＋三點水", "Bistro 右上＋シンボル", "三點水＋Bistro", "三點水＋Bistro＋シンボル"],
         },
         "usage_p": {
-            "zh": "三點水依 CIS v1.0（2026-12-08 Sam 核可）。標誌規則比照母品牌；玻璃表面見第 07 節。",
-            "en": "3AM follows CIS v1.0 (approved 2026-12-08). Logo rules match the master brand; glass surfaces are in section 07.",
-            "ja": "三點水は CIS v1.0（2026-12-08 承認）に従います。ロゴ規則はマスターブランドに準じ、ガラス表面は第 07 節です。",
+            "zh": "三點水依 CIS v1.0。標誌規則比照母品牌。表面以 Liquid Glass 為主、Neo-noir 為輔，見第 07、08 節。",
+            "en": "3AM follows CIS v1.0. Logo rules match the master brand. Liquid Glass is the primary surface, neo-noir the supporting mood — sections 07 and 08.",
+            "ja": "三點水は CIS v1.0 に従います。ロゴ規則はマスターブランドに準じます。表面は Liquid Glass が主、Neo-noir が補助。第 07・08 節。",
         },
         "glass": {
             "zh": {
@@ -118,6 +118,14 @@ BRANDS = [
                     ("對比", "玻璃上正文 #ECE8DE、次要 #C9C3B6。不支援 backdrop-filter 或減少透明時，改 rgba(5,10,22,.92)。"),
                     ("不做的", "金屬拉絲、深灰鋼、淺色白玻璃、直角雨窗、壓在主標或 Logo 上。"),
                 ],
+                "examples": [
+                    ("nav", "導覽", "捲動後的頁首"),
+                    ("combo", "套餐卡", "照片上的液態玻璃"),
+                    ("caption", "座位說明", "疊在店內照下緣"),
+                    ("book", "預約卡", "訂位與包場"),
+                    ("chip", "語言切換", "膠囊液態玻璃"),
+                    ("copy", "首屏文案", "浮在料理照上"),
+                ],
             },
             "en": {
                 "title": "Surface · Liquid Glass",
@@ -134,6 +142,14 @@ BRANDS = [
                     ("Contrast", "Body on glass #ECE8DE, secondary #C9C3B6. Without backdrop-filter, or with reduced transparency, use rgba(5,10,22,.92)."),
                     ("Do not", "Brushed metal, grey steel, pale white glass, square rain-window, or covering the wordmark or logo."),
                 ],
+                "examples": [
+                    ("nav", "Navigation", "Header after scroll"),
+                    ("combo", "Combo card", "Liquid glass on a photograph"),
+                    ("caption", "Seating caption", "Along the foot of an interior shot"),
+                    ("book", "Booking cards", "Table and private hire"),
+                    ("chip", "Language switch", "Capsule liquid glass"),
+                    ("copy", "Hero copy", "Floating on the food photograph"),
+                ],
             },
             "ja": {
                 "title": "表面 · Liquid Glass",
@@ -149,6 +165,64 @@ BRANDS = [
                     ("レシピは固定", "rgba(8,14,32,.22)、blur 44px、saturate 190%、brightness 1.08。"),
                     ("コントラスト", "ガラス上の本文は #ECE8DE、補助は #C9C3B6。backdrop-filter 非対応、または透明度を下げる設定では rgba(5,10,22,.92)。"),
                     ("しないこと", "金属ヘアライン、グレーの鋼、白いガラス、直角の雨窓、メインロゴの上に重ねること。"),
+                ],
+                "examples": [
+                    ("nav", "ナビ", "スクロール後のヘッダー"),
+                    ("combo", "セットカード", "写真の上の液状ガラス"),
+                    ("caption", "席のキャプション", "店内写真の下端"),
+                    ("book", "予約カード", "席と貸切"),
+                    ("chip", "言語切替", "カプセルの液状ガラス"),
+                    ("copy", "ヒーロー文", "料理写真の上に浮かせる"),
+                ],
+            },
+        },
+        "noir": {
+            "zh": {
+                "title": "氣氛 · Neo-noir",
+                "p": "Neo-noir 是輔風格，不是第二套表面。它管光、影子與夜的情緒：實色紺底、壓暗的照片、暮藍當冷光、古金當燈、朱橘只出現在行動。Liquid Glass 浮在這層夜之上，不要反過來用玻璃當整頁底。",
+                "demo_b": "Neo-noir",
+                "demo_s": "實色紺 · 壓暗照片 · 燈是金、冷光是暮藍",
+                "token": "kon #050A16 · yakon #0E1024 · dusk #6B8FAB · gold #D8C192 · plum #D94C2D ≤5%",
+                "rule_b": "Neo-noir 為輔",
+                "rule_d": "管光與夜的情緒，不管表面。照片壓暗、實色紺當底、金是燈、暮藍是冷光。不做賽博龐克彩虹。",
+                "rules": [
+                    ("底是夜，不是灰", "整頁底實色紺或夜紺。照片壓暗、對比拉高，像雨後的窗。"),
+                    ("燈與冷光", "古金是燈與高光；暮藍是遠處的冷光。朱橘只給行動鈕。"),
+                    ("影子要夠", "邊緣壓暗、中間留燈。不要把夜拍成白天。"),
+                    ("玻璃浮在夜上", "Liquid Glass 是窗，Neo-noir 是窗外的夜。不要用玻璃鋪滿一頁。"),
+                    ("不做的", "霓虹彩虹、淺色白夜、金屬拉絲、把三點水做成酒吧霓虹招牌。"),
+                ],
+            },
+            "en": {
+                "title": "Mood · Neo-noir",
+                "p": "Neo-noir is the supporting mood, not a second surface. It owns light, shadow and night: solid kon, crushed photographs, dusk blue as cold light, antique gold as lamps, plum only on the action. Liquid Glass floats on that night — never as a page fill.",
+                "demo_b": "Neo-noir",
+                "demo_s": "Solid kon · crushed photos · gold lamps, dusk as cold light",
+                "token": "kon #050A16 · yakon #0E1024 · dusk #6B8FAB · gold #D8C192 · plum #D94C2D ≤5%",
+                "rule_b": "Neo-noir supports",
+                "rule_d": "Owns light and night, not the surface. Crush photos, solid kon grounds, gold as lamps, dusk as cold light. No cyberpunk rainbow.",
+                "rules": [
+                    ("Night, not grey", "Page fills stay solid kon or yakon. Photographs are crushed and contrasty, like a window after rain."),
+                    ("Lamps and cold light", "Antique gold is the lamp. Dusk blue is distant cold light. Plum is only the action."),
+                    ("Keep the shadow", "Vignette the edges, leave the lamp in the middle. Do not grade night into day."),
+                    ("Glass on night", "Liquid Glass is the window; neo-noir is the night outside. Never flood a page with glass."),
+                    ("Do not", "Neon rainbows, pale white night, brushed metal, or turning 3AM into a neon bar sign."),
+                ],
+            },
+            "ja": {
+                "title": "空気 · Neo-noir",
+                "p": "Neo-noir は補助の空気であり、第二の表面ではありません。光と影と夜を担当します。ベタの紺、落とした写真、冷光のダスクブルー、灯りの古金、行動にだけ朱橘。Liquid Glass はその夜の上に浮きます。ページ全体の地にはしません。",
+                "demo_b": "Neo-noir",
+                "demo_s": "ベタの紺 · 落とした写真 · 灯りは金、冷光はダスク",
+                "token": "kon #050A16 · yakon #0E1024 · dusk #6B8FAB · gold #D8C192 · plum #D94C2D ≤5%",
+                "rule_b": "Neo-noir は補助",
+                "rule_d": "光と夜を担当し、表面は担当しません。写真を落とし、地はベタの紺。灯りは金、冷光はダスク。サイバーパンクの虹は使いません。",
+                "rules": [
+                    ("夜であり、灰色ではない", "ページの地はベタの紺か夜紺。写真は落としてコントラストを上げ、雨のあとの窓のように。"),
+                    ("灯りと冷光", "古金は灯り。ダスクブルーは遠い冷光。朱橘は行動ボタンだけ。"),
+                    ("影を残す", "端を落とし、中央に灯り。夜を昼に現像しない。"),
+                    ("ガラスは夜の上", "Liquid Glass は窓、Neo-noir は窓の外の夜。ガラスでページを埋めない。"),
+                    ("しないこと", "ネオンの虹、白い夜、金属ヘアライン、三點水をネオンのバー看板にすること。"),
                 ],
             },
         },
@@ -576,13 +650,24 @@ def brand_page(b, lang):
          "<body>", topbar(lang, urls, s), "<main>"]
     facts = "".join(f'<div><dt>{k}</dt><dd>{v}</dd></div>' for k, v in zip(t["facts"], (b["role"][lang], b["hours"][lang], b["who"][lang])))
     l1, l2, l3 = t["links"]
-    p.append(
-        f'<section class="hero"><div class="wrap hero__grid"><div>'
-        f'<p class="eyebrow">Sub-brand {b["no"]} · {MASTER[lang]}</p>'
-        f'<h1>{b["zh"]}<span class="latin">{b["latin"]}</span></h1><p class="lede">{b["lede"][lang]}</p>'
-        f'<dl class="facts">{facts}</dl>'
-        f'<p class="hero__links"><a href="{b["site"][lang]}">{l1}</a><a href="#logo">{l2}</a><a href="#source">{l3}</a></p></div>'
-        f'<div class="hero__art"><img src="{A}/{s}/preview/logo-0{b["primary"]}.webp" alt="{escape(t["primary_alt"].format(**f))}"></div></div></section>')
+    if s == "3am":
+        p.append(
+            f'<section class="hero hero--noir"><div class="hero--noir__photo" aria-hidden="true">'
+            f'<img src="/brand-sites/assets/3am/spread-1440.webp" alt="" width="1440" height="810"></div>'
+            f'<div class="wrap hero__grid"><div class="lg-pane lg-pane--copy">'
+            f'<p class="eyebrow">Sub-brand {b["no"]} · {MASTER[lang]}</p>'
+            f'<h1>{b["zh"]}<span class="latin">{b["latin"]}</span></h1><p class="lede">{b["lede"][lang]}</p>'
+            f'<dl class="facts">{facts}</dl>'
+            f'<p class="hero__links"><a href="{b["site"][lang]}">{l1}</a><a href="#glass">Liquid Glass</a><a href="#noir">Neo-noir</a></p></div>'
+            f'<div class="hero__art"><img src="{A}/{s}/preview/logo-0{b["primary"]}.webp" alt="{escape(t["primary_alt"].format(**f))}"></div></div></section>')
+    else:
+        p.append(
+            f'<section class="hero"><div class="wrap hero__grid"><div>'
+            f'<p class="eyebrow">Sub-brand {b["no"]} · {MASTER[lang]}</p>'
+            f'<h1>{b["zh"]}<span class="latin">{b["latin"]}</span></h1><p class="lede">{b["lede"][lang]}</p>'
+            f'<dl class="facts">{facts}</dl>'
+            f'<p class="hero__links"><a href="{b["site"][lang]}">{l1}</a><a href="#logo">{l2}</a><a href="#source">{l3}</a></p></div>'
+            f'<div class="hero__art"><img src="{A}/{s}/preview/logo-0{b["primary"]}.webp" alt="{escape(t["primary_alt"].format(**f))}"></div></div></section>')
     # 01 名稱
     p.append(
         f'<section class="sec" id="name"><div class="wrap"><header class="sec__head"><span class="num">01</span><h2>{t["s_name"]}</h2>'
@@ -632,6 +717,8 @@ def brand_page(b, lang):
     usage_rules = list(b["rules"][lang] if "rules" in b else t["rules"])
     if "glass" in b:
         usage_rules.append((b["glass"][lang]["rule_b"], b["glass"][lang]["rule_d"]))
+    if "noir" in b:
+        usage_rules.append((b["noir"][lang]["rule_b"], b["noir"][lang]["rule_d"]))
     if "neo" in b:
         usage_rules.append((b["neo"][lang]["rule_b"], b["neo"][lang]["rule_d"]))
     rr = "".join(f'<div class="rule"><b>{x}</b><p>{d}</p></div>' for x, d in usage_rules)
@@ -654,10 +741,49 @@ def brand_page(b, lang):
     if "glass" in b:
         g = b["glass"][lang]
         specs = "".join(f'<div class="rule"><b>{x}</b><p>{d}</p></div>' for x, d in g["rules"])
+        examples = ""
+        if g.get("examples"):
+            TAM = "/brand-sites/assets/3am/"
+            photos = {
+                "combo": TAM + "bite-karaage-720.webp",
+                "caption": TAM + "seat-vinyl-540.webp",
+                "copy": TAM + "spread-1440.webp",
+                "book": TAM + "bite-beer-720.webp",
+            }
+            bits = []
+            for kind, title, sub in g["examples"]:
+                photo = photos.get(kind)
+                inner = f'<b>{escape(title)}</b><span>{escape(sub)}</span>'
+                if kind == "nav":
+                    bits.append(f'<article class="lg-ex lg-ex--nav"><div class="lg-nav">{inner}</div></article>')
+                elif kind == "chip":
+                    bits.append(f'<article class="lg-ex lg-ex--chip"><div class="lg-chip">{inner}</div></article>')
+                elif photo:
+                    bits.append(
+                        f'<article class="lg-ex lg-ex--{kind}"><div class="lg-ex__photo"><img src="{photo}" alt="" loading="lazy">'
+                        f'<div class="lg-pane">{inner}</div></div></article>')
+                else:
+                    bits.append(f'<article class="lg-ex"><div class="lg-pane">{inner}</div></article>')
+            examples = f'<div class="lg-gallery">{"".join(bits)}</div>'
         p.append(
             f'<section class="sec" id="glass"><div class="wrap"><header class="sec__head"><span class="num">07</span><h2>{g["title"]}</h2>'
             f'<p>{g["p"]}</p></header>'
             f'<div class="glass-demo" aria-hidden="true"><div class="glass-demo__pane"><b>{g["demo_b"]}</b><span>{g["demo_s"]}</span></div></div>'
+            f'{examples}'
+            f'<div class="rules">{specs}</div><p class="note"><code>{g["token"]}</code></p></div></section>')
+    if "noir" in b:
+        g = b["noir"][lang]
+        specs = "".join(f'<div class="rule"><b>{x}</b><p>{d}</p></div>' for x, d in g["rules"])
+        TAM = "/brand-sites/assets/3am/"
+        p.append(
+            f'<section class="sec" id="noir"><div class="wrap"><header class="sec__head"><span class="num">08</span><h2>{g["title"]}</h2>'
+            f'<p>{g["p"]}</p></header>'
+            f'<div class="noir-demo" aria-hidden="true"><div class="noir-demo__pane"><b>{g["demo_b"]}</b><span>{g["demo_s"]}</span></div></div>'
+            f'<div class="noir-shots">'
+            f'<figure class="noir-shot"><img src="{TAM}bite-karaage-720.webp" alt="" loading="lazy"><figcaption>{g["rules"][0][0]}</figcaption></figure>'
+            f'<figure class="noir-shot"><img src="{TAM}seat-vinyl-540.webp" alt="" loading="lazy"><figcaption>{g["rules"][1][0]}</figcaption></figure>'
+            f'<figure class="noir-shot"><img src="{TAM}bite-beer-720.webp" alt="" loading="lazy"><figcaption>{g["rules"][2][0]}</figcaption></figure>'
+            f'</div>'
             f'<div class="rules">{specs}</div><p class="note"><code>{g["token"]}</code></p></div></section>')
     if "neo" in b:
         g = b["neo"][lang]

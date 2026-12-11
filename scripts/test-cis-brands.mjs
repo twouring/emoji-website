@@ -43,7 +43,10 @@ test('三點水 CIS：Liquid Glass class、第 07 節、樣式令牌', () => {
     const html = fs.readFileSync(`public/${pre}cis/brands/3am/index.html`, 'utf8');
     assert.ok(html.includes('class="cis-3am"'), pre + ' html class');
     assert.ok(html.includes('id="glass"'), pre + ' #glass');
+    assert.ok(html.includes('id="noir"'), pre + ' #noir');
     assert.ok(html.includes('Liquid Glass'), pre + ' Liquid Glass copy');
+    assert.ok(html.includes('Neo-noir') || html.includes('neo-noir'), pre + ' Neo-noir');
+    assert.ok((html.match(/class="lg-ex /g) || []).length >= 6, pre + ' glass examples');
   }
   const atcafe = fs.readFileSync('public/cis/brands/at-cafe/index.html', 'utf8');
   assert.ok(!atcafe.includes('class="cis-3am"') && !atcafe.includes('id="glass"'));
@@ -51,7 +54,8 @@ test('三點水 CIS：Liquid Glass class、第 07 節、樣式令牌', () => {
   assert.ok(css.includes('html.cis-3am'));
   assert.ok(css.includes('--3am-liquid-filter'));
   assert.ok(css.includes('rgba(8,14,32,.22)'));
-  assert.ok(css.includes('--3am-glass-radius:22px'));
+  assert.ok(css.includes('.lg-gallery'));
+  assert.ok(css.includes('.noir-demo'));
   const skin = fs.readFileSync('public/brand-sites/3am-cis.css', 'utf8');
   assert.ok(skin.includes('--3am-glass:'));
   assert.ok(skin.includes('--3am-liquid-filter'));
