@@ -227,9 +227,9 @@ BRANDS = [
         },
         # Rest Book ships a finished CIS manual, not a preliminary Illustrator file: its own usage/source copy.
         "usage_p": {
-            "zh": "約書旅依《約書旅 Rest Book 品牌識別手冊 CIS 1.0》（2026-11-04）。以下為摘要，完整規範見原始檔。",
-            "en": "Rest Book follows the Rest Book brand identity manual, CIS 1.0 (2026-11-04). This is a summary; see the source files for the full rules.",
-            "ja": "約書旅は『約書旅 Rest Book ブランドアイデンティティ・マニュアル CIS 1.0』（2026-11-04）に従います。以下は要約で、詳細は元データを参照してください。",
+            "zh": "約書旅依《約書旅 Rest Book 品牌識別手冊 CIS 1.0》（2026-11-04）。以下為摘要；頁面表面見第 07 節。完整規範見原始檔。",
+            "en": "Rest Book follows the Rest Book brand identity manual, CIS 1.0 (2026-11-04). This is a summary; the page surface is in section 07. See the source files for the full rules.",
+            "ja": "約書旅は『約書旅 Rest Book ブランドアイデンティティ・マニュアル CIS 1.0』（2026-11-04）に従います。以下は要約で、ページ表面は第 07 節。詳細は元データを参照してください。",
         },
         "rules": {
             "zh": [
@@ -272,6 +272,70 @@ BRANDS = [
             "ja": "ブランドアイデンティティ・マニュアルとロゴのベクターデータ。印刷、サイズ変更、新しい用途には SVG／PDF から始め、スクリーンショットやロゴタイプの打ち直しはしません。",
         },
         "dl": {"zh": "下載", "en": "Download", "ja": "ダウンロード"},
+        "html_class": "cis-rest-book",
+        "color_p": {
+            "zh": "主色固定霧苔綠 #687C70。版面衍伸為書頁紙、苔墨與書籤銅，走新粗野：直角、3px 框、硬偏移陰影。不用母品牌黃。",
+            "en": "The brand color stays Mist Moss #687C70. Derived page colours — page paper, moss ink and ticket brass — follow neo-brutalism: square corners, a 3px rule, a hard offset shadow. Never the master-brand yellow.",
+            "ja": "ブランドカラーはミストモス #687C70 のまま。派生色（書頁紙、苔墨、しおり銅）はネオブルータリズム：直角、3px の枠、ハードなオフセットシャドウ。マスターブランドの黄色は使いません。",
+        },
+        "derived": [
+            {"hex": "#F3EED9", "rgb": "243 238 217",
+             "name": {"zh": "書頁紙 · Page", "en": "Page paper", "ja": "書頁紙 · Page"},
+             "use": {"zh": "版面底色", "en": "Page background", "ja": "ページの地色"}},
+            {"hex": "#1A221E", "rgb": "26 34 30",
+             "name": {"zh": "苔墨 · Moss ink", "en": "Moss ink", "ja": "苔墨 · Moss ink"},
+             "use": {"zh": "內文、框線與硬陰影", "en": "Body, rules and hard shadows", "ja": "本文、枠、ハードシャドウ"}},
+            {"hex": "#C9A55C", "rgb": "201 165 92",
+             "name": {"zh": "書籤銅 · Ticket brass", "en": "Ticket brass", "ja": "しおり銅 · Ticket brass"},
+             "use": {"zh": "強調、按鈕、書籤色塊", "en": "Emphasis, buttons, ticket blocks", "ja": "強調、ボタン、しおり色面"}},
+        ],
+        "neo": {
+            "zh": {
+                "title": "表面 · 新粗野",
+                "p": "約書旅 CIS 頁的表面是新粗野：書頁紙底、苔墨 3px 直角框、6px 硬偏移陰影、書籤銅當強調。主色仍是霧苔綠，只改衍伸色。標誌三種配色不變。",
+                "demo_b": "硬陰影",
+                "demo_s": "3px 框 · 6px 6px 0 · 直角",
+                "token": "#F3EED9 + #1A221E 3px + 6px 6px 0 #1A221E + #C9A55C",
+                "rule_b": "新粗野表面",
+                "rule_d": "卡片、按鈕、色票、下載列都用直角、3px 苔墨框與硬偏移陰影。主色 #687C70 不變；不用母品牌黃、不加圓角、不做玻璃或漸層。",
+                "rules": [
+                    ("主色鎖定", "霧苔綠 #687C70 只用於標誌、頭像底與大面積品牌色。不改 HEX。"),
+                    ("衍伸三色", "書頁紙 #F3EED9、苔墨 #1A221E、書籤銅 #C9A55C。正文用苔墨，不用霧苔綠當小字。"),
+                    ("直角硬框", "3px 實線、6px 6px 0 硬陰影、圓角 0。hover 時整塊移 3px、陰影縮成 3px。"),
+                    ("不做的", "母品牌黃 #FFDE34、圓角、毛玻璃、漸層、柔邊投影、金屬拉絲。"),
+                ],
+            },
+            "en": {
+                "title": "Surface · Neo-brutalism",
+                "p": "The Rest Book CIS page is neo-brutalist: page-paper ground, a 3px moss-ink square rule, a 6px hard offset shadow, ticket brass for emphasis. The brand colour stays Mist Moss; only derived colours change. The three logo colour versions stay as they are.",
+                "demo_b": "Hard shadow",
+                "demo_s": "3px rule · 6px 6px 0 · square",
+                "token": "#F3EED9 + #1A221E 3px + 6px 6px 0 #1A221E + #C9A55C",
+                "rule_b": "Neo-brutalist surface",
+                "rule_d": "Cards, buttons, swatches and download rows use square corners, a 3px moss-ink rule and a hard offset shadow. Brand colour #687C70 does not change. No master-brand yellow, no radius, no glass, no gradients.",
+                "rules": [
+                    ("Brand colour locked", "Mist Moss #687C70 is for the logo, avatar ground and large brand fields. Do not change the HEX."),
+                    ("Three derived colours", "Page paper #F3EED9, moss ink #1A221E, ticket brass #C9A55C. Body text in moss ink, never Mist Moss at small sizes."),
+                    ("Square hard frame", "3px solid rule, 6px 6px 0 hard shadow, radius 0. On hover the block shifts 3px and the shadow shrinks to 3px."),
+                    ("Never", "Master-brand yellow #FFDE34, rounded corners, frosted glass, gradients, soft drop shadows, brushed metal."),
+                ],
+            },
+            "ja": {
+                "title": "表面 · ネオブルータリズム",
+                "p": "約書旅 CIS ページの表面はネオブルータリズムです。書頁紙の地、苔墨 3px の直角枠、6px のハードなオフセットシャドウ、しおり銅を強調に。ブランドカラーはミストモスのまま、派生色だけ変えます。ロゴの3配色は変更しません。",
+                "demo_b": "ハードシャドウ",
+                "demo_s": "3px 枠 · 6px 6px 0 · 直角",
+                "token": "#F3EED9 + #1A221E 3px + 6px 6px 0 #1A221E + #C9A55C",
+                "rule_b": "ネオブルータリズムの表面",
+                "rule_d": "カード、ボタン、スウォッチ、ダウンロード列は直角、3px 苔墨の枠、ハードなオフセットシャドウ。主色 #687C70 は変えません。マスターブランドの黄色、角丸、ガラス、グラデーションは使いません。",
+                "rules": [
+                    ("主色は固定", "ミストモス #687C70 はロゴ、アイコン背景、大きな色面だけ。HEX は変えません。"),
+                    ("派生3色", "書頁紙 #F3EED9、苔墨 #1A221E、しおり銅 #C9A55C。本文は苔墨。小さな文字にミストモスは使いません。"),
+                    ("直角のハード枠", "3px 実線、6px 6px 0 のハードシャドウ、角丸 0。hover では 3px 移動し、シャドウも 3px に縮みます。"),
+                    ("しないこと", "マスターブランドの黄色 #FFDE34、角丸、すりガラス、グラデーション、柔らかいドロップシャドウ、金属ヘアライン。"),
+                ],
+            },
+        },
     },
 ]
 
@@ -507,7 +571,8 @@ def brand_page(b, lang):
     urls = {l: brand_url(s, l) for l in LANGS}
     logos, avatars = files(s, "logo"), files(s, "avatar")
     f = dict(zh=b["zh"], latin=b["latin"], logo_latin=b["logo_latin"], master=MASTER[lang], name=name(b, lang))
-    p = [head(lang, t["title"].format(**f), t["desc"].format(**f), urls, f'<style>:root{{--brand:{b["color"]}}}</style>', "cis-3am" if s == "3am" else ""),
+    html_cls = b.get("html_class") or ("cis-3am" if s == "3am" else "")
+    p = [head(lang, t["title"].format(**f), t["desc"].format(**f), urls, f'<style>:root{{--brand:{b["color"]}}}</style>', html_cls),
          "<body>", topbar(lang, urls, s), "<main>"]
     facts = "".join(f'<div><dt>{k}</dt><dd>{v}</dd></div>' for k, v in zip(t["facts"], (b["role"][lang], b["hours"][lang], b["who"][lang])))
     l1, l2, l3 = t["links"]
@@ -537,12 +602,24 @@ def brand_page(b, lang):
         f'<div class="pair__item"><span class="label">{t["narrow"]}</span><p>{t["narrow_p"].format(n=b["horizontal"])}</p></div></div>'
         f'<div class="grid grid--logo">{cards}</div><p class="note">{t["logo_note"]}</p></div></section>')
     # 03 色彩
+    color_p = b["color_p"][lang] if "color_p" in b else t["s_color_p"]
+    brand_sw = (f'<div class="sw sw--brand"><div class="sw__chip"></div><div class="sw__meta"><b>{b["color_name"][lang]}</b>'
+                f'<code>{b["color"]}</code><span>RGB {b["rgb"]}</span><span>{t["c_brand"]}</span></div></div>')
+    if "derived" in b:
+        extra_sw = "".join(
+            f'<div class="sw"><div class="sw__chip" style="background:{d["hex"]}"></div><div class="sw__meta"><b>{d["name"][lang]}</b>'
+            f'<code>{d["hex"]}</code><span>RGB {d["rgb"]}</span><span>{d["use"][lang]}</span></div></div>'
+            for d in b["derived"]
+        )
+    else:
+        extra_sw = (
+            f'<div class="sw"><div class="sw__chip" style="background:#FBFAF6;border-bottom:1px solid var(--line)"></div><div class="sw__meta"><b>{t["paper"]}</b><code>#FBFAF6</code><span>RGB 251 250 246</span><span>{t["paper_p"]}</span></div></div>'
+            f'<div class="sw"><div class="sw__chip" style="background:#1B1A17"></div><div class="sw__meta"><b>{t["ink"]}</b><code>#1B1A17</code><span>RGB 27 26 23</span><span>{t["ink_p"]}</span></div></div>'
+        )
     p.append(
         f'<section class="sec" id="color"><div class="wrap"><header class="sec__head"><span class="num">03</span><h2>{t["s_color"]}</h2>'
-        f'<p>{t["s_color_p"]}</p></header>'
-        f'<div class="swatches"><div class="sw sw--brand"><div class="sw__chip"></div><div class="sw__meta"><b>{b["color_name"][lang]}</b><code>{b["color"]}</code><span>RGB {b["rgb"]}</span><span>{t["c_brand"]}</span></div></div>'
-        f'<div class="sw"><div class="sw__chip" style="background:#FBFAF6;border-bottom:1px solid var(--line)"></div><div class="sw__meta"><b>{t["paper"]}</b><code>#FBFAF6</code><span>RGB 251 250 246</span><span>{t["paper_p"]}</span></div></div>'
-        f'<div class="sw"><div class="sw__chip" style="background:#1B1A17"></div><div class="sw__meta"><b>{t["ink"]}</b><code>#1B1A17</code><span>RGB 27 26 23</span><span>{t["ink_p"]}</span></div></div></div>'
+        f'<p>{color_p}</p></header>'
+        f'<div class="swatches">{brand_sw}{extra_sw}</div>'
         f'<p class="note">{b["color_note"][lang] if "color_note" in b else t["color_note"]}</p></div></section>')
     # 04 頭像
     cards = "".join(asset_card(lang, s, "avatar", i, fn, lab, True) for i, (fn, lab) in enumerate(zip(avatars, b["avatars"][lang]), 1))
@@ -555,6 +632,8 @@ def brand_page(b, lang):
     usage_rules = list(b["rules"][lang] if "rules" in b else t["rules"])
     if "glass" in b:
         usage_rules.append((b["glass"][lang]["rule_b"], b["glass"][lang]["rule_d"]))
+    if "neo" in b:
+        usage_rules.append((b["neo"][lang]["rule_b"], b["neo"][lang]["rule_d"]))
     rr = "".join(f'<div class="rule"><b>{x}</b><p>{d}</p></div>' for x, d in usage_rules)
     p.append(
         f'<section class="sec" id="usage"><div class="wrap"><header class="sec__head"><span class="num">05</span><h2>{t["s_usage"]}</h2>'
@@ -579,6 +658,14 @@ def brand_page(b, lang):
             f'<section class="sec" id="glass"><div class="wrap"><header class="sec__head"><span class="num">07</span><h2>{g["title"]}</h2>'
             f'<p>{g["p"]}</p></header>'
             f'<div class="glass-demo" aria-hidden="true"><div class="glass-demo__pane"><b>{g["demo_b"]}</b><span>{g["demo_s"]}</span></div></div>'
+            f'<div class="rules">{specs}</div><p class="note"><code>{g["token"]}</code></p></div></section>')
+    if "neo" in b:
+        g = b["neo"][lang]
+        specs = "".join(f'<div class="rule"><b>{x}</b><p>{d}</p></div>' for x, d in g["rules"])
+        p.append(
+            f'<section class="sec" id="neo"><div class="wrap"><header class="sec__head"><span class="num">07</span><h2>{g["title"]}</h2>'
+            f'<p>{g["p"]}</p></header>'
+            f'<div class="neo-demo" aria-hidden="true"><div class="neo-demo__pane"><b>{g["demo_b"]}</b><span>{g["demo_s"]}</span></div></div>'
             f'<div class="rules">{specs}</div><p class="note"><code>{g["token"]}</code></p></div></section>')
     p += ["</main>", footer(lang), "</body></html>"]
     return "".join(p)
