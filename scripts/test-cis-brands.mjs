@@ -54,6 +54,8 @@ test('三點水 CIS：雨窗玻璃 class、第 07 節、樣式令牌', () => {
   const skin = fs.readFileSync('public/brand-sites/3am-cis.css', 'utf8');
   assert.ok(skin.includes('--3am-glass:'));
   assert.ok(skin.includes('blur(var(--3am-glass-blur))'));
+  assert.ok(skin.includes('.tam-hero__copy') && skin.includes('.bs-gallery figcaption'), '官網浮層也用雨窗玻璃');
+  assert.ok(skin.includes('.tam-combo{background:') && skin.includes('repeating-linear-gradient'), '套餐金屬卡仍在');
 });
 
 test('約書旅：霧苔綠、手冊與標誌包；日文名同中文', () => {
