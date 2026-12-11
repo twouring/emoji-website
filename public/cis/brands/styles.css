@@ -245,3 +245,44 @@ html.cis-3am .foot a{border-bottom-color:var(--3am-glass-line)}
     background:var(--3am-glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none
   }
 }
+
+/* 三點水 CIS 窄螢幕：頁首改格線、按鈕直排、玻璃示範卡可見、長字可斷 */
+html.cis-3am .nav a,html.cis-3am .lang-switch{border-radius:0}
+html.cis-3am .eyebrow{letter-spacing:.12em;overflow-wrap:anywhere}
+html.cis-3am .facts div{grid-template-columns:5.2em minmax(0,1fr)}
+html.cis-3am .facts dd,html.cis-3am .rule p,html.cis-3am .lede,html.cis-3am .note,html.cis-3am .note code{min-width:0;overflow-wrap:anywhere}
+html.cis-3am .rules,html.cis-3am .hero__grid,html.cis-3am .hero__art,html.cis-3am .wrap,html.cis-3am .card{min-width:0}
+html.cis-3am .note code{word-break:break-word}
+@media(max-width:900px){
+  html.cis-3am .hero__art{aspect-ratio:1;max-width:none;width:100%}
+  html.cis-3am .rules{grid-template-columns:1fr}
+}
+@media(max-width:760px){
+  html.cis-3am .top .wrap{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"home lang" "nav nav";
+    align-items:center;gap:8px 12px;min-height:0;padding-top:10px;padding-bottom:10px
+  }
+  html.cis-3am .home{grid-area:home;min-width:0}
+  html.cis-3am .lang-switch{grid-area:lang}
+  html.cis-3am .nav{grid-area:nav;order:0;flex-basis:auto;margin:0;justify-content:flex-start}
+  html.cis-3am .eyebrow{letter-spacing:.06em}
+  html.cis-3am .hero{padding:40px 0 48px}
+  html.cis-3am .hero h1{letter-spacing:.04em}
+  html.cis-3am .hero__links{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+  html.cis-3am .hero__links a{display:flex;align-items:center;justify-content:center;min-height:44px;text-align:center}
+  html.cis-3am .glass-demo{min-height:0;padding:28px 16px;margin-bottom:24px}
+  html.cis-3am .glass-demo__pane{width:100%;padding:20px 18px}
+  html.cis-3am .sec{padding:56px 0}
+  html.cis-3am .rule b,html.cis-3am .rule p{overflow-wrap:anywhere}
+}
+@media(max-width:360px){
+  html.cis-3am .top .wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"home" "lang" "nav"}
+  html.cis-3am .lang-switch{width:100%}
+  html.cis-3am .lang-switch a{flex:1;text-align:center;padding:6px 4px;min-width:0}
+  html.cis-3am .glass-demo{
+    background:
+      radial-gradient(80% 70% at 20% 80%,rgba(107,143,171,.7),transparent 62%),
+      radial-gradient(50% 50% at 90% 20%,rgba(216,193,146,.35),transparent 68%),
+      linear-gradient(165deg,#0B1426 0%,#15243c 48%,#050A16 100%)
+  }
+}
