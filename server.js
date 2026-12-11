@@ -8263,7 +8263,7 @@ app.get('/api/admin/orders/history',auth,adminOnly,requireDb,wrap(async(req,res)
 const dayMinus1=d=>new Date(Date.parse(String(d).slice(0,10)+'T12:00:00Z')-86400e3).toISOString().slice(0,10);
 const liveFloor=()=>dayMinus1(tableOrders.MenuLib.businessDay());
 async function registersOpenMap(client,day){
-  const rows=(await (client||{query:q}).query('SELECT id,venue,opened_by,closed_at FROM pos_registers WHERE closed_at IS NULL AND day>=$1 ORDER BY opened_at',[liveFloor()])).rows;   /* 看帳不看時間（KK 11/5）：還開著的帳不論哪個營業日開的都算開帳中 */
+  const rows=(await (client||{query:q}).query('SELECT id,venue,opened_by,closed_at FROM pos_registers WHERE closed_at IS NULL ORDER BY opened_at')).rows;   /* 目前帳只看未關帳，不以營業日判斷 */
   // 已關帳且當日沒有再開一本的品牌也要擋結帳：取當日最後一本
   const last=(await (client||{query:q}).query('SELECT DISTINCT ON (venue) id,venue,opened_by,closed_at FROM pos_registers WHERE day=$1 ORDER BY venue,opened_at DESC',[day])).rows;
   const map={};for(const r of last)map[r.venue]=r;for(const r of rows)map[r.venue]=r;return map;
@@ -8272,7 +8272,7 @@ const dayParam=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''))?String(v):tableOrder
 const dayRange=day=>{const from=new Date(day+'T03:00:00+08:00');return [from,new Date(+from+86400e3)];};
 async function registerSummary(reg){
   const regDayStr=reg.day instanceof Date?reg.day.toISOString().slice(0,10):String(reg.day).slice(0,10),[from]=dayRange(regDayStr);
-  const orders=await ordersOfDay(regDayStr,'id,table_no,items,amount,payer,tappay,invoice,status,paid_at');   /* 依開帳日認列（KK 11/5） */
+  const orders=await ordersOfRegister(reg,'id,table_no,items,amount,payer,tappay,invoice,status,paid_at');   /* 每一本帳只算自己的開帳～關帳期間 */
   const sales=tableOrders.salesSummary(orders,{venues:[reg.venue],now:from});
   const tipMoves=await tipPayoutCashMoves();
   const moves=(await q('SELECT id,type,amount,reason,staff,receipt_photo,drawer,created_at FROM pos_cash_moves WHERE register_id=$1 ORDER BY created_at',[reg.id])).rows.map(m=>tipMoves.has(m.id)?{...m,locked:'tip'}:m);   /* 打賞支付產生的支出不可在日結改／刪（要對得上打賞帳） */
@@ -8300,6 +8300,12 @@ async function registerSummary(reg){
 const regDay=r=>({...r,day:r.day instanceof Date?r.day.toISOString().slice(0,10):String(r.day).slice(0,10)});
 /* 日期認列依開帳日（KK 11/5）：結帳時間落在同品牌某本帳的開帳～關帳（還沒關＝到現在）之間，就算那本帳的營業日；不在任何帳內才照 03:00 換日 */
 function orderLedgerVenue(o){const it=(Array.isArray(o.items)?o.items:[]).find(l=>l&&l.venue);return it?it.venue:'';}
+/* 帳本小結與關帳必須按個別帳本切分，而不是只按營業日；同日交班後的新帳不可重算前一班。 */
+async function ordersOfRegister(reg,cols){
+  const from=new Date(reg.opened_at),to=reg.closed_at?new Date(reg.closed_at):new Date();
+  const rows=(await q(`SELECT ${cols} FROM table_orders WHERE paid_at>=$1 AND paid_at<$2 ORDER BY paid_at`,[from,to])).rows;
+  const venue=reg.venue;return rows.filter(o=>orderLedgerVenue(o)===venue);
+}
 async function ordersOfDay(day,cols){
   const from=new Date(day+'T03:00:00+08:00'),to=new Date(+from+86400e3),pad=2*86400e3;
   const regs=(await q('SELECT venue,day,opened_at,closed_at FROM pos_registers WHERE opened_at<$2 AND (closed_at IS NULL OR closed_at>$1)',[new Date(+from-pad),new Date(+to+pad)])).rows.map(regDay);
@@ -8336,7 +8342,7 @@ app.get('/api/admin/registers',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   const venues=tableOrders.visibleVenues(req.auth.brands,String(req.query.venue||''));
   const day=dayParam(req.query.day);
   const today=day===tableOrders.MenuLib.businessDay();   /* 看帳不看時間（KK 11/5）：看今天時，前一個營業日還沒關的帳也列進來，當成目前的帳 */
-  const rows=(await q('SELECT * FROM pos_registers WHERE day=$1 OR ($2 AND closed_at IS NULL AND day>=$3) ORDER BY opened_at',[day,today,liveFloor()])).rows.map(regDay).filter(r=>!venues||venues.includes(r.venue));
+  const rows=(await q('SELECT * FROM pos_registers WHERE day=$1 OR ($2 AND closed_at IS NULL) ORDER BY opened_at',[day,today])).rows.map(regDay).filter(r=>!venues||venues.includes(r.venue));
   const openSess=rows.some(r=>!r.closed_at)?(await q("SELECT id,table_no,venue,items,pickup_at,pickup_placed_at,shop_at,created_at FROM table_sessions WHERE status='open'")).rows:[];   /* 當班未結帳（KK 11/7） */
   const out=[];for(const r of rows){const s=await registerSummary(r);const pending=r.closed_at?null:posRegister.pendingRevenue(openSess,r.venue,{serviceCharge:tableOrders.MenuLib.serviceCharge});out.push({...r,pending,...s.summary,cash_sales:s.summary.cash_sales,moves:s.moves,counts:s.counts,last_count:s.counts[0]||null,sales:{orders:s.sales.orders,amount:s.sales.amount,collected:s.sales.collected,tip_amount:s.sales.tip_amount,by_method:s.sales.by_method,voided:s.sales.voided,void_amount:s.sales.void_amount},report:r.closed_at?r.report:s.report});}
   /* 零用金袋餘額（KK 11/17）：11/17 起該品牌所有帳本的零用金收支累計（打賞支付算錢櫃不算） */
@@ -8346,7 +8352,7 @@ app.get('/api/admin/registers',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   const pettyBy={};for(const v of Object.keys(posRegister.PETTY_FUND))if(!venues||venues.includes(v))pettyBy[v]=posRegister.pettyBalance(v,pmoves.filter(m=>m.venue===v));
   const byVenue={};for(const v of posRegister.VENUES){if(venues&&!venues.includes(v))continue;byVenue[v]=out.filter(r=>r.venue===v).slice(-1)[0]||null;}
   // 品牌各自獨立（KK 11/4）：總覽只看看得到的品牌，開關帳不受另一店影響
-  const all=(await q('SELECT id,venue,opened_at,closed_at,keep_cash FROM pos_registers WHERE day=$1 OR ($2 AND closed_at IS NULL AND day>=$3)',[day,today,liveFloor()])).rows.filter(r=>!venues||venues.includes(r.venue));
+  const all=(await q('SELECT id,venue,opened_at,closed_at,keep_cash FROM pos_registers WHERE day=$1 OR ($2 AND closed_at IS NULL)',[day,today])).rows.filter(r=>!venues||venues.includes(r.venue));
   const tablesBy={};for(const v of posRegister.VENUES){if(!venues||venues.includes(v))tablesBy[v]=await openTablesBlockingClose(v);}
   res.json({day,registers:out,current:byVenue,petty_balance:pettyBy,petty_fund:posRegister.PETTY_FUND,drawer_float:posRegister.DRAWER_FLOATS,active_venue:tableOrders.MenuLib.activeVenue(),open_tables_by:tablesBy,open_tables:[...new Set(Object.values(tablesBy).flat())],...posRegister.registerOverview(all)});
 }));
@@ -8357,7 +8363,7 @@ app.post('/api/admin/registers/open',auth,adminOnly,requireDb,wrap(async(req,res
   const client=await pool.connect();
   try{await client.query('BEGIN');await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`,['register:'+day+':'+venue]);
     await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`,['register-open:'+venue]);
-    const open=(await client.query('SELECT id,venue,opened_by FROM pos_registers WHERE venue=$1 AND closed_at IS NULL AND day>=$2 ORDER BY opened_at LIMIT 1',[venue,liveFloor()])).rows[0];   /* 還有沒關的帳（不論哪天開的）就不能再開一本 */
+    const open=(await client.query('SELECT id,venue,opened_by FROM pos_registers WHERE venue=$1 AND closed_at IS NULL ORDER BY opened_at LIMIT 1',[venue])).rows[0];   /* 還有沒關的帳（不論哪天開的）就不能再開一本 */
     const handover=(await client.query('SELECT id,venue,keep_cash FROM pos_registers WHERE day=$1 AND venue=$2 AND closed_at IS NOT NULL ORDER BY closed_at DESC LIMIT 1',[day,venue])).rows[0]||null;
     let row;try{row=posRegister.openRegister(req.body,{venue,open,handover});}catch(e){await client.query('ROLLBACK');return res.status(e.status||400).json({error:e.message});}
     const id=uid('rg_');
@@ -8482,7 +8488,7 @@ app.post('/api/admin/registers/:id/close',auth,adminOnly,requireDb,wrap(async(re
 app.post('/api/admin/registers/:id/reopen',rateLimit({max:20}),auth,adminOnly,requireDb,superOrManagerPin,wrap(async(req,res)=>{
   const r=await loadOpenRegister(req,res);if(!r)return;
   if(!r.closed_at)return res.status(409).json({error:'這本帳還開著。'});
-  const open=(await q('SELECT id,venue FROM pos_registers WHERE venue=$1 AND closed_at IS NULL AND day>=$2 ORDER BY opened_at LIMIT 1',[r.venue,liveFloor()])).rows[0];
+  const open=(await q('SELECT id,venue FROM pos_registers WHERE venue=$1 AND closed_at IS NULL ORDER BY opened_at LIMIT 1',[r.venue])).rows[0];
   if(open)return res.status(409).json({error:'已經另有一本開著的帳，請先關帳。'});
   const id=uid('rg_');
   await q('INSERT INTO pos_registers(id,day,venue,opening_cash,note,opened_by,reopened_at,reopened_by) VALUES($1,$2,$3,$4,$5,$6,now(),$6)',[id,r.day,r.venue,r.keep_cash||0,'重開補單（接 '+r.id+'）',actorOf(req.auth)||'']);
