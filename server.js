@@ -200,7 +200,7 @@ const isAppHost = req => APP_HOSTS.includes(String(req.hostname || '').toLowerCa
 // App 子站只提供 PWA 本身、API、登入與必要靜態檔；其餘頁面（活動、官網）一律回官網，避免兩個網域出現重複內容
 // /host、/host/<eventId>：會員在 App 主辦活動（列表／單場管理），同樣回 m.html 由前端路由
 // /e/<slug>：活動報名頁（規格 v2 §4.1：報名一律在 App），由下方 /e/:slug 路由回 m.html（可訪客瀏覽與報名）
-const APP_HOST_OWN = /^\/($|index\.html$|host($|\/)|e\/[^/]+\/?$|m-host\.js$|m-event\.js$|event-rich\.css$|m($|\/|\.webmanifest$|-sw\.js$|-icon-)|order\/?$|ktv\/?$|menu-lib\.js$|order-lib\.js$|song-picks\.js$|line-handoff\.js$|sso-client\.js$|event-push-sw\.js$|sfx\/|uploads\/|api\/|auth\/|vendor\/|favicon|logo\.png$|cis\/assets\/|brand-sites\/assets\/[\w-]+-avatar\.webp$)/;
+const APP_HOST_OWN = /^\/($|index\.html$|host($|\/)|e\/[^/]+\/?$|m-host\.js$|m-event\.js$|event-rich\.css$|pixel\.js$|m($|\/|\.webmanifest$|-sw\.js$|-icon-)|order\/?$|ktv\/?$|menu-lib\.js$|order-lib\.js$|song-picks\.js$|line-handoff\.js$|sso-client\.js$|event-push-sw\.js$|sfx\/|uploads\/|api\/|auth\/|vendor\/|favicon|logo\.png$|cis\/assets\/|brand-sites\/assets\/[\w-]+-avatar\.webp$)/;
 // 會員 App 活動頁網址：APP_BASE/e/<slug>，可帶 lang（en/ja）與額外查詢字串（例：result=paid&s=…）；Stripe 的 {CHECKOUT_SESSION_ID} 佔位符不可編碼
 const appEventUrl = (slug, lang, extra) => {
   const qs = [['en', 'ja'].includes(lang) ? 'lang=' + lang : '', extra || ''].filter(Boolean).join('&');
@@ -1516,7 +1516,9 @@ async function fulfillAdditionalCheckout(session){
  if(order.status!=='pending_payment'||reg.status!=='registered')return {ignored:true};
  if(session.currency!=='twd'||session.amount_total!==order.amount_due*100)throw new Error('加購付款金額與訂單不符');
  await client.query('UPDATE event_ticket_orders SET stripe_payment_intent_id=$2 WHERE id=$1',[order.id,typeof session.payment_intent==='string'?session.payment_intent:session.payment_intent?.id]);
- await activateAdditionalOrder(client,order,reg);await client.query('COMMIT');return {paid:true};
+ await activateAdditionalOrder(client,order,reg);await client.query('COMMIT');
+ trackPaid('event', session.id, Math.round(Number(session.amount_total) / 100), session.customer_details?.email || session.customer_email);
+ return {paid:true};
  }finally{await client.query('ROLLBACK');client.release();}
 }
 
@@ -1560,6 +1562,7 @@ async function fulfillEventCheckout(session) {
     );
     await client.query('COMMIT');
     notifyRegistration(reg.user_id, reg.event_id);
+    trackPaid('event', session.id, paidTwd, session.customer_details?.email || session.customer_email);
     return { already: false, registrationId: reg.id };
   } catch (e) {
     await client.query('ROLLBACK');
@@ -5329,7 +5332,9 @@ app.post('/api/events/:id/additional-tickets',auth,requireDb,wrap(async(req,res)
  const lang=['en','ja'].includes(req.body?.lang)?'/'+req.body.lang:'',url=SITE_BASE+lang+'/events/'+encodeURIComponent(event.slug);
  const session=await stripe.checkout.sessions.create({mode:'payment',payment_method_types:['card'],customer_email:reg.email,expires_at:Math.floor(Date.now()/1000)+1800,
  line_items:[...(ticketTotalTwd>0?[{price_data:{currency:'twd',unit_amount:ticketTotalTwd*100,product_data:{name:event.title+' · 加購 '+quantity+' 張票'}},quantity:1}]:[]),...(venueFeeTwd>0?[{price_data:{currency:'twd',unit_amount:venueFees.PUBLIC_PER_PERSON_TWD*100,product_data:{name:'場地茶飲費（每張票 NT$'+venueFees.PUBLIC_PER_PERSON_TWD+'，附茶飲一杯）'}},quantity}]:[])],success_url:appEventUrl(event.slug,req.body?.lang,'result=paid&s={CHECKOUT_SESSION_ID}'),cancel_url:appEventUrl(event.slug,req.body?.lang,'result=canceled'),metadata:{kind:'event-additional-tickets',order_id:id,registration_id:reg.id,event_id:event.id,user_id:req.auth.sub}});
- await client.query('UPDATE event_ticket_orders SET stripe_session_id=$2,expires_at=to_timestamp($3) WHERE id=$1',[id,session.id,session.expires_at]);await client.query('COMMIT');res.json({url:session.url,session_id:session.id,order_id:id});
+ await client.query('UPDATE event_ticket_orders SET stripe_session_id=$2,expires_at=to_timestamp($3) WHERE id=$1',[id,session.id,session.expires_at]);await client.query('COMMIT');
+ trackBooking(req, { kind: 'event', brand: 'EMOJI', refId: session.id, value: price });
+ res.json({url:session.url,session_id:session.id,order_id:id});
  }finally{await client.query('ROLLBACK');client.release();}
 }));
 
@@ -5691,6 +5696,7 @@ app.post('/api/events/:id/register', optionalAuth, requireDb, wrap(async (req, r
     );
     await saveDetails();
       await client.query('COMMIT');
+    trackBooking(req, { kind: 'event', brand: 'EMOJI', refId: session.id, value: price });
     res.json({ ok: true, pending: true, registration_id: regId, url: session.url, session_id:session.id, guest });
   } catch (e) {
     await client.query('ROLLBACK');

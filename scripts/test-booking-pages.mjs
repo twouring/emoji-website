@@ -112,8 +112,8 @@ test('server：/book 依 host 分流、語系、sitemap；歸因寫入四種預�
   assert.match(server, /slug \+ '-book\.html'/);
   assert.match(server, /const subs = \['', 'book'\]/);
   assert.match(server, /cis\\\/\?\|book\\\/\?/);
-  for (const kind of ['table', 'hire', 'plan', 'lounge']) assert.match(server, new RegExp(`trackBooking\\(req, \\{ kind: '${kind}'`), kind);
-  for (const kind of ['hire', 'plan', 'lounge']) assert.match(server, new RegExp(`trackPaid\\('${kind}'`), kind + ' 付款完成');
+  for (const kind of ['table', 'hire', 'plan', 'lounge', 'event']) assert.match(server, new RegExp(`trackBooking\\(req, \\{ kind: '${kind}'`), kind);
+  for (const kind of ['hire', 'plan', 'lounge', 'event']) assert.match(server, new RegExp(`trackPaid\\('${kind}'`), kind + ' 付款完成');
   assert.match(server, /bookings: bookingAttr\.summarize\(booked\)/, '歸因 API 回四品牌預約');
   assert.match(server, /name: 'Lead', eventId/, '包場送 Lead');
   assert.match(server, /name: 'Purchase', eventId: `\$\{kind\}-paid-\$\{refId\}`/, '付款完成送 Purchase（event_id 固定可去重）');
@@ -172,4 +172,6 @@ test('/pixel.js：Pixel 關閉時仍提供 EmojiTrack（前端事件 id 不中�
   assert.match(shop, /EmojiTrack\.checkout\(\{ brand: 'STAY', kind: 'plan'/);
   assert.match(read('public/brand-sites/rest-book-shop.js'), /EmojiTrack\.checkout\(\{ brand: 'REST', kind: 'lounge'/);
   assert.match(read('public/reserve.js'), /EmojiTrack\.schedule\(/);
+  assert.match(read('public/m.html'), /<script async src="\/pixel.js"><\/script>/, 'App 載 Pixel');
+  assert.match(read('public/m-event.js'), /EmojiTrack\.checkout\(\{brand:'EMOJI',kind:'event'/, '活動購票送 InitiateCheckout');
 });
