@@ -191,7 +191,8 @@ function mount(o){
   const data=new FormData(f),label=go.textContent;go.disabled=true;go.setAttribute('aria-busy','true');go.textContent=T.busy;document.getElementById('mev-err').hidden=true;
   const body=buildRegisterBody(e,k=>data.get(k),k=>data.getAll(k),{lang,attribution,inviteToken});
   try{const out=await api('/events/'+encodeURIComponent(e.id)+'/register',{method:'POST',body});
-   if(out.url){if(embedded){window.open(out.url,'_blank','noopener');go.textContent=label;go.disabled=false;go.setAttribute('aria-busy','false');return;}location.href=out.url;return;}
+   if(out.url){try{if(window.EmojiTrack){const t=(e.tickets||[]).find(x=>x.id===data.get('ticket_id'));EmojiTrack.checkout({brand:'EMOJI',kind:'event',item:e.slug,value:orderTotal(e,t,Number(data.get('quantity')||1),data.get('amount_twd'))});}}catch(_){}
+    if(embedded){window.open(out.url,'_blank','noopener');go.textContent=label;go.disabled=false;go.setAttribute('aria-busy','false');return;}location.href=out.url;return;}
    inviteToken='';try{sessionStorage.removeItem(INVITE_KEY);}catch{}
    if(out.guest){e.registration_status=out.status||'registered';return renderResult(e,e.registration_status,true);}
    result=out.status||'registered';await load();
@@ -231,7 +232,8 @@ function mount(o){
   f.onsubmit=async ev=>{ev.preventDefault();if(go.disabled)return;const bad=firstInvalid(f);if(bad)return showError(bad.validationMessage||T.req,bad);
    const label=go.textContent,data=new FormData(f);go.disabled=true;go.setAttribute('aria-busy','true');go.textContent=T.busy;
    try{const out=await api('/events/'+encodeURIComponent(e.id)+'/additional-tickets',{method:'POST',body:{lang,quantity:Number(data.get('quantity')||1),ticket_id:data.get('ticket_id')||undefined,amount_twd:data.get('amount_twd')||undefined}});
-    if(out.url){if(embedded){window.open(out.url,'_blank','noopener');go.disabled=false;go.setAttribute('aria-busy','false');go.textContent=label;return;}location.href=out.url;return;}
+    if(out.url){try{if(window.EmojiTrack)EmojiTrack.checkout({brand:'EMOJI',kind:'event',item:e.slug,value:orderTotal(e,selected(),Number(data.get('quantity')||1),data.get('amount_twd'))});}catch(_){}
+     if(embedded){window.open(out.url,'_blank','noopener');go.disabled=false;go.setAttribute('aria-busy','false');go.textContent=label;return;}location.href=out.url;return;}
     toast(T.addDone);await load();
    }catch(err){go.disabled=false;go.setAttribute('aria-busy','false');go.textContent=label;showError(err.message);}};
  }

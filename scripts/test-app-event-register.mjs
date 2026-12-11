@@ -11,7 +11,7 @@ const MEvent = require('../public/m-event.js');
 
 test('App 網域放行 /e/<slug> 與 m-event.js，且 /e/:slug 回 m.html', () => {
   const re = new RegExp(server.match(/const APP_HOST_OWN = \/(.+)\/;/)[1]);
-  for (const ok of ['/e/demo', '/e/demo/', '/host', '/host/e_1', '/m-event.js']) assert.ok(re.test(ok) || ok === '/m-event.js', ok);
+  for (const ok of ['/e/demo', '/e/demo/', '/host', '/host/e_1', '/m-event.js', '/pixel.js']) assert.ok(re.test(ok) || ok === '/m-event.js', ok);
   assert.ok(!re.test('/e/demo/extra'));
   assert.ok(!re.test('/events/demo'), '官網活動頁不在 App 網域重複提供');
   assert.match(server, /app\.get\('\/e\/:slug'/);
