@@ -401,11 +401,87 @@
   .bs--3am .tam-hero__copy{max-width:none;padding:20px 18px;margin:0}
   .bs--3am .bs-hero__meta{position:static;margin-top:12px}
 }
+
+/* 12/12 KK：官網 Liquid Glass 為主、Neo-noir 為輔。玻璃浮在夜之上；整頁底仍實色紺。不做金屬拉絲、淺白玻璃、直角雨窗。 */
+.bs--3am .tam-hero__photo{left:0;right:0}
+.bs--3am .tam-hero__photo img,.bs--3am .tam-hero__photo img[width][height]{
+  object-position:68% 40%;
+  filter:brightness(.66) contrast(1.1) saturate(.88)
+}
+.bs--3am .tam-hero::before{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:
+    radial-gradient(70% 55% at 78% 16%,rgba(216,193,146,.22),transparent 58%),
+    radial-gradient(45% 40% at 8% 88%,rgba(107,143,171,.12),transparent 62%)
+}
+.bs--3am .tam-hero::after{
+  left:0;right:0;width:auto;z-index:1;
+  background:
+    linear-gradient(90deg,rgba(5,10,22,.28) 0%,rgba(5,10,22,.1) 36%,transparent 62%),
+    linear-gradient(0deg,rgba(5,10,22,.4) 0%,transparent 32%,transparent 76%,rgba(5,10,22,.28) 100%)
+}
+.bs--3am .tam-hero .cis-rain{display:none}
+.bs--3am .tam-hero .mt{display:none}
+.bs--3am .tam-hero__copy{max-width:min(36vw,560px)}
+.bs--3am .tam-hero .bs-hero__meta{margin-top:4px}
+
+/* 套餐：桌機改照片鋪底、玻璃文案浮在右側 */
+@media(min-width:1101px){
+  .bs--3am .tam-combo{position:relative;grid-template-columns:minmax(0,1fr);min-height:min(68vh,620px);overflow:hidden}
+  .bs--3am .tam-combo__img{position:absolute;inset:0;z-index:0;aspect-ratio:auto;min-height:100%}
+  .bs--3am .tam-combo__body{
+    position:relative;z-index:1;margin:24px 24px 24px auto;max-width:min(440px,54%);
+    background:var(--3am-liquid-fill),var(--3am-glass);
+    -webkit-backdrop-filter:var(--3am-liquid-filter);backdrop-filter:var(--3am-liquid-filter);
+    border:1px solid var(--3am-glass-border);border-radius:var(--3am-glass-radius);
+    box-shadow:var(--3am-liquid-shine)
+  }
+}
+.bs--3am .tam-combo__img img{filter:brightness(.58) contrast(1.1) saturate(.86)}
+
+/* 盤子、座位、關於照：玻璃說明疊在壓暗夜照上 */
+.bs--3am .tam-plate{position:relative;overflow:hidden;border-radius:var(--3am-glass-radius)}
+.bs--3am .tam-plate__img img{filter:brightness(.72) contrast(1.08) saturate(.92)}
+.bs--3am .tam-plate figcaption{
+  position:absolute;left:0;right:0;bottom:0;margin:0;padding:14px 16px;
+  background:var(--3am-liquid-fill),var(--3am-glass);
+  -webkit-backdrop-filter:var(--3am-liquid-filter);backdrop-filter:var(--3am-liquid-filter);
+  border-top:1px solid var(--3am-glass-border)
+}
+.bs--3am .bs-gallery img,.bs--3am .bs-gallery figure:hover img,.bs--3am .tam-story__photo img{
+  filter:brightness(.62) contrast(1.12) saturate(.84)
+}
+.bs--3am .tam-bite img{filter:brightness(.7) contrast(1.08) saturate(.9)}
+.bs--3am .tam-bites>li{position:relative;overflow:hidden;border-radius:var(--3am-glass-radius)}
+.bs--3am .tam-bites b,.bs--3am .tam-bites span{
+  position:relative;z-index:1
+}
+
+@media(max-width:760px){
+  .bs--3am .tam-hero__in{min-height:100%;justify-content:flex-end;padding-top:80px;padding-bottom:20px}
+  .bs--3am .tam-hero__copy{max-width:none;padding:20px 18px;margin:0}
+  .bs--3am .tam-hero__photo img,.bs--3am .tam-hero__photo img[width][height]{object-position:58% 38%}
+  .bs--3am .tam-hero::after{
+    background:
+      linear-gradient(0deg,rgba(5,10,22,.55) 0%,rgba(5,10,22,.18) 46%,transparent 72%),
+      linear-gradient(180deg,rgba(5,10,22,.35) 0%,transparent 20%)
+  }
+}
+@media(min-width:761px) and (max-width:1100px){
+  .bs--3am .tam-hero__photo{left:0}
+  .bs--3am .tam-hero::after{left:0;right:0;width:auto}
+  .bs--3am .tam-hero__copy{max-width:min(46vw,480px)}
+}
+@media(min-width:1101px){
+  .bs--3am .tam-hero__photo{left:0}
+  .bs--3am .tam-hero::after{left:0;right:0;width:auto}
+}
+
 @supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
-  .bs--3am .bs-head,.bs--3am .bs-head.is-scrolled,.bs--3am .bs-lang,.bs--3am .tam-hero__copy,.bs--3am .bs-hero__meta,.bs--3am .bs-gallery figcaption,.bs--3am .bs-menu__jump,.bs--3am .bs-dock,.bs--3am .menu-notice,.bs--3am .tam-lightbox__close,.bs--3am .sq-form,.bs--3am .tam-combo,.bs--3am .bs-facts>div,.bs--3am.bk-page .bk-opt,.bs--3am.bk-page .bk-table,.bs--3am.bk-page .bk-go{background:var(--3am-glass-solid)!important}
+  .bs--3am .bs-head,.bs--3am .bs-head.is-scrolled,.bs--3am .bs-lang,.bs--3am .tam-hero__copy,.bs--3am .bs-hero__meta,.bs--3am .bs-gallery figcaption,.bs--3am .bs-menu__jump,.bs--3am .bs-dock,.bs--3am .menu-notice,.bs--3am .tam-lightbox__close,.bs--3am .sq-form,.bs--3am .tam-combo,.bs--3am .tam-combo__body,.bs--3am .tam-plate figcaption,.bs--3am .bs-facts>div,.bs--3am.bk-page .bk-opt,.bs--3am.bk-page .bk-table,.bs--3am.bk-page .bk-go{background:var(--3am-glass-solid)!important}
 }
 @media (prefers-reduced-transparency:reduce){
-  .bs--3am .bs-head,.bs--3am .bs-head.is-scrolled,.bs--3am .bs-lang,.bs--3am .tam-hero__copy,.bs--3am .bs-hero__meta,.bs--3am .bs-gallery figcaption,.bs--3am .bs-menu__jump,.bs--3am .bs-dock,.bs--3am .menu-notice,.bs--3am .tam-lightbox__close,.bs--3am .sq-form,.bs--3am .tam-combo,.bs--3am .bs-facts>div,.bs--3am.bk-page .bk-opt,.bs--3am.bk-page .bk-table,.bs--3am.bk-page .bk-go{
+  .bs--3am .bs-head,.bs--3am .bs-head.is-scrolled,.bs--3am .bs-lang,.bs--3am .tam-hero__copy,.bs--3am .bs-hero__meta,.bs--3am .bs-gallery figcaption,.bs--3am .bs-menu__jump,.bs--3am .bs-dock,.bs--3am .menu-notice,.bs--3am .tam-lightbox__close,.bs--3am .sq-form,.bs--3am .tam-combo,.bs--3am .tam-combo__body,.bs--3am .tam-plate figcaption,.bs--3am .bs-facts>div,.bs--3am.bk-page .bk-opt,.bs--3am.bk-page .bk-table,.bs--3am.bk-page .bk-go{
     background:var(--3am-glass-solid)!important;-webkit-backdrop-filter:none;backdrop-filter:none
   }
 }
