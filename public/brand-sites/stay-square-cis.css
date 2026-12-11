@@ -124,7 +124,7 @@ body.ss{margin:0;font-family:var(--f-zh);background:var(--paper);color:var(--ink
 .ss-member{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:var(--cobalt-t);border-radius:16px;padding:16px 20px;margin-bottom:20px}
 .ss-member p{font-size:16px}
 .ss-member__acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.ss-plans{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}.ss-plans--three{grid-template-columns:repeat(3,1fr)}
+.ss-plans{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
 .ss-plan{border-radius:20px;padding:32px;background:#fff;border:2px solid var(--line);display:flex;flex-direction:column;gap:6px}
 .ss-plan--dark{background:var(--navy);color:#fff;border-color:var(--navy)}
 .ss-plan h3{font-size:1.25rem;font-weight:700}
@@ -402,7 +402,6 @@ body.ss{margin:0;font-family:var(--f-zh);background:var(--paper);color:var(--ink
 .ss-plan--dark .ss-plan__scope div:nth-child(1) dt{color:#8FD3B6}
 .ss-plan--dark .ss-plan__scope div:nth-child(2) dt{color:#FFB29E}
 .ss-plan__scope dd{margin:0}
-
 
 /* 開幕季的旋轉活動卡可超出自身視覺框，但不得擴張文件水平捲動範圍 */
 html,body{overflow-x:hidden}

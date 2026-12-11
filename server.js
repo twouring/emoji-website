@@ -71,7 +71,7 @@ const { addonsText, normalizeEventApplication, safeHttpUrl, applicationDeposit, 
 const venueFees = require('./lib/venue-fees');
 const partnersLib = require('./lib/partners');
 const { sendMail, sendMailQuietly, NOTIFY_EMAIL } = require('./lib/mail');
-const { PLAN_PRICE_TWD, SALE_PLANS, RESIDENT_TERM_MONTHS, planIsForSale } = require('./lib/plans');
+const { PLAN_PRICE_TWD, SALE_PLANS, RESIDENT_TERM_MONTHS } = require('./lib/plans');
 const { FEATURED_ID, eventPage, featuredEvent } = require('./lib/event-page');
 const { sendPage, layoutMiddleware, composeEventMeta, resolvePublicHtml } = require('./lib/layout');
 const bookingAttr = require('./lib/booking-attribution');  // 預約歸因（KK 12/8）：四品牌所有預約管道的來源與付款
@@ -1424,7 +1424,7 @@ const SEL_EVENT = `e.id,e.slug,e.title,e.description,e.location,e.translations,e
 const SEL_ENT = `id,user_id,plan,source,source_id,
   purchased_at, activated_at, starts_at, ends_at`;
 const numify = rows => rows.map(r => ({ ...r, amount: r.amount != null ? Number(r.amount) : r.amount }));
-const FLOOR_PLANS = ['opening_unlimited', 'founding_resident_month', 'founding_resident_year', 'day_4h', 'day_12h', 'month', 'quarter', 'year', 'year_promo']; // 後台補發可用；線上販售只限 SALE_PLANS
+const FLOOR_PLANS = ['day_4h', 'day_12h', 'month', 'quarter', 'year', 'year_promo']; // 後台補發可用；線上販售只限 SALE_PLANS
 const PROMO_SALE_END = '2026-12-31'; // 開幕優惠（年會員 18 個月）售止日，含當日
 const promoOpen = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10) <= PROMO_SALE_END;
 
@@ -1626,13 +1626,10 @@ async function fulfillPlanCheckout(session) {
   try {
     await client.query('BEGIN');
     const id = uid('en_');
-    const immediate = meta.plan === 'founding_resident_month' || meta.plan === 'founding_resident_year';
-    const activatedAt = immediate ? new Date() : null;
-    const endsAt = activatedAt ? endsAtAfterActivation(meta.plan, activatedAt) : null;
     const inserted = (await client.query(
-      `INSERT INTO entitlements (id,user_id,plan,source,source_id,purchased_at,activated_at,starts_at,ends_at)
-       VALUES ($1,$2,$3,'stripe',$4,now(),$5,$5,$6) ON CONFLICT (source,source_id) DO NOTHING RETURNING id`,
-      [id, meta.user_id, meta.plan, session.id, activatedAt, endsAt])).rows[0];
+      `INSERT INTO entitlements (id,user_id,plan,source,source_id,purchased_at)
+       VALUES ($1,$2,$3,'stripe',$4,now()) ON CONFLICT (source,source_id) DO NOTHING RETURNING id`,
+      [id, meta.user_id, meta.plan, session.id])).rows[0];
     const user = (await client.query('SELECT id,name,phone,phone_e164 FROM users WHERE id=$1', [meta.user_id])).rows[0];
     const amount = PLAN_PRICE_TWD[meta.plan];
     const built = await stayPlanLines(meta.plan, amount);
@@ -1695,7 +1692,7 @@ async function fulfillResidentInvoice(invoiceOrId) {
 }
 
 /* ---------- 交易通知信（失敗只記 log） ---------- */
-const PLAN_LABEL = { opening_unlimited: '開幕季單日不限時', founding_resident_month: '創始進駐方案 1 個月', founding_resident_year: '創始進駐方案 12 個月', day_4h: '單日 4 小時', day_12h: '單日 12 小時', resident: '進駐方案', month: '月會員', quarter: '季會員', year: '年會員', founding: '創始會員', year_promo: '開幕優惠 年會員 18 個月' };
+const PLAN_LABEL = { day_4h: '單日 4 小時', day_12h: '單日 12 小時', resident: '進駐方案', month: '月會員', quarter: '季會員', year: '年會員', founding: '創始會員', year_promo: '開幕優惠 年會員 18 個月' };
 const fmtTaipei = d => d ? new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(d)) : '';
 const fmtTaipeiDate = d => d ? new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(d)) : '';
 const appKind = a => a.kind === 'business' ? '企業包場' : '社群活動';
@@ -1781,13 +1778,8 @@ async function notifyPlanPurchased(userId, plan) {
     const u = await userContact(userId); if (!u || !u.email) return;
     const how = plan === 'resident'
       ? `進駐方案為年約 12 期，每月自動扣款 NT$${PLAN_PRICE_TWD.resident.toLocaleString('en-US')}，付款後立即生效；到等等空間櫃檯出示會員 App 的會員卡即可入場。`
-      : plan === 'founding_resident_month'
-        ? '創始進駐方案一次付清 NT$3,000，付款後立即生效，效期 1 個月；到等等空間櫃檯出示會員 App 的會員卡即可入場。'
-        : plan === 'founding_resident_year'
-          ? '創始進駐方案一次付清 NT$30,000，付款後立即生效，效期 12 個月；到等等空間櫃檯出示會員 App 的會員卡即可入場。'
-          : '請到等等空間櫃檯出示會員 App 的會員卡，掃碼入場後才開始計時。';
-    const recurring = plan === 'resident' ? '／月' : '';
-    const text = `${u.name || ''} 您好，\n\n您已購買「${PLAN_LABEL[plan] || plan}」（NT$${PLAN_PRICE_TWD[plan].toLocaleString('en-US')}${recurring}）。\n\n${how}\n會員 App：${APP_BASE}/\n\n言文字｜台灣人才聚落`;
+      : '請到等等空間櫃檯出示會員 App 的會員卡，掃碼入場後才開始計時。';
+    const text = `${u.name || ''} 您好，\n\n您已購買「${PLAN_LABEL[plan] || plan}」（NT$${PLAN_PRICE_TWD[plan].toLocaleString('en-US')}${plan === 'resident' ? '／月' : ''}）。\n\n${how}\n會員 App：${APP_BASE}/\n\n言文字｜台灣人才聚落`;
     await sendMailQuietly({ to: u.email, subject: `[言文字] 方案已購買：${PLAN_LABEL[plan] || plan}`, text, replyTo: NOTIFY_EMAIL });
   } catch (e) { console.error('[mail] 方案通知失敗：', e.message); }
 }
@@ -6448,8 +6440,7 @@ app.post('/api/me/plans/checkout', auth, requireDb, wrap(async (req, res) => {
   if (!req.auth.sub) return res.status(403).json({ error: '請以會員身分登入。' });
   if (!stripe) return res.status(503).json({ error: '購買功能尚未開通（未設定 Stripe）。' });
   const plan = String(req.body?.plan || '');
-  if (!SALE_PLANS.includes(plan)) return res.status(FLOOR_PLANS.includes(plan) ? 410 : 400).json({ error: FLOOR_PLANS.includes(plan) ? '這個方案已停售，請改選目前可購買方案。' : '未知方案。' });
-  if (!planIsForSale(plan)) return res.status(410).json({ error: '此特別方案的申購期間已結束。' });
+  if (!SALE_PLANS.includes(plan)) return res.status(FLOOR_PLANS.includes(plan) ? 410 : 400).json({ error: FLOOR_PLANS.includes(plan) ? '這個方案已停售，請改選進駐方案或單日方案。' : '未知方案。' });
   const user = (await q(`SELECT email FROM users WHERE id=$1`, [req.auth.sub])).rows[0];
   const meta = { kind: 'plan', plan, user_id: req.auth.sub, src: srcOf(req) || undefined };
   if (plan === 'resident') {
@@ -6477,13 +6468,6 @@ app.post('/api/me/plans/checkout', auth, requireDb, wrap(async (req, res) => {
     trackBooking(req, { kind: 'plan', brand: 'STAY', refId: session.id, value: PLAN_PRICE_TWD.resident });
     return res.json({ url: session.url });
   }
-  const oneTimeDescription = plan === 'opening_unlimited'
-    ? '開幕季特別活動：2026/12/31 前單日不限時使用；首次入場時啟用，活動結束即失效。'
-    : plan === 'founding_resident_month'
-      ? '創始進駐方案：一次付清 NT$3,000，付款後立即生效，效期 1 個月。'
-      : plan === 'founding_resident_year'
-        ? '創始進駐方案：一次付清 NT$30,000，付款後立即生效，效期 12 個月。'
-        : plan.startsWith('day_') ? '等等空間單日方案，首次進場啟用' : '會員可使用等等空間共享工作區、電話亭與自助吧（會議室另外租借）';
   const session = await stripe.checkout.sessions.create({
     mode: 'payment',
     payment_method_types: ['card'],
@@ -6491,7 +6475,7 @@ app.post('/api/me/plans/checkout', auth, requireDb, wrap(async (req, res) => {
     line_items: [{
       price_data: {
         currency: 'twd',
-        product_data: { name: `等等空間 Stay Square 方案｜${PLAN_LABEL[plan]}`, description: oneTimeDescription },
+        product_data: { name: `等等空間 Stay Square 方案｜${PLAN_LABEL[plan]}`, description: plan.startsWith('day_') ? '等等空間單日方案，首次進場啟用' : '會員可使用等等空間共享工作區、電話亭與自助吧（會議室另外租借）' },
         unit_amount: PLAN_PRICE_TWD[plan] * 100,
       },
       quantity: 1,

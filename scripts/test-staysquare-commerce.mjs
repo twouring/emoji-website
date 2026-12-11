@@ -6,18 +6,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { STAY_ZONES, quoteZoneFee, quoteStayHire, stayHireTimeError, STAY_CATERING, STAY_EQUIPMENT, OUTSIDE_FOOD_FEE } = require('../lib/venue-fees.js');
 const { normalizeEventApplication, applicationDeposit, applicationVenueText, addonsText } = require('../lib/event-applications.js');
-const { PLAN_PRICE_TWD, SALE_PLANS, planIsForSale } = require('../lib/plans.js');
-
-test('開幕季與創始進駐方案：價格、可售期間與權益期限固定', () => {
-  assert.equal(PLAN_PRICE_TWD.opening_unlimited, 200);
-  assert.equal(PLAN_PRICE_TWD.founding_resident_month, 3000);
-  assert.equal(PLAN_PRICE_TWD.founding_resident_year, 30000);
-  for (const plan of ['opening_unlimited', 'founding_resident_month', 'founding_resident_year']) assert.ok(SALE_PLANS.includes(plan), plan + ' 可在線上銷售');
-  assert.equal(planIsForSale('opening_unlimited', new Date('2026-12-31T15:59:59.999Z')), true, '開幕季至台北時間 12/31 結束');
-  assert.equal(planIsForSale('opening_unlimited', new Date('2026-12-31T16:00:00.000Z')), false, '開幕季跨入 1/1 後停止');
-  assert.equal(planIsForSale('founding_resident_year', new Date('2027-01-31T15:59:59.999Z')), true, '創始方案至台北時間 1/31 結束');
-  assert.equal(planIsForSale('founding_resident_year', new Date('2027-01-31T16:00:00.000Z')), false, '創始方案跨入 2/1 後停止');
-});
+const { PLAN_PRICE_TWD, SALE_PLANS } = require('../lib/plans.js');
 
 test('開幕季區塊獨立呈現兩個活動方案，創始進駐標示 24 小時權益且付款尚未開放', () => {
   for (const dir of ['', 'en/', 'ja/']) {
@@ -40,6 +29,7 @@ test('常駐方案保留單日 4 小時、12 小時與進駐月繳', () => {
       assert.match(membership, /data-plan="day_4h"/, file + ' 單日 4 小時');
       assert.match(membership, /data-plan="day_12h"/, file + ' 單日 12 小時');
       assert.match(membership, /data-plan="resident"/, file + ' 進駐');
+      assert.match(membership, /3,000/, file + ' 進駐仍為 NT$3,000');
       assert.doesNotMatch(membership, /data-plan="opening_unlimited"/, file + ' 開幕季不佔常駐方案區');
     }
   }
