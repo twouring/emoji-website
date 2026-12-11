@@ -36,7 +36,9 @@ test('飲料規格依供應方式限制；熱飲不顯示冰塊、冷飲不提�
   assert.deepEqual(sparkling.map(g => g.key), ['ice'], '氣泡飲不可調甜度');
   const matchaIchigo = O.optionGroups({ cat: 'BEVERAGE', zh: '宇治抹茶草莓牛乳', en: 'Uji Matcha Strawberry Milk' }, 'zh');
   assert.deepEqual(matchaIchigo.map(g => g.key), ['ice'], '宇治抹茶草莓牛乳只能冰');
-  assert.deepEqual(sparkling.find(g => g.key === 'ice').choices, ['正常冰', '少冰']);
+  const lovingFeeling = O.optionGroups({ cat: 'BEVERAGE', zh: '戀愛的感覺', en: 'That Loving Feeling' }, 'zh');
+  assert.deepEqual(lovingFeeling.map(g => g.key), ['ice'], '戀愛的感覺只能冰');
+  assert.deepEqual(lovingFeeling.find(g => g.key === 'ice').choices, ['正常冰', '少冰']);
   assert.deepEqual(latte.find(g => g.key === 'ice').choices, ['正常冰', '少冰'], '所有飲品冰塊僅正常冰／少冰（11/18 拔除去冰）');
   for (const l of ['en', 'ja', 'ko']) assert.equal(O.optionGroups({ cat: 'COFFEE', zh: '拿鐵咖啡' }, l).find(g => g.key === 'ice').choices.length, 2);
   assert.equal(O.optionZh('Ice：No ice (small crushed ice)'), '冰塊：去冰（有小碎冰）', '舊單據的去冰仍可翻回中文');
