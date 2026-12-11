@@ -458,8 +458,25 @@
 }
 
 @media(max-width:760px){
-  .bs--3am .tam-hero__in{min-height:100%;justify-content:flex-end;padding-top:80px;padding-bottom:20px}
-  .bs--3am .tam-hero__copy{max-width:none;padding:20px 18px;margin:0}
+  .bs--3am .tam-hero__in{min-height:100%;justify-content:flex-end;padding-top:72px;padding-bottom:16px;gap:14px}
+  .bs--3am .tam-hero__copy{
+    max-width:none;margin:0;padding:0;
+    background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;
+    border:0;box-shadow:none;border-radius:0
+  }
+  .bs--3am .tam-hero h1{text-shadow:0 2px 16px rgba(5,10,22,.7)}
+  .bs--3am .tam-hero .bs-hero__lede{color:var(--3am-text);text-shadow:0 1px 10px rgba(5,10,22,.65);max-width:32em}
+  .bs--3am .tam-hero .bs-hero__meta,
+  .bs--3am .tam-hero .bs-hero__actions{
+    isolation:isolate;width:100%;
+    background:var(--3am-liquid-fill),var(--3am-glass);
+    -webkit-backdrop-filter:var(--3am-liquid-filter);backdrop-filter:var(--3am-liquid-filter);
+    border:1px solid var(--3am-glass-border);border-radius:var(--3am-glass-radius);
+    box-shadow:var(--3am-liquid-shine)
+  }
+  .bs--3am .tam-hero .bs-hero__meta{padding:12px 16px}
+  .bs--3am .tam-hero .bs-hero__actions{padding:10px;gap:10px}
+  .bs--3am .tam-hero .bs-hero__actions .bs-btn{min-height:48px}
   .bs--3am .tam-hero__photo img,.bs--3am .tam-hero__photo img[width][height]{object-position:58% 38%}
   .bs--3am .tam-hero::after{
     background:
@@ -477,11 +494,27 @@
   .bs--3am .tam-hero::after{left:0;right:0;width:auto}
 }
 
+/* uiux-pro-max 校正：Liquid Glass 給導覽／操作／浮卡；內容另層；對比 4.5:1；焦點 2px；觸控 48px／間距 8px+；不過度動畫 */
+.bs--3am{color-scheme:dark}
+.bs--3am a:focus-visible,.bs--3am .bs-btn:focus-visible,.bs--3am button:focus-visible{
+  outline:2px solid var(--3am-sakura-light);outline-offset:2px
+}
+.bs--3am .tam-hero .bs-hero__lede{color:var(--3am-text)}
+.bs--3am .tam-hero .bs-hero__actions{gap:12px}
+@media(hover:hover) and (pointer:fine){
+  .bs--3am .tam-combo,.bs--3am .tam-plate,.bs--3am .bs-gallery figure{transition:transform 400ms var(--3am-ease)}
+  .bs--3am .tam-combo:hover,.bs--3am .tam-plate:hover,.bs--3am .bs-gallery figure:hover{transform:scale(1.02)}
+}
+@media (prefers-reduced-motion:reduce){
+  .bs--3am .tam-combo,.bs--3am .tam-plate,.bs--3am .bs-gallery figure{transition:none}
+  .bs--3am .tam-combo:hover,.bs--3am .tam-plate:hover,.bs--3am .bs-gallery figure:hover{transform:none}
+}
+
 @supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
-  .bs--3am .bs-head,.bs--3am .bs-head.is-scrolled,.bs--3am .bs-lang,.bs--3am .tam-hero__copy,.bs--3am .bs-hero__meta,.bs--3am .bs-gallery figcaption,.bs--3am .bs-menu__jump,.bs--3am .bs-dock,.bs--3am .menu-notice,.bs--3am .tam-lightbox__close,.bs--3am .sq-form,.bs--3am .tam-combo,.bs--3am .tam-combo__body,.bs--3am .tam-plate figcaption,.bs--3am .bs-facts>div,.bs--3am.bk-page .bk-opt,.bs--3am.bk-page .bk-table,.bs--3am.bk-page .bk-go{background:var(--3am-glass-solid)!important}
+  .bs--3am .bs-head,.bs--3am .bs-head.is-scrolled,.bs--3am .bs-lang,.bs--3am .tam-hero__copy,.bs--3am .bs-hero__meta,.bs--3am .tam-hero .bs-hero__actions,.bs--3am .bs-gallery figcaption,.bs--3am .bs-menu__jump,.bs--3am .bs-dock,.bs--3am .menu-notice,.bs--3am .tam-lightbox__close,.bs--3am .sq-form,.bs--3am .tam-combo,.bs--3am .tam-combo__body,.bs--3am .tam-plate figcaption,.bs--3am .bs-facts>div,.bs--3am.bk-page .bk-opt,.bs--3am.bk-page .bk-table,.bs--3am.bk-page .bk-go{background:var(--3am-glass-solid)!important}
 }
 @media (prefers-reduced-transparency:reduce){
-  .bs--3am .bs-head,.bs--3am .bs-head.is-scrolled,.bs--3am .bs-lang,.bs--3am .tam-hero__copy,.bs--3am .bs-hero__meta,.bs--3am .bs-gallery figcaption,.bs--3am .bs-menu__jump,.bs--3am .bs-dock,.bs--3am .menu-notice,.bs--3am .tam-lightbox__close,.bs--3am .sq-form,.bs--3am .tam-combo,.bs--3am .tam-combo__body,.bs--3am .tam-plate figcaption,.bs--3am .bs-facts>div,.bs--3am.bk-page .bk-opt,.bs--3am.bk-page .bk-table,.bs--3am.bk-page .bk-go{
+  .bs--3am .bs-head,.bs--3am .bs-head.is-scrolled,.bs--3am .bs-lang,.bs--3am .tam-hero__copy,.bs--3am .bs-hero__meta,.bs--3am .tam-hero .bs-hero__actions,.bs--3am .bs-gallery figcaption,.bs--3am .bs-menu__jump,.bs--3am .bs-dock,.bs--3am .menu-notice,.bs--3am .tam-lightbox__close,.bs--3am .sq-form,.bs--3am .tam-combo,.bs--3am .tam-combo__body,.bs--3am .tam-plate figcaption,.bs--3am .bs-facts>div,.bs--3am.bk-page .bk-opt,.bs--3am.bk-page .bk-table,.bs--3am.bk-page .bk-go{
     background:var(--3am-glass-solid)!important;-webkit-backdrop-filter:none;backdrop-filter:none
   }
 }
