@@ -168,3 +168,80 @@ td i{display:inline-block;width:12px;height:12px;margin-right:8px;vertical-align
   .moji{flex-direction:column;align-items:flex-start}
   .dl{padding:10px 14px}
 }
+
+/* 三點水 CIS：雨窗玻璃（glassmorphism）。只作用 html.cis-3am，不改其他子品牌。 */
+html.cis-3am{
+  --ink:#ECE8DE;--ink-soft:#C9C3B6;--muted:#A9A396;--paper:#050A16;--paper-alt:#0E1024;
+  --card:rgba(8,14,32,.36);--line:#1F2A48;--ink-surface:rgba(8,14,32,.36);--on-ink:#ECE8DE;--on-ink-soft:#C9C3B6;
+  --3am-glass:rgba(8,14,32,.36);--3am-glass-solid:rgba(5,10,22,.94);--3am-glass-line:rgba(216,193,146,.42);
+  --3am-glass-blur:28px
+}
+html.cis-3am body{
+  background:
+    radial-gradient(90vw 70vh at 88% -6%,rgba(107,143,171,.38),transparent 58%),
+    radial-gradient(70vw 50vh at 12% 108%,rgba(180,154,106,.16),transparent 52%),
+    radial-gradient(40vw 30vh at 50% 40%,rgba(107,143,171,.1),transparent 70%),
+    var(--paper);
+  color:var(--ink)
+}
+html.cis-3am .top{
+  background:var(--3am-glass);
+  -webkit-backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);
+  backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);
+  border-bottom:1px solid var(--3am-glass-line);
+  box-shadow:inset 0 1px 0 rgba(236,232,222,.22)
+}
+html.cis-3am .lang-switch{background:var(--3am-glass);border-color:var(--3am-glass-line)}
+html.cis-3am .lang-switch a[aria-current]{background:#D8C192;color:#050A16}
+html.cis-3am .nav a:hover,html.cis-3am .nav a[aria-current]{background:rgba(216,193,146,.12);color:var(--ink)}
+html.cis-3am .hero__links a{border-color:var(--3am-glass-line);color:var(--ink)}
+html.cis-3am .hero__links a:first-child{background:transparent;color:#D8C192;border-color:#B49A6A}
+html.cis-3am .hero__links a:hover{background:rgba(180,154,106,.18);color:#FBFAF6}
+html.cis-3am .card,html.cis-3am .name,html.cis-3am .rule,html.cis-3am .pair__item,html.cis-3am .moji,html.cis-3am .sw,html.cis-3am .source,html.cis-3am .hero__art,html.cis-3am .table{
+  background:linear-gradient(180deg,rgba(216,193,146,.07),rgba(8,14,32,.22) 42%,rgba(8,14,32,.4)),var(--3am-glass);
+  -webkit-backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);
+  backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);
+  border:1px solid var(--3am-glass-line);
+  border-radius:0;
+  box-shadow:inset 0 1px 0 rgba(236,232,222,.22)
+}
+html.cis-3am .hero__art{border-bottom:1px solid var(--3am-glass-line);padding:10%}
+html.cis-3am .card:hover,html.cis-3am .name:hover{border-color:#D8C192}
+html.cis-3am .card__art,html.cis-3am .card__art--check{border-bottom-color:var(--3am-glass-line)}
+html.cis-3am .name--wide{background:rgba(5,10,22,.62);border-color:var(--3am-glass-line);color:var(--on-ink)}
+html.cis-3am .pair__item{border-left:3px solid #6B8FAB}
+html.cis-3am .dl{border-color:#B49A6A;color:#D8C192}
+html.cis-3am .dl:hover{background:#B49A6A;color:#050A16}
+html.cis-3am .source{color:var(--on-ink)}
+html.cis-3am .source em{background:#D8C192;color:#050A16}
+html.cis-3am .source:hover{transform:none}
+html.cis-3am .facts{border-color:var(--3am-glass-line)}
+html.cis-3am .facts div{border-color:var(--3am-glass-line)}
+html.cis-3am .glass-demo{
+  position:relative;min-height:280px;margin-bottom:32px;display:grid;place-items:center;padding:40px 32px;
+  background:
+    radial-gradient(28% 40% at 78% 32%,rgba(216,193,146,.28),transparent 70%),
+    radial-gradient(55% 70% at 30% 70%,rgba(107,143,171,.55),transparent 62%),
+    linear-gradient(165deg,#0B1426 0%,#15243c 48%,#050A16 100%);
+  border:1px solid var(--3am-glass-line)
+}
+html.cis-3am .glass-demo__pane{
+  width:min(100%,380px);padding:28px 32px;
+  background:linear-gradient(180deg,rgba(216,193,146,.1),rgba(8,14,32,.18) 40%,rgba(8,14,32,.42));
+  -webkit-backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);
+  backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);
+  border:1px solid var(--3am-glass-line);
+  box-shadow:inset 0 1px 0 rgba(236,232,222,.28)
+}
+html.cis-3am .glass-demo__pane b{display:block;font-family:var(--serif);font-size:1.3rem;letter-spacing:.08em;color:#D8C192}
+html.cis-3am .glass-demo__pane span{display:block;margin-top:6px;color:var(--muted);font-size:1rem}
+html.cis-3am .foot{color:var(--muted)}
+html.cis-3am .foot a{border-bottom-color:var(--3am-glass-line)}
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  html.cis-3am .top,html.cis-3am .card,html.cis-3am .name,html.cis-3am .rule,html.cis-3am .pair__item,html.cis-3am .moji,html.cis-3am .sw,html.cis-3am .source,html.cis-3am .hero__art,html.cis-3am .table,html.cis-3am .lang-switch,html.cis-3am .glass-demo__pane{background:var(--3am-glass-solid)}
+}
+@media (prefers-reduced-transparency:reduce){
+  html.cis-3am .top,html.cis-3am .card,html.cis-3am .name,html.cis-3am .rule,html.cis-3am .pair__item,html.cis-3am .moji,html.cis-3am .sw,html.cis-3am .source,html.cis-3am .hero__art,html.cis-3am .table,html.cis-3am .lang-switch,html.cis-3am .glass-demo__pane{
+    background:var(--3am-glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none
+  }
+}

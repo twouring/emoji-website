@@ -38,6 +38,24 @@ for (const [pre, lang] of Object.entries(LANGS)) {
   });
 }
 
+test('三點水 CIS：雨窗玻璃 class、第 07 節、樣式令牌', () => {
+  for (const pre of Object.keys(LANGS)) {
+    const html = fs.readFileSync(`public/${pre}cis/brands/3am/index.html`, 'utf8');
+    assert.ok(html.includes('class="cis-3am"'), pre + ' html class');
+    assert.ok(html.includes('id="glass"'), pre + ' #glass');
+    assert.ok(!html.includes('class="cis-3am"') || html.includes('/cis/brands/styles.css'));
+  }
+  const atcafe = fs.readFileSync('public/cis/brands/at-cafe/index.html', 'utf8');
+  assert.ok(!atcafe.includes('class="cis-3am"') && !atcafe.includes('id="glass"'));
+  const css = fs.readFileSync('public/cis/brands/styles.css', 'utf8');
+  assert.ok(css.includes('html.cis-3am'));
+  assert.ok(css.includes('backdrop-filter'));
+  assert.ok(css.includes('rgba(8,14,32,.36)'));
+  const skin = fs.readFileSync('public/brand-sites/3am-cis.css', 'utf8');
+  assert.ok(skin.includes('--3am-glass:'));
+  assert.ok(skin.includes('blur(var(--3am-glass-blur))'));
+});
+
 test('約書旅：霧苔綠、手冊與標誌包；日文名同中文', () => {
   const zh = fs.readFileSync('public/cis/brands/rest-book/index.html', 'utf8');
   const ja = fs.readFileSync('public/ja/cis/brands/rest-book/index.html', 'utf8');

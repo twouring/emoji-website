@@ -18,7 +18,7 @@ WWW = "https://www.emoji.tw/"
 A = "/cis/brands/assets"  # absolute asset base, valid on www and on every sub-brand host
 # Sub-brands with their own site: CIS lives at https://<host>/cis
 HOSTS = {"at-cafe": "atcafe.emoji.tw", "3am": "3am.emoji.tw", "stay-square": "staysquare.emoji.tw", "rest-book": "restbook.emoji.tw"}
-UPDATED = "2026-11-04"
+UPDATED = "2026-12-11"
 LANGS = ("zh", "en", "ja")
 HTML_LANG = {"zh": "zh-Hant", "en": "en", "ja": "ja"}
 OG_LOCALE = {"zh": "zh_TW", "en": "en_US", "ja": "ja_JP"}
@@ -96,6 +96,61 @@ BRANDS = [
             "zh": ["3am＋Bistro", "Bistro 右上＋三點水", "Bistro 右上＋圖形標", "三點水＋Bistro", "三點水＋Bistro＋圖形標"],
             "en": ["3am + Bistro", "Bistro top right + 三點水", "Bistro top right + symbol", "三點水 + Bistro", "三點水 + Bistro + symbol"],
             "ja": ["3am＋Bistro", "Bistro 右上＋三點水", "Bistro 右上＋シンボル", "三點水＋Bistro", "三點水＋Bistro＋シンボル"],
+        },
+        "usage_p": {
+            "zh": "三點水依 CIS v1.0（2026-12-08 Sam 核可）。標誌規則比照母品牌；玻璃表面見第 07 節。",
+            "en": "3AM follows CIS v1.0 (approved 2026-12-08). Logo rules match the master brand; glass surfaces are in section 07.",
+            "ja": "三點水は CIS v1.0（2026-12-08 承認）に従います。ロゴ規則はマスターブランドに準じ、ガラス表面は第 07 節です。",
+        },
+        "glass": {
+            "zh": {
+                "title": "表面 · Glass",
+                "p": "三點水的玻璃是深夜奢華的雨窗：紺底半透明、起霧、直角、1px 古金細線。只浮在照片或夜海上，不作整頁底，也不做淺色圓角毛玻璃。",
+                "demo_b": "雨窗",
+                "demo_s": "blur 28px · saturate 160% · 直角",
+                "token": "rgba(8,14,32,.36) + blur(28px) saturate(160%) + 1px rgba(216,193,146,.42)",
+                "rule_b": "雨窗玻璃",
+                "rule_d": "浮層才用玻璃：導覽、照片上的說明、燈箱、跳轉列。直角、古金細線；不支援模糊時改實色紺。",
+                "rules": [
+                    ("只用在浮層", "導覽、照片說明、燈箱、菜單跳轉列。整頁底用實色紺或夜紺。"),
+                    ("直角、1px 古金", "不加圓角、不加投影。朱橘膠囊按鈕是唯一例外。"),
+                    ("配方固定", "rgba(8,14,32,.36)、blur 28px、saturate 160%、細線 rgba(216,193,146,.42)。"),
+                    ("對比", "玻璃上正文 #ECE8DE、次要 #C9C3B6。不支援 backdrop-filter 或減少透明時，改 rgba(5,10,22,.92)。"),
+                    ("不做的", "淺色白玻璃、彩虹折射、漸層填色、壓在主標或 Logo 上。"),
+                ],
+            },
+            "en": {
+                "title": "Surface · Glass",
+                "p": "3AM glass is late-night luxury rain-window: translucent navy, fogged, square corners, a 1px antique-gold rule. It floats on photographs or night sea — never as a page fill, never as pale rounded iOS glass.",
+                "demo_b": "Rain glass",
+                "demo_s": "blur 28px · saturate 160% · square",
+                "token": "rgba(8,14,32,.36) + blur(28px) saturate(160%) + 1px rgba(216,193,146,.42)",
+                "rule_b": "Rain glass",
+                "rule_d": "Glass only on overlays: navigation, captions on photos, lightboxes, jump bars. Square corners and a gold rule; fall back to solid navy if blur is unavailable.",
+                "rules": [
+                    ("Overlays only", "Navigation, photo captions, lightboxes, menu jump bars. Page fills stay solid kon or yakon."),
+                    ("Square, 1px gold", "No rounding, no drop shadow. The plum capsule CTA is the only exception."),
+                    ("Fixed recipe", "rgba(8,14,32,.36), blur 28px, saturate 160%, rule rgba(216,193,146,.42)."),
+                    ("Contrast", "Body on glass #ECE8DE, secondary #C9C3B6. Without backdrop-filter, or with reduced transparency, use rgba(5,10,22,.92)."),
+                    ("Do not", "Pale white glass, rainbow refraction, gradient fills, or covering the wordmark or logo."),
+                ],
+            },
+            "ja": {
+                "title": "表面 · Glass",
+                "p": "三點水のガラスは深夜のラグジュアリーな雨窓です。半透明の紺、曇り、直角、古金の 1px 線。写真や夜の海の上に浮かせ、ページ全体の地や白い角丸ガラスにはしません。",
+                "demo_b": "雨窓",
+                "demo_s": "blur 28px · saturate 160% · 直角",
+                "token": "rgba(8,14,32,.36) + blur(28px) saturate(160%) + 1px rgba(216,193,146,.42)",
+                "rule_b": "雨窓ガラス",
+                "rule_d": "重ねる面だけに使います。ナビ、写真のキャプション、ライトボックス、ジャンプ列。直角と古金の細線。ぼかしが使えないときはベタの紺。",
+                "rules": [
+                    ("重ねる面だけ", "ナビ、写真キャプション、ライトボックス、メニューのジャンプ列。ページ全体の地はベタの紺か夜紺。"),
+                    ("直角、古金 1px", "角丸もドロップシャドウも付けません。朱橘のカプセル CTA だけ例外です。"),
+                    ("レシピは固定", "rgba(8,14,32,.36)、blur 28px、saturate 160%、線 rgba(216,193,146,.42)。"),
+                    ("コントラスト", "ガラス上の本文は #ECE8DE、補助は #C9C3B6。backdrop-filter 非対応、または透明度を下げる設定では rgba(5,10,22,.92)。"),
+                    ("しないこと", "白いガラス、虹色の屈折、グラデーション塗り、メインロゴの上に重ねること。"),
+                ],
+            },
         },
     },
     {
@@ -410,11 +465,12 @@ def lang_switch(lang, urls):
     return f'<nav class="lang-switch" aria-label="Language">{links}</nav>'
 
 
-def head(lang, title, desc, urls, extra=""):
+def head(lang, title, desc, urls, extra="", html_class=""):
     canonical = urls[lang]
     alts = "".join(f'<link rel="alternate" hreflang="{HTML_LANG[l]}" href="{urls[l]}">' for l in LANGS)
     alts += f'<link rel="alternate" hreflang="x-default" href="{urls["zh"]}">'
-    return (f'<!doctype html><html lang="{HTML_LANG[lang]}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    cls = f' class="{escape(html_class)}"' if html_class else ""
+    return (f'<!doctype html><html lang="{HTML_LANG[lang]}"{cls}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>{escape(title)}</title><meta name="description" content="{escape(desc)}"><link rel="canonical" href="{canonical}">{alts}'
             f'<meta property="og:type" content="website"><meta property="og:url" content="{canonical}"><meta property="og:locale" content="{OG_LOCALE[lang]}">'
             f'<meta property="og:title" content="{escape(title)}"><meta property="og:description" content="{escape(desc)}">'
@@ -451,7 +507,7 @@ def brand_page(b, lang):
     urls = {l: brand_url(s, l) for l in LANGS}
     logos, avatars = files(s, "logo"), files(s, "avatar")
     f = dict(zh=b["zh"], latin=b["latin"], logo_latin=b["logo_latin"], master=MASTER[lang], name=name(b, lang))
-    p = [head(lang, t["title"].format(**f), t["desc"].format(**f), urls, f'<style>:root{{--brand:{b["color"]}}}</style>'),
+    p = [head(lang, t["title"].format(**f), t["desc"].format(**f), urls, f'<style>:root{{--brand:{b["color"]}}}</style>', "cis-3am" if s == "3am" else ""),
          "<body>", topbar(lang, urls, s), "<main>"]
     facts = "".join(f'<div><dt>{k}</dt><dd>{v}</dd></div>' for k, v in zip(t["facts"], (b["role"][lang], b["hours"][lang], b["who"][lang])))
     l1, l2, l3 = t["links"]
@@ -496,7 +552,10 @@ def brand_page(b, lang):
         f'<div class="grid grid--3" style="--cols:{len(avatars)}">{cards}</div></div></section>')
     # 05 使用原則
     svg, mj = b["moji"][0], b["moji"][1][lang]
-    rr = "".join(f'<div class="rule"><b>{x}</b><p>{d}</p></div>' for x, d in (b["rules"][lang] if "rules" in b else t["rules"]))
+    usage_rules = list(b["rules"][lang] if "rules" in b else t["rules"])
+    if "glass" in b:
+        usage_rules.append((b["glass"][lang]["rule_b"], b["glass"][lang]["rule_d"]))
+    rr = "".join(f'<div class="rule"><b>{x}</b><p>{d}</p></div>' for x, d in usage_rules)
     p.append(
         f'<section class="sec" id="usage"><div class="wrap"><header class="sec__head"><span class="num">05</span><h2>{t["s_usage"]}</h2>'
         f'<p>{b["usage_p"][lang] if "usage_p" in b else t["s_usage_p"]}</p></header>'
@@ -513,6 +572,14 @@ def brand_page(b, lang):
         f'<section class="sec" id="source"><div class="wrap"><header class="sec__head"><span class="num">06</span><h2>{t["s_source"]}</h2>'
         f'<p>{b["source_p"][lang] if "source_p" in b else t["s_source_p"]}</p></header>'
         f'{links}</div></section>')
+    if "glass" in b:
+        g = b["glass"][lang]
+        specs = "".join(f'<div class="rule"><b>{x}</b><p>{d}</p></div>' for x, d in g["rules"])
+        p.append(
+            f'<section class="sec" id="glass"><div class="wrap"><header class="sec__head"><span class="num">07</span><h2>{g["title"]}</h2>'
+            f'<p>{g["p"]}</p></header>'
+            f'<div class="glass-demo" aria-hidden="true"><div class="glass-demo__pane"><b>{g["demo_b"]}</b><span>{g["demo_s"]}</span></div></div>'
+            f'<div class="rules">{specs}</div><p class="note"><code>{g["token"]}</code></p></div></section>')
     p += ["</main>", footer(lang), "</body></html>"]
     return "".join(p)
 
