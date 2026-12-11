@@ -38,25 +38,26 @@ for (const [pre, lang] of Object.entries(LANGS)) {
   });
 }
 
-test('三點水 CIS：雨窗玻璃 class、第 07 節、樣式令牌', () => {
+test('三點水 CIS：Liquid Glass class、第 07 節、樣式令牌', () => {
   for (const pre of Object.keys(LANGS)) {
     const html = fs.readFileSync(`public/${pre}cis/brands/3am/index.html`, 'utf8');
     assert.ok(html.includes('class="cis-3am"'), pre + ' html class');
     assert.ok(html.includes('id="glass"'), pre + ' #glass');
-    assert.ok(!html.includes('class="cis-3am"') || html.includes('/cis/brands/styles.css'));
+    assert.ok(html.includes('Liquid Glass'), pre + ' Liquid Glass copy');
   }
   const atcafe = fs.readFileSync('public/cis/brands/at-cafe/index.html', 'utf8');
   assert.ok(!atcafe.includes('class="cis-3am"') && !atcafe.includes('id="glass"'));
   const css = fs.readFileSync('public/cis/brands/styles.css', 'utf8');
   assert.ok(css.includes('html.cis-3am'));
-  assert.ok(css.includes('backdrop-filter'));
-  assert.ok(css.includes('rgba(8,14,32,.36)'));
+  assert.ok(css.includes('--3am-liquid-filter'));
+  assert.ok(css.includes('rgba(8,14,32,.22)'));
+  assert.ok(css.includes('--3am-glass-radius:22px'));
   const skin = fs.readFileSync('public/brand-sites/3am-cis.css', 'utf8');
   assert.ok(skin.includes('--3am-glass:'));
-  assert.ok(skin.includes('blur(var(--3am-glass-blur))'));
-  assert.ok(skin.includes('.tam-hero__copy') && skin.includes('.bs-gallery figcaption'), '官網浮層也用雨窗玻璃');
+  assert.ok(skin.includes('--3am-liquid-filter'));
+  assert.ok(skin.includes('.tam-hero__copy') && skin.includes('.bs-gallery figcaption'), '官網浮層也用 Liquid Glass');
   assert.ok(!skin.includes('拉絲鋼') && !skin.includes('#3A3E45'), '套餐不再用金屬拉絲');
-  assert.ok(skin.includes('.tam-combo{') && skin.includes('--3am-glass'), '套餐卡改雨窗玻璃');
+  assert.ok(skin.includes('.tam-combo{') && skin.includes('--3am-liquid-fill'), '套餐卡改 Liquid Glass');
   const zhCis = fs.readFileSync('public/cis/brands/3am/index.html', 'utf8');
   assert.ok(zhCis.includes('不做金屬拉絲') || zhCis.includes('金屬拉絲'), 'CIS 禁止金屬');
 });

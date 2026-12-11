@@ -1,13 +1,16 @@
 /* 三點水 3AM — CIS v1.0 skin (2026-12-08, Sam 核可)
    Loaded after 3am-dark-room.css. Tokens follow 3am-web-handoff/css/tokens.css.
-   Ratio: kon 35 + yakon 15 · paper 18 · gold 14 · ink 10 · dusk 5 · plum 3. Square corners, 1px rules.
+   Ratio: kon 35 + yakon 15 · paper 18 · gold 14 · ink 10 · dusk 5 · plum 3. Liquid Glass surfaces.
    Typography floor is 16px (repo test). */
 .bs--3am{
   --3am-kon:#050A16;--3am-yakon:#0E1024;--3am-ink:#1B1A17;--3am-paper:#FBFAF6;
   --3am-text:#ECE8DE;--3am-text-sub:#C9C3B6;--3am-muted:#A9A396;--3am-line:#1F2A48;
   --3am-gold:#B49A6A;--3am-gold-light:#D8C192;--3am-gold-deep:#8C7448;--3am-dusk:#6B8FAB;
   --3am-plum:#D94C2D;--3am-sakura-light:#F07E5C;--3am-plum-press:#B83D22;/* 12/8 Sam：原梅粉全部改朱橘 */
-  --3am-glass:rgba(8,14,32,.36);--3am-glass-solid:rgba(5,10,22,.94);--3am-glass-border:rgba(216,193,146,.42);--3am-glass-blur:28px;
+  --3am-glass:rgba(8,14,32,.22);--3am-glass-solid:rgba(5,10,22,.94);--3am-glass-border:rgba(255,255,255,.28);--3am-glass-blur:44px;--3am-glass-sat:190%;--3am-glass-radius:22px;
+  --3am-liquid-fill:linear-gradient(165deg,rgba(255,255,255,.18) 0%,rgba(216,193,146,.1) 28%,rgba(8,14,32,.26) 68%,rgba(8,14,32,.48) 100%);
+  --3am-liquid-filter:blur(var(--3am-glass-blur)) saturate(var(--3am-glass-sat)) brightness(1.08);
+  --3am-liquid-shine:inset 0 1px 1px rgba(255,255,255,.5),inset 0 -22px 40px rgba(5,10,22,.32),0 12px 40px rgba(5,10,22,.28);
   --3am-serif:"Noto Serif TC","Noto Serif JP",serif;--3am-latin:"Cormorant Garamond",serif;--3am-sans:"Noto Sans TC",sans-serif;
   --3am-ease:cubic-bezier(.2,.7,.2,1);--3am-ease-curtain:cubic-bezier(.7,0,.2,1);
   /* remap the old dark-room variables onto CIS tokens */
@@ -34,7 +37,7 @@
 
 /* ---------- nav ---------- */
 .bs--3am .bs-head{border-bottom:1px solid transparent}
-.bs--3am .bs-head.is-scrolled{background:linear-gradient(180deg,rgba(216,193,146,.08),rgba(8,14,32,.28)),var(--3am-glass);-webkit-backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);box-shadow:inset 0 1px 0 rgba(236,232,222,.22);border-bottom-color:var(--3am-glass-border)}
+.bs--3am .bs-head.is-scrolled{background:var(--3am-liquid-fill),var(--3am-glass);-webkit-backdrop-filter:var(--3am-liquid-filter);backdrop-filter:var(--3am-liquid-filter);box-shadow:var(--3am-liquid-shine);border-bottom-color:var(--3am-glass-border)}
 .bs--3am .bs-head__logo img{filter:none;height:34px;width:auto}
 .bs--3am .bs-head__nav a:not(.bs-btn),.bs--3am .bs-lang a{color:var(--3am-gold-light);font-size:1rem;letter-spacing:.12em;position:relative;text-decoration:none}
 .bs--3am .bs-head__nav a:not(.bs-btn)::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:1px;background:var(--3am-plum);transform:scaleX(0);transform-origin:left;transition:transform 500ms var(--3am-ease)}
@@ -302,13 +305,14 @@
 @media(min-width:761px) and (max-width:1100px){.bs--3am .tam-hero__copy{max-width:36vw}}
 @media(max-width:760px){.bs--3am .tam-hero__copy{max-width:none}.bs--3am .tam-hero h1{font-size:clamp(1.625rem,7.4vw,2.125rem)}}
 
-/* 今晚的套餐：雨窗玻璃（不要金屬拉絲） */
+/* 今晚的套餐：Liquid Glass */
 .bs--3am .tam-combo{
-  background:linear-gradient(180deg,rgba(216,193,146,.07),rgba(8,14,32,.22) 42%,rgba(8,14,32,.4)),var(--3am-glass);
-  -webkit-backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);
-  backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);
-  border:1px solid var(--3am-glass-border);border-top:1px solid var(--3am-glass-border);
-  box-shadow:inset 0 1px 0 rgba(236,232,222,.22)
+  isolation:isolate;overflow:hidden;
+  background:var(--3am-liquid-fill),var(--3am-glass);
+  -webkit-backdrop-filter:var(--3am-liquid-filter);
+  backdrop-filter:var(--3am-liquid-filter);
+  border:1px solid var(--3am-glass-border);border-radius:var(--3am-glass-radius);
+  box-shadow:var(--3am-liquid-shine)
 }
 .bs--3am .tam-combo__body{position:relative}
 .bs--3am .tam-combo__body::before{content:none}
@@ -331,65 +335,68 @@
 .bs--3am section[id]{scroll-margin-top:96px}
 @media(max-width:760px){.bs--3am section[id]{scroll-margin-top:72px}}
 
-/* 12/11：雨窗玻璃為表面主題。卡片與浮層同一配方；整頁底仍實色紺；不做金屬拉絲。 */
+/* 12/12：Liquid Glass 為表面主題。卡片與浮層同一配方；整頁底仍實色紺。 */
 .bs--3am .bs-head{
-  background:linear-gradient(180deg,rgba(216,193,146,.08),rgba(8,14,32,.28)),var(--3am-glass);
-  -webkit-backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);
-  backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);
-  box-shadow:inset 0 1px 0 rgba(236,232,222,.22);
+  background:var(--3am-liquid-fill),var(--3am-glass);
+  -webkit-backdrop-filter:var(--3am-liquid-filter);
+  backdrop-filter:var(--3am-liquid-filter);
+  box-shadow:var(--3am-liquid-shine);
   border-bottom:1px solid var(--3am-glass-border)
 }
-.bs--3am .bs-head.is-scrolled{background:linear-gradient(180deg,rgba(216,193,146,.08),rgba(8,14,32,.28)),var(--3am-glass);border-bottom-color:var(--3am-glass-border)}
-.bs--3am .bs-lang{background:var(--3am-glass);border:1px solid var(--3am-glass-border);border-radius:0}
+.bs--3am .bs-head.is-scrolled{background:var(--3am-liquid-fill),var(--3am-glass);border-bottom-color:var(--3am-glass-border)}
+.bs--3am .bs-lang{background:var(--3am-liquid-fill),var(--3am-glass);border:1px solid var(--3am-glass-border);border-radius:999px;overflow:hidden}
 .bs--3am .bs-lang a[aria-current="page"],.bs--3am .bs-lang a.is-current{background:rgba(216,193,146,.16);color:var(--3am-paper)}
 .bs--3am .tam-hero__copy{
-  padding:28px 28px 24px;max-width:min(34vw,540px);
-  background:linear-gradient(180deg,rgba(216,193,146,.1),rgba(8,14,32,.18) 40%,rgba(8,14,32,.42)),var(--3am-glass);
-  -webkit-backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);
-  backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);
-  border:1px solid var(--3am-glass-border);
-  box-shadow:inset 0 1px 0 rgba(236,232,222,.28)
+  isolation:isolate;padding:28px 28px 24px;max-width:min(34vw,540px);
+  background:var(--3am-liquid-fill),var(--3am-glass);
+  -webkit-backdrop-filter:var(--3am-liquid-filter);
+  backdrop-filter:var(--3am-liquid-filter);
+  border:1px solid var(--3am-glass-border);border-radius:var(--3am-glass-radius);
+  box-shadow:var(--3am-liquid-shine)
 }
 .bs--3am .bs-hero__meta{
-  padding:14px 18px;
-  background:linear-gradient(180deg,rgba(216,193,146,.08),rgba(8,14,32,.32)),var(--3am-glass);
-  -webkit-backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);
-  backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);
-  border:1px solid var(--3am-glass-border);
-  box-shadow:inset 0 1px 0 rgba(236,232,222,.22)
+  isolation:isolate;padding:14px 18px;
+  background:var(--3am-liquid-fill),var(--3am-glass);
+  -webkit-backdrop-filter:var(--3am-liquid-filter);
+  backdrop-filter:var(--3am-liquid-filter);
+  border:1px solid var(--3am-glass-border);border-radius:var(--3am-glass-radius);
+  box-shadow:var(--3am-liquid-shine)
 }
-.bs--3am .bs-gallery figure{position:relative}
+.bs--3am .bs-gallery figure{position:relative;overflow:hidden;border-radius:var(--3am-glass-radius)}
 .bs--3am .bs-gallery figcaption{
   position:absolute;left:0;right:0;bottom:0;margin:0;padding:14px 16px;
-  background:linear-gradient(180deg,rgba(216,193,146,.08),rgba(8,14,32,.32)),var(--3am-glass);
-  -webkit-backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);
-  backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);
+  background:var(--3am-liquid-fill),var(--3am-glass);
+  -webkit-backdrop-filter:var(--3am-liquid-filter);
+  backdrop-filter:var(--3am-liquid-filter);
   border-top:1px solid var(--3am-glass-border);color:var(--3am-gold-light)
 }
-.bs--3am .bs-menu__jump{background:linear-gradient(180deg,rgba(216,193,146,.07),rgba(8,14,32,.3)),var(--3am-glass);-webkit-backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);border-bottom:1px solid var(--3am-glass-border)}
-.bs--3am .bs-dock{background:linear-gradient(180deg,rgba(8,14,32,.2),rgba(8,14,32,.4)),var(--3am-glass)!important;-webkit-backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);border-top:1px solid var(--3am-glass-border)}
-.bs--3am .menu-notice{background:linear-gradient(180deg,rgba(216,193,146,.08),rgba(8,14,32,.32)),var(--3am-glass)!important;-webkit-backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);border:1px solid var(--3am-glass-border);box-shadow:inset 0 1px 0 rgba(236,232,222,.22)}
-.bs--3am .tam-lightbox__close{background:linear-gradient(180deg,rgba(216,193,146,.08),rgba(8,14,32,.32)),var(--3am-glass);-webkit-backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);border:1px solid var(--3am-glass-border)}
+.bs--3am .bs-menu__jump{background:var(--3am-liquid-fill),var(--3am-glass);-webkit-backdrop-filter:var(--3am-liquid-filter);backdrop-filter:var(--3am-liquid-filter);border-bottom:1px solid var(--3am-glass-border)}
+.bs--3am .bs-dock{background:var(--3am-liquid-fill),var(--3am-glass)!important;-webkit-backdrop-filter:var(--3am-liquid-filter);backdrop-filter:var(--3am-liquid-filter);border-top:1px solid var(--3am-glass-border)}
+.bs--3am .menu-notice{background:var(--3am-liquid-fill),var(--3am-glass)!important;-webkit-backdrop-filter:var(--3am-liquid-filter);backdrop-filter:var(--3am-liquid-filter);border:1px solid var(--3am-glass-border);border-radius:var(--3am-glass-radius);box-shadow:var(--3am-liquid-shine)}
+.bs--3am .tam-lightbox__close{background:var(--3am-liquid-fill),var(--3am-glass);-webkit-backdrop-filter:var(--3am-liquid-filter);backdrop-filter:var(--3am-liquid-filter);border:1px solid var(--3am-glass-border);border-radius:999px}
 .bs--3am .sq-form,.bs--3am .bs-facts>div{
-  background:linear-gradient(180deg,rgba(216,193,146,.07),rgba(8,14,32,.22) 42%,rgba(8,14,32,.4)),var(--3am-glass);
-  -webkit-backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);
-  backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);
-  border:1px solid var(--3am-glass-border);border-radius:0;
-  box-shadow:inset 0 1px 0 rgba(236,232,222,.22)
+  isolation:isolate;
+  background:var(--3am-liquid-fill),var(--3am-glass);
+  -webkit-backdrop-filter:var(--3am-liquid-filter);
+  backdrop-filter:var(--3am-liquid-filter);
+  border:1px solid var(--3am-glass-border);border-radius:var(--3am-glass-radius);
+  box-shadow:var(--3am-liquid-shine)
 }
 .bs--3am .bs-facts>div{padding:24px 24px 24px 20px;border-bottom:1px solid var(--3am-glass-border)}
 .bs--3am.bk-page .bk-hero{box-shadow:none;border-bottom:1px solid var(--3am-glass-border)}
 .bs--3am.bk-page .bk-opt,.bs--3am.bk-page .bk-table,.bs--3am.bk-page .bk-go,.bs--3am.bk-page .bk-list,.bs--3am.bk-page .sq-member,.bs--3am.bk-page .bk-sec__form .sq-buylist{
-  background:linear-gradient(180deg,rgba(216,193,146,.07),rgba(8,14,32,.22) 42%,rgba(8,14,32,.4)),var(--3am-glass);
-  -webkit-backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);
-  backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);
-  border:1px solid var(--3am-glass-border);border-radius:0!important;
-  box-shadow:inset 0 1px 0 rgba(236,232,222,.22)
+  isolation:isolate;
+  background:var(--3am-liquid-fill),var(--3am-glass);
+  -webkit-backdrop-filter:var(--3am-liquid-filter);
+  backdrop-filter:var(--3am-liquid-filter);
+  border:1px solid var(--3am-glass-border);border-radius:var(--3am-glass-radius)!important;
+  box-shadow:var(--3am-liquid-shine)
 }
-.bs--3am.bk-page .bk-opt:hover,.bs--3am.bk-page .bk-opt:focus-visible{transform:none;box-shadow:none;border-color:#D8C192}
-.bs--3am.bk-page .bk-table .chip span,.bs--3am.bk-page .bk-table .field input,.bs--3am.bk-page .bk-table .field textarea,.bs--3am.bk-page .bk-table .status,.bs--3am.bk-page .bk-table .done .summary{border-radius:0}
-.bs--3am.bk-page .bk-table .btn-primary,.bs--3am.bk-page .bk-sec__form .sq-buy{background:var(--3am-plum);border-color:var(--3am-plum);color:var(--3am-kon)}
+.bs--3am.bk-page .bk-opt:hover,.bs--3am.bk-page .bk-opt:focus-visible{transform:none;box-shadow:var(--3am-liquid-shine);border-color:rgba(216,193,146,.55)}
+.bs--3am.bk-page .bk-table .chip span,.bs--3am.bk-page .bk-table .field input,.bs--3am.bk-page .bk-table .field textarea,.bs--3am.bk-page .bk-table .status,.bs--3am.bk-page .bk-table .done .summary{border-radius:14px}
+.bs--3am.bk-page .bk-table .btn-primary,.bs--3am.bk-page .bk-sec__form .sq-buy{background:var(--3am-plum);border-color:var(--3am-plum);color:var(--3am-kon);border-radius:999px}
 .bs--3am.bk-page .bk-table .btn-primary:hover,.bs--3am.bk-page .bk-sec__form .sq-buy:hover{background:var(--3am-sakura-light);border-color:var(--3am-sakura-light);color:var(--3am-kon)}
+.bs--3am .bs-btn:not(.cis-cta){border-radius:var(--3am-glass-radius)}
 @media(max-width:760px){
   .bs--3am .tam-hero__copy{max-width:none;padding:20px 18px;margin:0}
   .bs--3am .bs-hero__meta{position:static;margin-top:12px}
