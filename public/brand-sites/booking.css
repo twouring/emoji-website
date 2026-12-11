@@ -3,7 +3,25 @@
  * 顏色只用各站 --brand 與紙／墨（--bk-hero 為首屏底色，白字需 ≥ 4.5:1）；不用母品牌黃。公開文字一律 ≥ 1rem。 */
 .bk-page { --bk-hero: var(--brand); --bk-on: #fff; --bk-card: #fff; --bk-line: rgba(127, 120, 105, .35); --bk-soft: var(--muted, #6b6558); }
 .bk-page.bs--3am { --bk-hero: var(--night-raised, #17242d); --bk-card: var(--night-raised, #17242d); --bk-line: rgba(238, 240, 234, .18); --bk-soft: var(--soft, #bac4c3); }
-.bk-page.bs--rest-book { background: #f6f1e7; }
+.bk-page.bs--rest-book { background: #E8E0C4; --bk-hero: #687C70; --bk-card: #F3EED9; --bk-line: #E7E1C8; --bk-soft: #3E4F47; --brand: #687C70; --on-brand: #F3EED9; }
+.bk-page.bs--rest-book .bk-opt,
+.bk-page.bs--rest-book .bk-list,
+.bk-page.bs--rest-book .bk-go,
+.bk-page.bs--rest-book .bk-table,
+.bk-page.bs--rest-book .bk-sec__form .sq-buylist,
+.bk-page.bs--rest-book .bk-sec__form .sq-member {
+  border: 0; border-radius: 2px;
+  box-shadow:
+    0 1px 0 rgba(26,34,30,.06),
+    8px 10px 0 -1px #E7E1C8,
+    16px 20px 0 -5px #CDB892,
+    0 18px 36px -16px rgba(26,34,30,.28);
+}
+.bk-page.bs--rest-book .bk-opt:hover { transform: translate(-2px,-3px); }
+.bk-page.bs--rest-book .bk-table .btn,
+.bk-page.bs--rest-book .bk-sec__form .sq-buy { border-radius: 2px; box-shadow: 5px 6px 0 #CDB892; }
+.bk-page.bs--rest-book .bk-hero { position: relative; }
+.bk-page.bs--rest-book .bk-hero::after { content: ""; position: absolute; top: 0; right: clamp(24px, 6vw, 72px); width: 16px; height: 38%; background: #C9A55C; }
 
 /* 首屏：品牌色帶＋兩張預約項目卡 */
 .bk-page .bk-hero { padding: clamp(40px, 7vw, 88px) 0 clamp(32px, 5vw, 56px); background: var(--bk-hero); color: var(--bk-on); }

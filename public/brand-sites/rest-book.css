@@ -1,39 +1,47 @@
-/* 約書旅 Rest Book（restbook.emoji.tw）— 台北車站旁的貴賓室（KK 2026-11-08）
-   版型參照 The Club airport lounges：滿版首圖＋浮在下緣的試算列、整條色帶標語、圖文分割三張輪播、
-   代碼式設施清單、膠囊按鈕。書店語彙保留：明朝體（繁中 Noto Serif TC、日文 Shippori Mincho、拉丁 EB Garamond）、
-   漢數字章節、細線價目、奧付。配色：生成り紙＋暖墨＋霧苔綠（CIS）＋黃銅（按鈕；不用母品牌黃）。
-   公開文字一律 ≥ 1rem：小字用顏色與字距區隔，不縮字級。 */
+/* 約書旅 Rest Book（restbook.emoji.tw）— 台北車站旁的貴賓室
+   表面：Layered Papercraft（對齊 CIS）。書店語彙保留：明朝體、漢數字章節、奧付。
+   主色鎖定霧苔綠 #687C70。書籤銅只當一條書籤／主按鈕。不用母品牌黃、不做玻璃、不用新粗野硬框。
+   公開文字一律 ≥ 1rem。 */
 .bs--rest-book {
-  --rb-paper: #f6f1e7;
-  --rb-tone: #ece4d4;
-  --rb-ink: #1f1b16;
-  --rb-soft: #6b5d4f;
-  --rb-act: #5a4632;
-  --rb-moss: #687c70;
-  --rb-moss-deep: #3f4d45;
-  --rb-brass: #c9a55c;
-  --rb-brass-hi: #d8b876;
-  --rb-line: #d6cdbd;
+  --rb-paper: #F3EED9;
+  --rb-tone: #E7E1C8;
+  --rb-kraft: #CDB892;
+  --rb-ink: #1A221E;
+  --rb-soft: #3E4F47;
+  --rb-act: #687C70;
+  --rb-moss: #687C70;
+  --rb-moss-deep: #3F4D45;
+  --rb-brass: #C9A55C;
+  --rb-brass-hi: #D8B876;
+  --rb-line: #E7E1C8;
+  --rb-sheet:
+    0 1px 0 rgba(26,34,30,.06),
+    8px 10px 0 -1px #E7E1C8,
+    16px 20px 0 -5px #CDB892,
+    0 18px 36px -16px rgba(26,34,30,.28);
   --rb-m: max(20px, 5vw);
   --rb-max: 1240px;
   --rb-sec: clamp(96px, 11vw, 168px);
-  --rb-r: 22px;
+  --rb-r: 2px;
   --rb-serif: "EB Garamond", "Noto Serif TC", "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
   --s-display: clamp(2.8rem, 6.2vw, 5.6rem);
   --s-head: clamp(2rem, 3.4vw, 3.1rem);
   --s-lead: clamp(1.2rem, 1.5vw, 1.4rem);
   --s-body: 1.0625rem;
-  background: var(--rb-paper);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 46px, rgba(26,34,30,.035) 46px 47px),
+    repeating-linear-gradient(0deg, transparent 0 46px, rgba(26,34,30,.035) 46px 47px),
+    #E8E0C4;
   color: var(--rb-ink);
 }
 .bs--rest-book:lang(ja) { --rb-serif: "EB Garamond", "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif TC", serif; }
 
 /* 共用外框：紙色頁首＋黃銅膠囊主按鈕（對應 The Club 右上 BOOK） */
-.bs--rest-book .bs-head { background: rgba(246, 241, 231, .94); border: 0; border-bottom: 1px solid var(--rb-line); }
+.bs--rest-book .bs-head { background: var(--rb-paper); border: 0; box-shadow: 0 10px 28px -18px rgba(26,34,30,.28); }
 .bs--rest-book .bs-head__nav a { letter-spacing: .06em; }
-.bs--rest-book .bs-btn { border-radius: 999px; background: var(--rb-brass); border-color: var(--rb-brass); color: var(--rb-ink); }
+.bs--rest-book .bs-btn { border-radius: 2px; background: var(--rb-brass); border-color: var(--rb-brass); color: var(--rb-ink); box-shadow: 5px 6px 0 var(--rb-kraft); }
 .bs--rest-book .bs-head__nav .bs-btn, .bs--rest-book .bs-head__nav .bs-btn:hover { color: var(--rb-ink); }
-.bs--rest-book .bs-btn--line { background: var(--rb-paper); border-color: var(--rb-ink); color: var(--rb-ink); }
+.bs--rest-book .bs-btn--line { background: var(--rb-paper); border-color: var(--rb-ink); color: var(--rb-ink); box-shadow: 5px 6px 0 var(--rb-kraft); }
 .bs--rest-book .bs-foot { background: var(--rb-moss-deep); color: var(--rb-paper); border: 0; }
 .bs--rest-book .bs-foot a, .bs--rest-book .bs-foot h4, .bs--rest-book .bs-foot li { color: var(--rb-paper); }
 .bs--rest-book .bs-foot__legal, .bs--rest-book .bs-foot .bs-lang a { color: #d9d3c6; }
@@ -68,16 +76,17 @@
 .rb-kicker span::after { content: ""; width: 40px; height: 1px; background: var(--rb-line); }
 
 /* 按鈕：黃銅膠囊（The Club 的 BOOK／EXPLORE） */
-.rb-btn { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 52px; padding: 0 30px; border: 1px solid var(--rb-ink); border-radius: 999px; background: transparent; color: var(--rb-ink) !important; text-decoration: none; font-size: max(1rem, var(--s-body)); letter-spacing: .12em; transition: background .25s ease, color .25s ease, border-color .25s ease; }
-.rb-btn--gold { background: var(--rb-brass); border-color: var(--rb-brass); }
-.rb-btn:hover { background: var(--rb-ink); border-color: var(--rb-ink); color: var(--rb-paper) !important; }
+.rb-btn { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 52px; padding: 0 30px; border: 0; border-radius: 2px; background: var(--rb-paper); color: var(--rb-ink) !important; text-decoration: none; font-size: max(1rem, var(--s-body)); letter-spacing: .12em; box-shadow: var(--rb-sheet); transition: transform .16s ease; }
+.rb-btn--gold { background: var(--rb-brass); }
+.rb-btn:hover { background: var(--rb-moss); color: var(--rb-paper) !important; transform: translate(-2px, -3px); }
 .rb:lang(en) .rb-btn { letter-spacing: .04em; }
 
 /* 首屏：滿版照片＋暗角，標題白字置左下；右側直排店名由來 */
 .rb .rb-hero { position: relative; width: 100%; max-width: none; min-height: min(86svh, 820px); padding: 0; display: grid; align-items: end; color: #fff; isolation: isolate; }
 .rb-hero__bg { position: absolute; inset: 0; z-index: -1; }
 .rb .rb-hero__bg img[width][height] { height: 100%; filter: sepia(.12) saturate(.9); }
-.rb-hero__bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20, 17, 13, .18) 0%, rgba(20, 17, 13, .08) 35%, rgba(20, 17, 13, .72) 100%); }
+.rb-hero__bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(26, 34, 30, .18) 0%, rgba(26, 34, 30, .08) 35%, rgba(26, 34, 30, .72) 100%); }
+.rb .rb-hero::before { content: ""; position: absolute; top: 0; right: clamp(28px, 8vw, 88px); width: 16px; height: 38%; background: var(--rb-brass); z-index: 2; }
 .rb-hero__in { width: min(100%, calc(var(--rb-max) + var(--rb-m) * 2)); margin-inline: auto; padding: 0 var(--rb-m) clamp(140px, 14vw, 190px); }
 .rb .rb-hero__where { font-size: 1rem; letter-spacing: .2em; color: rgba(255, 255, 255, .86); margin-bottom: 20px; }
 .rb .rb-title { color: #fff; font-size: max(1rem, var(--s-display)); line-height: 1.12; letter-spacing: .06em; }
@@ -90,22 +99,22 @@
 .rb:lang(en) .rb-hero__tate { display: none; }
 
 /* 試算列：浮在首屏下緣的圓角卡（The Club 訂位列） */
-.rb .rb-plan { position: relative; z-index: 2; display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr) auto; align-items: center; gap: clamp(16px, 2vw, 28px); width: min(calc(100% - var(--rb-m) * 2), var(--rb-max)); margin-top: clamp(-112px, -8vw, -80px); padding: 24px clamp(20px, 2.6vw, 36px); border-radius: var(--rb-r); background: var(--rb-paper); box-shadow: 0 24px 60px -36px rgba(31, 27, 22, .55); }
+.rb .rb-plan { position: relative; z-index: 2; display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr) auto; align-items: center; gap: clamp(16px, 2vw, 28px); width: min(calc(100% - var(--rb-m) * 2), var(--rb-max)); margin-top: clamp(-112px, -8vw, -80px); padding: 24px clamp(20px, 2.6vw, 36px); border-radius: 2px; background: var(--rb-paper); box-shadow: var(--rb-sheet); }
 .rb-plan__h { font-size: max(1rem, var(--s-lead)) !important; letter-spacing: .1em; white-space: nowrap; }
 .rb-plan__f, .rb-plan__out { display: grid; gap: 8px; min-width: 0; }
 .rb-plan__l { font-size: 1rem; letter-spacing: .14em; color: var(--rb-soft); }
-.rb-seg { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--rb-tone); }
+.rb-seg { display: flex; gap: 4px; padding: 4px; border-radius: 2px; background: var(--rb-tone); }
 .rb-seg[hidden] { display: none; }
-.rb-seg button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: var(--rb-ink); font: inherit; font-size: 1rem; letter-spacing: .04em; white-space: nowrap; cursor: pointer; transition: background .2s ease, color .2s ease; }
+.rb-seg button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 10px; border: 0; border-radius: 2px; background: transparent; color: var(--rb-ink); font: inherit; font-size: 1rem; letter-spacing: .04em; white-space: nowrap; cursor: pointer; transition: background .2s ease, color .2s ease; }
 .rb-seg button small { display: none; }
 .rb-seg button:hover { background: rgba(255, 255, 255, .6); }
-.rb-seg button[aria-pressed="true"] { background: var(--rb-ink); color: var(--rb-paper); }
+.rb-seg button[aria-pressed="true"] { background: var(--rb-moss); color: var(--rb-paper); }
 .rb-plan__price { font-family: "EB Garamond", var(--rb-serif); font-size: clamp(1.75rem, 2.4vw, 2.2rem); line-height: 1.1; font-variant-numeric: tabular-nums lining-nums; }
 .rb .rb-plan__txt { display: none; }
 .rb-plan .rb-btn { white-space: nowrap; }
 
 /* 色帶：霧苔綠整條（The Club 黃色標語帶） */
-.rb .rb-band { width: 100%; max-width: none; margin-top: var(--rb-sec); padding: clamp(64px, 8vw, 112px) var(--rb-m); background: var(--rb-moss); color: var(--rb-paper); text-align: center; }
+.rb .rb-band { width: 100%; max-width: none; margin-top: var(--rb-sec); padding: clamp(64px, 8vw, 112px) var(--rb-m); background: var(--rb-moss); color: var(--rb-paper); text-align: center; box-shadow: 12px 16px 0 -4px var(--rb-kraft); }
 .rb .rb-band p { max-width: 24em; margin-inline: auto; font-size: clamp(1.5rem, 2.6vw, 2.25rem); line-height: 1.6; letter-spacing: .06em; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
 .rb:lang(ja) .rb-band p { word-break: normal; }
 .rb:lang(en) .rb-band p { max-width: 30ch; line-height: 1.35; letter-spacing: -.005em; }
@@ -117,14 +126,14 @@
 .rb-slide[hidden] { display: none; }
 .rb-slide figure { position: relative; }
 .rb .rb-slide img[width][height] { height: auto; aspect-ratio: 4 / 3; max-height: 82svh; }
-.rb-slide figcaption { position: absolute; left: 16px; bottom: 14px; margin: 0; padding: 4px 12px; border-radius: 999px; background: rgba(31, 27, 22, .6); color: #fff; }
+.rb-slide figcaption { position: absolute; left: 16px; bottom: 14px; margin: 0; padding: 4px 12px; border-radius: 2px; background: var(--rb-moss); color: var(--rb-paper); }
 .rb-slide__say { padding: clamp(40px, 6vw, 96px) clamp(24px, 6vw, 96px) clamp(120px, 10vw, 150px); }
 .rb-slide__say h3 { font-size: max(1rem, var(--s-head)); line-height: 1.25; }
 .rb-slide__say p { margin-top: 24px; color: var(--rb-soft); }
 .rb-wait__nav { display: none; }
 .rb-js .rb-wait { position: relative; }
 .rb-js .rb-wait__nav { position: absolute; left: calc(55% + clamp(24px, 6vw, 96px)); bottom: clamp(40px, 5vw, 64px); display: flex; align-items: center; gap: 16px; }
-.rb-wait__btn { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 1px solid var(--rb-ink); border-radius: 50%; background: transparent; color: var(--rb-ink); cursor: pointer; transition: background .2s ease, color .2s ease; }
+.rb-wait__btn { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 2px; background: var(--rb-paper); color: var(--rb-ink); cursor: pointer; box-shadow: 5px 6px 0 var(--rb-kraft); }
 .rb-wait__btn:hover { background: var(--rb-ink); color: var(--rb-paper); }
 .rb-wait__btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; }
 .rb-wait__count { font-size: 1rem; letter-spacing: .1em; font-variant-numeric: tabular-nums; }
@@ -137,7 +146,7 @@
 .rb-here__head > p:not(.rb-kicker) { grid-column: 2; grid-row: 2; color: var(--rb-soft); }
 .rb-rooms { list-style: none; padding: 0; margin-top: 48px !important; border-top: 1px solid var(--rb-ink); }
 .rb-rooms li { display: grid; grid-template-columns: 7.5em minmax(0, 3fr) minmax(0, 5fr) 10em; gap: 8px 24px; align-items: baseline; padding: 22px 0; border-bottom: 1px solid var(--rb-line); transition: padding .25s ease, background .25s ease; }
-.rb-rooms li:hover { padding-left: 12px; background: linear-gradient(90deg, var(--rb-tone), transparent); }
+.rb-rooms li:hover { padding-left: 12px; background: var(--rb-paper); }
 .rb-rooms__code { font-family: "EB Garamond", var(--rb-serif); font-size: 1rem; letter-spacing: .2em; color: var(--rb-moss); }
 .rb-rooms h3 { font-size: max(1rem, var(--s-lead)); letter-spacing: .1em; }
 .rb-rooms p { color: var(--rb-soft); }
@@ -149,7 +158,7 @@
 .rb-price { padding-top: var(--rb-sec) !important; }
 .rb-price__lede { margin-top: 20px !important; color: var(--rb-soft); }
 .rb-price__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 2vw, 32px); margin-top: 48px; align-items: start; }
-.rb-price__block { padding: clamp(24px, 3vw, 40px); border: 1px solid var(--rb-line); border-radius: var(--rb-r); background: #fbf8f2; }
+.rb-price__block { padding: clamp(24px, 3vw, 40px); border: 0; border-radius: 2px; background: var(--rb-paper); box-shadow: var(--rb-sheet); }
 .rb-price__block--night { background: var(--rb-ink); border-color: var(--rb-ink); color: var(--rb-paper); }
 .rb-price__block--night h3, .rb-price__block--night dt, .rb-price__block--night dd { color: var(--rb-paper); }
 .rb-price__block h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid currentColor; font-size: max(1rem, var(--s-lead)); letter-spacing: .12em; }
@@ -253,13 +262,13 @@
 }
 
 /* 線上購買（KK 11/17） */
-.rb-flash{width:min(calc(100% - var(--rb-m)*2),var(--rb-max));margin:12px auto 0;padding:12px 16px;border-radius:12px;background:var(--rb-paper);font-size:1rem}
+.rb-flash{width:min(calc(100% - var(--rb-m)*2),var(--rb-max));margin:12px auto 0;padding:12px 16px;border-radius:2px;background:var(--rb-paper);box-shadow:var(--rb-sheet);font-size:1rem}
 .rb-flash.is-bad{color:#8a1f11}
 .rb-plan__buy{display:grid;gap:8px;align-self:end;justify-items:stretch}
 .rb-plan__note{grid-column:1/-1;margin:8px 0 0;font-size:1rem;line-height:1.7;color:var(--rb-soft)}
 .rb-plan__go{font-size:1rem;text-align:center;color:var(--rb-soft)}
-.rb-login{border:0;border-radius:16px;padding:24px;max-width:360px;width:calc(100% - 32px);background:var(--rb-paper)}
-.rb-login::backdrop{background:rgba(31,27,22,.45)}
+.rb-login{border:0;border-radius:2px;padding:24px;max-width:360px;width:calc(100% - 32px);background:var(--rb-paper);box-shadow:var(--rb-sheet)}
+.rb-login::backdrop{background:rgba(26,34,30,.45)}
 .rb-login h2{margin:0 0 8px;font-size:1.25rem}
 .rb-login p{margin:0 0 16px;font-size:1rem;color:var(--rb-soft)}
 .rb-login .rb-btn{display:block;width:100%;margin:0 0 8px;text-align:center}
