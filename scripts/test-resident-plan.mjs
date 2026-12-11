@@ -1,4 +1,4 @@
-// 進駐方案（KK 11/19）：年約 12 期、每月 Stripe 訂閱 NT$3,000；月／季／年與開幕優惠停售；對外「會籍」改稱「方案」
+// 進駐方案：標準年約月繳 NT$5,000；開幕季與創始進駐為限期特別方案；對外「會籍」改稱「方案」
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -7,9 +7,12 @@ const require = createRequire(import.meta.url);
 const { PLAN_PRICE_TWD, SALE_PLANS, RESIDENT_TERM_MONTHS } = require('../lib/plans');
 const server = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
 
-test('販售方案只剩單日與進駐方案', () => {
-  assert.deepEqual(SALE_PLANS, ['day_4h', 'day_12h', 'resident']);
-  assert.equal(PLAN_PRICE_TWD.resident, 3000);
+test('販售方案含開幕季、創始進駐與標準進駐方案', () => {
+  assert.deepEqual(SALE_PLANS, ['opening_unlimited', 'founding_resident_month', 'founding_resident_year', 'day_4h', 'day_12h', 'resident']);
+  assert.equal(PLAN_PRICE_TWD.opening_unlimited, 200);
+  assert.equal(PLAN_PRICE_TWD.founding_resident_month, 3000);
+  assert.equal(PLAN_PRICE_TWD.founding_resident_year, 30000);
+  assert.equal(PLAN_PRICE_TWD.resident, 5000);
   assert.equal(RESIDENT_TERM_MONTHS, 12);
   assert.match(server, /if \(!SALE_PLANS\.includes\(plan\)\)/, '停售方案結帳被擋');
 });
