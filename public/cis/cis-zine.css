@@ -1,0 +1,463 @@
+/* ============================================================
+   言文字 CIS — 和紙膠帶 × 獨立小誌拼貼
+   母品牌公開頁專用。子品牌 CIS 不套用。
+   黃 #FFDE34 只給書籤緞帶（立即預約）與少量螢光底線。
+   ============================================================ */
+
+.cis-page.cis-zine{
+  --zine-desk:#EFE6D2;
+  --zine-sheet:#F7F1E4;
+  --zine-sheet-2:#FFFBF2;
+  --zine-kraft:#CDB892;
+  --zine-ink:var(--ink);
+  --zine-seal:#9E2B24;
+  --zine-hand:'Zen Kurenaido','Caveat','Noto Serif TC',serif;
+  --torn:polygon(
+    0.6% 2.2%, 3% 0.4%, 7.5% 1.8%, 12% 0.2%, 18% 1.6%, 24% 0.5%, 31% 2%, 38% 0.3%,
+    45% 1.7%, 52% 0.2%, 59% 1.9%, 66% 0.4%, 73% 1.5%, 80% 0.2%, 87% 1.8%, 93% 0.5%,
+    99.2% 2.4%, 100% 8%, 98.6% 16%, 100% 28%, 98.8% 41%, 100% 54%, 98.7% 67%, 100% 79%,
+    99% 90%, 97.8% 98.4%, 92% 99.6%, 85% 98.2%, 77% 100%, 69% 98.4%, 61% 99.8%, 53% 98.2%,
+    45% 100%, 37% 98.3%, 29% 99.7%, 21% 98.1%, 13% 99.6%, 6% 98.2%, 0.4% 99.2%, 0% 88%,
+    1.4% 74%, 0% 61%, 1.2% 48%, 0% 36%, 1.3% 23%, 0% 12%
+  );
+  background-color:var(--zine-desk);
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(27,26,23,.14) 1px, transparent 1.4px);
+  background-size:16px 16px;
+  color:var(--zine-ink);
+  overflow-x:clip;
+}
+.cis-page.cis-zine::before{
+  content:"";
+  pointer-events:none;
+  position:fixed;
+  inset:0;
+  z-index:1;
+  opacity:.18;
+  mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.12  0 0 0 0 0.1  0 0 0 0 0.07  0 0 0 .35 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.cis-page.cis-zine .skip-link,
+.cis-page.cis-zine header.site-nav,
+.cis-page.cis-zine main,
+.cis-page.cis-zine footer{
+  position:relative;
+  z-index:2;
+}
+.cis-page.cis-zine .wrap{max-width:1120px;padding-right:96px}
+
+/* —— Emoji Yellow 書籤緞帶：本頁唯一黃物件 —— */
+.cis-ribbon{
+  position:fixed;
+  top:0;
+  right:18px;
+  z-index:90;
+  width:70px;
+  padding:20px 6px 36px;
+  background:#FFDE34;
+  color:#1B1A17;
+  text-align:center;
+  text-decoration:none;
+  overflow:hidden;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 22px),50% 100%,0 calc(100% - 22px));
+  box-shadow:3px 8px 0 rgba(27,26,23,.16);
+  transition:transform .2s cubic-bezier(.2,.7,.2,1);
+}
+.cis-ribbon:hover{transform:translateY(4px)}
+.cis-ribbon:focus-visible{outline:3px solid #1B1A17;outline-offset:3px}
+.cis-ribbon__kana{
+  display:block;
+  font-family:var(--sans);
+  font-size:1rem;
+  letter-spacing:0;
+  font-weight:500;
+  line-height:1.15;
+  margin-bottom:8px;
+}
+.cis-ribbon__main{
+  display:block;
+  font-family:var(--serif);
+  font-weight:700;
+  font-size:1.15rem;
+  letter-spacing:.18em;
+  writing-mode:vertical-rl;
+  margin:0 auto;
+  line-height:1.4;
+  height:6.8em;
+}
+.cis-ribbon__cal{
+  display:block;
+  width:16px;height:16px;
+  margin:12px auto 0;
+  border:1.5px solid #1B1A17;
+  position:relative;
+}
+.cis-ribbon__cal::before{
+  content:"";
+  position:absolute;
+  left:2px;right:2px;top:5px;
+  border-top:1.5px solid #1B1A17;
+}
+@media (max-width:720px){
+  .cis-page.cis-zine .wrap{padding-right:64px}
+  .cis-ribbon{width:52px;padding:16px 4px 30px;right:10px}
+  .cis-ribbon__kana{display:none}
+  .cis-ribbon__main{font-size:1.05rem;height:6.2em;letter-spacing:.12em}
+}
+
+/* —— Hero：撕紙稿 + 拼貼 —— */
+.cis-page.cis-zine .cis-hero{
+  min-height:auto;
+  display:grid;
+  grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);
+  gap:28px 36px;
+  align-items:start;
+  padding:108px 0 48px;
+  border-bottom:0;
+  overflow:visible;
+}
+.cis-hero__sheet{
+  position:relative;
+  background:var(--zine-sheet);
+  clip-path:var(--torn);
+  padding:48px 40px 44px 44px;
+  filter:drop-shadow(10px 12px 0 var(--zine-kraft));
+  max-width:none;
+}
+.cis-hero__sheet .cis-hero__title{
+  font-size:clamp(2.3rem,5vw,3.6rem);
+  letter-spacing:.03em;
+  line-height:1.28;
+  margin:0 0 22px;
+}
+.cis-page.cis-zine .cis-hero__title .hl{
+  background:none;
+  color:inherit;
+  padding:0 .04em;
+  box-shadow:inset 0 -.42em 0 rgba(255,222,52,.62);
+}
+.cis-page.cis-zine .cis-hero__kicker{display:none}
+.cis-page.cis-zine .cis-hero__copy{max-width:none;padding:0}
+.cis-page.cis-zine .cis-hero__lede{
+  font-size:1.05rem;
+  color:var(--ink);
+  max-width:28em;
+}
+.cis-page.cis-zine .cis-hero__meta{
+  letter-spacing:.08em;
+  text-transform:none;
+  color:var(--ink);
+  font-family:var(--zine-hand);
+  font-size:1.15rem;
+}
+.cis-page.cis-zine .cis-hero__mark{display:none}
+.cis-page.cis-zine .cis-hero .cis-reveal{opacity:1;transform:none}
+
+.cis-hero__collage{
+  position:relative;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:18px 14px;
+  align-content:start;
+  margin-top:8px;
+  padding:18px 8px 28px 0;
+}
+.cis-polaroid{
+  position:relative;
+  background:#FFFEFA;
+  padding:14px 14px 40px;
+  box-shadow:5px 7px 0 rgba(80,64,40,.16);
+  width:auto;
+  margin:0;
+  min-width:0;
+}
+.cis-polaroid img{
+  display:block;
+  width:100%;
+  height:auto;
+  background:#E8DFC8;
+  aspect-ratio:1;
+  object-fit:contain;
+  padding:8%;
+}
+.cis-polaroid figcaption{
+  position:absolute;
+  left:10px;right:10px;bottom:10px;
+  font-family:var(--zine-hand);
+  font-size:1rem;
+  letter-spacing:.03em;
+  color:#1B1A17;
+  text-align:center;
+}
+.cis-polaroid--a{transform:rotate(-5deg);z-index:2}
+.cis-polaroid--b{transform:rotate(6deg);z-index:3;margin-top:22px}
+.cis-polaroid--c{transform:rotate(-2deg);z-index:1;grid-column:1 / -1;width:58%;justify-self:center;margin-top:-12px}
+
+.cis-tape{
+  position:absolute;
+  height:34px;
+  pointer-events:none;
+  opacity:.88;
+  mix-blend-mode:multiply;
+  z-index:4;
+}
+.cis-tape--grid{
+  width:120px;
+  background:url("/cis/assets/zine/washi-grid.svg") repeat;
+  top:-14px;left:18%;
+  transform:rotate(-8deg);
+}
+.cis-tape--stripe{
+  width:108px;
+  background:url("/cis/assets/zine/washi-stripe.svg") repeat;
+  top:-12px;left:28%;
+  transform:rotate(8deg);
+}
+.cis-tape--flora{
+  width:116px;
+  background:url("/cis/assets/zine/washi-botanical.svg") repeat;
+  top:-14px;right:16%;
+  transform:rotate(-6deg);
+}
+.cis-polaroid--a .cis-tape{top:-14px;left:18%;width:96px}
+.cis-polaroid--b .cis-tape{top:-13px;left:14%;width:90px;transform:rotate(11deg)}
+.cis-polaroid--c .cis-tape{top:-12px;left:30%;width:100px;transform:rotate(-10deg)}
+
+.cis-stamp{
+  position:absolute;
+  pointer-events:none;
+  color:var(--zine-seal);
+  border:3px solid currentColor;
+  display:grid;
+  place-items:center;
+  font-family:var(--serif);
+  font-weight:700;
+  letter-spacing:.12em;
+  opacity:.82;
+  mix-blend-mode:multiply;
+}
+.cis-stamp--seal{
+  width:88px;height:88px;
+  border-radius:50%;
+  right:18px;bottom:22px;
+  font-size:1.35rem;
+  transform:rotate(-12deg);
+}
+.cis-stamp--post{
+  width:110px;height:110px;
+  border-radius:50%;
+  border-style:dashed;
+  font-size:1rem;
+  line-height:1.25;
+  text-align:center;
+  padding:12px;
+  right:6%;
+  bottom:8%;
+  transform:rotate(8deg);
+  z-index:5;
+}
+.cis-margin{
+  position:relative;
+  font-family:var(--zine-hand);
+  font-size:1.2rem;
+  line-height:1.45;
+  color:#1B1A17;
+  z-index:5;
+  max-width:18em;
+}
+.cis-margin--a{
+  grid-column:1 / -1;
+  justify-self:start;
+  transform:rotate(-5deg);
+  margin:4px 0 0 8px;
+}
+.cis-margin--b{
+  grid-column:1 / -1;
+  justify-self:end;
+  transform:rotate(5deg);
+  margin:0 12px -4px 0;
+}
+.cis-stamp--post{
+  right:8px;
+  bottom:52px;
+  width:92px;height:92px;
+}
+
+/* —— 目次：紙膠帶橫條，不要玻璃 —— */
+.cis-page.cis-zine .cis-toc{
+  position:sticky;
+  top:64px;
+  z-index:20;
+  background:transparent;
+  backdrop-filter:none;
+  border-bottom:0;
+}
+.cis-page.cis-zine .cis-toc__inner{
+  background:rgba(247,241,228,.92);
+  box-shadow:0 3px 0 var(--zine-kraft);
+  padding:10px 8px;
+  gap:2px;
+}
+.cis-page.cis-zine .cis-toc a{
+  border-radius:0;
+  color:var(--ink);
+  font-family:var(--serif);
+  letter-spacing:.04em;
+}
+.cis-page.cis-zine .cis-toc a:hover,
+.cis-page.cis-zine .cis-toc a.is-active{
+  background:var(--zine-kraft);
+  color:#1B1A17;
+}
+
+/* —— 章節：紙片，不用細線分隔 —— */
+.cis-page.cis-zine .cis-sec{
+  padding:56px 0;
+  border-bottom:0;
+}
+.cis-page.cis-zine .cis-sec__num{
+  font-family:var(--serif);
+  font-style:normal;
+  font-weight:700;
+  color:var(--zine-seal);
+  border:2px solid var(--zine-seal);
+  border-radius:50%;
+  width:2.2em;height:2.2em;
+  display:grid;place-items:center;
+  letter-spacing:0;
+  transform:rotate(-8deg);
+  mix-blend-mode:multiply;
+}
+.cis-page.cis-zine .cis-sec__lede{color:var(--ink)}
+.cis-page.cis-zine .cis-yohaku__quote em{
+  font-style:normal;
+  background:none;
+  box-shadow:inset 0 -.4em 0 rgba(255,222,52,.55);
+}
+.cis-page.cis-zine .cis-yohaku__side{
+  border-left:0;
+  background:var(--zine-sheet-2);
+  clip-path:var(--torn);
+  padding:28px 24px;
+  filter:drop-shadow(6px 8px 0 var(--zine-kraft));
+  position:relative;
+}
+.cis-page.cis-zine .cis-yohaku__side::before{
+  content:"";
+  position:absolute;
+  top:-10px;left:28%;
+  width:72px;height:22px;
+  background:url("/cis/assets/zine/washi-stripe.svg") repeat;
+  opacity:.75;
+  mix-blend-mode:multiply;
+  transform:rotate(-6deg);
+}
+
+.cis-page.cis-zine .cis-not,
+.cis-page.cis-zine .cis-name,
+.cis-page.cis-zine .cis-logo-card,
+.cis-page.cis-zine .cis-dont,
+.cis-page.cis-zine .cis-swatch,
+.cis-page.cis-zine .cis-dl__item,
+.cis-page.cis-zine .cis-check li,
+.cis-page.cis-zine .cis-clear,
+.cis-page.cis-zine .mj-tile,
+.cis-page.cis-zine .mj-scene,
+.cis-page.cis-zine .mj-app,
+.cis-page.cis-zine .mj-punct,
+.cis-page.cis-zine .cis-type{
+  background:var(--zine-sheet);
+  border:0;
+  box-shadow:none;
+  filter:drop-shadow(6px 8px 0 rgba(90,70,40,.12));
+  position:relative;
+  clip-path:var(--torn);
+}
+.cis-page.cis-zine .cis-not:nth-child(2n),
+.cis-page.cis-zine .cis-name:nth-child(2n),
+.cis-page.cis-zine .cis-logo-card:nth-child(3n),
+.cis-page.cis-zine .cis-swatch:nth-child(2n){
+  transform:rotate(-.6deg);
+}
+.cis-page.cis-zine .cis-not:nth-child(3n),
+.cis-page.cis-zine .cis-name:nth-child(3n),
+.cis-page.cis-zine .cis-logo-card:nth-child(2n){
+  transform:rotate(.7deg);
+}
+.cis-page.cis-zine .cis-name--wide{
+  background:var(--ink-surface);
+  color:var(--on-ink);
+  clip-path:none;
+  filter:drop-shadow(8px 10px 0 var(--zine-kraft));
+}
+.cis-page.cis-zine .cis-not span,
+.cis-page.cis-zine .cis-name__sub,
+.cis-page.cis-zine .cis-dont span,
+.cis-page.cis-zine .cis-swatch__note,
+.cis-page.cis-zine .mj-tile span{
+  color:var(--ink);
+}
+.cis-page.cis-zine .cis-swatch{cursor:pointer;text-align:left}
+.cis-page.cis-zine .cis-swatch:hover{transform:rotate(-1.2deg) translateY(-2px)}
+.cis-page.cis-zine .cis-type__row{border-bottom:0}
+.cis-page.cis-zine .cis-type__row + .cis-type__row{
+  box-shadow:inset 0 3px 0 var(--zine-kraft);
+}
+.cis-page.cis-zine .cis-accent-rule{
+  clip-path:var(--torn);
+  filter:drop-shadow(8px 10px 0 var(--zine-kraft));
+}
+.cis-page.cis-zine .cis-check li::before{
+  width:16px;height:16px;
+  border:2px solid var(--ink);
+  background:transparent;
+  margin-top:4px;
+}
+.cis-page.cis-zine .cis-colo{
+  background:transparent;
+  color:var(--ink);
+  padding:24px 0 80px;
+}
+.cis-page.cis-zine .cis-colo .wrap{
+  background:var(--zine-sheet);
+  clip-path:var(--torn);
+  padding:48px 40px;
+  filter:drop-shadow(10px 12px 0 var(--zine-kraft));
+}
+.cis-page.cis-zine .cis-colo h2{color:var(--ink)}
+.cis-page.cis-zine .cis-colo h2 .hl{
+  background:none;
+  color:inherit;
+  box-shadow:inset 0 -.4em 0 rgba(255,222,52,.62);
+  padding:0 .04em;
+}
+.cis-page.cis-zine .cis-colo__meta b{color:var(--ink);text-transform:none}
+
+.cis-page.cis-zine .mj-ladder{border-top:0}
+.cis-page.cis-zine .mj-ladder>div{border-right:0}
+.cis-page.cis-zine .mj-rules{border-bottom:0}
+.cis-page.cis-zine .mj-rule{border-top:0;background:var(--zine-sheet);padding:16px 18px;margin-bottom:10px;box-shadow:5px 6px 0 rgba(90,70,40,.1)}
+
+@media (max-width:900px){
+  .cis-page.cis-zine .cis-hero{
+    grid-template-columns:1fr;
+    padding:92px 0 36px;
+  }
+  .cis-hero__sheet{padding:36px 24px 32px}
+  .cis-hero__collage{margin:4px 0 0;padding:12px 4px 16px 0}
+  .cis-polaroid--c{width:70%;margin-top:0}
+  .cis-page.cis-zine .cis-toc{top:56px}
+}
+@media (max-width:560px){
+  .cis-hero__collage{grid-template-columns:1fr;max-width:280px}
+  .cis-polaroid--a,.cis-polaroid--b{margin-top:0}
+  .cis-polaroid--b{transform:rotate(4deg);margin-left:18px}
+  .cis-polaroid--c{width:86%;margin-top:8px}
+  .cis-stamp--seal{width:64px;height:64px;font-size:1.05rem}
+  .cis-stamp--post{width:72px;height:72px;font-size:1rem;bottom:36px}
+  .cis-page.cis-zine .cis-colo .wrap{padding:32px 20px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .cis-ribbon{transition:none}
+}

@@ -48,31 +48,55 @@
 <link rel="apple-touch-icon" href="/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Zen+Kurenaido&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/nav.css">
 <link rel="stylesheet" href="/cis/cis.css">
+<link rel="stylesheet" href="/cis/cis-zine.css">
 <script defer src="/nav.js"></script>
 </head>
-<body class="cis-page">
+<body class="cis-page cis-zine">
 <a href="#content" class="skip-link">本文へスキップ</a>
 
 <!--SITE_HEADER-->
 
+<a class="cis-ribbon" href="/ja/reserve">
+  <span class="cis-ribbon__kana">Reserve</span>
+  <strong class="cis-ribbon__main">ご予約</strong>
+  <span class="cis-ribbon__cal" aria-hidden="true"></span>
+</a>
 <main id="content">
   <div class="wrap">
     <header class="cis-hero">
-      <div class="cis-hero__mark cis-reveal" aria-hidden="true">
-        <img src="/cis/assets/emoji-h.svg" alt="" width="440" height="440">
-      </div>
-      <div class="cis-hero__copy cis-reveal">
-        <p class="cis-hero__kicker">Corporate Identity System · 2026</p>
+      <div class="cis-hero__sheet cis-reveal">
+        <span class="cis-tape cis-tape--grid" aria-hidden="true"></span>
         <h1 class="cis-hero__title">余白こそが<br><span class="hl">識別</span>である。</h1>
         <p class="cis-hero__lede">言文字の企業識別システム。装飾マニュアルではなく、ロゴ・色・書体がどの媒体でも同じ言葉を話すための規則。</p>
         <div class="cis-hero__meta">
           <span>Edition v1.6 · Logo 2026 · moji</span>
-          <span>台北</span>
+          <span>台北駅のそば</span>
         </div>
+        <span class="cis-stamp cis-stamp--seal" aria-hidden="true">言</span>
+      </div>
+      <div class="cis-hero__collage cis-reveal">
+        <p class="cis-margin cis-margin--b">余白は言葉。</p>
+        <figure class="cis-polaroid cis-polaroid--a">
+          <span class="cis-tape cis-tape--flora" aria-hidden="true"></span>
+          <img src="/cis/assets/emoji-h.svg" alt="言文字の横組みロゴ" width="280" height="280">
+          <figcaption>01. Wordmark</figcaption>
+        </figure>
+        <figure class="cis-polaroid cis-polaroid--b">
+          <span class="cis-tape cis-tape--stripe" aria-hidden="true"></span>
+          <img src="/cis/assets/emoji-mark.svg" alt="言マーク" width="160" height="160">
+          <figcaption>02. Mark · 言</figcaption>
+        </figure>
+        <figure class="cis-polaroid cis-polaroid--c">
+          <span class="cis-tape cis-tape--grid" aria-hidden="true"></span>
+          <img src="/cis/moji/moji-mark.svg" alt="moji のマーク" width="160" height="160">
+          <figcaption>03. moji</figcaption>
+        </figure>
+        <span class="cis-stamp cis-stamp--post" aria-hidden="true">TAIPEI<br>台北</span>
+        <p class="cis-margin cis-margin--a">まず余白を置く。</p>
       </div>
     </header>
   </div>
@@ -507,7 +531,7 @@
     <div class="wrap">
       <h2 class="cis-reveal">本当の余白は、<span class="hl">何を言うかがはっきりしている</span>から、多くを言う必要がない。</h2>
       <div class="cis-colo__meta cis-reveal">
-        <div><b>Type</b>Noto Serif TC · Cormorant Garamond · Noto Sans TC</div>
+        <div><b>Type</b>Noto Serif TC · Zen Kurenaido · Caveat · Noto Sans TC</div>
         <div><b>Accent</b>#FFDE34 — one hit per view</div>
         <div><b>System</b>言文字 design system · v1.6 · Logo 2026 · moji · 派生物</div>
         <div><b>Contact</b>us@emoji.tw</div>
