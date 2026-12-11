@@ -302,15 +302,18 @@
 @media(min-width:761px) and (max-width:1100px){.bs--3am .tam-hero__copy{max-width:36vw}}
 @media(max-width:760px){.bs--3am .tam-hero__copy{max-width:none}.bs--3am .tam-hero h1{font-size:clamp(1.625rem,7.4vw,2.125rem)}}
 
-/* 今晚的套餐：卡片改金屬質感的深灰（拉絲鋼） */
-.bs--3am .tam-combo{background:
-  repeating-linear-gradient(90deg,rgba(255,255,255,.018) 0 1px,rgba(0,0,0,.025) 1px 3px),
-  linear-gradient(160deg,#3A3E45 0%,#2A2D33 38%,#1F2126 62%,#2C3036 100%);
-  border-top:1px solid rgba(216,193,146,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 -1px 0 rgba(0,0,0,.4)}
+/* 今晚的套餐：雨窗玻璃（不要金屬拉絲） */
+.bs--3am .tam-combo{
+  background:linear-gradient(180deg,rgba(216,193,146,.07),rgba(8,14,32,.22) 42%,rgba(8,14,32,.4)),var(--3am-glass);
+  -webkit-backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);
+  backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);
+  border:1px solid var(--3am-glass-border);border-top:1px solid var(--3am-glass-border);
+  box-shadow:inset 0 1px 0 rgba(236,232,222,.22)
+}
 .bs--3am .tam-combo__body{position:relative}
-.bs--3am .tam-combo__body::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.05) 46%,transparent 60%)}
-.bs--3am .tam-combo__list,.bs--3am .tam-combo__list li{border-color:rgba(255,255,255,.1)}
-.bs--3am .tam-combo__note,.bs--3am .tam-combo__list span{color:#E6E2D8}
+.bs--3am .tam-combo__body::before{content:none}
+.bs--3am .tam-combo__list,.bs--3am .tam-combo__list li{border-color:var(--3am-glass-border)}
+.bs--3am .tam-combo__note,.bs--3am .tam-combo__list span{color:var(--3am-text-sub)}
 
 /* 菜單標題左邊的「參」字圓印：上緣對齊 Menu、下緣對齊「菜單」（Sam 12/8） */
 .bs--3am #menu-h{position:relative}
@@ -328,7 +331,7 @@
 .bs--3am section[id]{scroll-margin-top:96px}
 @media(max-width:760px){.bs--3am section[id]{scroll-margin-top:72px}}
 
-/* 12/11：雨窗玻璃（CIS 第 07 節）。只做浮層，浮在照片／夜海上；整頁底仍實色紺；套餐金屬卡不動。 */
+/* 12/11：雨窗玻璃為表面主題。卡片與浮層同一配方；整頁底仍實色紺；不做金屬拉絲。 */
 .bs--3am .bs-head{
   background:linear-gradient(180deg,rgba(216,193,146,.08),rgba(8,14,32,.28)),var(--3am-glass);
   -webkit-backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);
@@ -367,13 +370,14 @@
 .bs--3am .bs-dock{background:linear-gradient(180deg,rgba(8,14,32,.2),rgba(8,14,32,.4)),var(--3am-glass)!important;-webkit-backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);border-top:1px solid var(--3am-glass-border)}
 .bs--3am .menu-notice{background:linear-gradient(180deg,rgba(216,193,146,.08),rgba(8,14,32,.32)),var(--3am-glass)!important;-webkit-backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);border:1px solid var(--3am-glass-border);box-shadow:inset 0 1px 0 rgba(236,232,222,.22)}
 .bs--3am .tam-lightbox__close{background:linear-gradient(180deg,rgba(216,193,146,.08),rgba(8,14,32,.32)),var(--3am-glass);-webkit-backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);border:1px solid var(--3am-glass-border)}
-.bs--3am .sq-form{
+.bs--3am .sq-form,.bs--3am .bs-facts>div{
   background:linear-gradient(180deg,rgba(216,193,146,.07),rgba(8,14,32,.22) 42%,rgba(8,14,32,.4)),var(--3am-glass);
   -webkit-backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);
   backdrop-filter:blur(var(--3am-glass-blur)) saturate(160%);
   border:1px solid var(--3am-glass-border);border-radius:0;
   box-shadow:inset 0 1px 0 rgba(236,232,222,.22)
 }
+.bs--3am .bs-facts>div{padding:24px 24px 24px 20px;border-bottom:1px solid var(--3am-glass-border)}
 .bs--3am.bk-page .bk-hero{box-shadow:none;border-bottom:1px solid var(--3am-glass-border)}
 .bs--3am.bk-page .bk-opt,.bs--3am.bk-page .bk-table,.bs--3am.bk-page .bk-go,.bs--3am.bk-page .bk-list,.bs--3am.bk-page .sq-member,.bs--3am.bk-page .bk-sec__form .sq-buylist{
   background:linear-gradient(180deg,rgba(216,193,146,.07),rgba(8,14,32,.22) 42%,rgba(8,14,32,.4)),var(--3am-glass);
@@ -391,10 +395,10 @@
   .bs--3am .bs-hero__meta{position:static;margin-top:12px}
 }
 @supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
-  .bs--3am .bs-head,.bs--3am .bs-head.is-scrolled,.bs--3am .bs-lang,.bs--3am .tam-hero__copy,.bs--3am .bs-hero__meta,.bs--3am .bs-gallery figcaption,.bs--3am .bs-menu__jump,.bs--3am .bs-dock,.bs--3am .menu-notice,.bs--3am .tam-lightbox__close,.bs--3am .sq-form,.bs--3am.bk-page .bk-opt,.bs--3am.bk-page .bk-table,.bs--3am.bk-page .bk-go{background:var(--3am-glass-solid)!important}
+  .bs--3am .bs-head,.bs--3am .bs-head.is-scrolled,.bs--3am .bs-lang,.bs--3am .tam-hero__copy,.bs--3am .bs-hero__meta,.bs--3am .bs-gallery figcaption,.bs--3am .bs-menu__jump,.bs--3am .bs-dock,.bs--3am .menu-notice,.bs--3am .tam-lightbox__close,.bs--3am .sq-form,.bs--3am .tam-combo,.bs--3am .bs-facts>div,.bs--3am.bk-page .bk-opt,.bs--3am.bk-page .bk-table,.bs--3am.bk-page .bk-go{background:var(--3am-glass-solid)!important}
 }
 @media (prefers-reduced-transparency:reduce){
-  .bs--3am .bs-head,.bs--3am .bs-head.is-scrolled,.bs--3am .bs-lang,.bs--3am .tam-hero__copy,.bs--3am .bs-hero__meta,.bs--3am .bs-gallery figcaption,.bs--3am .bs-menu__jump,.bs--3am .bs-dock,.bs--3am .menu-notice,.bs--3am .tam-lightbox__close,.bs--3am .sq-form,.bs--3am.bk-page .bk-opt,.bs--3am.bk-page .bk-table,.bs--3am.bk-page .bk-go{
+  .bs--3am .bs-head,.bs--3am .bs-head.is-scrolled,.bs--3am .bs-lang,.bs--3am .tam-hero__copy,.bs--3am .bs-hero__meta,.bs--3am .bs-gallery figcaption,.bs--3am .bs-menu__jump,.bs--3am .bs-dock,.bs--3am .menu-notice,.bs--3am .tam-lightbox__close,.bs--3am .sq-form,.bs--3am .tam-combo,.bs--3am .bs-facts>div,.bs--3am.bk-page .bk-opt,.bs--3am.bk-page .bk-table,.bs--3am.bk-page .bk-go{
     background:var(--3am-glass-solid)!important;-webkit-backdrop-filter:none;backdrop-filter:none
   }
 }

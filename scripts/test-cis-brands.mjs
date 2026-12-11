@@ -55,7 +55,10 @@ test('三點水 CIS：雨窗玻璃 class、第 07 節、樣式令牌', () => {
   assert.ok(skin.includes('--3am-glass:'));
   assert.ok(skin.includes('blur(var(--3am-glass-blur))'));
   assert.ok(skin.includes('.tam-hero__copy') && skin.includes('.bs-gallery figcaption'), '官網浮層也用雨窗玻璃');
-  assert.ok(skin.includes('.tam-combo{background:') && skin.includes('repeating-linear-gradient'), '套餐金屬卡仍在');
+  assert.ok(!skin.includes('拉絲鋼') && !skin.includes('#3A3E45'), '套餐不再用金屬拉絲');
+  assert.ok(skin.includes('.tam-combo{') && skin.includes('--3am-glass'), '套餐卡改雨窗玻璃');
+  const zhCis = fs.readFileSync('public/cis/brands/3am/index.html', 'utf8');
+  assert.ok(zhCis.includes('不做金屬拉絲') || zhCis.includes('金屬拉絲'), 'CIS 禁止金屬');
 });
 
 test('約書旅：霧苔綠、手冊與標誌包；日文名同中文', () => {
