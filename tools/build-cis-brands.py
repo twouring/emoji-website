@@ -348,9 +348,9 @@ BRANDS = [
         "dl": {"zh": "下載", "en": "Download", "ja": "ダウンロード"},
         "html_class": "cis-rest-book",
         "color_p": {
-            "zh": "主色固定霧苔綠 #687C70。版面衍伸為書頁紙、苔墨與書籤銅，走新粗野：直角、3px 框、硬偏移陰影。不用母品牌黃。",
-            "en": "The brand color stays Mist Moss #687C70. Derived page colours — page paper, moss ink and ticket brass — follow neo-brutalism: square corners, a 3px rule, a hard offset shadow. Never the master-brand yellow.",
-            "ja": "ブランドカラーはミストモス #687C70 のまま。派生色（書頁紙、苔墨、しおり銅）はネオブルータリズム：直角、3px の枠、ハードなオフセットシャドウ。マスターブランドの黄色は使いません。",
+            "zh": "主色固定霧苔綠 #687C70。版面衍伸為書頁紙、苔墨與書籤銅，走層疊剪紙：錯位紙層、柔陰影、一條書籤。不用母品牌黃。",
+            "en": "The brand color stays Mist Moss #687C70. Derived page colours — page paper, moss ink and ticket brass — follow layered papercraft: offset sheets, soft shadows, one bookmark strip. Never the master-brand yellow.",
+            "ja": "ブランドカラーはミストモス #687C70 のまま。派生色（書頁紙、苔墨、しおり銅）はレイヤード・ペーパークラフト：ずれた紙層、やわらかい影、しおり一条。マスターブランドの黄色は使いません。",
         },
         "derived": [
             {"hex": "#F3EED9", "rgb": "243 238 217",
@@ -358,55 +358,111 @@ BRANDS = [
              "use": {"zh": "版面底色", "en": "Page background", "ja": "ページの地色"}},
             {"hex": "#1A221E", "rgb": "26 34 30",
              "name": {"zh": "苔墨 · Moss ink", "en": "Moss ink", "ja": "苔墨 · Moss ink"},
-             "use": {"zh": "內文、框線與硬陰影", "en": "Body, rules and hard shadows", "ja": "本文、枠、ハードシャドウ"}},
+             "use": {"zh": "內文與紙層陰影", "en": "Body and paper-layer shadows", "ja": "本文と紙層の影"}},
             {"hex": "#C9A55C", "rgb": "201 165 92",
              "name": {"zh": "書籤銅 · Ticket brass", "en": "Ticket brass", "ja": "しおり銅 · Ticket brass"},
-             "use": {"zh": "強調、按鈕、書籤色塊", "en": "Emphasis, buttons, ticket blocks", "ja": "強調、ボタン、しおり色面"}},
+             "use": {"zh": "書籤條、票卡、唯一強調", "en": "Bookmark strip, tickets, the one accent", "ja": "しおり、チケット、唯一の強調"}},
         ],
-        "neo": {
+        "paper": {
             "zh": {
-                "title": "表面 · 新粗野",
-                "p": "約書旅 CIS 頁的表面是新粗野：書頁紙底、苔墨 3px 直角框、6px 硬偏移陰影、書籤銅當強調。主色仍是霧苔綠，只改衍伸色。標誌三種配色不變。",
-                "demo_b": "硬陰影",
-                "demo_s": "3px 框 · 6px 6px 0 · 直角",
-                "token": "#F3EED9 + #1A221E 3px + 6px 6px 0 #1A221E + #C9A55C",
-                "rule_b": "新粗野表面",
-                "rule_d": "卡片、按鈕、色票、下載列都用直角、3px 苔墨框與硬偏移陰影。主色 #687C70 不變；不用母品牌黃、不加圓角、不做玻璃或漸層。",
+                "title": "表面 · 層疊剪紙",
+                "p": "約書旅 CIS 頁的表面是層疊剪紙：書頁紙錯位疊合、柔陰影、霧苔綠當一層實體紙、書籤銅只當一條書籤。主色仍是霧苔綠，只改衍伸色。標誌三種配色不變。",
+                "demo_b": "紙層",
+                "demo_s": "錯位書頁 · 柔陰影 · 一條書籤",
+                "token": "#F3EED9 sheets + #687C70 underlay + #C9A55C bookmark + 8/16px offset layers",
+                "rule_b": "層疊剪紙表面",
+                "rule_d": "卡片、按鈕、色票、下載列都是錯位紙層加柔陰影。主色 #687C70 不變；不用母品牌黃、不做玻璃或漸層、不用新粗野硬框。",
                 "rules": [
                     ("主色鎖定", "霧苔綠 #687C70 只用於標誌、頭像底與大面積品牌色。不改 HEX。"),
                     ("衍伸三色", "書頁紙 #F3EED9、苔墨 #1A221E、書籤銅 #C9A55C。正文用苔墨，不用霧苔綠當小字。"),
-                    ("直角硬框", "3px 實線、6px 6px 0 硬陰影、圓角 0。hover 時整塊移 3px、陰影縮成 3px。"),
-                    ("不做的", "母品牌黃 #FFDE34、圓角、毛玻璃、漸層、柔邊投影、金屬拉絲。"),
+                    ("紙層", "上層書頁、中層牛皮紙、底層霧苔綠。陰影帶位移與柔邊。書籤銅只出現一次。"),
+                    ("不做的", "母品牌黃 #FFDE34、毛玻璃、漸層、金屬拉絲、6px 硬偏移新粗野框。"),
                 ],
             },
             "en": {
-                "title": "Surface · Neo-brutalism",
-                "p": "The Rest Book CIS page is neo-brutalist: page-paper ground, a 3px moss-ink square rule, a 6px hard offset shadow, ticket brass for emphasis. The brand colour stays Mist Moss; only derived colours change. The three logo colour versions stay as they are.",
-                "demo_b": "Hard shadow",
-                "demo_s": "3px rule · 6px 6px 0 · square",
-                "token": "#F3EED9 + #1A221E 3px + 6px 6px 0 #1A221E + #C9A55C",
-                "rule_b": "Neo-brutalist surface",
-                "rule_d": "Cards, buttons, swatches and download rows use square corners, a 3px moss-ink rule and a hard offset shadow. Brand colour #687C70 does not change. No master-brand yellow, no radius, no glass, no gradients.",
+                "title": "Surface · Layered papercraft",
+                "p": "The Rest Book CIS page is layered papercraft: offset page sheets, a soft cast shadow, Mist Moss as a physical under-sheet, ticket brass as one bookmark. The brand colour stays Mist Moss; only derived colours change. The three logo colour versions stay as they are.",
+                "demo_b": "Paper layers",
+                "demo_s": "Offset sheets · soft shadow · one bookmark",
+                "token": "#F3EED9 sheets + #687C70 underlay + #C9A55C bookmark + 8/16px offset layers",
+                "rule_b": "Layered papercraft surface",
+                "rule_d": "Cards, buttons, swatches and download rows are offset paper sheets with a soft shadow. Brand colour #687C70 does not change. No master-brand yellow, no glass, no gradients, no neo-brutalist hard frame.",
                 "rules": [
                     ("Brand colour locked", "Mist Moss #687C70 is for the logo, avatar ground and large brand fields. Do not change the HEX."),
                     ("Three derived colours", "Page paper #F3EED9, moss ink #1A221E, ticket brass #C9A55C. Body text in moss ink, never Mist Moss at small sizes."),
-                    ("Square hard frame", "3px solid rule, 6px 6px 0 hard shadow, radius 0. On hover the block shifts 3px and the shadow shrinks to 3px."),
-                    ("Never", "Master-brand yellow #FFDE34, rounded corners, frosted glass, gradients, soft drop shadows, brushed metal."),
+                    ("Layers", "A page sheet, a kraft sheet, a Mist Moss under-sheet. Shadows have offset and blur. Ticket brass appears once."),
+                    ("Never", "Master-brand yellow #FFDE34, frosted glass, gradients, brushed metal, or a 6px hard neo-brutalist frame."),
                 ],
             },
             "ja": {
-                "title": "表面 · ネオブルータリズム",
-                "p": "約書旅 CIS ページの表面はネオブルータリズムです。書頁紙の地、苔墨 3px の直角枠、6px のハードなオフセットシャドウ、しおり銅を強調に。ブランドカラーはミストモスのまま、派生色だけ変えます。ロゴの3配色は変更しません。",
-                "demo_b": "ハードシャドウ",
-                "demo_s": "3px 枠 · 6px 6px 0 · 直角",
-                "token": "#F3EED9 + #1A221E 3px + 6px 6px 0 #1A221E + #C9A55C",
-                "rule_b": "ネオブルータリズムの表面",
-                "rule_d": "カード、ボタン、スウォッチ、ダウンロード列は直角、3px 苔墨の枠、ハードなオフセットシャドウ。主色 #687C70 は変えません。マスターブランドの黄色、角丸、ガラス、グラデーションは使いません。",
+                "title": "表面 · レイヤード・ペーパークラフト",
+                "p": "約書旅 CIS ページの表面はレイヤード・ペーパークラフトです。ずれた書頁、やわらかい影、ミストモスを一枚の紙、しおり銅は一条だけ。ブランドカラーはミストモスのまま、派生色だけ変えます。ロゴの3配色は変更しません。",
+                "demo_b": "紙層",
+                "demo_s": "ずれた書頁 · やわらかい影 · しおり一条",
+                "token": "#F3EED9 sheets + #687C70 underlay + #C9A55C bookmark + 8/16px offset layers",
+                "rule_b": "レイヤード・ペーパークラフトの表面",
+                "rule_d": "カード、ボタン、スウォッチ、ダウンロード列はずれた紙層とやわらかい影。主色 #687C70 は変えません。マスターブランドの黄色、ガラス、グラデーション、ネオブルータリズムのハード枠は使いません。",
                 "rules": [
                     ("主色は固定", "ミストモス #687C70 はロゴ、アイコン背景、大きな色面だけ。HEX は変えません。"),
                     ("派生3色", "書頁紙 #F3EED9、苔墨 #1A221E、しおり銅 #C9A55C。本文は苔墨。小さな文字にミストモスは使いません。"),
-                    ("直角のハード枠", "3px 実線、6px 6px 0 のハードシャドウ、角丸 0。hover では 3px 移動し、シャドウも 3px に縮みます。"),
-                    ("しないこと", "マスターブランドの黄色 #FFDE34、角丸、すりガラス、グラデーション、柔らかいドロップシャドウ、金属ヘアライン。"),
+                    ("紙層", "書頁、クラフト、ミストモスの下紙。影はずれとぼかし。しおり銅は一度だけ。"),
+                    ("しないこと", "マスターブランドの黄色 #FFDE34、すりガラス、グラデーション、金属ヘアライン、6px のハードなネオブルータリズム枠。"),
+                ],
+            },
+        },
+        "cases": {
+            "zh": {
+                "title": "應用 · 案例",
+                "p": "標誌落到約書旅會碰到的物件。紙層疊合，霧苔綠當實體紙，書籤銅只當一條書籤。",
+                "items": [
+                    ("lg", "sign", "門口招牌", "霧苔綠底、紙白反白標誌。黃不進畫面。"),
+                    ("sm", "door", "靜讀室門牌", "一室一牌。寫靜讀室，以品牌與功能稱呼。"),
+                    ("md", "og", "分享圖", "OG 1200 × 630。左霧苔綠、右書頁紙。"),
+                    ("md", "ticket", "入場票卡", "書頁紙票面、書籤銅點綴。按時段付空間使用費。"),
+                    ("sm", "seat", "席位牌", "短句、無驚嘆號。這一席有人正在閱讀。"),
+                    ("sm", "mark", "淋浴間標示", "單獨圖形。moji 用墨色線，不換成品牌色。"),
+                    ("sm", "ribbon", "書籤", "書籤銅一條。標誌只放紙色面。"),
+                    ("sm", "ig", "IG 貼文", "1080 × 1350。@emoji0701。橫式標誌壓在霧苔綠紙層。"),
+                    ("sm", "book", "書腰", "霧苔綠腰封。不重打字標、不填斷口。"),
+                    ("sm", "door", "桌牌", "書頁紙小卡。空間規範用短句。"),
+                    ("md", "way", "方向指標", "貴賓室、靜讀室、交誼廳。不寫樓別。"),
+                    ("md", "sign", "手沖菜單頭", "母品牌不進子品牌色面。約書旅只用霧苔綠與紙墨。"),
+                ],
+            },
+            "en": {
+                "title": "Applications",
+                "p": "The mark on objects Rest Book actually uses. Paper layers; Mist Moss as a sheet; ticket brass as one bookmark.",
+                "items": [
+                    ("lg", "sign", "Door sign", "Mist Moss ground, paper knockout mark. Yellow stays off the face."),
+                    ("sm", "door", "Quiet-room plaque", "One plaque per room. Named by function, never by storey."),
+                    ("md", "og", "Share image", "OG 1200 × 630. Mist Moss left, page paper right."),
+                    ("md", "ticket", "Entry ticket", "Page-paper stock, a brass tick. A space-use fee by time."),
+                    ("sm", "seat", "Seat card", "Short lines, no exclamation. This seat is reading."),
+                    ("sm", "mark", "Shower sign", "Symbol only. moji in ink lines, not the brand colour."),
+                    ("sm", "ribbon", "Bookmark", "One brass strip. The mark sits on paper, never on brass."),
+                    ("sm", "ig", "Instagram post", "1080 × 1350. @emoji0701. Horizontal mark on a Mist Moss sheet."),
+                    ("sm", "book", "Belly band", "Mist Moss wrap. Never retype the wordmarks or close the breaks."),
+                    ("sm", "door", "Table sign", "A page-paper card. House rules in short lines."),
+                    ("md", "way", "Wayfinding", "Lounge, quiet room, sitting room. Named by brand and function."),
+                    ("md", "sign", "Pour-over menu head", "The parent yellow never enters this colour field. Rest Book uses Mist Moss, paper and ink."),
+                ],
+            },
+            "ja": {
+                "title": "展開 · 事例",
+                "p": "約書旅が実際に触れる物の上のマーク。紙層。ミストモスは一枚の紙、しおり銅は一条。",
+                "items": [
+                    ("lg", "sign", "玄関サイン", "ミストモス地に紙白抜き。黄は面に入れない。"),
+                    ("sm", "door", "静読室の札", "一室一枚。機能で呼び、階数では書かない。"),
+                    ("md", "og", "シェア画像", "OG 1200 × 630。左ミストモス、右書頁紙。"),
+                    ("md", "ticket", "入場チケット", "書頁紙の券面、しおり銅の点。時間ごとのスペース利用料。"),
+                    ("sm", "seat", "座席札", "短文、感嘆符なし。この席は読書中。"),
+                    ("sm", "mark", "シャワー室の表示", "シンボルのみ。moji は墨の線で、ブランドカラーに置き換えない。"),
+                    ("sm", "ribbon", "しおり", "しおり銅一条。マークは紙面に置き、銅の地には置かない。"),
+                    ("sm", "ig", "IG 投稿", "1080 × 1350。@emoji0701。横型マークをミストモスの紙層に。"),
+                    ("sm", "book", "帯", "ミストモスの帯。ロゴタイプを打ち直さず、切れを埋めない。"),
+                    ("sm", "door", "卓上サイン", "書頁紙の小カード。場の約束は短文。"),
+                    ("md", "way", "誘導", "ラウンジ、静読室、談話室。ブランドと機能で呼ぶ。"),
+                    ("md", "sign", "ハンドドリップの見出し", "マスターブランドの黄はこの色面に入らない。約書旅はミストモスと紙と墨。"),
                 ],
             },
         },
@@ -719,8 +775,8 @@ def brand_page(b, lang):
         usage_rules.append((b["glass"][lang]["rule_b"], b["glass"][lang]["rule_d"]))
     if "noir" in b:
         usage_rules.append((b["noir"][lang]["rule_b"], b["noir"][lang]["rule_d"]))
-    if "neo" in b:
-        usage_rules.append((b["neo"][lang]["rule_b"], b["neo"][lang]["rule_d"]))
+    if "paper" in b:
+        usage_rules.append((b["paper"][lang]["rule_b"], b["paper"][lang]["rule_d"]))
     rr = "".join(f'<div class="rule"><b>{x}</b><p>{d}</p></div>' for x, d in usage_rules)
     p.append(
         f'<section class="sec" id="usage"><div class="wrap"><header class="sec__head"><span class="num">05</span><h2>{t["s_usage"]}</h2>'
@@ -785,14 +841,48 @@ def brand_page(b, lang):
             f'<figure class="noir-shot"><img src="{TAM}bite-beer-720.webp" alt="" loading="lazy"><figcaption>{g["rules"][2][0]}</figcaption></figure>'
             f'</div>'
             f'<div class="rules">{specs}</div><p class="note"><code>{g["token"]}</code></p></div></section>')
-    if "neo" in b:
-        g = b["neo"][lang]
+    if "paper" in b:
+        g = b["paper"][lang]
         specs = "".join(f'<div class="rule"><b>{x}</b><p>{d}</p></div>' for x, d in g["rules"])
         p.append(
-            f'<section class="sec" id="neo"><div class="wrap"><header class="sec__head"><span class="num">07</span><h2>{g["title"]}</h2>'
+            f'<section class="sec" id="paper"><div class="wrap"><header class="sec__head"><span class="num">07</span><h2>{g["title"]}</h2>'
             f'<p>{g["p"]}</p></header>'
-            f'<div class="neo-demo" aria-hidden="true"><div class="neo-demo__pane"><b>{g["demo_b"]}</b><span>{g["demo_s"]}</span></div></div>'
+            f'<div class="paper-demo" aria-hidden="true"><div class="paper-demo__pane"><b>{g["demo_b"]}</b><span>{g["demo_s"]}</span></div></div>'
             f'<div class="rules">{specs}</div><p class="note"><code>{g["token"]}</code></p></div></section>')
+    if "cases" in b:
+        c = b["cases"][lang]
+        logo = f'{A}/{s}/preview/logo-01.webp'
+        hz = f'{A}/{s}/preview/logo-02.webp'
+        mark = f'{A}/{s}/preview/logo-04.webp'
+        moji = "/cis/moji/assets/moji-rest.svg"
+        way = {"zh": ("貴賓室", "靜讀室"), "en": ("Lounge", "Quiet room"), "ja": ("ラウンジ", "静読室")}[lang]
+        seat = {"zh": "這一席，有人正在閱讀。", "en": "This seat is reading.", "ja": "この席は読書中。"}[lang]
+        stage = {
+            "sign": f'<div class="rb-sign"><img src="{hz}" alt=""><p>{escape(b["zh"] if lang != "en" else b["latin"])}</p></div>',
+            "door": f'<div class="rb-door"><img src="{mark}" alt=""><p>{escape(c["items"][1][2])}</p></div>',
+            "og": (
+                f'<div class="rb-og"><div class="rb-og__mark"><img src="{logo}" alt=""></div>'
+                f'<div class="rb-og__copy"><strong>{escape(b["zh"])}</strong>'
+                f'<span class="latin">{escape(b["latin"])}</span></div></div>'
+            ),
+            "ticket": f'<div class="rb-ticket"><img src="{hz}" alt=""><em>REST BOOK</em></div>',
+            "seat": f'<div class="rb-seat"><img src="{moji}" alt=""><p>{escape(seat)}</p></div>',
+            "mark": f'<div class="rb-mark"><img src="{mark}" alt=""></div>',
+            "ribbon": f'<div class="rb-ribbon"><img src="{mark}" alt=""></div>',
+            "ig": f'<div class="rb-ig"><div class="rb-ig__head"><img src="{hz}" alt=""></div><div class="rb-ig__body">{escape(b["zh"])}</div></div>',
+            "book": f'<div class="rb-book"><img src="{mark}" alt=""><i></i></div>',
+            "way": f'<div class="rb-way"><b>{escape(way[0])}</b><b>{escape(way[1])}</b></div>',
+        }
+        figs = []
+        for size, kind, title, desc in c["items"]:
+            inner = stage.get(kind, stage["mark"])
+            figs.append(
+                f'<figure class="rb-case rb-case--{size}"><div class="rb-case__stage" aria-hidden="true">{inner}</div>'
+                f'<figcaption><b>{escape(title)}</b><span>{escape(desc)}</span></figcaption></figure>'
+            )
+        p.append(
+            f'<section class="sec" id="cases"><div class="wrap"><header class="sec__head"><span class="num">08</span><h2>{c["title"]}</h2>'
+            f'<p>{c["p"]}</p></header><div class="rb-cases">{"".join(figs)}</div></div></section>')
     p += ["</main>", footer(lang), "</body></html>"]
     return "".join(p)
 

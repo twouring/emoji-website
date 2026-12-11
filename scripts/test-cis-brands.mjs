@@ -75,20 +75,24 @@ test('約書旅：霧苔綠、手冊與標誌包；日文名同中文', () => {
   assert.ok(src.some(f => f.endsWith('.pdf')) && src.some(f => f.endsWith('.zip')));
 });
 
-test('約書旅 CIS：新粗野 class、第 07 節、主色不變、衍伸色', () => {
+test('約書旅 CIS：層疊剪紙 class、第 07／08 節、主色不變、衍伸色', () => {
   for (const pre of Object.keys(LANGS)) {
     const html = fs.readFileSync(`public/${pre}cis/brands/rest-book/index.html`, 'utf8');
     assert.ok(html.includes('class="cis-rest-book"'), pre + ' html class');
-    assert.ok(html.includes('id="neo"'), pre + ' #neo');
+    assert.ok(html.includes('id="paper"'), pre + ' #paper');
+    assert.ok(html.includes('id="cases"'), pre + ' #cases');
+    assert.ok((html.match(/class="rb-case/g) || []).length >= 12, pre + ' cases');
     assert.ok(html.includes('#687C70'), pre + ' 主色');
     assert.ok(html.includes('#F3EED9') && html.includes('#1A221E') && html.includes('#C9A55C'), pre + ' 衍伸色');
     assert.ok(!html.includes('class="cis-3am"') && !html.includes('id="glass"'));
+    assert.ok(!html.includes('id="neo"'));
   }
   const atcafe = fs.readFileSync('public/cis/brands/at-cafe/index.html', 'utf8');
-  assert.ok(!atcafe.includes('class="cis-rest-book"') && !atcafe.includes('id="neo"'));
+  assert.ok(!atcafe.includes('class="cis-rest-book"') && !atcafe.includes('id="paper"') && !atcafe.includes('id="cases"'));
   const css = fs.readFileSync('public/cis/brands/styles.css', 'utf8');
   assert.ok(css.includes('html.cis-rest-book'));
-  assert.ok(css.includes('6px 6px 0 #1A221E'));
+  assert.ok(css.includes('Layered Papercraft'));
+  assert.ok(!css.includes('6px 6px 0 #1A221E'));
   assert.ok(css.includes('--brand:#687C70'));
   const restCss = css.slice(css.indexOf('html.cis-rest-book'));
   assert.ok(!restCss.includes('#FFDE34'), '約書旅表面不用母品牌黃');
