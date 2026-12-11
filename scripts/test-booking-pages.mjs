@@ -54,7 +54,7 @@ for (const [slug, host] of Object.entries(SITES)) {
         assert.doesNotMatch(html.replace(/<script[\s\S]*?<\/script>/g, ''), /住宿|過夜|休憩|會員|会員|member/i, '約書旅法遵與不提會員');
       }
       if (slug === 'stay-square') {
-        assert.ok(html.includes('data-plan="resident"'), '方案 resident');
+        for (const p of ['day_4h', 'day_12h', 'resident']) assert.ok(html.includes(`data-plan="${p}"`), '方案 ' + p);
         assert.ok(html.includes(`${lang === 'zh' ? '' : '/' + lang}/venue#book`), '包場導到 /venue 分步表單');
       }
     });

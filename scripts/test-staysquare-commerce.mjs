@@ -30,6 +30,21 @@ test('開幕季區塊獨立呈現兩個活動方案，創始進駐標示 24 小�
   }
 });
 
+test('常駐方案保留單日 4 小時、12 小時與進駐月繳', () => {
+  for (const dir of ['', 'en/', 'ja/']) {
+    for (const file of [`public/brand-sites/${dir}stay-square-cis.html`, `public/brand-sites/${dir}stay-square-book.html`]) {
+      const html = fs.readFileSync(file, 'utf8');
+      const membership = file.includes('-book')
+        ? html.match(/id="plan"[\s\S]*?<\/section>/)?.[0] || html
+        : html.match(/id="membership"[\s\S]*?<\/section>/)?.[0] || '';
+      assert.match(membership, /data-plan="day_4h"/, file + ' 單日 4 小時');
+      assert.match(membership, /data-plan="day_12h"/, file + ' 單日 12 小時');
+      assert.match(membership, /data-plan="resident"/, file + ' 進駐');
+      assert.doesNotMatch(membership, /data-plan="opening_unlimited"/, file + ' 開幕季不佔常駐方案區');
+    }
+  }
+});
+
 const base = {
   community_name: '測試', contact_name: '測試', contact_email: 'a@example.test', contact_phone: '', title: '讀書會',
   description: '內容', requirements: '', consent: true, kind: 'business', venue: '3F', visibility: 'private',
