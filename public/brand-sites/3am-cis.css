@@ -403,24 +403,29 @@
   .bs--3am .bs-hero__meta{position:static;margin-top:12px}
 }
 
-/* 12/12 KK：照片是主角。Neo-noir 只控制夜色；文字與功能層不再大面積壓住料理或座位照。 */
-.bs--3am .tam-hero__photo{left:0;right:0}
-.bs--3am .tam-hero__photo img,.bs--3am .tam-hero__photo img[width][height]{
-  object-position:68% 40%;
-  filter:brightness(.9) contrast(1.04) saturate(1.04)
-}
-.bs--3am .tam-hero::before{content:none}
-.bs--3am .tam-hero::after{
-  left:0;right:0;width:auto;z-index:1;
-  background:linear-gradient(90deg,rgba(12,16,22,.3) 0%,rgba(12,16,22,.08) 30%,transparent 52%)
-}
+/* 12/12 KK：文字與照片分開。桌機左文右圖，手機上圖下文；照片不加遮罩、不壓暗。 */
+.bs--3am .tam-hero{background:var(--3am-kon)}
+.bs--3am .tam-hero::before,.bs--3am .tam-hero::after{content:none}
 .bs--3am .tam-hero .cis-rain,.bs--3am .tam-hero .mt{display:none}
-.bs--3am .tam-hero__copy{
-  max-width:min(34vw,520px);padding:0;background:transparent;
-  -webkit-backdrop-filter:none;backdrop-filter:none;border:0;box-shadow:none;border-radius:0
+.bs--3am .tam-hero__photo img,.bs--3am .tam-hero__photo img[width][height]{filter:none;object-position:50% 40%}
+.bs--3am .tam-hero h1,.bs--3am .tam-hero .bs-hero__lede{text-shadow:none}
+.bs--3am .tam-hero__copy{padding:0;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;box-shadow:none;border-radius:0}
+@media(min-width:761px){
+  .bs--3am .tam-hero__photo{left:42%;right:0}
+  .bs--3am .tam-hero__copy{max-width:min(38vw,540px)}
 }
-.bs--3am .tam-hero h1,.bs--3am .tam-hero .bs-hero__lede{text-shadow:0 2px 14px rgba(12,16,22,.72)}
-.bs--3am .tam-hero .bs-hero__meta{margin-top:4px}
+@media(min-width:761px) and (max-width:1100px){
+  .bs--3am .tam-hero__photo{left:46%}
+  .bs--3am .tam-hero__copy{max-width:min(42vw,480px)}
+}
+@media(max-width:760px){
+  .bs--3am .tam-hero{min-height:0;display:flex;flex-direction:column;align-items:stretch}
+  .bs--3am .tam-hero__photo{position:relative;inset:auto;width:100%;height:auto;aspect-ratio:4/5}
+  .bs--3am .tam-hero__in{position:relative;min-height:0;justify-content:flex-start;padding:24px 20px 32px;gap:16px;background:var(--3am-kon)}
+  .bs--3am .tam-hero__copy{max-width:none;margin:0}
+  .bs--3am .tam-hero .bs-hero__meta,.bs--3am .tam-hero .bs-hero__actions{width:100%;padding:0;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;box-shadow:none}
+  .bs--3am .tam-hero .bs-hero__actions .bs-btn{min-height:48px}
+}
 
 /* 套餐：文案放回照片旁，不再覆蓋料理。 */
 @media(min-width:1101px){
@@ -432,7 +437,7 @@
     border:0;border-radius:0;box-shadow:none
   }
 }
-.bs--3am .tam-combo__img img{filter:brightness(.94) contrast(1.04) saturate(1.04)}
+.bs--3am .tam-combo__img img{filter:none}
 
 /* 圖說離開照片；所有料理與空間照維持原有顏色。 */
 .bs--3am .tam-plate{position:relative;overflow:hidden;border-radius:var(--3am-glass-radius)}
@@ -441,43 +446,6 @@
 .bs--3am .bs-gallery img,.bs--3am .bs-gallery figure:hover img,.bs--3am .tam-story__photo img,.bs--3am .tam-bite img{filter:none}
 .bs--3am .tam-bites>li{position:static;overflow:visible;border-radius:0}
 .bs--3am .tam-bites b,.bs--3am .tam-bites span{position:static}
-
-@media(max-width:760px){
-  .bs--3am .tam-hero__in{min-height:100%;justify-content:flex-end;padding-top:72px;padding-bottom:16px;gap:14px}
-  .bs--3am .tam-hero__copy{
-    max-width:none;margin:0;padding:0;
-    background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;
-    border:0;box-shadow:none;border-radius:0
-  }
-  .bs--3am .tam-hero h1{text-shadow:0 2px 16px rgba(12,16,22,.7)}
-  .bs--3am .tam-hero .bs-hero__lede{color:var(--3am-text);text-shadow:0 1px 10px rgba(12,16,22,.65);max-width:32em}
-  .bs--3am .tam-hero .bs-hero__meta,
-  .bs--3am .tam-hero .bs-hero__actions{
-    isolation:isolate;width:100%;
-    background:var(--3am-liquid-fill),var(--3am-glass);
-    -webkit-backdrop-filter:var(--3am-liquid-filter);backdrop-filter:var(--3am-liquid-filter);
-    border:1px solid var(--3am-glass-border);border-radius:var(--3am-glass-radius);
-    box-shadow:var(--3am-liquid-shine)
-  }
-  .bs--3am .tam-hero .bs-hero__meta{padding:12px 16px}
-  .bs--3am .tam-hero .bs-hero__actions{padding:10px;gap:10px}
-  .bs--3am .tam-hero .bs-hero__actions .bs-btn{min-height:48px}
-  .bs--3am .tam-hero__photo img,.bs--3am .tam-hero__photo img[width][height]{object-position:58% 38%}
-  .bs--3am .tam-hero::after{
-    background:
-      linear-gradient(0deg,rgba(12,16,22,.55) 0%,rgba(12,16,22,.18) 46%,transparent 72%),
-      linear-gradient(180deg,rgba(12,16,22,.35) 0%,transparent 20%)
-  }
-}
-@media(min-width:761px) and (max-width:1100px){
-  .bs--3am .tam-hero__photo{left:0}
-  .bs--3am .tam-hero::after{left:0;right:0;width:auto}
-  .bs--3am .tam-hero__copy{max-width:min(46vw,480px)}
-}
-@media(min-width:1101px){
-  .bs--3am .tam-hero__photo{left:0}
-  .bs--3am .tam-hero::after{left:0;right:0;width:auto}
-}
 
 /* uiux-pro-max 校正：Liquid Glass 給導覽／操作／浮卡；內容另層；對比 4.5:1；焦點 2px；觸控 48px／間距 8px+；不過度動畫 */
 .bs--3am{color-scheme:dark}
@@ -523,9 +491,5 @@ html:has(body.bs--3am){color-scheme:dark}
   }
 }
 
-/* 照片不承載玻璃圖說；手機只以底緣淡遮罩支撐閱讀。 */
+/* 座位圖說在照片下方，不蓋圖。 */
 .bs--3am .bs-gallery figcaption{position:static;margin-top:14px;padding:0;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border-top:1px solid rgba(201,154,97,.35);color:var(--3am-gold-light)}
-@media(max-width:760px){
-  .bs--3am .tam-hero::after{background:linear-gradient(0deg,rgba(12,16,22,.38) 0%,rgba(12,16,22,.08) 38%,transparent 66%)}
-  .bs--3am .tam-hero .bs-hero__meta,.bs--3am .tam-hero .bs-hero__actions{background:rgba(12,16,22,.58);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
-}
