@@ -1,32 +1,33 @@
-/* 三點水 3AM — CIS v1.0 skin (2026-12-08, Sam 核可)
-   Loaded after 3am-dark-room.css. Tokens follow 3am-web-handoff/css/tokens.css.
-   Ratio: kon 35 + yakon 15 · paper 18 · gold 14 · ink 10 · dusk 5 · plum 3. Liquid Glass surfaces.
+/* 三點水 3AM — Midnight Fluid CIS v1.0 (2026-12)
+   Loaded after 3am-dark-room.css.
+   Mix: neo-noir 50 · liquid glass 35 · contemporary Japanese 15.
    Typography floor is 16px (repo test). */
 .bs--3am{
-  --3am-kon:#050A16;--3am-yakon:#0E1024;--3am-ink:#1B1A17;--3am-paper:#FBFAF6;
-  --3am-text:#ECE8DE;--3am-text-sub:#C9C3B6;--3am-muted:#A9A396;--3am-line:#1F2A48;
-  --3am-gold:#B49A6A;--3am-gold-light:#D8C192;--3am-gold-deep:#8C7448;--3am-dusk:#6B8FAB;
-  --3am-plum:#D94C2D;--3am-sakura-light:#F07E5C;--3am-plum-press:#B83D22;/* 12/8 Sam：原梅粉全部改朱橘 */
-  --3am-glass:rgba(8,14,32,.22);--3am-glass-solid:rgba(5,10,22,.94);--3am-glass-border:rgba(255,255,255,.28);--3am-glass-blur:44px;--3am-glass-sat:190%;--3am-glass-radius:22px;
-  --3am-liquid-fill:linear-gradient(165deg,rgba(255,255,255,.18) 0%,rgba(216,193,146,.1) 28%,rgba(8,14,32,.26) 68%,rgba(8,14,32,.48) 100%);
-  --3am-liquid-filter:blur(var(--3am-glass-blur)) saturate(var(--3am-glass-sat)) brightness(1.08);
-  --3am-liquid-shine:inset 0 1px 1px rgba(255,255,255,.5),inset 0 -22px 40px rgba(5,10,22,.32),0 12px 40px rgba(5,10,22,.28);
-  --3am-serif:"Noto Serif TC","Noto Serif JP",serif;--3am-latin:"Cormorant Garamond",serif;--3am-sans:"Noto Sans TC",sans-serif;
+  --3am-kon:#0C1016;--3am-yakon:#172B3A;--3am-ink:#0C1016;--3am-paper:#F1F0E9;
+  --3am-text:#F1F0E9;--3am-text-sub:#A9BDCA;--3am-muted:#A9BDCA;--3am-line:#344a59;
+  --3am-gold:#C99A61;--3am-gold-light:#E2C38A;--3am-gold-deep:#A37B45;--3am-dusk:#467E9C;
+  --3am-plum:#C99A61;--3am-sakura-light:#E2C38A;--3am-plum-press:#A37B45;
+  --3am-glass:rgba(122,166,191,.12);--3am-glass-solid:rgba(12,16,22,.92);--3am-glass-border:rgba(184,220,238,.24);--3am-glass-blur:24px;--3am-glass-sat:160%;--3am-glass-radius:28px;
+  --3am-liquid-fill:linear-gradient(165deg,rgba(255,255,255,.14) 0%,rgba(122,166,191,.16) 28%,rgba(12,16,22,.28) 68%,rgba(12,16,22,.5) 100%);
+  --3am-liquid-filter:blur(var(--3am-glass-blur)) saturate(var(--3am-glass-sat)) brightness(1.06);
+  --3am-liquid-shine:inset 0 1px 0 rgba(255,255,255,.12),0 16px 40px rgba(0,0,0,.25);
+  --3am-serif:"Noto Serif TC","Noto Serif JP",serif;--3am-latin:"Cormorant Garamond",serif;--3am-sans:"Manrope","Noto Sans TC",sans-serif;
   --3am-ease:cubic-bezier(.2,.7,.2,1);--3am-ease-curtain:cubic-bezier(.7,0,.2,1);
+  --brand:#467E9C;--on-brand:#0C1016;
   /* remap the old dark-room variables onto CIS tokens */
   --night:var(--3am-kon);--night-raised:var(--3am-yakon);--paper:var(--3am-text);--soft:var(--3am-text-sub);
   --blue-light:var(--3am-gold-light);--ink:var(--3am-kon);
   background:var(--3am-kon);color:var(--3am-text);font-family:var(--3am-sans);font-size:1rem;line-height:1.8;letter-spacing:.02em
 }
-.bs--3am ::selection{background:rgba(217,76,45,.35);color:var(--3am-paper)}
+.bs--3am ::selection{background:rgba(201,154,97,.35);color:var(--3am-paper)}
 
 /* ---------- type scale (calm, no negative tracking) ---------- */
 .bs--3am h1,.bs--3am h2,.bs--3am h3{font-family:var(--3am-serif);font-weight:500}
-.bs--3am .tam-hero h1{font-size:clamp(2.25rem,4.2vw,3.5rem);line-height:1.3;letter-spacing:.08em;color:var(--3am-gold-light);word-break:keep-all}
+.bs--3am .tam-hero h1{font-size:clamp(2.25rem,4.2vw,3.5rem);line-height:1.3;letter-spacing:.08em;color:var(--3am-paper);word-break:keep-all}
 .bs--3am .tam-hero h1 .en{order:-1;margin:0 0 .6em;font:italic 500 clamp(1.125rem,1.4vw,1.375rem)/1.4 var(--3am-latin);letter-spacing:.04em;color:var(--3am-gold)}
 .bs--3am .tam-hero h1{display:flex;flex-direction:column}
 .bs--3am .tam-hero .bs-hero__lede{font-size:1.0625rem;line-height:1.9;color:var(--3am-text-sub);max-width:28em}
-.bs--3am .bs-sec__head h2,.bs--3am .bs-story h2,.bs--3am .tam-food__head h2{display:flex;flex-direction:column;font-size:clamp(1.75rem,2.6vw,2.25rem);line-height:1.35;letter-spacing:.08em;color:var(--3am-gold-light);word-break:keep-all}
+.bs--3am .bs-sec__head h2,.bs--3am .bs-story h2,.bs--3am .tam-food__head h2{display:flex;flex-direction:column;font-size:clamp(1.75rem,2.6vw,2.25rem);line-height:1.35;letter-spacing:.08em;color:var(--3am-paper);word-break:keep-all}
 .bs--3am .bs-sec__head h2 .en,.bs--3am .tam-food__head h2 .en,.bs--3am .bs-story h2 .en{order:-1;margin:0 0 .5em;font:italic 500 1.125rem/1.4 var(--3am-latin);letter-spacing:.04em;color:var(--3am-gold)}
 .bs--3am .bs-sec__head p,.bs--3am .tam-food__head p{color:var(--3am-text-sub);font-size:1rem;line-height:1.9;max-width:36em}
 /* gold rule (120px) drawn in at the top of every section head */
@@ -62,11 +63,11 @@
 .bs--3am a:focus-visible,.bs--3am .bs-btn:focus-visible,.bs--3am button:focus-visible{outline:1px solid var(--3am-sakura-light);outline-offset:4px}
 .bs--3am .bs-text-link{color:var(--3am-gold-light);text-decoration:none;border-bottom:1px solid var(--3am-gold);padding-bottom:2px;font-size:1rem;letter-spacing:.08em}
 .bs--3am .bs-text-link:hover{color:var(--3am-paper)}
-.bs--3am em.pk{font-style:normal;color:var(--3am-sakura-light);border-bottom:1px solid rgba(217,76,45,.6)}
+.bs--3am em.pk{font-style:normal;color:var(--3am-sakura-light);border-bottom:1px solid rgba(201,154,97,.6)}
 
 /* ---------- hero: food photo + noren curtain ---------- */
 .bs--3am .tam-hero{background:var(--3am-kon);min-height:min(100svh,960px)}
-.bs--3am .tam-hero::after{background:linear-gradient(90deg,var(--3am-kon) 0%,rgba(5,10,22,.55) 40%,rgba(5,10,22,0) 100%)}
+.bs--3am .tam-hero::after{background:linear-gradient(90deg,var(--3am-kon) 0%,rgba(12,16,22,.55) 40%,rgba(12,16,22,0) 100%)}
 .bs--3am .tam-hero__in{z-index:2}
 .bs--3am .tam-hero__copy{max-width:min(600px,92vw)}
 .bs--3am .tam-hero .bs-hero__meta{position:static;color:var(--3am-text-sub)}
@@ -156,7 +157,7 @@
 /* ---------- footer: gold-line waves on kon, then the yakon footer ---------- */
 .bs--3am .cis-wvstage{position:relative;height:clamp(300px,36vw,560px);background:var(--3am-kon) url(/brand-sites/assets/3am/cis/great-wave-1600.webp) center 45%/cover no-repeat;overflow:hidden}
 @media(min-width:1601px){.bs--3am .cis-wvstage{background-image:url(/brand-sites/assets/3am/cis/great-wave-2400.webp)}}
-.bs--3am .cis-wvstage::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(var(--3am-yakon) 0,rgba(5,10,22,0) 24%,rgba(14,16,36,0) 80%,var(--3am-yakon) 100%)}
+.bs--3am .cis-wvstage::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(var(--3am-yakon) 0,rgba(12,16,22,0) 24%,rgba(14,16,36,0) 80%,var(--3am-yakon) 100%)}
 .bs--3am .cis-wvstage::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(240,215,160,.16) 50%,transparent 65%) no-repeat;background-size:250% 100%;mix-blend-mode:screen;animation:cisGlint 9s ease-in-out infinite}
 @keyframes cisGlint{0%{background-position:120% 0}60%,100%{background-position:-60% 0}}
 @media(max-width:720px){.bs--3am .cis-wvstage{background-position:38% 30%}}
@@ -167,16 +168,16 @@
 .bs--3am .bs-foot__brand img{filter:none;max-width:200px;height:auto}
 .bs--3am .cis-credit{margin:0 0 8px;color:var(--3am-gold-light);font:500 1rem/1.6 var(--3am-latin);letter-spacing:.08em}
 .bs--3am .bs-foot__bottom{border-top:1px solid var(--3am-line)}
-.bs--3am .bs-dock{background:rgba(5,10,22,.96)!important;border-top:1px solid var(--3am-line)}
+.bs--3am .bs-dock{background:rgba(12,16,22,.96)!important;border-top:1px solid var(--3am-line)}
 .bs--3am .bs-dock .bs-btn--line{background:transparent}
 
 /* lightbox */
-.bs--3am .tam-lightbox::backdrop{background:rgba(5,10,22,.92)}
-.bs--3am .tam-lightbox__close{border-radius:0;background:rgba(5,10,22,.85);color:var(--3am-gold-light);border:1px solid var(--3am-gold)}
+.bs--3am .tam-lightbox::backdrop{background:rgba(12,16,22,.92)}
+.bs--3am .tam-lightbox__close{border-radius:0;background:rgba(12,16,22,.85);color:var(--3am-gold-light);border:1px solid var(--3am-gold)}
 
 @media(max-width:760px){
   .bs--3am .bs-head__logo img{height:28px}
-  .bs--3am .tam-hero::after{background:linear-gradient(0deg,var(--3am-kon) 0,rgba(5,10,22,.86) 40%,rgba(5,10,22,.1) 72%),linear-gradient(180deg,rgba(5,10,22,.7) 0,rgba(5,10,22,0) 18%)}
+  .bs--3am .tam-hero::after{background:linear-gradient(0deg,var(--3am-kon) 0,rgba(12,16,22,.86) 40%,rgba(12,16,22,.1) 72%),linear-gradient(180deg,rgba(12,16,22,.7) 0,rgba(12,16,22,0) 18%)}
   .bs--3am .tam-hero h1{font-size:clamp(1.625rem,7.4vw,2.25rem);letter-spacing:.04em}
   .bs--3am .bs-sec__head h2,.bs--3am .bs-story h2,.bs--3am .tam-food__head h2{font-size:clamp(1.625rem,7vw,2rem)}
   .bs--3am .tam-hero .bs-hero__actions{gap:14px 20px}
@@ -345,7 +346,7 @@
 }
 .bs--3am .bs-head.is-scrolled{background:var(--3am-liquid-fill),var(--3am-glass);border-bottom-color:var(--3am-glass-border)}
 .bs--3am .bs-lang{background:var(--3am-liquid-fill),var(--3am-glass);border:1px solid var(--3am-glass-border);border-radius:999px;overflow:hidden}
-.bs--3am .bs-lang a[aria-current="page"],.bs--3am .bs-lang a.is-current{background:rgba(216,193,146,.16);color:var(--3am-paper)}
+.bs--3am .bs-lang a[aria-current="page"],.bs--3am .bs-lang a.is-current{background:rgba(201,154,97,.16);color:var(--3am-paper)}
 .bs--3am .tam-hero__copy{
   isolation:isolate;padding:28px 28px 24px;max-width:min(34vw,540px);
   background:var(--3am-liquid-fill),var(--3am-glass);
@@ -392,7 +393,7 @@
   border:1px solid var(--3am-glass-border);border-radius:var(--3am-glass-radius)!important;
   box-shadow:var(--3am-liquid-shine)
 }
-.bs--3am.bk-page .bk-opt:hover,.bs--3am.bk-page .bk-opt:focus-visible{transform:none;box-shadow:var(--3am-liquid-shine);border-color:rgba(216,193,146,.55)}
+.bs--3am.bk-page .bk-opt:hover,.bs--3am.bk-page .bk-opt:focus-visible{transform:none;box-shadow:var(--3am-liquid-shine);border-color:rgba(201,154,97,.55)}
 .bs--3am.bk-page .bk-table .chip span,.bs--3am.bk-page .bk-table .field input,.bs--3am.bk-page .bk-table .field textarea,.bs--3am.bk-page .bk-table .status,.bs--3am.bk-page .bk-table .done .summary{border-radius:14px}
 .bs--3am.bk-page .bk-table .btn-primary,.bs--3am.bk-page .bk-sec__form .sq-buy{background:var(--3am-plum);border-color:var(--3am-plum);color:var(--3am-kon);border-radius:999px}
 .bs--3am.bk-page .bk-table .btn-primary:hover,.bs--3am.bk-page .bk-sec__form .sq-buy:hover{background:var(--3am-sakura-light);border-color:var(--3am-sakura-light);color:var(--3am-kon)}
@@ -402,7 +403,7 @@
   .bs--3am .bs-hero__meta{position:static;margin-top:12px}
 }
 
-/* 12/12 KK：官網 Liquid Glass 為主、Neo-noir 為輔。玻璃浮在夜之上；整頁底仍實色紺。不做金屬拉絲、淺白玻璃、直角雨窗。 */
+/* 12/12 KK：Midnight Fluid。Neo-noir 50%、Liquid Glass 35%。玻璃浮在夜之上；整頁底仍實色墨黑。不做金屬拉絲、淺白玻璃、直角雨窗。 */
 .bs--3am .tam-hero__photo{left:0;right:0}
 .bs--3am .tam-hero__photo img,.bs--3am .tam-hero__photo img[width][height]{
   object-position:68% 40%;
@@ -411,14 +412,14 @@
 .bs--3am .tam-hero::before{
   content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
   background:
-    radial-gradient(70% 55% at 78% 16%,rgba(216,193,146,.22),transparent 58%),
-    radial-gradient(45% 40% at 8% 88%,rgba(107,143,171,.12),transparent 62%)
+    radial-gradient(70% 55% at 78% 16%,rgba(201,154,97,.22),transparent 58%),
+    radial-gradient(45% 40% at 8% 88%,rgba(70,126,156,.12),transparent 62%)
 }
 .bs--3am .tam-hero::after{
   left:0;right:0;width:auto;z-index:1;
   background:
-    linear-gradient(90deg,rgba(5,10,22,.28) 0%,rgba(5,10,22,.1) 36%,transparent 62%),
-    linear-gradient(0deg,rgba(5,10,22,.4) 0%,transparent 32%,transparent 76%,rgba(5,10,22,.28) 100%)
+    linear-gradient(90deg,rgba(12,16,22,.28) 0%,rgba(12,16,22,.1) 36%,transparent 62%),
+    linear-gradient(0deg,rgba(12,16,22,.4) 0%,transparent 32%,transparent 76%,rgba(12,16,22,.28) 100%)
 }
 .bs--3am .tam-hero .cis-rain{display:none}
 .bs--3am .tam-hero .mt{display:none}
@@ -464,8 +465,8 @@
     background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;
     border:0;box-shadow:none;border-radius:0
   }
-  .bs--3am .tam-hero h1{text-shadow:0 2px 16px rgba(5,10,22,.7)}
-  .bs--3am .tam-hero .bs-hero__lede{color:var(--3am-text);text-shadow:0 1px 10px rgba(5,10,22,.65);max-width:32em}
+  .bs--3am .tam-hero h1{text-shadow:0 2px 16px rgba(12,16,22,.7)}
+  .bs--3am .tam-hero .bs-hero__lede{color:var(--3am-text);text-shadow:0 1px 10px rgba(12,16,22,.65);max-width:32em}
   .bs--3am .tam-hero .bs-hero__meta,
   .bs--3am .tam-hero .bs-hero__actions{
     isolation:isolate;width:100%;
@@ -480,8 +481,8 @@
   .bs--3am .tam-hero__photo img,.bs--3am .tam-hero__photo img[width][height]{object-position:58% 38%}
   .bs--3am .tam-hero::after{
     background:
-      linear-gradient(0deg,rgba(5,10,22,.55) 0%,rgba(5,10,22,.18) 46%,transparent 72%),
-      linear-gradient(180deg,rgba(5,10,22,.35) 0%,transparent 20%)
+      linear-gradient(0deg,rgba(12,16,22,.55) 0%,rgba(12,16,22,.18) 46%,transparent 72%),
+      linear-gradient(180deg,rgba(12,16,22,.35) 0%,transparent 20%)
   }
 }
 @media(min-width:761px) and (max-width:1100px){
@@ -515,7 +516,7 @@ html:has(body.bs--3am){color-scheme:dark}
 .bs--3am h1,.bs--3am h2,.bs--3am h3{text-wrap:balance}
 .bs--3am .tam-combo__price,.bs--3am .menu-item__price,.bs--3am .tam-hero .bs-hero__meta b{font-variant-numeric:tabular-nums}
 .bs--3am a,.bs--3am button,.bs--3am .bs-btn,.bs--3am summary{
-  touch-action:manipulation;-webkit-tap-highlight-color:rgba(217,76,45,.28)
+  touch-action:manipulation;-webkit-tap-highlight-color:rgba(201,154,97,.28)
 }
 .bs--3am .tam-lightbox,.bs--3am .tam-lightbox[open]{overscroll-behavior:contain}
 .bs--3am .tam-hero__in{

@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { renderSpace } = require('../lib/public-render.js');
 
-const SITES = { 'at-cafe': ['atcafe.emoji.tw', '#984C37', 'CAFE'], '3am': ['3am.emoji.tw', '#050A16', 'BAR'], 'stay-square': ['staysquare.emoji.tw', '#2B4064', null], 'rest-book': ['restbook.emoji.tw', '#5A4632', null] };
+const SITES = { 'at-cafe': ['atcafe.emoji.tw', '#984C37', 'CAFE'], '3am': ['3am.emoji.tw', '#0C1016', 'BAR'], 'stay-square': ['staysquare.emoji.tw', '#2B4064', null], 'rest-book': ['restbook.emoji.tw', '#5A4632', null] };
 const LANGS = { zh: ['', 'zh-Hant', 'zh_TW'], en: ['en/', 'en', 'en_US'], ja: ['ja/', 'ja', 'ja_JP'] };
 const floors = /[一二三四五]樓|樓上|樓下|樓層|[1-5]F\b|\bfloor\b|階/i;
 const stay = /住宿|過夜|入住|旅館|床位|hotel|hostel|overnight|accommodation|宿泊|ホテル|ベッド/i;

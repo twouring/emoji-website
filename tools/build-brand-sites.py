@@ -89,8 +89,8 @@ def sec_h2(hid, zh, en, ja):
 
 
 FONTS_DEFAULT = 'family=Cormorant+Garamond:wght@500;600&family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@500;700'
-# 三點水 CIS v1.0（12/8）：Noto Serif TC 標題、Cormorant Garamond 斜體英文小標與價格、Noto Sans TC 內文
-FONTS_3AM = 'family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500'
+# 三點水 Midnight Fluid CIS v1.0（12/12）：Cormorant Garamond 斜體英文、Manrope 拉丁內文、Noto Serif/Sans TC
+FONTS_3AM = 'family=Manrope:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500'
 # 在咖啡：內文 Noto Sans TC；標題／時間／價格用自架點陣字 Cubic 11（at-cafe.css @font-face，2026-12-05 日式復古改版）
 FONTS_CAFE = 'family=Noto+Sans+TC:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400'
 
@@ -134,7 +134,7 @@ def head(slug, title, desc, ld_override=None):
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="{'#050A16' if slug == '3am' else b['color']}">
+<meta name="theme-color" content="{'#0C1016' if slug == '3am' else b['color']}">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{url}">
@@ -590,8 +590,8 @@ def page_3am():
   <div class="wrap tam-hero__in">
     <div class="tam-hero__copy">
       <a class="tam-season" href="{reserve}" data-until="2026-12-28">{t('12.18–12.27 聖誕冬宴｜雙人 NT$1,490・單人 NT$790，另加一成服務費。平安夜建議提前訂位 →', '12.18–12.27 Christmas sets | NT$1,490 for two, NT$790 for one, plus 10% service. Book ahead for Christmas Eve →', '12.18–12.27 クリスマスコース｜おふたり NT$1,490・おひとり NT$790（サービス料10%別）。イブはご予約がおすすめです →')}</a>
-      <h1>{t('車站旁的餐酒館', 'A bistro by the station', '駅そばのビストロ')}<span class="en">三點水 3AM</span></h1>
-      <p class="bs-hero__lede">{t('晚餐、宵夜，或是下班後想好好吃一頓飯，都歡迎您來。我們以<span class="tam-keep">日式料理</span>為主，也備有清酒與梅酒，每天營業到凌晨三點。', 'Whether it is dinner, a late-night bite or a proper meal after work, you are welcome here. We serve Japanese-style dishes with sake and umeshu, open every day until 3 a.m.', '夕食にも夜食にも、仕事帰りにしっかり食べたい夜にも、どうぞお越しください。和の料理を中心に、日本酒や梅酒もご用意しています。毎日深夜3時まで営業しています。')}</p>
+      <h1>{t('夜深了，生活才開始。', 'The night flows differently.', '夜が更けて、暮らしが始まる。')}{'' if L == 'en' else '<span class="en">The night flows differently.</span>'}</h1>
+      <p class="bs-hero__lede">{t('車站旁的日式餐酒館。晚餐、宵夜，或是下班後想好好吃一頓飯，都歡迎您來。我們以<span class="tam-keep">日式料理</span>為主，也備有清酒與梅酒，每天營業到凌晨三點。', 'A Japanese bistro by the station. Whether it is dinner, a late-night bite or a proper meal after work, you are welcome here. We serve Japanese-style dishes with sake and umeshu, open every day until 3 a.m.', '駅そばの和のビストロ。夕食にも夜食にも、仕事帰りにしっかり食べたい夜にも、どうぞお越しください。和の料理を中心に、日本酒や梅酒もご用意しています。毎日深夜3時まで営業しています。')}</p>
       <div class="bs-hero__actions"><a class="bs-btn cis-cta" href="{reserve}">{t('線上訂位', 'Book a table', 'オンライン予約')}</a><a class="bs-text-link" href="#menu">{t('看菜單與價格', 'See menu and prices', 'メニューと価格を見る')}</a></div>
     </div>
     <p class="bs-hero__meta"><b>18:00–03:00</b><span>{t('每天 · 台北車站 Z10 出口斜對面', 'Daily · across from Exit Z10', '毎日 · Z10出口の斜め向かい')}</span></p>

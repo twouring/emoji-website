@@ -53,7 +53,8 @@ test('三點水 CIS：Liquid Glass class、第 07 節、樣式令牌', () => {
   const css = fs.readFileSync('public/cis/brands/styles.css', 'utf8');
   assert.ok(css.includes('html.cis-3am'));
   assert.ok(css.includes('--3am-liquid-filter'));
-  assert.ok(css.includes('rgba(8,14,32,.22)'));
+  assert.ok(css.includes('rgba(122,166,191,.12)'));
+  assert.ok(css.includes('#0C1016') && css.includes('#C99A61'));
   assert.ok(css.includes('.lg-gallery'));
   assert.ok(css.includes('.noir-demo'));
   const skin = fs.readFileSync('public/brand-sites/3am-cis.css', 'utf8');
