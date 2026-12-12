@@ -925,6 +925,10 @@ function cafeOptLines(parts){
   }
   return [...(std.length?[std.join('／')]:[]),...[...grp].map(([k,v])=>k+'：'+v.join('、'))];
 }
+/* 固定附贈不在選項裡、說明也不印：出餐單要另外標，現場才不會漏（12/12 原味貝果附草莓醬） */
+function cafeGiftLines(zh){
+  return zh==='原味貝果'?['附贈草莓醬']:[];
+}
 function kitchenTicketSpec(o,kind,total=1){
   const takeout=isTakeoutNo(o.table_no),K=TICKET_KIND[kind];
   const spec=K?[{kind:'edge',style:K.banner},{kind:'center',text:'出餐單',size:22,bold:true},{kind:'banner',text:K.label,size:40,style:K.banner}]:[{kind:'center',text:'出餐單',size:22,bold:true}];
@@ -937,12 +941,12 @@ function kitchenTicketSpec(o,kind,total=1){
     spec.push({kind:'left',text:'【'+catLabel(cat,lines[0]?.venue)+'】',size:22,bold:true});
     for(const l of lines){
       const parts=specParts(l),hot=parts.filter(isIceHot).map(p=>p.text),opts=parts.filter(p=>p.kind!=='custom'&&!isIceHot(p)).map(p=>p.text),custom=parts.filter(p=>p.kind==='custom').map(p=>p.text);
-      const notes=[...(l.venue==='CAFE'?cafeOptLines(parts):(opts.length?[opts.join('／')]:[])),...custom.map(t=>'※ '+t)],comp=l.comp_reason?'（贈）':'',ps=partsOf(l),n=Math.max(1,Number(l.qty)||1);
+      const notes=[...(l.venue==='CAFE'?cafeOptLines(parts):(opts.length?[opts.join('／')]:[])),...custom.map(t=>'※ '+t),...(l.venue==='CAFE'?cafeGiftLines(l.zh):[])],comp=l.comp_reason?'（贈）':'',ps=partsOf(l),n=Math.max(1,Number(l.qty)||1);
       for(let i=1;i<=n;i++){
         const nth=n>1?`${i}/${n}`:'';
         if(ps.length){
           spec.push({kind:'row',left:`${l.zh}${comp}`,right:[nth,ordererOf(l)].filter(Boolean).join('　'),size:20});
-          for(const p of ps){spec.push({kind:'wrap',text:'□ '+p.zh,size:48,bold:true});count++;if(p.note){const pp=specParts({cat:p.cat,zh:p.zh,note:p.note}),hi=pp.filter(isIceHot).map(x=>x.text),rest=pp.filter(x=>!isIceHot(x)).map(x=>x.text);if(hi.length)spec.push({kind:'tags',texts:hi,size:40,indent:34});if(rest.length)spec.push(l.venue==='CAFE'?{kind:'box',texts:[rest.join('／')],size:ADDON_CAFE,bold:true}:{kind:'wrap',text:'　　'+rest.join('／'),size:26});}}
+          for(const p of ps){spec.push({kind:'wrap',text:'□ '+p.zh,size:48,bold:true});count++;if(p.note){const pp=specParts({cat:p.cat,zh:p.zh,note:p.note}),hi=pp.filter(isIceHot).map(x=>x.text),rest=pp.filter(x=>!isIceHot(x)).map(x=>x.text);if(hi.length)spec.push({kind:'tags',texts:hi,size:40,indent:34});if(rest.length)spec.push(l.venue==='CAFE'?{kind:'box',texts:[rest.join('／')],size:ADDON_CAFE,bold:true}:{kind:'wrap',text:'　　'+rest.join('／'),size:26});}const gifts=l.venue==='CAFE'?cafeGiftLines(p.zh):[];if(gifts.length)spec.push({kind:'box',texts:gifts,size:ADDON_CAFE,bold:true});}
         }else{
           spec.push({kind:'row',left:`□ ${l.zh}${comp}`,right:nth,size:48,bold:true});count++;
           if(ordererOf(l))spec.push({kind:'left',text:'　'+ordererOf(l),size:16});

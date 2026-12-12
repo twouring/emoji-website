@@ -107,6 +107,15 @@ test('在咖啡出餐單：加購／規格放大加粗加框（11/30）；三點
  const cafe=spec('CAFE').filter(x=>x.kind==='box');
  assert.ok(cafe.length&&cafe.every(x=>x.size>=34&&x.bold),JSON.stringify(cafe));
  assert.ok(cafe.some(x=>x.texts.join('').includes('酪梨')));
+ assert.ok(cafe.some(x=>x.texts.join('').includes('附贈草莓醬')),'單點原味貝果要印附贈');
  const bar=spec('BAR').filter(x=>x.kind==='box');
  assert.ok(bar.every(x=>x.size===24),'三點水不變');
+ assert.ok(!bar.some(x=>String(x.texts||[]).includes('附贈草莓醬')),'其他店別不印');
+});
+test('在咖啡出餐單：原味貝果單點與套餐內都印附贈草莓醬',()=>{
+ const {c}=ctx();
+ const boxes=o=>JSON.parse(JSON.stringify(vm.runInContext(`kitchenTicketSpec(${JSON.stringify(o)},'food',1)`,c))).filter(x=>x.kind==='box').flatMap(x=>x.texts||[]);
+ assert.ok(boxes({table_no:'A1',items:[{zh:'原味貝果',qty:1,cat:'BREAD',venue:'CAFE'}]}).includes('附贈草莓醬'));
+ assert.ok(boxes({table_no:'A1',items:[{zh:'晨光貝果套餐',qty:1,cat:'COMBO',venue:'CAFE',parts:[{slot:'貝果',zh:'原味貝果',cat:'BREAD'},{slot:'飲品',zh:'美式咖啡',cat:'COFFEE'}]}]}).includes('附贈草莓醬'));
+ assert.ok(!boxes({table_no:'A1',items:[{zh:'無花果核桃蜂蜜奶油貝果',qty:1,cat:'BREAD',venue:'CAFE'}]}).includes('附贈草莓醬'));
 });
