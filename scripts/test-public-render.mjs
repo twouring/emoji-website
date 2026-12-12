@@ -293,6 +293,9 @@ test('三點水今晚的套餐：sold_out 是估清日期，過了那天套餐�
   assert.equal((R.combosHtml([combo('a', '2000-01-01')], 'BAR', 'zh').match(/class="tam-combo"/g) || []).length, 1, '舊日期估清不算售完');
   assert.equal((R.combosHtml([combo('a', '')], 'BAR', 'zh').match(/class="tam-combo"/g) || []).length, 1);
   assert.equal(R.combosHtml([], 'BAR', 'zh'), '', '沒有套餐就回空字串（整區隱藏）');
+  const withImg = combo('a', '');
+  withImg.image = 'https://www.emoji.tw/ig-media/assets/combo.jpg';
+  assert.match(R.combosHtml([withImg], 'BAR', 'zh'), /src="\/ig-media\/assets\/combo.jpg\?w=720"/);
 });
 
 test('三點水導覽「套餐」：有套餐跳 #food；沒套餐時整區隱藏、改跳 #menu', () => {

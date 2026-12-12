@@ -10119,6 +10119,7 @@ app.use(layoutMiddleware(PUB));
 app.use('/fellow', express.static(path.join(PUB, 'fellow'), { extensions: ['html'] }));
 // 空間介紹圖片上傳檔（管理後台上傳，需先於 static 掛載）
 // 媒體代理：物件儲存不公開，社群素材／貼文圖／活動圖皆由同網域 /ig-media/<key> 讀出（DB 網址即此形式）
+const imgAccel = require('./lib/img-accel');
 app.get('/ig-media/*', wrap(async (req, res) => {
   const key = String(req.params[0] || '');
   if (!/^(assets|posts)\/[A-Za-z0-9._-]{1,200}$/.test(key)) return res.status(404).json({ error: '找不到檔案。' });
@@ -10127,7 +10128,23 @@ app.get('/ig-media/*', wrap(async (req, res) => {
   // 型別只信副檔名白名單，不信物件自帶的 Content-Type（同網域 XSS 防線）；其餘一律當附件下載
   const IMG = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', mp4: 'video/mp4' };   // mp4：門市 Reels 由 IG 抓影片（KK 11/19）
   const ext = key.slice(key.lastIndexOf('.') + 1).toLowerCase(), type = IMG[ext] || (ext === 'pdf' ? 'application/pdf' : 'application/octet-stream');
-  res.set({ 'Content-Type': type, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "sandbox; default-src 'none'", ...(obj.contentLength ? { 'Content-Length': String(obj.contentLength) } : {}) });
+  const headers = { 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "sandbox; default-src 'none'" };
+  const accel = imgAccel.params(req.query, ext);
+  if (accel) {
+    let buf;
+    try { buf = await imgAccel.readStream(obj.body); }
+    catch { return res.status(404).json({ error: '找不到檔案。' }); }
+    try {
+      const out = await imgAccel.convert(buf, { key, w: accel.w });
+      res.set({ ...headers, 'Content-Type': 'image/webp', 'Content-Length': String(out.length) });
+      return res.end(out);
+    } catch (e) {
+      console.error('[img-accel]', e.message);
+      res.set({ ...headers, 'Content-Type': type, 'Content-Length': String(buf.length) });
+      return res.end(buf);
+    }
+  }
+  res.set({ ...headers, 'Content-Type': type, ...(obj.contentLength ? { 'Content-Length': String(obj.contentLength) } : {}) });
   if (!IMG[ext]) res.set('Content-Disposition', 'attachment');
   obj.body.on('error', () => res.destroy()).pipe(res);
 }));

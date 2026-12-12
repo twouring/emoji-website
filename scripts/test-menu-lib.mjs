@@ -65,7 +65,13 @@ test('image field: kept, validated, rendered', () => {
   assert.equal(M.validateDoc({ version: 1, items: [{ ...it, image: '/uploads/menu/a.jpg' }] }).ok, true);
   const html = M.renderMenuHtml([it], 'zh', '');
   assert.ok(html.includes('class="menu-item__img" src="https://x.test/a.jpg"'));
+  assert.ok(html.includes('decoding="async"'));
   assert.ok(!M.renderMenuHtml([{ ...it, image: '' }], 'zh', '').includes('menu-item__img'));
+  assert.equal(M.accelImage('https://www.emoji.tw/ig-media/assets/foo.jpg', 440), '/ig-media/assets/foo.jpg?w=440');
+  assert.equal(M.accelImage('/ig-media/assets/foo.png', 720), '/ig-media/assets/foo.png?w=720');
+  assert.equal(M.accelImage('https://cdn.example/a.jpg', 440), 'https://cdn.example/a.jpg');
+  const local = M.renderMenuHtml([M.normalizeItem({ ...it, image: 'https://www.emoji.tw/ig-media/assets/foo.jpg' })], 'zh', '');
+  assert.ok(local.includes('src="/ig-media/assets/foo.jpg?w=440"'));
 });
 
 test('sortItems puts food before drinks, drinks before sake; new cats keep alcohol flag', () => {

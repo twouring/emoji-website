@@ -100,7 +100,7 @@ def head(slug, title, desc, ld_override=None):
     url = page_url(b['host'], L)
     root = f"https://{b['host']}/"
     cafe = slug == 'at-cafe'
-    extra_css = {'3am': '\n<link rel="preload" as="image" href="/brand-sites/assets/3am/spread-1440.webp" media="(min-width: 761px)">\n<link rel="stylesheet" href="/brand-sites/3am-dark-room.css">\n<link rel="stylesheet" href="/brand-sites/3am-cis.css">',
+    extra_css = {'3am': '\n<link rel="preload" as="image" href="/brand-sites/assets/3am/spread-m-800.webp" media="(max-width: 760px)" imagesrcset="/brand-sites/assets/3am/spread-m-800.webp 800w, /brand-sites/assets/3am/spread-m-1400.webp 1400w" imagesizes="100vw">\n<link rel="preload" as="image" href="/brand-sites/assets/3am/spread-1440.webp" media="(min-width: 761px)" imagesrcset="/brand-sites/assets/3am/spread-1440.webp 1440w" imagesizes="58vw">\n<link rel="stylesheet" href="/brand-sites/3am-dark-room.css">\n<link rel="stylesheet" href="/brand-sites/3am-cis.css">',
                  'stay-square': '\n<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700' + ('&family=Noto+Sans+JP:wght@400;500;700' if L == 'ja' else '') + '&display=swap" rel="stylesheet">\n<link rel="stylesheet" href="/brand-sites/stay-square.css">',
                  'rest-book': '\n<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=' + ('Shippori+Mincho:wght@400;500;600' if L == 'ja' else 'Noto+Serif+TC:wght@400;500;600') + '&display=swap" rel="stylesheet">\n<link rel="stylesheet" href="/brand-sites/rest-book.css">'}.get(slug, '')
     if cafe:  # 在咖啡專用樣式＋首圖預載＋js 旗標（捲動淡入）
@@ -583,7 +583,7 @@ def page_3am():
 <section class="bs-hero tam-hero">
   <picture class="tam-hero__photo">
     <source media="(max-width: 760px)" srcset="{TAM}spread-m-800.webp 800w, {TAM}spread-m-1400.webp 1400w" sizes="100vw" width="1400" height="2098">
-    <img src="{TAM}spread-1440.webp" srcset="{TAM}spread-1440.webp 1440w, {TAM}spread-2400.webp 2400w" sizes="100vw" width="2400" height="1350" alt="{t('三點水的一桌料理：唐揚雞、蛤蜊雞湯、蕎麥麵、鮭魚、番茄、鳳尾蝦與兩杯酒', 'A full table at 3AM: karaage, clam soup, soba, salmon, tomato, shrimp and two glasses', '三點水のテーブル：唐揚げ、あさりのスープ、そば、サーモン、トマト、海老と二杯のグラス')}" fetchpriority="high" decoding="async">
+    <img src="{TAM}spread-1440.webp" srcset="{TAM}spread-1440.webp 1440w" sizes="(max-width: 760px) 100vw, 58vw" width="1440" height="810" alt="{t('三點水的一桌料理：唐揚雞、蛤蜊雞湯、蕎麥麵、鮭魚、番茄、鳳尾蝦與兩杯酒', 'A full table at 3AM: karaage, clam soup, soba, salmon, tomato, shrimp and two glasses', '三點水のテーブル：唐揚げ、あさりのスープ、そば、サーモン、トマト、海老と二杯のグラス')}" fetchpriority="high" decoding="async">
   </picture>
   <canvas class="mt cis-rain" aria-hidden="true"></canvas>
   <div class="cis-curtain" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>

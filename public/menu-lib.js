@@ -521,6 +521,17 @@
   }
   let ctxItems = [];
 
+  /* 官網縮圖：同網域 /ig-media 加 ?w=，原檔給 IG；外站網址不改 */
+  function accelImage(url, w) {
+    if (!url) return '';
+    const s = String(url);
+    const m = s.match(/^(?:https:\/\/(?:www\.)?emoji\.tw)?(\/ig-media\/(?:assets|posts)\/[A-Za-z0-9._-]+)(?:\?.*)?$/i);
+    if (!m) return s;
+    const n = Number(w);
+    const width = n === 240 || n === 440 || n === 720 || n === 1080 ? n : 440;
+    return m[1] + '?w=' + width;
+  }
+
   function renderItem(item, lang) {
     const mp = memberPrice(item);
     const showOrig = showMemberPrice(item);
@@ -528,7 +539,7 @@
       ? '<span class="now">' + pick(MEMBER_LABEL, lang) + ' ' + money(mp) + '</span><span class="orig">' + pick(REGULAR_LABEL, lang) + ' ' + money(item.price) + '</span>'
       : '<span class="now">' + money(item.price) + '</span>';
     return '<li class="menu-item' + (item.image ? ' menu-item--img' : '') + '">' +
-      (item.image ? '<img class="menu-item__img" src="' + esc(item.image) + '" alt="' + esc(item.zh) + '" loading="lazy">' : '') +
+      (item.image ? '<img class="menu-item__img" src="' + esc(accelImage(item.image, 440)) + '" alt="' + esc(item.zh) + '" loading="lazy" decoding="async">' : '') +
       '<div class="menu-item__names">' +
       (item.series ? '<span class="menu-item__series">' + esc(item.series) + '</span>' : '') +
       '<span class="menu-item__zh">' + esc(lang === 'en' && item.en ? item.en : lang === 'ja' && item.ja ? item.ja : item.zh) + '</span>' +
@@ -591,6 +602,6 @@
 
   global.MenuLib = {
     CATS, VENUES, ITEM_VENUES, CAT_LABEL, CAT_LABEL_VENUE, catLabelOf, VENUE_LABEL, BAR_CATS, BAR_STATION_CATS, MEMBER_RATE, HUB_PRICE_ON, BAR_POLICY_FROM, CAFE_POLICY_FROM, CAFE_SERVICE_FROM, CAFE_SERVICE_UNTIL, CAFE_SERVICE_RESUME, SERVICE_RATE, MIN_SPEND, CAFE_MIN_SPEND, barPolicyActive, cafePolicyActive, cafeServiceActive, minSpendOf, cafeMinimumOf, serviceCharge, memberPrice, activeVenue, orderWindow, orderableInWindow, businessDay, stationOf, uid, normalizeItem, parseMenuDoc, validateDoc,
-    normalizeCombo, comboTarget, linkCombo, NONE_CHOICE, isNoneChoice, comboToText, comboFromText, normalizeOptions, optionsToText, optionsFromText, optionChoiceText, optionAdd, upsertItem, removeItem, publishedOnly, orderableOnly, isOrderable, comboChoiceOk, comboOffChoices, comboAvailable, isShop, SPACE_CATS, isBook, isRetail, normalizeIsbn, ISBN13_RE, isShared, isStoreItem, inVenue, forVenue, SHARED_CATS, soldOutToday, stockLeft, shownCat, hasServiceHours, inServiceHours, serviceHoursText, STOCK_MAX, fromSeedRows, stringifyDoc, sortItems, touch, renderMenuHtml,
+    normalizeCombo, comboTarget, linkCombo, NONE_CHOICE, isNoneChoice, comboToText, comboFromText, normalizeOptions, optionsToText, optionsFromText, optionChoiceText, optionAdd, upsertItem, removeItem, publishedOnly, orderableOnly, isOrderable, comboChoiceOk, comboOffChoices, comboAvailable, isShop, SPACE_CATS, isBook, isRetail, normalizeIsbn, ISBN13_RE, isShared, isStoreItem, inVenue, forVenue, SHARED_CATS, soldOutToday, stockLeft, shownCat, hasServiceHours, inServiceHours, serviceHoursText, STOCK_MAX, fromSeedRows, stringifyDoc, sortItems, touch, renderMenuHtml, accelImage,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
