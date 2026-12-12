@@ -175,7 +175,7 @@
 .atc-brunch__head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px clamp(24px, 4vw, 64px); align-items: end; margin-bottom: clamp(28px, 4vw, 48px); }
 .atc-brunch__head h2 { margin-bottom: 0; }
 .atc-brunch__head p { color: var(--ink-soft); line-height: 1.85; max-width: 34em; text-wrap: pretty; }
-.atc-sets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(14px, 1.8vw, 24px); }
+.atc-sets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 1.8vw, 24px); }
 .atc-set { display: flex; flex-direction: column; border-radius: var(--atc-r); overflow: hidden; background: var(--card); box-shadow: var(--atc-shadow); }
 .atc-set figure { margin: 0; }
 .atc-set img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }

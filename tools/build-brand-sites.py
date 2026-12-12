@@ -257,12 +257,11 @@ ATC_SIZES = {'latte': (640, 1080, 1080, 640),
              'moji-wall-v2': (514, 804, 1000, 640), 'entrance': (514, 804, 1000, 640),
              'toast': _SQ, 'croissant': _SQ, 'vinyl-hero': (800, 1400, 1400, 800), 'vinyl-wall': (800, 1400, 1400, 800),
              'salmon': _SQ, 'fig': _SQ, 'onigiri': _SQ, 'soba': _SQ, 'yogurt': _SQ,
-             'set-salmon': _S45, 'set-fig': _S45, 'set-onigiri': _S45, 'set-soba': _S45}
+             'set-salmon': _S45, 'set-fig': _S45, 'set-onigiri': _S45}
 ATC_RATIO = {'latte': (1080, 1350),  'moji-wall-v2': (804, 1000),
              'entrance': (804, 1000), 'toast': (900, 900), 'croissant': (900, 900),
              'vinyl-hero': (1400, 1750), 'vinyl-wall': (1400, 1750), 'salmon': (900, 674), 'fig': (900, 674), 'onigiri': (900, 674), 'soba': (900, 674),
-             'yogurt': (900, 674), 'set-salmon': (854, 1066), 'set-fig': (854, 1066), 'set-onigiri': (854, 1066),
-             'set-soba': (854, 1066)}
+             'yogurt': (900, 674), 'set-salmon': (854, 1066), 'set-fig': (854, 1066), 'set-onigiri': (854, 1066)}
 ATC_OPEN, ATC_CLOSE = '09:00', '18:00'
 ATC_GEO = (25.046198, 121.51342)
 # 早午餐套餐（照片, 價格, 名稱 zh/en/ja, 內容 zh/en/ja）
@@ -279,10 +278,6 @@ ATC_SETS = [
      ('海苔馬告豬肉時雨煮飯糰，或鹽烤雞腿昆布飯糰（+20）。附沙拉與柴魚醬油冷豆腐。',
       'Nori onigiri with maqaw pork shigureni, or salt-grilled chicken & kombu (+20). With salad and chilled tofu.',
       '海苔おにぎり（馬告豚のしぐれ煮）、または塩焼きチキンと昆布（+20）。サラダと冷奴付き。')),
-    ('set-soba', 400, ('柚香冷蕎麥套餐', 'Yuzu Cold Soba Set', '柚子冷やしそばセット'),
-     ('柚香紫蘇雞腿冷蕎麥麵，柴魚麵露、季節生菜；附柴魚醬油嫩豆腐。',
-      'Cold soba with yuzu, shiso and grilled chicken in bonito tsuyu, seasonal greens; with silken tofu.',
-      '柚子としそ、塩焼きチキンの冷たいそば。かつおのめんつゆ、季節の野菜。絹豆腐付き。')),
 ]
 # 單點早午餐（照片, 價格, 名稱）
 ATC_ALC = [
@@ -425,7 +420,7 @@ def page_cafe():
 </div></section>
 '''
 
-    # —— 早午餐：四個套餐卡＋單點 ——
+    # —— 早午餐：三個套餐卡＋單點 ——
     set_sizes = '(max-width: 640px) 82vw, (max-width: 1100px) 50vw, 25vw'
     cards = ''.join(
         f'<article class="atc-set"><figure>{atc_img(img, t(*name), set_sizes)}<span class="atc-set__tag" aria-hidden="true">NT${price}</span></figure>'
