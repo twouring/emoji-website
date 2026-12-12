@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 200" fill="none" role="img" aria-label="言文字圖章：大象與 EMOJI">
+  <!-- 專屬圖章：moji 象 + 上方 EMOJI。色＝印章紅；黃只留左眼一擊。 -->
+  <g color="#9E2B24" stroke="#9E2B24">
+    <circle cx="100" cy="100" r="94" stroke-width="5"/>
+    <circle cx="100" cy="100" r="84" stroke-width="2"/>
+    <g transform="translate(28 46) scale(.72)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M62 72 C 26 58, 12 118, 44 130 C 52 132, 58 128, 64 122"/>
+      <path d="M138 72 C 174 58, 188 118, 156 130 C 148 132, 142 128, 136 122"/>
+      <path d="M62 72 C 66 44, 134 44, 138 72 C 144 92, 140 112, 130 124 M 70 124 C 60 112, 56 92, 62 72"/>
+      <path d="M100 100 C 106 130, 106 160, 86 180"/>
+      <circle fill="#FFDE34" stroke="none" cx="84" cy="80" r="6"/>
+      <circle fill="currentColor" stroke="none" cx="116" cy="80" r="6"/>
+    </g>
+    <path id="emoji-arc" d="M42 92 A 58 58 0 0 1 158 92" fill="none"/>
+    <text fill="#9E2B24" stroke="none" font-family="Noto Serif TC, Noto Serif JP, serif" font-size="22" font-weight="700" letter-spacing="4">
+      <textPath href="#emoji-arc" xlink:href="#emoji-arc" startOffset="50%" text-anchor="middle">EMOJI</textPath>
+    </text>
+  </g>
+</svg>

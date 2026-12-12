@@ -238,11 +238,14 @@ body.cis-zine{padding-right:64px}
   mix-blend-mode:multiply;
 }
 .cis-stamp--seal{
-  width:88px;height:88px;
-  border-radius:50%;
-  right:18px;bottom:22px;
-  font-size:1.35rem;
+  width:96px;height:96px;
+  border:0;
+  padding:0;
+  background:transparent;
+  right:12px;bottom:14px;
   transform:rotate(-12deg);
+  display:block;
+  object-fit:contain;
 }
 .cis-stamp--post{
   width:110px;height:110px;
@@ -454,7 +457,7 @@ body.cis-zine{padding-right:64px}
   .cis-polaroid--a,.cis-polaroid--b{margin-top:0}
   .cis-polaroid--b{transform:rotate(4deg);margin-left:18px}
   .cis-polaroid--c{width:86%;margin-top:8px}
-  .cis-stamp--seal{width:64px;height:64px;font-size:1.05rem}
+  .cis-stamp--seal{width:72px;height:72px}
   .cis-stamp--post{width:72px;height:72px;font-size:1rem;bottom:36px}
   .cis-page.cis-zine .cis-colo .wrap{padding:32px 20px}
 }
@@ -491,7 +494,7 @@ body.cis-zine .vl-hero__sheet{
 body.cis-zine .vl-hero__sheet .cis-tape{top:-12px;left:18%}
 body.cis-zine .vl-hero__sheet .cis-stamp--seal{
   top:14px;right:14px;bottom:auto;
-  width:72px;height:72px;font-size:1.2rem;
+  width:88px;height:88px;
 }
 body.cis-zine .vl-hero__note{
   margin:16px 8px 0;

@@ -124,3 +124,15 @@ test('母品牌 CIS v1.7：手帳形象層，正式名稱與黃不變', () => {
   assert.ok(zh.includes('Rest Book') && en.includes('Rest Book') && ja.includes('Rest Book'));
   assert.equal((zh.match(/class="cis-kit__item"/g) || []).length, 6);
 });
+
+test('母品牌專屬圖章：大象＋EMOJI，不用「言」圓章', () => {
+  const stamp = fs.readFileSync('public/cis/assets/moji/emoji-stamp.svg', 'utf8');
+  assert.ok(stamp.includes('EMOJI'));
+  assert.ok(stamp.includes('#FFDE34'));
+  assert.ok(stamp.includes('#9E2B24'));
+  for (const rel of ['public/cis/index.html', 'public/en/cis/index.html', 'public/ja/cis/index.html', 'public/index.html', 'public/en/index.html', 'public/ja/index.html']) {
+    const html = fs.readFileSync(rel, 'utf8');
+    assert.ok(html.includes('/cis/assets/moji/emoji-stamp.svg'), rel);
+    assert.doesNotMatch(html, /cis-stamp--seal">言</);
+  }
+});

@@ -197,7 +197,7 @@ def block(t, lang):
       <h1>{t["h1"]}</h1>
       <p class="vl-hero__lead">{t["lead"]}</p>
       <p class="vl-hero__loc"><span>{t["loc"]}</span><a href="{t["access"][0]}">{t["access"][1]} →</a></p>
-      <span class="cis-stamp cis-stamp--seal" aria-hidden="true">言</span>
+      <img class="cis-stamp cis-stamp--seal" src="/cis/assets/moji/emoji-stamp.svg" alt="" width="96" height="96" aria-hidden="true">
       </div>
       <p class="vl-hero__note">{t["note"]}</p>
     </div>
