@@ -595,3 +595,32 @@ body.cis-zine .about-kk img{
   body.cis-zine .vl-hero__sheet{padding:28px 20px 24px}
   body.cis-zine .vl-brand__media::before{width:72px}
 }
+
+/* —— 手帳語彙：六格 —— */
+body.cis-zine .cis-kit{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:16px;
+}
+body.cis-zine .cis-kit__item{
+  background:var(--zine-sheet);
+  padding:20px 18px 18px;
+  clip-path:var(--torn);
+  filter:drop-shadow(6px 8px 0 rgba(90,70,40,.12));
+  min-height:8.5rem;
+}
+body.cis-zine .cis-kit__item b{
+  display:block;
+  font-family:var(--serif);
+  font-size:1.15rem;
+  margin-bottom:.4em;
+}
+body.cis-zine .cis-kit__item span{
+  display:block;
+  font-size:1rem;
+  line-height:1.65;
+  color:var(--ink);
+}
+@media (max-width:760px){
+  body.cis-zine .cis-kit{grid-template-columns:1fr}
+}

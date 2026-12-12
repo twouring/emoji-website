@@ -107,3 +107,19 @@ test('官網 CIS 主頁三語都列四個子品牌，子品牌卡連到各自網
     assert.ok(!html.includes('cis.emoji.tw/'), pre + ' 不再連 cis.emoji.tw');
   }
 });
+
+test('母品牌 CIS v1.7：手帳形象層，正式名稱與黃不變', () => {
+  const zh = fs.readFileSync('public/cis/index.html', 'utf8');
+  const en = fs.readFileSync('public/en/cis/index.html', 'utf8');
+  const ja = fs.readFileSync('public/ja/cis/index.html', 'utf8');
+  assert.ok(zh.includes('id="mind"') && zh.includes('id="journal"') && zh.includes('id="voice"'));
+  assert.ok(zh.includes('生活，值得多寫一頁'));
+  assert.ok(en.includes('Make room for everyday stories'));
+  assert.ok(ja.includes('生活には、もう一ページを'));
+  assert.ok(zh.includes('讓你平常不會遇到的人，在台北車站旁相遇'));
+  assert.ok(zh.includes('emoji — Taiwan Talent Hub'));
+  assert.ok(zh.includes('#FFDE34') && !zh.includes('#FBD844'));
+  assert.ok(!zh.includes('STAY &amp; READ') && !zh.includes('STAY & READ'));
+  assert.ok(zh.includes('Rest Book') && en.includes('Rest Book') && ja.includes('Rest Book'));
+  assert.equal((zh.match(/class="cis-kit__item"/g) || []).length, 6);
+});
