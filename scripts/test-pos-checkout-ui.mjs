@@ -61,3 +61,12 @@ test('POS 不可用左右滑切換分頁', () => {
   assert.doesNotMatch(html, /app\.addEventListener\('pointerup'/);
   assert.doesNotMatch(html, /p-slide-[lr]/);
 });
+
+test('信用卡結帳：應收金額放大給刷卡機手 key', () => {
+  assert.match(ops, /const cardKey=POS_METHOD==='ctbc'/);
+  assert.match(ops, /class=\"pos-card-key\"/);
+  assert.match(ops, /請在刷卡機輸入/);
+  assert.match(ops, /pos-dock-due\$\{cardKey\?' is-card':''\}/);
+  assert.match(css, /\.pos-card-key b\{font-size:3\.6rem/);
+  assert.match(css, /\.pos-dock-due\.is-card b/);
+});

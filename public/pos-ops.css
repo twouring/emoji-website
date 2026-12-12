@@ -146,6 +146,10 @@ tr.pos-comp td{background:var(--ok-faint)}
 .pos-dock-change,.pos-dock-due{display:flex;flex-direction:column;gap:0;min-width:7em;font-variant-numeric:tabular-nums}
 .pos-dock-change span,.pos-dock-due span{font-size:1rem;color:var(--muted);line-height:1.2}
 .pos-dock-change b,.pos-dock-due b{font-size:1.75rem;line-height:1.1;font-weight:700}
+.pos-card-key{display:flex;flex-direction:column;align-items:center;gap:4px;margin:10px 0 0;padding:14px 12px;background:var(--ink);color:#fff;border-radius:10px;text-align:center}
+.pos-card-key span{font-size:1.15rem;font-weight:600;letter-spacing:.04em}
+.pos-card-key b{font-size:3.6rem;line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}
+.pos-dock-due.is-card b{font-size:2.4rem}
 .pos-dock-change.has b{color:var(--ok)}
 .pos-dock #pos-checkout{flex:1;min-height:64px;font-size:1.25rem;font-weight:600}
 
@@ -688,6 +692,8 @@ tr.lp-refund td{color:var(--danger)}
   .pos-layout.has-panel .pos-panel-scroll,.pos-panel-scroll{overflow:visible}
   .pos-dock{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px;gap:10px}
   .pos-dock-change,.pos-dock-due{min-width:0;flex:none}.pos-dock-change b,.pos-dock-due b{font-size:1.5rem}
+  .pos-card-key b{font-size:3rem}
+  .pos-dock-due.is-card b{font-size:2.1rem}
   .pos-dock #pos-checkout{min-width:0;white-space:nowrap;padding-left:12px;padding-right:12px}
   .pos-panel h2{flex-wrap:wrap;row-gap:6px}
 
