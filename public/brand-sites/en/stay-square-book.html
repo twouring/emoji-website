@@ -64,7 +64,7 @@
 </section>
 <section class="ss-section" id="plan">
   <div class="ss-wrap">
-    <div class="ss-section__head"><div><span class="ss-chip ss-chip--plan">Plan</span><h2>Stay Square Individual shared-seat plans</h2><p>You are buying <b>access to a seat for one person</b>: come in, sit down, and use the phone booths and self-service bar. <b>Each plan is for one named person only</b>; it cannot be shared. <b>Seats are not assigned</b>; use any available seat. Day passes start at NT$200, or choose the NT$3,000 monthly plan. If several people are coming, each person needs a plan. For group events, use <a href="/en/venue">venue hire</a>.</p></div><div class="ss-mascot ss-mascot--peek ss-mascot--side" aria-hidden="true"><div class="ss-mascot__body"><svg viewBox="0 0 200 200"><use href="#m-focus"/></svg></div><span class="ss-mascot__shadow"></span></div><span class="ss-note">Prices include tax</span></div>
+    <div class="ss-section__head"><div><span class="ss-chip ss-chip--plan">Plan</span><h2>Stay Square Individual shared-seat plans</h2><p>You are buying <b>access to a seat for one person</b>: come in, sit down, and use the phone booths and self-service bar. <b>Each plan is for one named person only</b>; it cannot be shared. <b>Seats are not assigned</b>; use any available seat. Day passes start at NT$200, or choose the NT$5,000 monthly plan. If several people are coming, each person needs a plan. For group events, use <a href="/en/venue">venue hire</a>.</p></div><div class="ss-mascot ss-mascot--peek ss-mascot--side" aria-hidden="true"><div class="ss-mascot__body"><svg viewBox="0 0 200 200"><use href="#m-focus"/></svg></div><span class="ss-mascot__shadow"></span></div><span class="ss-note">Prices include tax</span></div>
     <div class="ss-member" id="member">
       <div data-sq-out><p>To buy, first sign in to your <b>Emoji account</b> (free; it links your plan and member card). For a day pass, show your member card in the member app at the desk; time starts after you scan in.</p></div>
       <div data-sq-out class="ss-member__acts"><button type="button" class="ss-btn ss-btn--outline ss-btn--sm" data-sq-login>Sign in</button></div>
@@ -83,10 +83,10 @@
       <article class="ss-plan ss-plan--dark">
         <span class="ss-kicker">Resident</span><h3>Resident plan</h3>
         <p class="ss-plan__who"><b>Best for: </b>Individual remote workers and freelancers who work here regularly each week</p>
-        <div class="ss-plan__price"><span>NT$</span><b>3,000</b><span> / month</span></div>
+        <div class="ss-plan__price"><span>NT$</span><b>5,000</b><span> / month</span></div>
         <ul class="ss-plan__pts"><li>Enter and leave any time, 24 hours a day, with no visit limit</li><li>12-month annual term, charged automatically each month</li><li>Active immediately after payment</li></ul>
         <dl class="ss-plan__scope"><div><dt>Includes</dt><dd>Shared seating in Stay Concourse, Stay Passage, Stay Waiting Room, and Stay Skybridge · phone booths · self-service bar</dd></div><div><dt>Excludes</dt><dd>Stay Office (meeting room; rented separately)</dd></div><div><dt>Capacity</dt><dd>One named person only; cannot be shared or transferred</dd></div><div><dt>Seating</dt><dd>Seats are unassigned; use any available seat</dd></div></dl>
-        <ul class="sq-buylist"><li><span>Annual term, paid monthly</span><button type="button" class="sq-buy" data-plan="resident">Buy NT$3,000</button></li></ul>
+        <ul class="sq-buylist"><li><span>Annual term, paid monthly</span><button type="button" class="sq-buy" data-plan="resident">Buy NT$5,000</button></li></ul>
       </article>
     </div>
   </div>
@@ -136,7 +136,7 @@
 <script>(function(){
 var R=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var ms=[].slice.call(document.querySelectorAll('.ss-mascot'));
-ms.forEach(function(m){m.style.pointerEvents='auto';m.style.cursor='pointer';m.title='Hi, I'm Fang Fang';
+ms.forEach(function(m){m.style.pointerEvents='auto';m.style.cursor='pointer';m.title="Hi, I'm Fang Fang";
  m.addEventListener('click',function(e){e.stopPropagation();if(R)return;m.classList.remove('is-boing');void m.offsetWidth;m.classList.add('is-boing');
   for(var i=0;i<6;i++){var s=document.createElement('i');s.className='ss-spark';var a=Math.PI*2*i/6+Math.random()*.5;s.style.setProperty('--dx',Math.cos(a)*60+'px');s.style.setProperty('--dy',(Math.sin(a)*60-30)+'px');s.style.background=['#FFDE34','#2348C7','#A9C1F0','#1F7A5C'][i%4];m.appendChild(s);setTimeout(function(x){x.remove()}.bind(null,s),700)}});});
 var peek=document.querySelectorAll('.ss-mascot--peek');

@@ -188,7 +188,7 @@
 <script>(function(){
 var R=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var ms=[].slice.call(document.querySelectorAll('.ss-mascot'));
-ms.forEach(function(m){m.style.pointerEvents='auto';m.style.cursor='pointer';m.title='Hi, I'm Fang Fang';
+ms.forEach(function(m){m.style.pointerEvents='auto';m.style.cursor='pointer';m.title="Hi, I'm Fang Fang";
  m.addEventListener('click',function(e){e.stopPropagation();if(R)return;m.classList.remove('is-boing');void m.offsetWidth;m.classList.add('is-boing');
   for(var i=0;i<6;i++){var s=document.createElement('i');s.className='ss-spark';var a=Math.PI*2*i/6+Math.random()*.5;s.style.setProperty('--dx',Math.cos(a)*60+'px');s.style.setProperty('--dy',(Math.sin(a)*60-30)+'px');s.style.background=['#FFDE34','#2348C7','#A9C1F0','#1F7A5C'][i%4];m.appendChild(s);setTimeout(function(x){x.remove()}.bind(null,s),700)}});});
 var peek=document.querySelectorAll('.ss-mascot--peek');

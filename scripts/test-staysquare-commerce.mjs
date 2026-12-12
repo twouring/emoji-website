@@ -6,15 +6,32 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { STAY_ZONES, quoteZoneFee, quoteStayHire, stayHireTimeError, STAY_CATERING, STAY_EQUIPMENT, OUTSIDE_FOOD_FEE } = require('../lib/venue-fees.js');
 const { normalizeEventApplication, applicationDeposit, applicationVenueText, addonsText } = require('../lib/event-applications.js');
-const { PLAN_PRICE_TWD, SALE_PLANS } = require('../lib/plans.js');
+const { PLAN_PRICE_TWD, SALE_PLANS, planIsForSale } = require('../lib/plans.js');
 
-test('開幕季區塊獨立呈現兩個活動方案，創始進駐標示 24 小時權益且付款尚未開放', () => {
+test('開幕季與創始進駐方案：價格、可售期間與權益期限固定', () => {
+  assert.equal(PLAN_PRICE_TWD.opening_unlimited, 200);
+  assert.equal(PLAN_PRICE_TWD.founding_resident_month, 3000);
+  assert.equal(PLAN_PRICE_TWD.founding_resident_year, 30000);
+  for (const plan of ['opening_unlimited', 'founding_resident_month', 'founding_resident_year']) assert.ok(SALE_PLANS.includes(plan), plan + ' 可在線上銷售');
+  assert.equal(planIsForSale('opening_unlimited', new Date('2026-12-31T15:59:59.999Z')), true, '開幕季至台北時間 12/31 結束');
+  assert.equal(planIsForSale('opening_unlimited', new Date('2026-12-31T16:00:00.000Z')), false, '開幕季跨入 1/1 後停止');
+  assert.equal(planIsForSale('founding_resident_year', new Date('2027-01-31T15:59:59.999Z')), true, '創始方案至台北時間 1/31 結束');
+  assert.equal(planIsForSale('founding_resident_year', new Date('2027-01-31T16:00:00.000Z')), false, '創始方案跨入 2/1 後停止');
+});
+
+test('開幕季區塊可購買，創始進駐標示 24 小時權益', () => {
+  const shop = fs.readFileSync('public/brand-sites/stay-square-shop.js', 'utf8');
+  assert.match(shop, /opening_unlimited: 200/);
+  assert.match(shop, /founding_resident_month: 3000/);
+  assert.match(shop, /founding_resident_year: 30000/);
+  assert.match(shop, /resident: 5000/);
   for (const dir of ['', 'en/', 'ja/']) {
     const html = fs.readFileSync(`public/brand-sites/${dir}stay-square-cis.html`, 'utf8');
     assert.match(html, /id="opening-season"/, dir + ' 開幕季區塊');
-    assert.match(html, /data-plan="opening_unlimited"[^>]*data-placeholder="true"/, dir + ' NT$200 不限時保留無金流互動');
-    assert.match(html, /data-plan="founding_resident_month"[^>]*data-placeholder="true"/, dir + ' 創始進駐單月保留無金流互動');
-    assert.match(html, /data-plan="founding_resident_year"[^>]*data-placeholder="true"/, dir + ' 創始進駐一年保留無金流互動');
+    for (const plan of ['opening_unlimited', 'founding_resident_month', 'founding_resident_year']) {
+      assert.match(html, new RegExp(`data-plan="${plan}"`), dir + ' ' + plan);
+      assert.doesNotMatch(html, new RegExp(`data-plan="${plan}"[^>]*data-placeholder="true"`), dir + ' ' + plan + ' 可結帳');
+    }
     assert.match(html, /24 小時隨時進出|24 hours access|24時間いつでも入退館可能/, dir + ' 創始進駐 24 小時權益');
   }
 });
@@ -29,7 +46,7 @@ test('常駐方案保留單日 4 小時、12 小時與進駐月繳', () => {
       assert.match(membership, /data-plan="day_4h"/, file + ' 單日 4 小時');
       assert.match(membership, /data-plan="day_12h"/, file + ' 單日 12 小時');
       assert.match(membership, /data-plan="resident"/, file + ' 進駐');
-      assert.match(membership, /3,000/, file + ' 進駐仍為 NT$3,000');
+      assert.match(membership, /5,000/, file + ' 進駐為 NT$5,000');
       assert.doesNotMatch(membership, /data-plan="opening_unlimited"/, file + ' 開幕季不佔常駐方案區');
     }
   }
@@ -110,6 +127,26 @@ for (const dir of ['', 'en/', 'ja/']) {
     assert.ok(!html.includes('/events?apply=1'), '包場改在本站預約');
   });
 }
+
+test('英文頁吉祥物 title 不截斷單引號字串', () => {
+  for (const file of ['public/brand-sites/en/stay-square-cis.html', 'public/brand-sites/en/stay-square-book.html', 'public/brand-sites/en/stay-square-venue-cis.html']) {
+    const html = fs.readFileSync(file, 'utf8');
+    assert.doesNotMatch(html, /m\.title='Hi, I'm Fang Fang'/, file);
+    assert.match(html, /m\.title=\"Hi, I'm Fang Fang\"/, file);
+  }
+});
+
+test('日文區名用等等通廊，不用等等通路', () => {
+  for (const file of ['public/brand-sites/ja/stay-square-cis.html', 'public/brand-sites/ja/stay-square-venue-cis.html']) {
+    const html = fs.readFileSync(file, 'utf8');
+    assert.doesNotMatch(html, /等等通路/, file);
+    assert.match(html, /等等通廊/, file);
+  }
+});
+
+test('公開目錄有 favicon.ico', () => {
+  assert.ok(fs.existsSync('public/favicon.ico'), 'public/favicon.ico');
+});
 
 test('前端只在本站存 token、結帳帶 return_host', () => {
   const js = fs.readFileSync('public/brand-sites/stay-square-shop.js', 'utf8');

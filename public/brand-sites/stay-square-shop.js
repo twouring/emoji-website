@@ -46,9 +46,9 @@
       endsNext: '（翌日）' },
   }[L];
   var PLAN = {
-    zh: { day_4h: '單日 4 小時', day_12h: '單日 12 小時', resident: '進駐方案', month: '月會員', quarter: '季會員', year: '年會員', year_promo: '開幕優惠 年會員 18 個月', founding: '創始會員' },
-    en: { day_4h: 'Day pass · 4 hrs', day_12h: 'Day pass · 12 hrs', resident: 'Resident plan', month: 'Monthly', quarter: 'Quarterly', year: 'Annual', year_promo: 'Opening offer · Annual 18 months', founding: 'Founding Member' },
-    ja: { day_4h: '1日 4時間', day_12h: '1日 12時間', resident: 'レジデントプラン', month: '月会員', quarter: '四半期会員', year: '年会員', year_promo: 'オープン特典 年会員18か月', founding: '創始会員' },
+    zh: { day_4h: '單日 4 小時', day_12h: '單日 12 小時', opening_unlimited: '開幕季單日不限時', resident: '進駐方案', founding_resident_month: '創始進駐方案 1 個月', founding_resident_year: '創始進駐方案 12 個月', month: '月會員', quarter: '季會員', year: '年會員', year_promo: '開幕優惠 年會員 18 個月', founding: '創始會員' },
+    en: { day_4h: 'Day pass · 4 hrs', day_12h: 'Day pass · 12 hrs', opening_unlimited: 'Opening-season unlimited day pass', resident: 'Resident plan', founding_resident_month: 'Founding resident plan · 1 month', founding_resident_year: 'Founding resident plan · 12 months', month: 'Monthly', quarter: 'Quarterly', year: 'Annual', year_promo: 'Opening offer · Annual 18 months', founding: 'Founding Member' },
+    ja: { day_4h: '1日 4時間', day_12h: '1日 12時間', opening_unlimited: 'オープニングシーズン・時間無制限', resident: 'レジデントプラン', founding_resident_month: '創始レジデントプラン・1か月', founding_resident_year: '創始レジデントプラン・12か月', month: '月会員', quarter: '四半期会員', year: '年会員', year_promo: 'オープン特典 年会員18か月', founding: '創始会員' },
   }[L];
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var store = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -121,7 +121,7 @@
   function buy(plan, btn) {
     if (!token) return openLogin({ kind: 'plan', plan: plan });
     if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
-    if (window.EmojiTrack) EmojiTrack.checkout({ brand: 'STAY', kind: 'plan', item: plan, value: ({ day_4h: 200, day_12h: 500, resident: 3000 })[plan] || 0 });
+    if (window.EmojiTrack) EmojiTrack.checkout({ brand: 'STAY', kind: 'plan', item: plan, value: ({ opening_unlimited: 200, founding_resident_month: 3000, founding_resident_year: 30000, day_4h: 200, day_12h: 500, resident: 5000 })[plan] || 0 });
     api('/api/me/plans/checkout', { plan: plan, return_host: location.hostname, lang: L }).then(function (j) { location.href = j.url; }, function (e) {
       if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); if ($('[data-sq-next]')) $('[data-sq-next]').disabled = false; }
       if (e.status === 401) return openLogin({ kind: 'plan', plan: plan });
