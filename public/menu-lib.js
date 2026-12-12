@@ -267,6 +267,42 @@
   }
   /* 畫面上的選項文字：「加蛋 +$20」；回寫 note 也是這串，optionPick 會去掉加價尾巴再比對 */
   const optionChoiceText = c => c.zh + (c.add ? ' +$' + c.add : '');
+  /* 加購選項 ↔ 庫存品名（12/12）：原物料估清時隱藏對應加購，不把整道餐估清。名稱對庫存表，不是 id。 */
+  const OPTION_INV_NAME = {
+    '美式炒蛋': ['美式炒蛋'], '綜合炒菇': ['綜合炒菇'],
+    '鹽烤雞腿丁': ['醃製雞腿', '去骨雞腿丁'], '馬告豬肉': ['馬告時雨煮豬肉'],
+    '燻鮭魚': ['冷凍燻鮭魚'], '生火腿': ['百樂得-生火腿'],
+    '奶油起司': ['費城奶油起司'], '無花果醬': ['無花果起司抹醬', '無花果醬'],
+    '柚子胡椒': ['柚子胡椒起司抹醬'], '蒔蘿奶油': ['蒔蘿奶油起司抹醬'], '明太子美乃滋': ['明太子美乃滋'],
+    '酸種': ['酸種麵包'], '酸種麵包': ['酸種麵包'], '貝果': ['貝果'], '改貝果': ['貝果'], '可頌': ['大可頌'],
+  };
+  const optionInvNames = zh => OPTION_INV_NAME[String(zh || '').trim()] || [];
+  const optionChoiceOff = (zh, offNames) => {
+    if (!offNames || !offNames.size || String(zh || '').trim() === '不加') return false;
+    return optionInvNames(zh).some(n => offNames.has(n));
+  };
+  function assertOptionSoldOut(item, note, offNames) {
+    if (!offNames || !offNames.size) return;
+    const segs = String(note || '').split(/[；;]/).map(x => x.trim());
+    for (const g of normalizeOptions(item && item.options)) {
+      const seg = segs.find(x => x.startsWith(g.label + '：') || x.startsWith(g.label + ':'));
+      const val = seg ? seg.slice(g.label.length + 1).replace(/\s*\+\s*\$?\d+$/, '').trim() : (g.choices[0] && g.choices[0].zh) || '';
+      if (optionChoiceOff(val, offNames)) throw Object.assign(Error(`「${val}」今日估清，請改選其他選項。`), { status: 409 });
+    }
+  }
+  function optionAddonUsages(menuItems, invName) {
+    const out = [];
+    for (const it of menuItems || []) {
+      if (!it || !it.published) continue;
+      for (const g of normalizeOptions(it.options)) {
+        for (const c of g.choices) {
+          if (c.zh === '不加') continue;
+          if (optionInvNames(c.zh).includes(invName)) out.push({ id: it.id, zh: it.zh, choice: c.zh, label: g.label });
+        }
+      }
+    }
+    return out;
+  }
   /* 從備註（「辣度：小辣；加蛋：加蛋 +$20；不要蔥」）算出自訂選項加價；沒選或對不上＝預設（第一個） */
   function optionAdd(item, note) {
     const segs = String(note || '').split(/[；;]/).map(x => x.trim());
@@ -602,6 +638,6 @@
 
   global.MenuLib = {
     CATS, VENUES, ITEM_VENUES, CAT_LABEL, CAT_LABEL_VENUE, catLabelOf, VENUE_LABEL, BAR_CATS, BAR_STATION_CATS, MEMBER_RATE, HUB_PRICE_ON, BAR_POLICY_FROM, CAFE_POLICY_FROM, CAFE_SERVICE_FROM, CAFE_SERVICE_UNTIL, CAFE_SERVICE_RESUME, SERVICE_RATE, MIN_SPEND, CAFE_MIN_SPEND, barPolicyActive, cafePolicyActive, cafeServiceActive, minSpendOf, cafeMinimumOf, serviceCharge, memberPrice, activeVenue, orderWindow, orderableInWindow, businessDay, stationOf, uid, normalizeItem, parseMenuDoc, validateDoc,
-    normalizeCombo, comboTarget, linkCombo, NONE_CHOICE, isNoneChoice, comboToText, comboFromText, normalizeOptions, optionsToText, optionsFromText, optionChoiceText, optionAdd, upsertItem, removeItem, publishedOnly, orderableOnly, isOrderable, comboChoiceOk, comboOffChoices, comboAvailable, isShop, SPACE_CATS, isBook, isRetail, normalizeIsbn, ISBN13_RE, isShared, isStoreItem, inVenue, forVenue, SHARED_CATS, soldOutToday, stockLeft, shownCat, hasServiceHours, inServiceHours, serviceHoursText, STOCK_MAX, fromSeedRows, stringifyDoc, sortItems, touch, renderMenuHtml, accelImage,
+    normalizeCombo, comboTarget, linkCombo, NONE_CHOICE, isNoneChoice, comboToText, comboFromText, normalizeOptions, optionsToText, optionsFromText, optionChoiceText, optionInvNames, optionChoiceOff, assertOptionSoldOut, optionAddonUsages, optionAdd, upsertItem, removeItem, publishedOnly, orderableOnly, isOrderable, comboChoiceOk, comboOffChoices, comboAvailable, isShop, SPACE_CATS, isBook, isRetail, normalizeIsbn, ISBN13_RE, isShared, isStoreItem, inVenue, forVenue, SHARED_CATS, soldOutToday, stockLeft, shownCat, hasServiceHours, inServiceHours, serviceHoursText, STOCK_MAX, fromSeedRows, stringifyDoc, sortItems, touch, renderMenuHtml, accelImage,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

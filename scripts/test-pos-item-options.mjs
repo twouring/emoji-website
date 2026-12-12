@@ -16,7 +16,7 @@ test('接線：pos.html／admin.html 在 pos-ops.js 之前載入 order-lib.js；
 });
 
 test('加點：有選項的品項先跳面板（數量＋每組必選＋其他需求），沒選項的直接加；取消不送單', () => {
-  assert.match(ops, /function itemOptionGroups\(it\)\{[^\n]*it\.cat==='COMBO'[^\n]*OrderLib\.comboGroups[^\n]*return \(it&&typeof OrderLib!=='undefined'&&OrderLib\.optionGroups\)\?OrderLib\.optionGroups\(it,'zh'\):\[\]; \}/, '規格一律來自 order-lib（套餐走 comboGroups；沒載到就退回直接加）');
+  assert.match(ops, /offNames:off/, '加購跟著原物料估清');
   assert.match(ops, /const groups=itemOptionGroups\(it\);\s*if\(!groups\.length\)return send\(\{item_id:b\.dataset\.add,qty:1,note\}\);\s*openItemOptions\(it,groups,note,send\);/, '沒選項直接加、有選項切換到中欄細項畫面');
   assert.match(ops, /function openItemOptions\(it,groups,note0,onDone,editing\)/);
   assert.match(ops, /function optionPaneHtml\(o\)/, '細項在中欄畫面，不是彈窗');

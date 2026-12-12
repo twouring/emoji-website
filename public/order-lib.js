@@ -427,7 +427,12 @@
     const ML = global.MenuLib;
     // 店家自訂選項（menu-lib normalizeOptions）：接在系統規格後面；套餐內選品也列出（含加價組，KK 11/30：晨光貝果套餐選原味貝果要能加醬料／配料），加價由伺服器 comboParts 依 part 備註計算
     const custom = () => (ML && ML.normalizeOptions ? ML.normalizeOptions(item && item.options) : [])
-      .map((g, i) => ({ key: 'x' + i, label: g.label, choices: g.choices.map(ML.optionChoiceText), custom: true }));
+      .map((g, i) => {
+        const off = ctx && ctx.offNames;
+        const choices = g.choices.filter(c => !(ML.optionChoiceOff && ML.optionChoiceOff(c.zh, off)));
+        if (!choices.length) return null;
+        return { key: 'x' + i, label: g.label, choices: choices.map(ML.optionChoiceText), custom: true };
+      }).filter(Boolean);
     if (item && item.auto_options === false) return custom();
     const title = [item?.zh, item?.en].filter(Boolean).join(' ').toLowerCase();
     const name = [title, item?.note].filter(Boolean).join(' ').toLowerCase();

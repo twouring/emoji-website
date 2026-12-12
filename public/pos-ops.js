@@ -3269,7 +3269,7 @@ async function loadSoldOut(refresh){
   const cards=[...groups].map(([cat,list])=>`<div class="so-sec" data-so-sec="${esc(cat)}"><h3>${esc(catLabel(cat))}</h3><div class="so-grid">${list.map(it=>{const st=soState(it),off=st.cls==='off';return `<button type="button" class="so-item ${st.cls}" data-so="${esc(it.id)}" data-so-text="${soText(it.zh,it.en)}" aria-pressed="${off?'true':'false'}">${itemThumb(it,'so-item__img')}<b>${esc(it.zh)}</b><span>NT$${num(it.price)}${SCOPE?'':' · '+esc(BRAND_LABEL[it.venue]||it.venue)}</span><small>${esc(st.text)}</small></button>`;}).join('')}</div></div>`).join('')||'<p class="a-empty">沒有已發布的菜單項目，請先在後台「菜單」儲存菜單。</p>';
   // 原物料估清（KK 11/15）：點原物料＝配方用到它的品項（含套餐選項）一起今日估清；再點一次恢復
   const mats=SO_MATS||[];
-  const matHtml=mats.length?`<div class="so-sec" data-so-sec="MAT"><h3>原物料</h3><p class="hint hint--tight">黑糖、紅烏龍這類原物料用完時點一下，用到它的品項會一起估清；套餐裡的這些選項也會停售。</p><div class="so-grid">${mats.map(m=>`<button type="button" class="so-item ${m.sold_out?'off':''}" data-so-mat="${esc(m.id)}" data-so-text="${soText(m.name,m.category,...m.menu.map(x=>x.zh))}" aria-pressed="${m.sold_out?'true':'false'}"><b>${esc(m.name)}</b><span>用在 ${m.menu.length} 個品項</span><small>${m.sold_out?'今日估清':'供應中'}</small></button>`).join('')}</div></div>`:'';
+  const matHtml=mats.length?`<div class="so-sec" data-so-sec="MAT"><h3>原物料</h3><p class="hint hint--tight">原物料用完時點一下，用到它的品項會一起估清；自選盤、貝果的加購也會跟著停售。</p><div class="so-grid">${mats.map(m=>`<button type="button" class="so-item ${m.sold_out?'off':''}" data-so-mat="${esc(m.id)}" data-so-text="${soText(m.name,m.category,...m.menu.map(x=>x.zh),...(m.addons||[]).map(x=>x.zh+' '+x.choice))}" aria-pressed="${m.sold_out?'true':'false'}"><b>${esc(m.name)}</b><span>${m.menu.length?`用在 ${m.menu.length} 個品項`:''}${(m.addons||[]).length?`${m.menu.length?'、':''}加購 ${(m.addons||[]).length} 處`:''}</span><small>${m.sold_out?'今日估清':'供應中'}</small></button>`).join('')}</div></div>`:'';
   const tabs=[['','全部品項'],...[...groups.keys()].map(c=>[c,catLabel(c)]),...(mats.length?[['MAT','原物料']]:[])];
   if(!tabs.some(t=>t[0]===SO_TAB))SO_TAB='';
   const offN=k=>k==='MAT'?mats.filter(m=>m.sold_out).length:(groups.get(k)||[]).filter(it=>soState(it).cls==='off').length;
@@ -3286,7 +3286,7 @@ async function loadSoldOut(refresh){
     soFilter(host);
     host.querySelectorAll('[data-so-mat]').forEach(b=>b.onclick=async()=>{
       const m=mats.find(x=>x.id===b.dataset.soMat);if(!m)return;const on=!m.sold_out;
-      if(!await posConfirm(on?`會一起估清：${m.menu.map(x=>x.zh).join('、')}\n套餐裡的這些選項也會停售，翌日 03:00 自動恢復。`:`因「${m.name}」而估清的品項會恢復供應（手動估清的不動）。`,{title:on?`「${m.name}」今日估清？`:`恢復「${m.name}」？`,ok:on?'估清':'恢復供應',danger:on}))return;
+      if(!await posConfirm(on?`會一起估清：${[...m.menu.map(x=>x.zh),...(m.addons||[]).map(x=>x.zh+'（'+x.choice+'）')].join('、')||'（僅加購）'}\n套餐裡的這些選項也會停售，翌日 03:00 自動恢復。`:`因「${m.name}」而估清的品項會恢復供應（手動估清的不動）。`,{title:on?`「${m.name}」今日估清？`:`恢復「${m.name}」？`,ok:on?'估清':'恢復供應',danger:on}))return;
       ensureOperator(()=>opsThen(()=>api('/admin/menu/material-sold-out',{method:'POST',body:{inv_id:m.id,sold_out:on}}),out=>on?`已估清「${m.name}」，連動 ${out.changed.length} 項品項`:`已恢復「${m.name}」，${out.changed.length} 項品項恢復供應`,()=>loadSoldOut(true)));
     });
     host.querySelectorAll('[data-so]').forEach(b=>b.onclick=async()=>{
@@ -3396,7 +3396,7 @@ function openMakeup(pin,done){
 /* ===== 加點選項：跟桌邊點餐同一套規格（order-lib.js 的 optionGroups：溫度／糖度／冰塊／飯量／麵量），備註格式也一樣
  * 「糖度：半糖；冰塊：去冰；其他需求」——出餐單、收據明細、查單看到的字串與客人自己掃碼點的一致。
  * 沒有選項的品項（甜點、單品）不跳面板直接加。order-lib.js 沒載到（舊快取）就退回直接加，不擋結帳。 */
-function itemOptionGroups(it){ if(it&&it.cat==='COMBO')return (typeof OrderLib!=='undefined'&&OrderLib.comboGroups)?OrderLib.comboGroups(it,MENU_DOC?.items||[],'zh'):[]; return (it&&typeof OrderLib!=='undefined'&&OrderLib.optionGroups)?OrderLib.optionGroups(it,'zh'):[]; }
+function itemOptionGroups(it){ const off=new Set(((typeof POS_DATA!=='undefined'&&POS_DATA&&POS_DATA.material_off)||[]).concat(((typeof SO_MATS!=='undefined'&&SO_MATS)||[]).filter(m=>m.sold_out).map(m=>m.name))); if(it&&it.cat==='COMBO')return (typeof OrderLib!=='undefined'&&OrderLib.comboGroups)?OrderLib.comboGroups(it,MENU_DOC?.items||[],'zh'):[]; return (it&&typeof OrderLib!=='undefined'&&OrderLib.optionGroups)?OrderLib.optionGroups(it,'zh',{offNames:off}):[]; }
 // 套餐內容（出餐單、看板、收據、查單共用）：每個選擇欄一行「飲品：拿鐵咖啡（溫度：熱；糖度：半糖）」
 const partsOf=l=>Array.isArray(l?.parts)?l.parts:[];
 const partText=p=>`${p.slot}：${p.zh}`;

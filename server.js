@@ -3254,7 +3254,7 @@ app.get('/api/public', requireDb, wrap(async (req, res) => {
        (SELECT COALESCE(SUM(r.quantity),0)::int FROM event_regs r WHERE r.event_id=e.id AND r.status='registered') AS reg_count
      FROM events e WHERE status IN ('預告','報名中') AND visibility='public' ORDER BY starts_at ASC NULLS LAST`)).rows;
   const content = await readContent();
-  res.json({ raised, updates: updates.map(publicEventCopy), events: events.map(publicEventCopy), content: publicContent(content) });
+  res.json({ raised, updates: updates.map(publicEventCopy), events: events.map(publicEventCopy), content: publicContent(content), material_off: await materialOffNames() });
 }));
 
 app.post('/api/commitments', auth, requireDb, wrap(async (req, res) => {
@@ -6971,7 +6971,7 @@ async function mutateItems(req,res,fn,resolve){
     await client.query('COMMIT');const out=await loadSession(s.id);res.json(publicSession(out,String(req.body?.guest||'')));
   }catch(e){await client.query('ROLLBACK');if(e.status)return res.status(e.status).json({error:e.message});throw e;}finally{client.release();}
 }
-app.post('/api/orders/:id/items',rateLimit({max:60}),requireDb,wrap(async(req,res)=>{if(!ORDER_ID_RE.test(req.params.id))return res.status(404).json({error:'找不到這桌的點餐。'});try{await assertNotPaused();}catch(e){return res.status(e.status||423).json({error:e.message});}const menu=await currentMenu();const iid=String(req.body?.item_id||'');{const hx=hoursOffItem(await menuHoursMap(),iid);if(hx&&!menu.has(iid))return res.status(409).json({error:hoursOffMsg(hx)});}if(!menu.has(iid)&&tableOrders.menuIndex(await contentValue('menu'),undefined).has(iid))return res.status(423).json({error:'這個品項目前已過最後點餐時間。'});return mutateItems(req,res,items=>tableOrders.addLine(items,menu,{...(req.body||{}),venue:tableOrders.MenuLib.orderWindow().venue}));}));
+app.post('/api/orders/:id/items',rateLimit({max:60}),requireDb,wrap(async(req,res)=>{if(!ORDER_ID_RE.test(req.params.id))return res.status(404).json({error:'找不到這桌的點餐。'});try{await assertNotPaused();}catch(e){return res.status(e.status||423).json({error:e.message});}const menu=await currentMenu();const iid=String(req.body?.item_id||'');{const hx=hoursOffItem(await menuHoursMap(),iid);if(hx&&!menu.has(iid))return res.status(409).json({error:hoursOffMsg(hx)});}if(!menu.has(iid)&&tableOrders.menuIndex(await contentValue('menu'),undefined).has(iid))return res.status(423).json({error:'這個品項目前已過最後點餐時間。'});const offNames=await materialOffNames();return mutateItems(req,res,items=>tableOrders.addLine(items,menu,{...(req.body||{}),venue:tableOrders.MenuLib.orderWindow().venue,offNames}));}));
 app.post('/api/orders/:id/items/:line/edit',rateLimit({max:60}),requireDb,wrap(async(req,res)=>{if(!ORDER_ID_RE.test(req.params.id))return res.status(404).json({error:'找不到這桌的點餐。'});try{await assertNotPaused();}catch(e){return res.status(e.status||423).json({error:e.message});}const menu=await currentMenu();return mutateItems(req,res,items=>{const t=items.find(l=>l.line===String(req.params.line));if(t&&!t.placed_at&&!menu.has(String(t.item_id)))throw Object.assign(Error('這個品項目前無法供應，請移除後改點其他品項。'),{status:409});return tableOrders.guestEditLine(items,menu,String(req.params.line),{...(req.body||{}),venue:tableOrders.MenuLib.orderWindow().venue});});}));   /* 客人修改自己未送出的品項（KK 11/9） */
 app.delete('/api/orders/:id/items/:line',requireDb,wrap(async(req,res)=>{if(!ORDER_ID_RE.test(req.params.id))return res.status(404).json({error:'找不到這桌的點餐。'});return mutateItems(req,res,items=>tableOrders.removeLine(items,String(req.params.line),String(req.body?.guest||'')));}));
 // 送出點餐：購物車裡還沒送的品項一起進出餐看板（未結帳，用餐完再到櫃檯結）；暫停點餐（最後點餐）時一樣擋
@@ -7131,7 +7131,7 @@ app.get('/api/admin/orders',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   /* 入場單付款時間（KK 11/17）：方案款所在訂單的付款時間，入場單與補印都印 */
   {const sp=sessions.filter(s=>s.space);if(sp.length){const pr=(await q("SELECT session_id,items,paid_at FROM table_orders WHERE session_id=ANY($1) AND status<>'void'",[sp.map(s=>s.id)])).rows;for(const s of sp)s.space.paid_at=posSpace.planPaidAt(pr.filter(o=>o.session_id===s.id));}}
   const space_summary=spaceCfg&&spaceCfg.mode==='space'?posSpace.summary((await q("SELECT table_no,status,items,space FROM table_sessions WHERE space IS NOT NULL AND venue=$1 AND created_at>now()-interval '2 days'",[venues[0]])).rows,at=>tableOrders.MenuLib.businessDay(at)===tableOrders.MenuLib.businessDay()):undefined;
-  res.json({orders,tickets,sessions,occupied,reservations,pause:venues?Object.fromEntries(Object.entries(pause).filter(([v])=>venues.includes(v))):pause,active_venue:tableOrders.MenuLib.activeVenue(),table_layout:await tableLayoutOf(venues&&venues.length===1?venues[0]:''),space_settings:spaceCfg||undefined,space_summary,payment_methods:await paymentMethodsList(posPaymentMethods.groupsOf(venues)),linepay:linepayOfflineStatus(),stock:tableOrders.MenuLib.parseMenuDoc(await contentValue('menu')).items.filter(it=>tableOrders.MenuLib.stockLeft(it)!==null||tableOrders.MenuLib.soldOutToday(it)).map(it=>({id:it.id,sold_out:it.sold_out,sold_out_by:it.sold_out_by,stock_day:it.stock_day,stock_left:it.stock_left})),pickups_other});
+  res.json({orders,tickets,sessions,occupied,reservations,pause:venues?Object.fromEntries(Object.entries(pause).filter(([v])=>venues.includes(v))):pause,active_venue:tableOrders.MenuLib.activeVenue(),table_layout:await tableLayoutOf(venues&&venues.length===1?venues[0]:''),space_settings:spaceCfg||undefined,space_summary,payment_methods:await paymentMethodsList(posPaymentMethods.groupsOf(venues)),linepay:linepayOfflineStatus(),stock:tableOrders.MenuLib.parseMenuDoc(await contentValue('menu')).items.filter(it=>tableOrders.MenuLib.stockLeft(it)!==null||tableOrders.MenuLib.soldOutToday(it)).map(it=>({id:it.id,sold_out:it.sold_out,sold_out_by:it.sold_out_by,stock_day:it.stock_day,stock_left:it.stock_left})),material_off:await materialOffNames(),pickups_other});
 }));
 /* 櫃檯開桌／外帶：客人沒掃 QR（走進來直接在櫃檯點）也能開一桌；外帶自動取 W01–W99 最小空號。已開著的桌直接回那一桌 */
 app.post('/api/admin/orders/sessions',auth,adminOnly,requireDb,wrap(async(req,res)=>{
@@ -7876,12 +7876,19 @@ async function materialUsage(venues){
   const recipes={};for(const r of (await q('SELECT item_id,lines FROM pos_menu_recipes')).rows)recipes[r.item_id]=Array.isArray(r.lines)?r.lines:[];
   return {items,byId,recipes};
 }
+async function materialOffNames(){
+  const off=tableOrders.materialSoldOutToday(await contentValue('material_sold_out'));
+  const ids=Object.keys(off);
+  if(!ids.length)return [];
+  return (await q('SELECT name FROM pos_inventory_items WHERE id=ANY($1::text[])',[ids])).rows.map(r=>r.name);
+}
+
 app.get('/api/admin/menu/materials',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   const venues=tableOrders.visibleVenues(req.auth.brands,String(req.query.venue||''));
   const {items,byId,recipes}=await materialUsage(venues);
   const menu=tableOrders.MenuLib.parseMenuDoc(await contentValue('menu')).items.filter(it=>it.published&&tableOrders.itemInVenues(it,venues));
   const menuById=new Map(menu.map(it=>[it.id,it])),off=tableOrders.materialSoldOutToday(await contentValue('material_sold_out'));
-  const materials=posInventory.sortItems(items).map(i=>({id:i.id,name:i.name,kind:i.kind,venue:i.venue,category:i.category||'',sold_out:!!off[i.id],menu:posInventory.menuIdsUsing(i.id,recipes,byId).filter(id=>menuById.has(id)).map(id=>({id,zh:menuById.get(id).zh}))})).filter(m=>m.menu.length);
+  const materials=posInventory.sortItems(items).map(i=>{const used=posInventory.menuIdsUsing(i.id,recipes,byId).filter(id=>menuById.has(id)).map(id=>({id,zh:menuById.get(id).zh}));const addons=tableOrders.MenuLib.optionAddonUsages(menu,i.name);return {id:i.id,name:i.name,kind:i.kind,venue:i.venue,category:i.category||'',sold_out:!!off[i.id],menu:used,addons};}).filter(m=>m.menu.length||(m.addons&&m.addons.length));
   res.set('Cache-Control','no-store');res.json({business_day:tableOrders.MenuLib.businessDay(),materials});
 }));
 app.post('/api/admin/menu/material-sold-out',auth,adminOnly,requireDb,wrap(async(req,res)=>{
