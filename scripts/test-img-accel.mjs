@@ -11,6 +11,7 @@ const dir = mkdtempSync(path.join(os.tmpdir(), 'img-accel-'));
 process.env.IMG_ACCEL_CACHE = dir;
 const require = createRequire(import.meta.url);
 const A = require('../lib/img-accel.js');
+const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;
 
 test('accelUrl：同網域 ig-media 加 ?w=，外站不動', () => {
   assert.equal(A.accelUrl('https://www.emoji.tw/ig-media/assets/a.jpg', 440), '/ig-media/assets/a.jpg?w=440');
@@ -21,7 +22,7 @@ test('accelUrl：同網域 ig-media 加 ?w=，外站不動', () => {
   assert.equal(A.params({ w: '440' }, 'mp4'), null);
 });
 
-test('convert：JPG 轉 440 WebP 且小於原檔', async () => {
+test('convert：JPG 轉 440 WebP 且小於原檔', { skip: !hasFfmpeg }, async () => {
   const src = path.join(dir, 'in.jpg');
   const made = spawnSync('ffmpeg', ['-y', '-f', 'lavfi', '-i', 'color=c=red:s=800x600', '-frames:v', '1', src], { encoding: 'utf8' });
   assert.equal(made.status, 0, made.stderr);
