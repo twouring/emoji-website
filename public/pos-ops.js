@@ -2195,7 +2195,7 @@ function paintPos(){
   }
   const SPACE_ON=typeof posSpaceOn==='function'&&posSpaceOn();   // 空間情境（pos-space.js，KK 11/15）：左側換成入場看板，右側結帳面板上方加入場資訊列
   if(SPACE_ON)host.innerHTML=`<div class="pos-layout is-space ${cur?'has-panel':''}"><div class="a-sec pos-tables">${spaceBoardHtml(d)}<div class="pos-sub">${document.getElementById('p-drawer')?'':'<div class="a-toolbar"><button type="button" class="btn btn--ghost btn-sm" id="pos-cash-drawer">錢櫃</button></div>'}</div></div>${panel.replace('<div class="pos-left">','<div class="pos-left">'+spacePanelHtml(cur)).replace('尚未有可結帳餐點','沒有待收款項').replace(/<b>空間使用費｜(?:等等空間|貴賓室)?/g,'<b>')}</div>`;
-  else host.innerHTML=`<div class="pos-layout ${cur?'has-panel':''}"><div class="a-sec pos-tables"><div class="pos-tables-row"><div class="pos-tables-main"><div class="ops-head"><h2>櫃檯結帳</h2>${opsHelp('客人進門時點空桌開桌，會自動印出這桌的點餐 QR（本次用餐專用、結帳後失效），夾進帳本帶位；大組分桌按「＋ 一次開多桌」，一個帳本夾一張 QR。點該桌看帳、結帳；外帶按「＋ 外帶」。印發票／開錢櫃：iPad 用 USB-C 線接 mPOP，並用 Star webPRNT Browser 開這個網址。')}<button type="button" class="btn btn--ghost btn-sm pos-edit-head" id="pos-edit-tables">編輯桌位</button>${document.getElementById('p-nav')?kitchenPrintStatusHtml():''}</div><div class="pos-board">${floor}<div class="pos-grid">${grid}</div></div></div></div><div class="pos-foot"><aside class="pos-takeouts" aria-label="外帶單" data-slot="${TAKEOUT_SLOT}"><div class="ops-head"><h2>外帶${takeouts.length?` <span class="kds-count">${takeouts.length}</span>`:''}</h2></div>${otherPickupsHtml}<div class="pos-takeout-list">${takeouts.length?takeouts.map(cardHtml).join(''):'<p class="hint">沒有外帶單</p>'}</div><button type="button" class="btn btn--ghost pos-extra-btn" id="pos-open-extra">＋ 加開桌號</button></aside>${opener}</div><div class="pos-sub">${document.getElementById('p-drawer')?'':'<div class="a-toolbar"><button type="button" class="btn btn--ghost btn-sm" id="pos-cash-drawer">錢櫃</button></div>'}</div></div>${panel}</div>`;
+  else host.innerHTML=`<div class="pos-layout ${cur?'has-panel':''}"><div class="a-sec pos-tables"><div class="pos-tables-row"><div class="pos-tables-main"><div class="ops-head"><h2>櫃檯結帳</h2>${opsHelp('客人進門時點空桌開桌，會自動印出這桌的點餐 QR（本次用餐專用、結帳後失效），夾進帳本帶位；大組分桌按「＋ 一次開多桌」，一個帳本夾一張 QR。點該桌看帳、結帳；外帶按「＋ 外帶」。印發票／開錢櫃：iPad 用 USB-C 線接 mPOP，並用 Star webPRNT Browser 開這個網址。')}${cafeLiveSalesHtml()}<button type="button" class="btn btn--ghost btn-sm pos-edit-head" id="pos-edit-tables">編輯桌位</button>${document.getElementById('p-nav')?kitchenPrintStatusHtml():''}</div><div class="pos-board">${floor}<div class="pos-grid">${grid}</div></div></div></div><div class="pos-foot"><aside class="pos-takeouts" aria-label="外帶單" data-slot="${TAKEOUT_SLOT}"><div class="ops-head"><h2>外帶${takeouts.length?` <span class="kds-count">${takeouts.length}</span>`:''}</h2></div>${otherPickupsHtml}<div class="pos-takeout-list">${takeouts.length?takeouts.map(cardHtml).join(''):'<p class="hint">沒有外帶單</p>'}</div><button type="button" class="btn btn--ghost pos-extra-btn" id="pos-open-extra">＋ 加開桌號</button></aside>${opener}</div><div class="pos-sub">${document.getElementById('p-drawer')?'':'<div class="a-toolbar"><button type="button" class="btn btn--ghost btn-sm" id="pos-cash-drawer">錢櫃</button></div>'}</div></div>${panel}</div>`;
   {const m=host.querySelector('.pos-menu');if(m&&POS_MENU_SCROLL)m.scrollTop=POS_MENU_SCROLL;const c=host.querySelector('.pos-cats');if(c&&POS_CATS_LEFT)c.scrollLeft=POS_CATS_LEFT;const l=host.querySelector('.pos-mid');if(l&&POS_LEFT_SCROLL){l.scrollTop=POS_LEFT_SCROLL;if(POS_LEFT_SCROLL===1e9)POS_LEFT_SCROLL=l.scrollTop;}}
   if(!document.getElementById('p-drawer'))bindCashDrawerButton(host.querySelector('#pos-cash-drawer'));
   bindPrintStatus(host,()=>{host.dataset.sig='';paintPos();});
@@ -2769,6 +2769,14 @@ const regDefaultCash=v=>Number(regHandover(v)?.keep_cash)>0?Number(regHandover(v
 const regOpenTables=v=>REG_DATA?.open_tables_by?.[v]||[];
 // 這台平板現在要管的品牌：有鎖店別就是店別，否則依時段（08–17 在咖啡、其餘三點水）
 const registerVenue=()=>SCOPE||REG_DATA?.next_venue||REG_DATA?.active_venue||'CAFE';
+/* 在咖啡桌況：當班營收＝已結帳＋開著的桌未結（含外帶） */
+function cafeLiveSalesHtml(){
+  if(SCOPE!=='CAFE')return '';
+  const r=REG_DATA?.current?.CAFE,paid=Number(r?.sales?.amount)||0;
+  const pendingAmt=Number(r?.pending?.amount);
+  const unpaid=Number.isFinite(pendingAmt)?pendingAmt:(POS_DATA?.sessions||[]).reduce((a,x)=>a+(Number(x.unpaid_amount)||0),0);
+  return `<span class="pos-live-sales" title="已結 NT$${num(paid)}＋未結 NT$${num(unpaid)}">營業 NT$${num(paid+unpaid)}<small>已結 ${num(paid)} · 未結 ${num(unpaid)}</small></span>`;
+}
 const regOf=v=>REG_DATA?.current?.[v]||null;
 const regState=r=>!r?'closed':r.closed_at?'done':'open';
 // 面額格：開帳（零用金）與關帳（點鈔）共用；張數 × 面額合計，一張都沒填才用直接填的總額

@@ -70,3 +70,12 @@ test('信用卡結帳：應收金額放大給刷卡機手 key', () => {
   assert.match(css, /\.pos-card-key b\{font-size:3\.6rem/);
   assert.match(css, /\.pos-dock-due\.is-card b/);
 });
+
+test('在咖啡桌況顯示當班營收（已結＋未結）', () => {
+  assert.match(ops, /function cafeLiveSalesHtml\(\)/);
+  assert.match(ops, /SCOPE!=='CAFE'\)return '';/);
+  assert.match(ops, /<h2>櫃檯結帳<\/h2>\$\{opsHelp/);
+  assert.match(ops, /\$\{cafeLiveSalesHtml\(\)\}/);
+  assert.match(ops, /class="pos-live-sales"/);
+  assert.match(css, /\.pos-live-sales\{/);
+});

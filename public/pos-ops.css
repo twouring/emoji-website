@@ -919,6 +919,8 @@ tr.lp-refund td{color:var(--danger)}
 @media(max-width:700px){.pos-tables-row{flex-direction:column}.pos-takeouts{flex:none!important;width:100%;border-left:0;border-top:1px dashed var(--line);padding:10px 0 0!important}.pos-takeout-list{flex-direction:row;flex-wrap:wrap}.pos-takeout-list .pos-table{width:calc(50% - 4px)}}
 /* 兩欄標題同高：都固定 44px、垂直置中 */
 .pos-tables-row .ops-head{min-height:44px;margin-bottom:12px}
+.pos-live-sales{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding:0 8px;line-height:1.15;font-variant-numeric:tabular-nums;font-size:1.35rem;font-weight:700;white-space:nowrap}
+.pos-live-sales small{font-size:1rem;font-weight:500;color:var(--muted)}
 .pos-tables-row .ops-head h2{line-height:1.2}
 .pos-tables-row .ops-head .tip-q{margin-right:0}.pos-tables-row .ops-head .pos-edit-head{flex:none;margin:0 auto 0 8px;min-height:44px;white-space:nowrap}
 .pos-floor-slot.is-sized{display:flex;align-items:stretch}.pos-floor-slot.is-sized>.pos-slot{flex:1;min-width:0;min-height:0;height:auto}
@@ -1043,7 +1045,8 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .pos-foot{flex:none;margin-top:auto}.pos-foot .pos-open{margin-top:8px}
 @media (max-width:999px){.pos-layout .pos-tables:not(.pos-editing){display:flex;flex-direction:column;min-height:calc(100dvh - var(--p-top,60px) - 48px)}.pos-foot{position:sticky;bottom:0;z-index:5;background:var(--card,#fff);padding-bottom:calc(8px + env(safe-area-inset-bottom));box-shadow:0 40px 0 var(--card,#fff)}}
 @media (max-width:600px){.pos-open #pos-takeout{grid-column:1/-1}}
-@media (max-width:700px){.pos-foot>.pos-takeouts{border-top:1px dashed var(--line)!important;padding:8px 0 0!important}.pos-foot>.pos-takeouts .pos-takeout-list .pos-table{width:92px!important}.pos-tables-row .ops-head{flex-wrap:wrap;row-gap:4px}.pos-tables-row .ops-head .pos-print-mini{white-space:normal}}
+@media (max-width:700px){.pos-foot>.pos-takeouts{border-top:1px dashed var(--line)!important;padding:8px 0 0!important}.pos-foot>.pos-takeouts .pos-takeout-list .pos-table{width:92px!important}.pos-tables-row .ops-head{flex-wrap:wrap;row-gap:4px}
+  .pos-live-sales{flex:1 1 100%;align-items:flex-start;padding:0;font-size:1.2rem}.pos-tables-row .ops-head .pos-print-mini{white-space:normal}}
 .pos-sub:empty{display:none}
 /* 窄桌牌（一排 12 桌，iPad 直放約 60px，KK 11/7）：狀態膠囊與單卡內距收窄、文字可換行，不超出桌框 */
 @container (max-width:84px){.pos-slot{padding:3px;gap:2px}.pos-floor-slot .pos-ticket .tk-head .pill,.pos-floor-slot .pos-slot .pill{flex:0 1 auto;min-width:0;padding:0 4px;white-space:normal;max-width:100%;box-sizing:border-box;text-align:center}.pos-ticket .tk-head{padding:2px 4px;flex-wrap:wrap}.pos-ticket .tk-time,.pos-ticket .tk-who,.pos-ticket .tk-open{padding-left:4px;padding-right:4px}}
