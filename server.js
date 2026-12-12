@@ -8259,7 +8259,8 @@ app.get('/api/admin/analytics',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   const firstPaid=Object.fromEntries(first.map(r=>[r.mid,new Date(r.at).toISOString()]));
   // 來客受眾：開桌場次的人數／小孩／外國人（POS 開桌時選）
   const sess=(await q(`SELECT id,table_no,party_votes,created_at FROM table_sessions WHERE created_at>=$1 AND created_at<$2 AND party_votes ? '__pos'`,[start,end])).rows;
-  res.json({...tableOrders.analyticsSummary(orders,{venues,from,to,firstPaid}),visitors:tableOrders.visitorSummary(sess,{venues,from,to}),foreign:tableOrders.foreignSummary(sess,orders,{venues,from,to})});
+  let names={};try{const menuAll=tableOrders.menuIndex(await contentValue('menu'),undefined,{all:true});names=Object.fromEntries([...menuAll.values()].filter(i=>i.id&&i.zh).map(i=>[i.id,i.zh]));}catch(e){}
+  res.json({...tableOrders.analyticsSummary(orders,{venues,from,to,firstPaid,names}),visitors:tableOrders.visitorSummary(sess,{venues,from,to}),foreign:tableOrders.foreignSummary(sess,orders,{venues,from,to})});
 }));
 /* 查單：某營業日的全部單（含作廢），可用桌號／金額／發票號碼搜尋；給櫃檯重印收據明細、補開發票、作廢 */
 app.get('/api/admin/orders/history',auth,adminOnly,requireDb,wrap(async(req,res)=>{

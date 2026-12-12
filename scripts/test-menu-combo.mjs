@@ -11,7 +11,7 @@ vm.runInNewContext(fs.readFileSync(new URL('../public/order-lib.js', import.meta
 const O = win.OrderLib;
 
 const mk = (zh, cat, price) => ({ id: 'i_' + zh, venue: 'CAFE', cat, zh, en: '', ja: '', price, published: true, note: '' });
-const base = [mk('原味貝果', 'BREAD', 80), mk('無花果核桃蜂蜜奶油貝果', 'BREAD', 150), mk('美式咖啡', 'COFFEE', 150), mk('拿鐵咖啡', 'COFFEE', 180), { ...mk('柚子氣泡', 'SPARKLING', 160), id: 'm_3x1e32pd' }, { ...mk('莓果氣泡', 'SPARKLING', 160), id: 'm_ev482pfl' }, { ...mk('鳳梨氣泡', 'SPARKLING', 160), id: 'm_i3w9zd36' },
+const base = [mk('原味貝果', 'BREAD', 80), mk('無花果半半奶油蜂蜜核桃貝果', 'BREAD', 150), mk('美式咖啡', 'COFFEE', 150), mk('拿鐵咖啡', 'COFFEE', 180), { ...mk('柚子氣泡', 'SPARKLING', 160), id: 'm_3x1e32pd' }, { ...mk('莓果氣泡', 'SPARKLING', 160), id: 'm_ev482pfl' }, { ...mk('鳳梨氣泡', 'SPARKLING', 160), id: 'm_i3w9zd36' },
   mk('海苔馬告豬肉時雨煮飯糰', 'JAPANESE', 220), mk('鹽烤雞腿昆布飯糰', 'JAPANESE', 240), mk('奶油松露野菇炒蛋開放式三明治', 'BREAD', 300), mk('燻鮭魚蒔蘿奶油開放式三明治', 'BREAD', 320),
   mk('明太子美式炒蛋可頌', 'BREAD', 320), mk('自製布丁・鹹鮮奶油', 'DESSERT', 120), { ...mk('柚香紫蘇雞腿冷蕎麥麵', 'JAPANESE', 320), id: 'm_8qx9kqre' }, mk('巴斯克蛋糕', 'DESSERT', 100), mk('藍莓起司蛋糕', 'DESSERT', 100)];
 const items = base.slice(); comboBackfill(items);
@@ -28,10 +28,10 @@ test('加點套餐：沒選內容 400；選到不在套餐內的 400；價格＝
   const it = combo('貝果套餐');
   assert.throws(() => T.posAddLine([], menu, { item_id: it.id, qty: 1 }), /還沒選/);
   assert.throws(() => T.posAddLine([], menu, { item_id: it.id, qty: 1, combo: { main: { zh: '巴斯克蛋糕' }, drink: { zh: '美式咖啡' } } }), /還沒選/);
-  const out = T.posAddLine([], menu, { item_id: it.id, qty: 2, combo: { main: { zh: '無花果核桃蜂蜜奶油貝果', note: '' }, drink: { zh: '拿鐵咖啡', note: '溫度：熱；糖度：半糖' } }, price: 1 });
+  const out = T.posAddLine([], menu, { item_id: it.id, qty: 2, combo: { main: { zh: '無花果半半奶油蜂蜜核桃貝果', note: '' }, drink: { zh: '拿鐵咖啡', note: '溫度：熱；糖度：半糖' } }, price: 1 });
   assert.equal(out[0].price, 200 + 50 + 30);
   assert.equal(out[0].qty, 2);
-  assert.equal(out[0].parts.map(p => p.slot + ':' + p.zh).join('|'), '貝果:無花果核桃蜂蜜奶油貝果|飲品:拿鐵咖啡');
+  assert.equal(out[0].parts.map(p => p.slot + ':' + p.zh).join('|'), '貝果:無花果半半奶油蜂蜜核桃貝果|飲品:拿鐵咖啡');
   assert.equal(out[0].parts[1].note, '溫度：熱；糖度：半糖');
 });
 test('同一套餐不同內容不合併成同一行', () => {
@@ -51,7 +51,7 @@ test('套餐不套聚落價', () => {
 test('comboGroups：每欄一組單選；選到的品項帶出自己的規格，切換選項時顯示／隱藏', () => {
   const g = O.comboGroups(combo('貝果套餐'), items, 'zh');
   const main = g.find(x => x.key === 'main'), drink = g.find(x => x.key === 'drink');
-  assert.equal(main.choices.join('|'), '原味貝果|無花果核桃蜂蜜奶油貝果 (+50)');
+  assert.equal(main.choices.join('|'), '原味貝果|無花果半半奶油蜂蜜核桃貝果 (+50)');
   assert.equal(drink.choices.join('|'), '美式咖啡|拿鐵咖啡 (+30)|柚子氣泡|莓果氣泡|鳳梨氣泡');
   const picks = { main: main.choices[0], drink: drink.choices[0] };
   g.filter(x => !x.combo).forEach(x => { picks[x.key] = x.choices[0]; });
@@ -118,7 +118,7 @@ test('英日文：套餐欄名與選項名依語言顯示，送出仍用中文�
 test('官網菜單：套餐列出內容', () => {
   const M = (() => { const w = {}; vm.runInContext; vm.runInNewContext(fs.readFileSync(new URL('../public/menu-lib.js', import.meta.url), 'utf8'), { window: w, console }); return w.MenuLib; })();
   const html = M.renderMenuHtml([M.normalizeItem(combo('貝果套餐'))], 'zh', '');
-  assert.match(html, /貝果：原味貝果 \/ 無花果核桃蜂蜜奶油貝果（\+50）/);
+  assert.match(html, /貝果：原味貝果 \/ 無花果半半奶油蜂蜜核桃貝果（\+50）/);
   assert.match(html, /飲品：美式咖啡 \/ 拿鐵咖啡（\+30）/);
 });
 test('order.html 接線：套餐走 comboGroups／送 combo，購物車列出內容', () => {

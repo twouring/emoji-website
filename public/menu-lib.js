@@ -218,7 +218,7 @@
     return changed;
   }
 
-  /* 後台用文字編輯套餐：每行一個選擇欄「主餐：原味貝果、無花果核桃蜂蜜奶油貝果+70」（+數字＝加價） */
+  /* 後台用文字編輯套餐：每行一個選擇欄「主餐：原味貝果、無花果半半奶油蜂蜜核桃貝果+70」（+數字＝加價） */
   function comboToText(combo) {
     return normalizeCombo(combo).map(s => s.label + '：' + s.choices.map(c => c.zh + (c.add ? '+' + c.add : '')).join('、')).join('\n');
   }

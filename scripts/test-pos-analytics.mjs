@@ -79,3 +79,11 @@ test('sales charts and tables show category labels, never raw cat codes',()=>{
  assert.match(js,/\(d\.categories\|\|\[\]\)\.map\(r=>\[catLabel\(r\.cat\),r\.qty/);
  assert.doesNotMatch(js,/\.map\(r=>\[r\.cat,/);
 });
+
+test('analytics shows current menu name for renamed item id so past sales stay on the new name', () => {
+  const order = { id: 'r1', paid_at: new Date('2026-10-16T04:00:00Z'), status: 'paid', table_no: 'A1', amount: 150, items: [{ item_id: 'm_9tbo1gu8', zh: '無花果核桃蜂蜜奶油貝果', venue: 'CAFE', qty: 2, price: 150, cat: 'BREAD' }] };
+  const d = T.analyticsSummary([order], { venues: ['CAFE'], names: { m_9tbo1gu8: '無花果半半奶油蜂蜜核桃貝果' } });
+  const it = d.items.find(x => x.id === 'm_9tbo1gu8');
+  assert.equal(it.zh, '無花果半半奶油蜂蜜核桃貝果');
+  assert.equal(it.qty, 2);
+});

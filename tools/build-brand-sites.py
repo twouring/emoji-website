@@ -271,7 +271,7 @@ ATC_SETS = [
       'Pick one: truffle mushroom & egg open sandwich, smoked salmon & dill cream (+20) or mentaiko egg croissant (+20). With salad and honey-nut yogurt.',
       'オープンサンドかクロワッサンを一つ：トリュフきのこ玉子、スモークサーモンとディルクリーム（+20）、明太子玉子クロワッサン（+20）。サラダとはちみつナッツヨーグルト付き。')),
     ('set-fig', 200, ('晨光貝果套餐', 'Morning Bagel Set', 'モーニングベーグルセット'),
-     ('原味貝果，或換無花果核桃蜂蜜奶油貝果（+50）。趕時間的早上剛好。',
+     ('原味貝果，或換無花果半半奶油蜂蜜核桃貝果（+50）。趕時間的早上剛好。',
       'A plain bagel, or the fig, walnut & honey cream cheese bagel (+50). Right for a quick morning.',
       'プレーンベーグル、またはいちじく・くるみ・はちみつクリームチーズ（+50）。急ぐ朝にちょうどいい。')),
     ('set-onigiri', 320, ('和風飯糰套餐', 'Japanese Onigiri Set', '和風おにぎりセット'),
