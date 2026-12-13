@@ -77,7 +77,7 @@ jobs:
           if [ "$OPENAI_ADS_ENABLED" = 'true' ] && [ -n "$OPENAI_ADS_PIXEL_ID" ] && [ -n "$OPENAI_ADS_CAPI_KEY" ]; then
             OPENAI_ENV="OPENAI_ADS_ENABLED=true,OPENAI_ADS_PIXEL_ID=$OPENAI_ADS_PIXEL_ID,OPENAI_ADS_CAPI_KEY=$OPENAI_ADS_CAPI_KEY"
           fi
-          gcloud run deploy "$SERVICE" --image "$IMAGE:${{ github.sha }}" --region "$REGION" --project "$PROJECT_ID" --update-env-vars "$ADS_ENV" --update-env-vars "$OPENAI_ENV" --quiet
+          gcloud run deploy "$SERVICE" --image "$IMAGE:${{ github.sha }}" --region "$REGION" --project "$PROJECT_ID" --update-env-vars "$ADS_ENV,$OPENAI_ENV" --quiet
           gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)'
           gcloud run deploy "$ADMIN_SERVICE" --image "$IMAGE:${{ github.sha }}" --region "$REGION" --project "$PROJECT_ID" --quiet
           gcloud run services describe "$ADMIN_SERVICE" --region "$REGION" --format='value(status.url)'
