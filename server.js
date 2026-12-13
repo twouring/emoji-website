@@ -2479,7 +2479,7 @@ function trackPaid(kind, refId, value, email) {
 }
 /* OpenAI Ads：只在明確同意、有效 oppref、餐桌訂位已成功後送最小事件；沒有設定一律 no-op。 */
 function trackOpenAiReservation(req, { venue, lang, refId }) {
-  if (req.body?.openai_ads_consent !== true) return;
+  if (req.body?.openai_ads_consent !== true || !['CAFE', 'BAR'].includes(venue)) return;
   openAiAdsCapi.sendReservation({ venue, lang, refId, oppref: req.body?.openai_ads_oppref })
     .catch(e => console.error('[openai-ads-capi]', e.message));
 }

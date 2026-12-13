@@ -7,9 +7,11 @@
   /* 僅接受 ChatGPT 廣告落地頁的原始 oppref。其他廣告／缺值／失效值都撤回舊資料，避免跨廣告誤送。 */
   try{
     var q=new URLSearchParams(location.search), source=q.get('utm_source'), oppref=q.get('oppref'), hasOppref=q.has('oppref');
-    if(source==='chatgpt'&&valid(oppref))sessionStorage.setItem(KEY,JSON.stringify({oppref:oppref,expiresAt:Date.now()+TTL}));
-    else if(source||hasOppref)remove();
-    if(hasOppref){q.delete('oppref');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q.toString():'')+location.hash);}
+    if(source==='chatgpt'&&valid(oppref)){
+      try{sessionStorage.setItem(KEY,JSON.stringify({oppref:oppref,expiresAt:Date.now()+TTL}));}catch(_){remove();}
+    }else if(source||hasOppref)remove();
+    /* 寫入被瀏覽器封鎖也必須清除網址，以免 oppref 從 Referer 外流。 */
+    if(hasOppref){q.delete('oppref');try{history.replaceState(null,'',location.pathname+(q.toString()?'?'+q.toString():'')+location.hash);}catch(_){}}
   }catch(_){}
   window.OpenAIAdsConsent={readOppref:function(){var v=read();return v&&v.oppref;},clear:remove};
 })();

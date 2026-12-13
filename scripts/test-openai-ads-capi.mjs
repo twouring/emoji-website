@@ -71,8 +71,10 @@ test('landing oppref 僅由 ChatGPT UTM 保存於本分頁，15 分鐘過期並�
   const nonAd = { ...context, location: { search: '?utm_source=meta&oppref=must_not_keep', pathname: '/', hash: '' }, window: {} };
   vm.runInNewContext(capture, nonAd);
   assert.equal(nonAd.window.OpenAIAdsConsent.readOppref(), null, '跨廣告需撤回');
-  const blocked = { URLSearchParams, Date, JSON, Number, RegExp, location: { search: '?utm_source=chatgpt&oppref=blocked', pathname: '/', hash: '' }, history: { replaceState: () => {} }, sessionStorage: { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); }, removeItem: () => { throw new Error('blocked'); } }, window: {} };
+  const blockedReplaced = [];
+  const blocked = { URLSearchParams, Date, JSON, Number, RegExp, location: { search: '?utm_source=chatgpt&oppref=blocked&keep=utm', pathname: '/en', hash: '#visit' }, history: { replaceState: (_a, _b, url) => blockedReplaced.push(url) }, sessionStorage: { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); }, removeItem: () => { throw new Error('blocked'); } }, window: {} };
   assert.doesNotThrow(() => vm.runInNewContext(capture, blocked));
+  assert.deepEqual(blockedReplaced, ['/en?utm_source=chatgpt&keep=utm#visit'], '儲存被封鎖仍須移除 oppref、保留 UTM 與 hash');
   assert.equal(blocked.window.OpenAIAdsConsent.readOppref(), null, '儲存遭封鎖時不可送出');
 });
 
@@ -87,6 +89,7 @@ test('訂位頁三語明確同意且預設不選；後端僅成功訂位後非�
   const post = server.slice(server.indexOf("app.post('/api/reservations'"), server.indexOf("app.post('/api/me/reservations'"));
   assert.ok(post.indexOf('INSERT INTO dining_reservations') < post.indexOf('trackOpenAiReservation'), '須先實際建立訂位');
   assert.doesNotMatch(post.slice(post.indexOf('trackOpenAiReservation'), post.indexOf('res.status(201)')), /await\s+trackOpenAiReservation/, 'CAPI 不可阻擋訂位回應');
+  assert.match(server, /if \(req\.body\?\.openai_ads_consent !== true \|\| !\['CAFE', 'BAR'\]\.includes\(venue\)\) return;/);
   assert.doesNotMatch(server.slice(server.indexOf('function trackOpenAiReservation'), server.indexOf("/* Meta Pixel 載入腳本")), /req\.ip|user-agent|referer|email|phone|request_id/i);
   assert.match(server, /withOpenAiAdsConsent/);
   assert.match(server, /!openAiAdsCapi\.config\(\)\.enabled/);

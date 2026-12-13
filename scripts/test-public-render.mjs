@@ -283,6 +283,10 @@ test('HTTP：子品牌站 robots／sitemap／llms.txt（KK 11/10 SEO／GEO），
   for (const [host, venue] of [['atcafe.emoji.tw', 'CAFE'], ['3am.emoji.tw', 'BAR']]) {
     const bk = await get('/book', { host, 'accept-language': 'zh-TW' });
     assert.equal(bk.status, 200, host + ' /book'); assert.match(bk.body, new RegExp(`data-venue="${venue}"`)); assert.match(bk.body, /\/pixel\.js/);
+    const consent = await get('/openai-ads-consent.js', { host });
+    assert.equal(consent.status, 200, host + ' OpenAI consent 靜態檔不可導回 www');
+    assert.match(consent.headers.get('content-type'), /^application\/javascript/);
+    assert.match(consent.body, /emoji_openai_ads_oppref_v1/);
   }
   const bkJa = await get('/ja/book', { host: 'restbook.emoji.tw' });
   assert.equal(bkJa.status, 200); assert.match(bkJa.body, /<html lang="ja">/); assert.match(bkJa.body, /data-rb-item=/);
