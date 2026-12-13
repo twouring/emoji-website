@@ -224,6 +224,16 @@ test('HTTP：首頁與空間頁 200、gzip、public max-age=60；內容已伺服
   const utm = await get('/?utm_source=ig', { 'accept-encoding': 'gzip' });
   assert.equal(utm.status, 200); assert.equal(utm.headers.get('cache-control'), 'no-store');
   assert.match(utm.headers.get('set-cookie')?.[0] || '', /^src=ig/);
+  // ChatGPT 廣告：首次進站寫入跨 .emoji.tw 的最小來源 cookie；之後換語系、點到兩個訂位品牌仍會帶著同一來源。
+  const chatgpt = await get('/en?utm_source=chatgpt&utm_medium=paid&utm_campaign=emoji_hub_taipei_station', { host: 'atcafe.emoji.tw', 'accept-language': 'en' });
+  assert.equal(chatgpt.status, 200); assert.equal(chatgpt.headers.get('cache-control'), 'no-store');
+  assert.match(chatgpt.headers.get('set-cookie')?.[0] || '', /^src=chatgpt%7Cpaid%7Cemoji_hub_taipei_station;/);
+  const src = 'src=chatgpt%7Cpaid%7Cemoji_hub_taipei_station';
+  for (const [host, venue] of [['atcafe.emoji.tw', 'CAFE'], ['3am.emoji.tw', 'BAR']]) {
+    const book = await get('/en/book', { host, cookie: src, 'accept-language': 'en' });
+    assert.equal(book.status, 200, host + ' 英文訂位頁');
+    assert.match(book.body, new RegExp(`data-venue="${venue}"`), host + ' 店別不混淆');
+  }
   const events = await get('/events');
   assert.match(events.headers.get('cache-control'), /max-age=60/);
   const api = await get('/api/public');
