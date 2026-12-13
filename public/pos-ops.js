@@ -2685,13 +2685,15 @@ async function loadReservations(){
     const head=r.reserve_date!==day?(day=r.reserve_date,`<tr class="resv-day"><td colspan="7">${esc(r.reserve_date)}（${weekday(r.reserve_date)}）<span class="pill ${r.reserve_date===todayTaipei()?'pill-ok':'pill-wait'}" style="margin-left:8px">${relDayText(r.reserve_date)}</span></td></tr>`):'';
     return head+`<tr class="${r.status==='cancelled'?'resv-off':''}"><td class="a-mono"><b>${esc(r.reserve_time)}</b><br><span class="hint hint--tight">${esc(BRAND_LABEL[r.venue]||r.period)}</span></td><td><b>${esc(r.name)}</b> ${Number(r.party_size)} 位<br><a href="tel:${esc(r.phone)}">${esc(r.phone)}</a>${r.email?`<br><span class="hint hint--tight">${esc(r.email)}</span>`:'<br><span class="hint hint--tight">未留 Email，請電話聯繫</span>'}</td><td>${esc(r.note||'')}${r.internal_note?`${r.note?'<br>':''}<span class="resv-internal">內部：${esc(r.internal_note)}</span>`:''}${r.staff_note?`<br><span class="hint hint--tight">店內：${esc(r.staff_note)}</span>`:''}</td><td><select data-resv-table="${esc(r.id)}" style="min-width:96px;min-height:44px" aria-label="桌號"><option value="">未排桌</option>${[...new Set([...posTables(),...(r.table_no?[r.table_no]:[])])].map(t=>`<option value="${esc(t)}"${t===(r.table_no||'')?' selected':''}>${esc(t)}</option>`).join('')}</select></td><td><span class="pill ${PILL[r.status]||''}">${esc(L[r.status]||r.status)}</span>${r.handled_by?`<br><span class="hint hint--tight">${esc(r.handled_by)}</span>`:''}</td><td class="a-mono resv-id">${esc(r.request_id)}</td><td class="ops-actions" style="white-space:nowrap">${actions(r)} <button type="button" class="btn btn--ghost btn-sm" data-resv-edit="${esc(r.id)}">編輯</button> <button type="button" class="btn btn--ghost btn--danger btn-sm" data-resv-delete="${esc(r.id)}">刪除</button></td></tr>`;
   }).join('')||'<tr><td colspan="7" class="a-empty">這段期間沒有訂位或包場</td></tr>';
-  // 櫃檯登記（電話／現場）：時段依店別 30 分鐘一格；Email 可留空（留了才寄確認信）
+  // 櫃檯登記（電話／現場）：在咖啡平日 09:00–16:30 每 30 分、假日整點 09:00–16:00（與線上訂位同一套，否則假日選 09:30 會 400）；Email 可留空（留了才寄確認信）
   const slotOf=(from,to)=>{const o=[];for(let m=from;m<to;m+=30)o.push(`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`);return o;};
-  const slotGroups=[['CAFE',slotOf(8*60,17*60)],['BAR',slotOf(18*60,24*60).concat(slotOf(0,3*60))]];   // 訂位不分店別，兩個時段都能登記
+  const cafeResvSlots=d=>{const w=new Date((d||'')+'T12:00:00+08:00').toLocaleString('en-US',{timeZone:'Asia/Taipei',weekday:'short'});return (w==='Sat'||w==='Sun')?['09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00']:slotOf(9*60,17*60);};
+  const barResvSlots=slotOf(18*60,24*60).concat(slotOf(0,3*60));
+  const timeSelectHtml=(date,cur='')=>[['CAFE',cafeResvSlots(date)],['BAR',barResvSlots]].map(([v,ts])=>`<optgroup label="${esc(BRAND_LABEL[v])}">${ts.map(t=>`<option value="${t}"${t===cur?' selected':''}>${t}</option>`).join('')}</optgroup>`).join('');
   const addForm=`<div class="resv-panel" id="resv-add"${RESV_ADD_OPEN?'':' hidden'}>
     <form class="a-form" id="resv-form" autocomplete="off">
       <label>日期<input name="date" id="resv-new-date" type="date" required value="${esc(RESV_FROM)}"></label>${fillChips('resv-new-date',dayChoices())}
-      <label>時間<select name="time" required>${slotGroups.map(([v,ts])=>`<optgroup label="${esc(BRAND_LABEL[v])}">${ts.map(t=>`<option value="${t}">${t}</option>`).join('')}</optgroup>`).join('')}</select></label>
+      <label>時間<select name="time" required>${timeSelectHtml(RESV_FROM)}</select></label>
       <label>人數<input name="party_size" id="resv-new-party" type="number" inputmode="numeric" min="1" max="50" value="2" required style="width:90px"></label>${fillChips('resv-new-party',PARTY_CHOICES)}
       <label>姓名<input name="name" required maxlength="80" placeholder="王小姐"></label>
       <label>手機<input name="phone" type="tel" inputmode="tel" required minlength="8" maxlength="32" placeholder="0912-345-678"></label>
@@ -2706,7 +2708,7 @@ async function loadReservations(){
   const editForm=editing?`<div class="a-form resv-edit" id="resv-edit-form">
       <p class="hint hint--row">編輯 ${esc(editing.name)}（${esc(editing.reserve_date)} ${esc(editing.reserve_time)}）的訂位資訊。儲存後不會自動通知客人。</p>
       <label>日期<input id="re-date" type="date" required value="${esc(editing.reserve_date)}"></label>${fillChips('re-date',dayChoices())}
-      <label>時間<select id="re-time" required>${slotGroups.map(([v,ts])=>`<optgroup label="${esc(BRAND_LABEL[v])}">${ts.map(t=>`<option value="${t}" ${t===editing.reserve_time?'selected':''}>${t}</option>`).join('')}</optgroup>`).join('')}</select></label>
+      <label>時間<select id="re-time" required>${timeSelectHtml(editing.reserve_date,editing.reserve_time)}</select></label>
       <label>人數<input id="re-party" type="number" inputmode="numeric" min="1" max="50" value="${Number(editing.party_size)}" required style="width:90px"></label>${fillChips('re-party',PARTY_CHOICES)}
       <label>姓名<input id="re-name" required maxlength="80" value="${esc(editing.name)}"></label>
       <label>手機<input id="re-phone" type="tel" inputmode="tel" required minlength="8" maxlength="32" value="${esc(editing.phone)}"></label>
@@ -2725,6 +2727,9 @@ async function loadReservations(){
     <div class="a-toolbar"><label>從<input type="date" id="resv-from" value="${esc(RESV_FROM)}"></label><select id="resv-days" aria-label="顯示天數">${[[1,'只看這天'],[7,'7 天'],[30,'30 天'],[60,'60 天']].map(([n,l])=>`<option value="${n}" ${n===RESV_DAYS?'selected':''}>${l}</option>`).join('')}</select><button class="btn btn--ghost btn-sm" id="resv-today">今天</button><span class="hint hint--tight">${d.reservations.length} 筆${d.buyouts.length?`・包場 ${d.buyouts.length} 場`:''}</span></div>
     <div class="a-wrap2"><table class="a-tbl resv-tbl"><thead><tr><th>時間</th><th>客人</th><th>備註</th><th>桌號</th><th>狀態</th><th>編號</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   bindFillChips(host);bindNoteChips(host);bindHoursPanel(host);
+  const bindResvTime=(dateSel,timeSel)=>{const d=host.querySelector(dateSel),s=host.querySelector(timeSel);if(!d||!s)return;const sync=()=>{s.innerHTML=timeSelectHtml(d.value,s.value);};d.addEventListener('input',sync);d.addEventListener('change',sync);};
+  bindResvTime('#resv-new-date','#resv-form [name="time"]');
+  bindResvTime('#re-date','#re-time');
   // 兩顆入口鍵同一列：各自開關下方面板，一次只開一個
   const paintPanels=()=>[['#resv-add-toggle','#resv-add',RESV_ADD_OPEN],['#resv-hours-toggle','#resv-hours',RESV_HOURS_OPEN]].forEach(([bi,pi,on])=>{const b=host.querySelector(bi),p=host.querySelector(pi);if(p)p.hidden=!on;if(b){b.classList.toggle('btn--solid',on);b.classList.toggle('btn--ghost',!on);b.setAttribute('aria-expanded',String(on));}});
   const addBtn=host.querySelector('#resv-add-toggle');if(addBtn)addBtn.onclick=()=>{RESV_ADD_OPEN=!RESV_ADD_OPEN;if(RESV_ADD_OPEN)RESV_HOURS_OPEN=false;paintPanels();};
