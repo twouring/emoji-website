@@ -134,7 +134,7 @@ test('reservation API confirms immediately, stores email and lang, mails guest i
   assert.match(server, /CAFE_HOLIDAY_CAP/);
 });
 
-test('reservation slots: fixed 30-minute grid, brand derived from time, past slots rejected', () => {
+test('reservation slots: 平日固定每 30 分、假日兩小時一梯，店別由時間判斷、過期時段拒絕', () => {
   const { SLOTS, normalizeReservation, holdUntil, HOLD_MINUTES } = reservations;
   assert.equal(HOLD_MINUTES, 10);
   assert.equal(SLOTS.size, 16 + 12 + 6, "在咖啡 09:00–16:30、三點水 18:00–23:30、凌晨 00:00–02:30");
@@ -147,7 +147,7 @@ test('reservation slots: fixed 30-minute grid, brand derived from time, past slo
   assert.equal(SLOTS.get('02:30'), '三點水');
   assert.equal(SLOTS.get('03:00'), undefined);
   assert.equal(SLOTS.get('07:30'), undefined);
-  assert.deepEqual(reservations.CAFE_HOLIDAY_TIMES, ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00']);
+  assert.deepEqual(reservations.CAFE_HOLIDAY_TIMES, ['09:00', '11:00', '13:00', '15:00']);
   assert.equal(reservations.CAFE_HOLIDAY_CAP, 20);
   assert.equal(reservations.cafeHolidayDate('2026-12-12'), true, '週六');
   assert.equal(reservations.cafeHolidayDate('2026-12-13'), true, '週日');
@@ -164,16 +164,16 @@ test('reservation slots: fixed 30-minute grid, brand derived from time, past slo
   assert.equal(ok.lang, 'zh', '未帶 lang 預設中文');
   assert.throws(() => normalizeReservation({ ...base, time: '19:15' }, now), /時段/);
   assert.throws(() => normalizeReservation({ ...base, time: '07:30' }, now), /時段/);
-  assert.throws(() => normalizeReservation({ ...base, date: '2026-10-11', time: '12:00' }, now), /已經過了/, '假日 12:00 已過（now 正好中午）');
+  assert.throws(() => normalizeReservation({ ...base, date: '2026-10-11', time: '11:00' }, now), /已經過了/, '假日 11:00 已過（now 正好中午）');
   assert.throws(() => normalizeReservation({ ...base, date: '2026-10-11', time: '12:30' }, now), /時段/, '假日沒有 30 分鐘格');
   assert.throws(() => normalizeReservation({ ...base, date: '2026-10-16', time: '12:00' }, new Date('2026-10-16T12:00:00+08:00')), /已經過了/, '平日已過的 30 分鐘格仍擋');
   assert.equal(normalizeReservation({ ...base, date: '2026-10-11', time: '13:00' }, now).period, '在咖啡');
   assert.throws(() => normalizeReservation({ ...base, date: '2026-12-12', time: '09:30' }, now), /時段/, '假日不能訂 30 分鐘格');
-  assert.equal(normalizeReservation({ ...base, date: '2026-12-12', time: '10:00' }, now).period, '在咖啡');
+  assert.throws(() => normalizeReservation({ ...base, date: '2026-12-12', time: '10:00' }, now), /時段/, '假日只能選兩小時一梯');
   assert.equal(normalizeReservation({ ...base, date: '2026-12-12', time: '09:00' }, now).period, '在咖啡');
   assert.equal(normalizeReservation({ ...base, date: '2026-12-12', time: '11:00' }, now).period, '在咖啡');
   assert.equal(normalizeReservation({ ...base, date: '2026-12-12', time: '15:00' }, now).period, '在咖啡');
-  assert.equal(normalizeReservation({ ...base, date: '2026-12-12', time: '16:00' }, now).period, '在咖啡');
+  assert.throws(() => normalizeReservation({ ...base, date: '2026-12-12', time: '16:00' }, now), /時段/, '最後一梯 15:00 用餐至 17:00，16:00 不另開梯');
   assert.throws(() => normalizeReservation({ ...base, date: '2026-12-12', time: '16:30' }, now), /時段/, '假日最後一檔 16:00');
   assert.throws(() => normalizeReservation({ ...base, date: '2026-12-12', time: '09:00', party_size: 21 }, now), /人數/);
   assert.equal(normalizeReservation({ ...base, date: '2026-12-11', time: '09:30' }, now).period, '在咖啡', '平日仍 30 分鐘');

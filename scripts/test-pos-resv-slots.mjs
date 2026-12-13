@@ -13,7 +13,7 @@ const slotOf = (from, to) => {
   return o;
 };
 
-test('POS 櫃檯登記時段與伺服器同一套：假日整點、平日 09:00 起每 30 分', () => {
+test('POS 櫃檯登記時段與伺服器同一套：假日兩小時一梯、平日 09:00 起每 30 分', () => {
   assert.match(src, /const cafeResvSlots=/);
   assert.doesNotMatch(src, /slotOf\(8\*60,17\*60\)/, '不再列出已取消的 08:00／08:30');
   assert.match(src, /slotOf\(9\*60,17\*60\)/);
@@ -24,7 +24,7 @@ test('POS 櫃檯登記時段與伺服器同一套：假日整點、平日 09:00 
   assert.match(src, /bindResvTime\('#re-date'/);
 });
 
-test('抽出 cafeResvSlots：週日只有整點、平日含 09:30 不含 08:00', () => {
+test('抽出 cafeResvSlots：週末兩小時一梯、平日含 09:30 不含 08:00', () => {
   const m = src.match(/const cafeResvSlots=d=>\{[\s\S]*?slotOf\(9\*60,17\*60\);\}/);
   assert.ok(m, 'cafeResvSlots 函式要能從原始碼抽出');
   const cafeResvSlots = new Function('slotOf', `${m[0]}; return cafeResvSlots;`)(slotOf);
