@@ -1958,6 +1958,12 @@ app.use((req, res, next) => {
     return res.redirect(301, 'https://' + host + '/');
   }
   // 三語：/ 中文、/en、/ja，以及等等空間 CIC 式子頁；內容依語系伺服器端填入
+  const departureM = slug === 'stay-square' && /^\/departure\/?$/.exec(req.path);
+  if (departureM && (req.method === 'GET' || req.method === 'HEAD')) {
+    if (req.path !== '/departure') return res.redirect(302, '/departure');
+    publicPageCache(req, res);
+    return res.sendFile(path.join(PUB, 'brand-sites', 'stay-square-departure.html'));
+  }
   const staySub = slug === 'stay-square' && /^(?:\/(en|ja))?\/(about|spaces|membership|venue|access)\/?$/.exec(req.path);
   if (staySub && staySub[2] !== 'venue') {  // KK 11/17 改一頁式：舊子頁 301 到首頁對應錨點
     const lang = staySub[1] || 'zh', sub = staySub[2];

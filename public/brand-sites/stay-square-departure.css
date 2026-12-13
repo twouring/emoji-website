@@ -1,0 +1,37 @@
+/* 等等出發：旅客出發前的停靠頁。實拍照片統一偏暖、保留深木材質與暖白照明。 */
+.ss-departure{background:var(--paper,#F7F5F0)}
+.ss-departure-hero{background:var(--navy);color:#fff;padding:clamp(42px,7vw,94px) 0}
+.ss-departure-hero__in{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);align-items:center;gap:clamp(28px,5vw,72px)}
+.ss-departure-hero__copy .ss-kicker{color:#FFDE34}
+.ss-departure-hero h1{color:#fff;font-size:clamp(2.8rem,5.7vw,5.9rem);line-height:.98;letter-spacing:-.055em;margin:14px 0 22px}
+.ss-departure-hero__copy>p:not(.ss-kicker):not(.ss-departure-hero__note){font-size:clamp(1.05rem,1.6vw,1.28rem);line-height:1.7;max-width:31em;color:#E6EDF9}
+.ss-departure-hero .ss-btn--primary{background:#FFDE34;color:var(--ink)}
+.ss-departure-hero .ss-btn--outline{border-color:#fff;color:#fff}
+.ss-departure-hero figure{margin:0;position:relative;min-height:480px;overflow:hidden;border-radius:26px}
+.ss-departure-hero figure img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;filter:brightness(1.12) saturate(.92) contrast(.96)}
+.ss-departure-hero figcaption{position:absolute;right:16px;bottom:14px;margin:0;background:#fff;color:var(--ink);padding:7px 10px;font-size:16px;font-weight:700}
+.ss-departure-hero__note{margin:22px 0 0;color:#fff;font-size:16px;font-weight:700}
+.ss-departure-intro{background:#FFDE34;padding-block:clamp(50px,8vw,112px)}
+.ss-departure-intro .ss-wrap{display:grid;grid-template-columns:1fr minmax(0,.82fr);gap:60px;align-items:end}
+.ss-departure-intro h2,.ss-departure-price h2,.ss-departure-access h2{font-size:clamp(2.25rem,4.6vw,4.8rem);line-height:1.04;letter-spacing:-.05em;margin:12px 0 0;color:var(--ink)}
+.ss-departure-intro .ss-wrap>p{font-size:clamp(1.1rem,1.75vw,1.42rem);line-height:1.65;margin:0}
+.ss-departure-spaces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.ss-departure-space{margin:0;background:#fff;display:flex;flex-direction:column;overflow:hidden;border-radius:20px}
+.ss-departure-space figure{margin:0;aspect-ratio:4/3;overflow:hidden;background:#d5d1c8}
+.ss-departure-space--feature figure{aspect-ratio:16/11}
+.ss-departure-space img{width:100%;height:100%;object-fit:cover;filter:brightness(1.08) saturate(.9) contrast(.97);transition:transform .45s ease}
+.ss-departure-space:hover img{transform:scale(1.035)}
+.ss-departure-space div{padding:20px 22px 24px}
+.ss-departure-space h3{font-size:1.35rem;margin:0 0 9px;color:var(--navy)}
+.ss-departure-space p{font-size:16px;line-height:1.6;color:var(--ink-soft);margin:0}
+.ss-departure-includes{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.ss-departure-includes li{background:var(--navy);color:#fff;padding:26px 22px;min-height:185px;display:flex;flex-direction:column;justify-content:space-between;border-radius:16px}
+.ss-departure-includes b{font-size:1.35rem;color:#FFDE34}.ss-departure-includes span{font-size:16px;line-height:1.55;color:#E6EDF9}
+.ss-departure-price{background:#fff;padding-block:clamp(66px,9vw,130px)}
+.ss-departure-price__head{display:flex;justify-content:space-between;gap:32px;align-items:end;margin-bottom:32px}
+.ss-departure-price__head>div>p:last-child{font-size:18px;line-height:1.55;color:var(--ink-soft);margin:16px 0 0}
+.ss-departure-ticket{border:2px solid var(--ink);padding:16px 20px;margin:0;font-size:16px;line-height:1.55;min-width:220px;background:#FFDE34}.ss-departure-ticket b{font-size:18px}
+.ss-departure-rates{display:grid;grid-template-columns:1fr 1fr;gap:18px}.ss-departure-rates article{padding:28px 30px;background:var(--paper-2);border-radius:18px}.ss-departure-rates article:last-child{background:var(--navy);color:#fff}.ss-departure-rates article>p{font:700 1.1rem var(--f-en);margin:0 0 20px}.ss-departure-rates dl{margin:0}.ss-departure-rates dl>div{display:flex;justify-content:space-between;gap:18px;align-items:baseline;padding:14px 0;border-top:1px solid currentColor}.ss-departure-rates dt{font-size:18px}.ss-departure-rates dd{margin:0;font:700 clamp(1.7rem,3vw,2.7rem) var(--f-en);letter-spacing:-.04em}.ss-departure-steps{list-style:none;margin:28px 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.ss-departure-steps li{padding:0 14px 0 0;display:grid;gap:6px}.ss-departure-steps b{font-size:18px;color:var(--navy)}.ss-departure-steps span{font-size:16px;line-height:1.5;color:var(--ink-soft)}
+.ss-departure-access{display:grid;grid-template-columns:1.25fr .75fr;gap:70px;align-items:end}.ss-departure-access>div>p:not(.ss-kicker){font-size:18px;line-height:1.65;max-width:37em;color:var(--ink-soft);margin:18px 0 24px}.ss-departure-access dl{margin:0;display:grid;gap:18px}.ss-departure-access dl div{padding:20px;background:#fff;border-radius:14px}.ss-departure-access dt{font-weight:900;color:var(--navy);margin-bottom:6px}.ss-departure-access dd{margin:0;font-size:16px;line-height:1.6}.ss-departure-access a{color:inherit}
+@media (max-width:900px){.ss-departure-hero__in,.ss-departure-intro .ss-wrap,.ss-departure-access{grid-template-columns:1fr}.ss-departure-hero figure{min-height:380px}.ss-departure-spaces{grid-template-columns:1fr 1fr}.ss-departure-space--feature{grid-column:span 2}.ss-departure-includes{grid-template-columns:1fr 1fr}.ss-departure-price__head{display:block}.ss-departure-ticket{display:inline-block;margin-top:24px}.ss-departure-steps{grid-template-columns:1fr}.ss-departure-steps li{padding:0}}
+@media (max-width:560px){.ss-departure-hero{padding-top:34px}.ss-departure-hero h1{font-size:2.25rem;word-break:keep-all;overflow-wrap:normal}.ss-departure-hero figure{min-height:320px;border-radius:18px}.ss-departure-spaces,.ss-departure-rates,.ss-departure-includes{grid-template-columns:1fr}.ss-departure-space--feature{grid-column:auto}.ss-departure-intro{padding-block:55px}.ss-departure-intro h2,.ss-departure-price h2,.ss-departure-access h2{font-size:clamp(2.25rem,12vw,3.5rem)}}
