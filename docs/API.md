@@ -953,7 +953,7 @@ POS 監視器解鎖（只有店長或管理員能看，KK 11/29）。超級管�
 
 同 `POST /api/admin/sales/linepay/claim`，對象是中信刷卡交易（`ctbc_transactions`）。body `{ id, release?, reason? }`；規則同 LINE Pay：只有本店開帳的時段 409、別店開帳時段或兩店重疊時段必填 reason、已被別店認領 409。回 `{ ok, id, claim_venue }`。
 ### GET /api/reservations/slots
-客人端某天可訂的時段（`/reserve` 與會員 App 換日期時呼叫；免登入）。query `date=YYYY-MM-DD`。回 `{ ok, date, slots[] }`（`'HH:MM'`，沒設定＝全部 30 分鐘時段）。依 `GET /api/admin/reservation-hours` 的設定：特定日期優先於每週設定，空陣列＝該日公休。`Cache-Control: no-store`；每 IP 每小時 300 次。
+客人端某天可訂的時段（`/reserve` 與會員 App 換日期時呼叫；免登入）。query `date=YYYY-MM-DD`。回 `{ ok, date, slots[] }`（`'HH:MM'`，沒設定＝全部 30 分鐘時段）。依 `GET /api/admin/reservation-hours` 的設定：特定日期優先於每週設定，空陣列＝該日公休。客席上限：全店 17 桌、每桌 2 人，每筆訂位佔 ceil(人數/2) 桌、用餐 2 小時（在咖啡截到 17:00）；前後兩小時內已無空桌的時段不列，另回 `tables_left:{'HH:MM':剩餘桌數}` 與 `seats_per_table`。`POST /api/reservations`、`/api/me/reservations`、`/api/admin/reservations`（含 PATCH 改時段／人數）桌數不足回 409。`Cache-Control: no-store`；每 IP 每小時 300 次。
 
 ### GET /api/admin/reservation-hours
 可訂位時間設定：`{ ok, all[], weekly:{ "0".."6": slots[] }, dates:{ "YYYY-MM-DD": slots[] } }`（`0`＝週日）。沒列出的星期／日期＝全天開放。

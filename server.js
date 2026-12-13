@@ -2531,7 +2531,18 @@ async function assertCafeHolidayCap(r) {
     throw err;
   }
 }
-/* 客人端某天可訂的時段（/reserve、會員 App 換日期時抓）；沒設定＝全部開放 */
+/* 客席上限（lib/reservations.js tablesLeft）：同營業日、前後兩小時內的訂位佔掉的桌數；exceptId＝改訂位時排除自己 */
+const RESV_LOAD_SQL = `SELECT to_char(reserve_date,'YYYY-MM-DD') AS reserve_date,reserve_time,period,party_size FROM dining_reservations WHERE reserve_date BETWEEN $1::date AND $1::date+1 AND deleted_at IS NULL AND status IN ('new','confirmed','arrived') AND id<>$2`;
+const resvOfBizDay = (bizDay, exceptId = '') => q(RESV_LOAD_SQL, [bizDay, exceptId || '']).then(x => x.rows);
+async function assertTableCap(r, exceptId = '') {
+  const day = reservations.businessDate(r.date, r.time);
+  const left = reservations.tablesLeft(await resvOfBizDay(day, exceptId), day, r.time);
+  if (reservations.tablesFor(r.partySize) <= left) return;
+  const t = reservations.MESSAGES[r.lang] || reservations.MESSAGES.zh;
+  throw Object.assign(new Error(left ? t.tablesFew.replace('{n}', left).replace('{p}', left * reservations.SEATS_PER_TABLE) : t.tablesFull), { status: 409 });
+}
+async function assertCapacity(r, exceptId = '') { await assertCafeHolidayCap(r); await assertTableCap(r, exceptId); }
+/* 客人端某天可訂的時段（/reserve、會員 App 換日期時抓）；沒設定＝全部開放。date＝營業日；已無空桌的時段不列，tables_left 給前端參考 */
 app.get('/api/reservations/slots', rateLimit({ max: 300, windowMs: 3600000 }), requireDb, wrap(async (req, res) => {
   const date = String(req.query.date || '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: 'date 格式不正確。' });
@@ -2541,13 +2552,16 @@ app.get('/api/reservations/slots', rateLimit({ max: 300, windowMs: 3600000 }), r
     const used = Object.fromEntries((await q(`SELECT reserve_time, COALESCE(SUM(party_size),0)::int AS n FROM dining_reservations WHERE reserve_date=$1 AND period='在咖啡' AND deleted_at IS NULL AND status IN ('new','confirmed') GROUP BY reserve_time`, [date])).rows.map(x => [x.reserve_time, x.n]));
     slots = slots.filter(t => reservations.SLOTS.get(t) !== '在咖啡' || reservations.CAFE_HOLIDAY_CAP - (used[t] || 0) > 0);
   }
-  res.json({ ok: true, date, slots });
+  const booked = await resvOfBizDay(date), tablesLeft = {};
+  slots = slots.filter(t => (tablesLeft[t] = reservations.tablesLeft(booked, date, t)) > 0);
+  for (const k of Object.keys(tablesLeft)) if (!slots.includes(k)) delete tablesLeft[k];
+  res.json({ ok: true, date, slots, tables_left: tablesLeft, seats_per_table: reservations.SEATS_PER_TABLE });
 }));
 app.post('/api/reservations', rateLimit({ max: 30, windowMs: 3600000 }), requireDb, wrap(async (req, res) => {
   let r;
   try { r = reservations.normalizeReservation(req.body, new Date(), { hours: await loadReservationHours() }); }
   catch (error) { return res.status(error.status || 400).json({ error: error.message }); }
-  try { await assertCafeHolidayCap(r); } catch (error) { return res.status(error.status || 409).json({ error: error.message }); }
+  try { await assertCapacity(r); } catch (error) { return res.status(error.status || 409).json({ error: error.message }); }
   { const src = srcOf(req); if (src) r.source = ('src:' + src + (r.source ? ' ' + r.source : '')).slice(0, 200); }  // 廣告歸因：首次來源 cookie 優先
   const id = uid('dr_');
   const requestId = await insertWithRequestId(rid => q(`INSERT INTO dining_reservations(id,request_id,reserve_date,reserve_time,period,party_size,name,phone,email,lang,note,source,status)
@@ -2576,7 +2590,7 @@ app.post('/api/me/reservations', auth, requireDb, rateLimit({ max: 20, windowMs:
   let r;
   try { r = reservations.normalizeReservation({ ...req.body, name: req.body?.name || me.name, phone: req.body?.phone || me.phone_e164 || me.phone, email: req.body?.email ?? me.email ?? '', source: 'member-app' }, new Date(), { member: true, hours: await loadReservationHours() }); }
   catch (error) { return res.status(error.status || 400).json({ error: error.message }); }
-  try { await assertCafeHolidayCap(r); } catch (error) { return res.status(error.status || 409).json({ error: error.message }); }
+  try { await assertCapacity(r); } catch (error) { return res.status(error.status || 409).json({ error: error.message }); }
   { const src = srcOf(req); if (src) r.source = ('src:' + src + ' ' + r.source).slice(0, 200); }  // 廣告歸因（App 與官網同在 .emoji.tw）
   const open = Number((await q("SELECT COUNT(*)::int AS n FROM dining_reservations WHERE user_id=$1 AND deleted_at IS NULL AND status IN ('new','confirmed') AND reserve_date>=(now() AT TIME ZONE 'Asia/Taipei')::date", [me.id])).rows[0].n);
   if (open >= 5) return res.status(409).json({ error: '你已有 5 筆未到的訂位，請先取消其中一筆。' });
@@ -9096,7 +9110,7 @@ app.put('/api/admin/reservation-hours',auth,adminOnly,requireDb,wrap(async(req,r
 /* 櫃檯登記訂位（電話／現場）：與 /api/reservations 同一套驗證，但 Email 可留空、不擋 30 分鐘內的時段；有 Email 才寄確認信 */
 app.post('/api/admin/reservations',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   let r;try{r=reservations.normalizeReservation({...req.body,lang:'zh',source:'pos'},new Date(),{staff:true});}catch(e){return res.status(e.status||400).json({error:e.message});}
-  try{await assertCafeHolidayCap(r);}catch(e){return res.status(e.status||409).json({error:e.message});}
+  try{await assertCapacity(r);}catch(e){return res.status(e.status||409).json({error:e.message});}
   const pv=pinVenue(req,req.body?.venue||req.query.venue),venues=pv?[pv]:null;   /* 品牌 POS 只能動自己品牌時段的訂位（KK 11/5） */
   if(venues&&!venues.includes(tableOrders.reservationVenue(r.time)))return res.status(403).json({error:'只能登記自己店別時段的訂位。'});
   const tableNo=tableOrders.cleanText(req.body?.table_no,8).toUpperCase();
@@ -9127,6 +9141,7 @@ app.patch('/api/admin/reservations/:id',auth,adminOnly,requireDb,wrap(async(req,
   if(!cur||(venues&&!venues.includes(tableOrders.reservationVenue(cur.reserve_time))))return res.status(404).json({error:'找不到這筆訂位。'});
   let r;try{r=reservations.normalizeReservation({date:req.body?.date,time:req.body?.time,party_size:req.body?.party_size,name:req.body?.name,phone:req.body?.phone,email:req.body?.email,note:req.body?.note,lang:cur.lang,source:cur.source},new Date(),{staff:true});}catch(e){return res.status(e.status||400).json({error:e.message});}
   if(venues&&!venues.includes(tableOrders.reservationVenue(r.time)))return res.status(403).json({error:'改到的時段不屬於自己的店別。'});
+  try{await assertTableCap(r,cur.id);}catch(e){return res.status(e.status||409).json({error:e.message});}
   const internalNote=req.body?.internal_note===undefined?null:tableOrders.cleanText(req.body.internal_note,200);   // 沒帶＝不動
   await q('UPDATE dining_reservations SET reserve_date=$2,reserve_time=$3,period=$4,party_size=$5,name=$6,phone=$7,email=$8,note=$9,internal_note=COALESCE($10,internal_note),updated_at=now() WHERE id=$1',[cur.id,r.date,r.time,r.period,r.partySize,r.name,r.phone,r.email,r.note,internalNote]);
   res.json({ok:true,id:cur.id,venue:tableOrders.reservationVenue(r.time)});
