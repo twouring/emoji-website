@@ -11,7 +11,7 @@ window.__MENU_SEED = [
   // ── SALAD ──
   { venue:"CAFE", cat:"SALAD", zh:"生火腿酪梨優格碗", en:"Prosciutto & Avocado Yogurt Bowl", price:320, note:"希臘優格搭配酪梨、綜合堅果、蜂蜜、生火腿、紫蘇、白葡萄、黃檸檬皮、黑胡椒、初榨橄欖油與海鹽；另附蜂蜜柚子油醋生菜沙拉。", image:U('1597776776723-0153bbc0d3ad') },
   // ── BREAD ──
-  { venue:"CAFE", cat:"BREAD", zh:"燻鮭魚蒔蘿奶油開放式三明治", en:"Smoked Salmon & Dill Cream Open Sandwich", price:320, note:"酸種麵包(貝果+20)搭配燻鮭魚、蒔蘿奶油起司抹醬、蜂蜜、黑胡椒、酸豆；附柚子油醋沙拉與蜂蜜核桃原味優格。\n美味簡單又好吃(˶ᵔ ᵕ ᵔ˶) ᵎᵎ", image:U('1768482303665-ed751d06af5f') },
+  { venue:"CAFE", cat:"BREAD", zh:"燻鮭魚蒔蘿奶油開放式三明治", en:"Smoked Salmon & Dill Cream Open Sandwich", price:320, note:"酸種麵包(貝果+20)搭配燻鮭魚、蒔蘿奶油起司抹醬、蜂蜜、黑胡椒、酸豆；附柚子油醋沙拉與蜂蜜核桃原味優格。\n美味簡單又好吃(˶ᵔ ᵕ ᵔ˶) ᵎᵎ", image:"/assets/menu-smoked-salmon-open-sandwich-1213.webp" },
   { venue:"CAFE", cat:"BREAD", zh:"奶油松露野菇炒蛋開放式三明治", en:"Truffle Mushroom & Egg Open Sandwich", price:300, note:"酸種麵包搭配美式炒蛋、奶油炒菇、帕瑪森起司、黑胡椒與香濃黑松露醬；附柚子油醋沙拉與蜂蜜核桃原味優格。\n奶油香氣撲鼻而來是你肚子餓最佳的好選擇！", image:U('1631637214648-2c6fd7f947ae') },
   { venue:"CAFE", cat:"BREAD", zh:"無花果半半奶油蜂蜜核桃貝果", en:"Fig Half & Half Cream Cheese Honey Walnut Bagel", price:150, note:"香甜軟嫩的貝果搭配無花果奶油起司抹醬、烤核桃、蜂蜜，香香甜甜好滋味( ⸝⸝•ᴗ•⸝⸝ )੭⁾⁾", image:U('1707079408137-cc73e9ef71c2') },
   { venue:"CAFE", cat:"BREAD", zh:"原味貝果", en:"Plain Bagel", price:80, note:"原味貝果單點供應；可加購奶油起司與果醬，作為簡單早餐、下午茶或外帶選擇。｜奶油起司＋果醬加購 20", options:[{ label:"加購", choices:[{ zh:"不加", add:0 },{ zh:"奶油起司／草莓果醬", add:20 }] }], image:U('1726733947933-a9e406f84d9a') },
