@@ -27,6 +27,7 @@
       parts:{morning:'早上',noon:'中午',afternoon:'下午',evening:'晚餐',night:'晚上',late:'深夜'},
       lateOf:function(d){return '（'+d+' 凌晨）';},
       cafeRule:'在咖啡：平日每人一杯飲料／週六日每人 NT$300。平日不限時、假日限時 2 小時。',wkDay:'平日',wkEnd:'假日',
+      ads:'我同意將本次「訂位成功」的廣告成效資料提供給 OpenAI，用於衡量 ChatGPT 廣告成效。事件包含事件類型、品牌與固定訂位頁、去重碼、成功時間及未修改的廣告點擊識別碼（oppref）；不包含姓名、電話、Email、訂位內容或訂位編號。可不勾選，不影響訂位。',
       barRule:function(per,d){return '三點水：'+d+'低消每人 NT$'+per+'，另收 10% 服務費。';},
       submitWith:function(s){return '確認訂位・'+s;},guestsN:function(n){return n+' 位';},ics:'加入行事曆',icsTitle:'言文字訂位'},
     en:{cafe:'at cafe',bar:'3AM',closedDay:'No bookable slots on this day. Please pick another date.',jumped:'No slots left today. We moved you to the next available date.',noneAll:'No slots in the next 7 days. Pick a later date from the calendar, or call us.',wd:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],today:'Today',tomorrow:'Tmrw',pick:'Please choose a time slot.',sending:'Sending…',fail:'Something went wrong. Please try again.',id:'Booking no.: ',time:'Time: ',guests:'Guests: ',purpose:'Occasion: ',unit:'',hold:'Table held until: ',mail:'Confirmation sent to: ',po:' (',pc:')',
@@ -34,6 +35,7 @@
       parts:{morning:'Morning',noon:'Lunch',afternoon:'Afternoon',evening:'Dinner',night:'Evening',late:'Late night'},
       lateOf:function(d){return ' (early hours of '+d+')';},
       cafeRule:'at cafe: weekdays, one drink per person / Sat–Sun, NT$300 per person. Weekdays unlimited; 2 hours on Sat–Sun.',wkDay:'Weekday',wkEnd:'Weekend',
+      ads:'I agree to share a successful-booking advertising measurement event with OpenAI to measure ChatGPT ad performance. The event contains its type, the brand and fixed booking page, a deduplication ID, success time, and the unmodified ad click reference (oppref) — never my name, phone, email, booking details, or booking number. Optional; booking is not affected.',
       barRule:function(per,d){return '3AM: '+d+' minimum spend NT$'+per+' per person, plus 10% service charge.';},
       submitWith:function(s){return 'Book · '+s;},guestsN:function(n){return n+(n===1?' guest':' guests');},ics:'Add to calendar',icsTitle:'Table at emoji'},
     ja:{cafe:'在咖啡 at cafe',bar:'三點水 3AM',closedDay:'この日はご予約枠がありません。別の日をお選びください。',jumped:'本日は予約枠がないため、直近の予約可能日に切り替えました。',noneAll:'今後7日間は予約枠がありません。カレンダーで先の日付を選ぶか、お電話ください。',wd:['日','月','火','水','木','金','土'],today:'今日',tomorrow:'明日',pick:'時間枠を選んでください。',sending:'送信中…',fail:'送信に失敗しました。しばらくしてからもう一度お試しください。',id:'予約番号：',time:'日時：',guests:'人数：',purpose:'ご利用目的：',unit:' 名',hold:'お席の確保：',mail:'確認メール：',po:'（',pc:'）',
@@ -41,10 +43,21 @@
       parts:{morning:'朝',noon:'昼',afternoon:'午後',evening:'ディナー',night:'夜',late:'深夜'},
       lateOf:function(d){return '（'+d+' 未明）';},
       cafeRule:'在咖啡：平日はお一人様1ドリンク／土日はお一人様 NT$300。平日は時間制限なし、土日は2時間。',wkDay:'平日',wkEnd:'週末',
+      ads:'ChatGPT 広告の効果測定のため、予約成立時の広告計測イベントを OpenAI に送ることに同意します。イベントには種類、ブランドと固定の予約ページ、重複排除 ID、成立時刻、改変しない広告クリック参照（oppref）が含まれ、氏名、電話、メール、予約内容、予約番号は含まれません。任意であり、同意しなくても予約できます。',
       barRule:function(per,d){return '三點水：'+d+'の最低利用額はお一人様 NT$'+per+'、別途サービス料10%。';},
       submitWith:function(s){return '予約する・'+s;},guestsN:function(n){return n+' 名';},ics:'カレンダーに追加',icsTitle:'言文字 ご予約'}
   };
   var T=DICT[LANG]||DICT.zh;
+  /* 只有廣告落地頁暫存有效 oppref 時才顯示自願同意；未勾選不會送出任何 OpenAI 欄位。 */
+  var openAiAds=window.OpenAIAdsConsent,openAiOppref=openAiAds&&openAiAds.readOppref&&openAiAds.readOppref(),openAiConsent;
+  function addOpenAiConsent(){
+    if(!openAiOppref)return;
+    var label=document.createElement('label'),input=document.createElement('input'),text=document.createElement('span');
+    label.className='field ad-measurement-consent';input.type='checkbox';input.name='openai_ads_consent';text.textContent=T.ads;
+    label.appendChild(input);label.appendChild(text);form.querySelector('.grid').appendChild(label);openAiConsent=input;
+    input.addEventListener('change',function(){if(!input.checked&&openAiAds&&openAiAds.clear)openAiAds.clear();});
+  }
+  addOpenAiConsent();
 
   /* 線稿 icon（24 格、currentColor、1.6 線寬）：只輔助辨識，文字一律保留；aria-hidden。用 DOMParser 組 */
   var ICONS={
@@ -254,11 +267,14 @@
     if(!form.reportValidity())return;
     var bizDate=val('date'),calDate=isLate(picked.value)?addDays(bizDate,1):bizDate;
     var data={lang:LANG,purpose:P&&P!=='any'?P:'',date:calDate,time:picked.value,party_size:Number(val('party_size')),name:val('name'),phone:val('phone'),email:val('email'),note:val('note'),source:params.get('utm_source')||document.referrer||'direct',event_id:window.EmojiTrack?EmojiTrack.id('resv'):'resv-'+Date.now().toString(36)+Math.random().toString(36).slice(2,10)};
+    var currentOppref=openAiAds&&openAiAds.readOppref&&openAiAds.readOppref();
+    if(openAiConsent&&openAiConsent.checked&&currentOppref&&currentOppref===openAiOppref){data.openai_ads_consent=true;data.openai_ads_oppref=currentOppref;}else if(openAiAds&&openAiAds.clear)openAiAds.clear();
     submit.disabled=true;msg(T.sending,'ok');
     try{
       var res=await fetch('/api/reservations',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});
       var body=await res.json().catch(function(){return {};});
       if(!res.ok)throw new Error(body.error||T.fail);
+      if(openAiAds&&openAiAds.clear)openAiAds.clear();
       /* Meta Pixel；伺服器端 CAPI 用同一個 event_id 去重 */
       var brand=(picked.dataset.venue||'')||(LOCK||'');
       if(window.EmojiTrack)EmojiTrack.schedule({num_guests:data.party_size,brand:brand},data.event_id);

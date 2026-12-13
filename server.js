@@ -1948,6 +1948,11 @@ function brandSitemap(slug, host) {
 }
 // 子品牌獨立站（atcafe／3am／staysquare／restbook.emoji.tw）：同一支服務依 host 分流，首頁是 public/brand-sites/<slug>.html，
 // 菜單與空間文案由 renderSpace 伺服器端填入；只放行靜態資源與 /api，其餘路徑（訂位、活動、會員…）一律導回官網同路徑。
+const withOpenAiAdsConsent = (html, slug) => {
+  if (!openAiAdsCapi.config().enabled || !['at-cafe', '3am'].includes(slug) || html.includes('/openai-ads-consent.js')) return html;
+  /* 同步置於 head 最前，先從網址拿掉 oppref，再讓任何 async 第三方腳本有機會載入。 */
+  return html.replace('<head>', '<head><script src="/openai-ads-consent.js"></script>');
+};
 app.use((req, res, next) => {
   const slug = BRAND_HOSTS[String(req.hostname || '').toLowerCase()];
   if (!slug) {
@@ -1983,7 +1988,7 @@ app.use((req, res, next) => {
     const lang = bookM[1] || 'zh', wanted = (lang === 'zh' ? '' : '/' + lang) + '/book';
     if (req.path !== wanted) return res.redirect(302, wanted + (req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : ''));
     publicPageCache(req, res);
-    return sendPage(res, path.join(PUB, 'brand-sites', lang === 'zh' ? '' : lang, slug + '-book.html'), '/' + slug + '/book');
+    return sendPage(res, path.join(PUB, 'brand-sites', lang === 'zh' ? '' : lang, slug + '-book.html'), '/' + slug + '/book', html => withOpenAiAdsConsent(html, slug));
   }
   const langM = /^\/(?:index\.html|(en|ja)\/?(?:index\.html)?)?$/.exec(req.path);
   if (langM) {
@@ -1996,7 +2001,7 @@ app.use((req, res, next) => {
       : path.join(PUB, 'brand-sites', lang === 'zh' ? '' : lang, slug + '.html');
     return publicSnapshot().then(snapshot => {
       publicPageCache(req, res);
-      sendPage(res, file, '/' + slug, html => publicRender.renderSpace(html, snapshot, lang, slug));
+      sendPage(res, file, '/' + slug, html => withOpenAiAdsConsent(publicRender.renderSpace(html, snapshot, lang, slug), slug));
     }, next);
   }
   // 子品牌 CIS（2026-11-04 自 cis.emoji.tw 搬來）：<子品牌網站>/cis、/en/cis、/ja/cis，頁面由 tools/build-cis-brands.py 產生
@@ -2458,6 +2463,7 @@ app.get('/api/health', (req, res) =>
    後台「訂位」分頁（/api/admin/reservations）可排桌、取消（寄婉拒信）、標記已到／未到。 */
 const reservations = require('./lib/reservations');
 const metaPixel = require('./lib/meta-pixel');
+const openAiAdsCapi = require('./lib/openai-ads-capi');
 /* 預約歸因（KK 12/8）：預約成立時記來源（不阻擋流程），付款完成時補 paid_at 並以 Conversions API 送 Purchase（event_id 固定，重送會被 Meta 去重） */
 function trackBooking(req, { kind, brand, refId, value }) {
   if (!pool || !dbReady) return;
@@ -2470,6 +2476,12 @@ function trackPaid(kind, refId, value, email) {
     return metaPixel.sendEvent(metaPixel.buildEvent({ name: 'Purchase', eventId: `${kind}-paid-${refId}`.slice(0, 64), email, ip: row.ip, ua: row.ua, fbp: row.fbp, fbc: row.fbc,
       url: row.landing, custom: { currency: 'TWD', value: row.value_twd, brand: row.brand, kind, campaign: row.campaign } }));
   }).catch(e => console.error('[booking-paid]', e.message));
+}
+/* OpenAI Ads：只在明確同意、有效 oppref、餐桌訂位已成功後送最小事件；沒有設定一律 no-op。 */
+function trackOpenAiReservation(req, { venue, lang, refId }) {
+  if (req.body?.openai_ads_consent !== true) return;
+  openAiAdsCapi.sendReservation({ venue, lang, refId, oppref: req.body?.openai_ads_oppref })
+    .catch(e => console.error('[openai-ads-capi]', e.message));
 }
 /* Meta Pixel 載入腳本（KK 12/7）：META_PIXEL_ID 未設時回空殼；各頁固定引用 /pixel.js，不必隨設定改 HTML */
 app.get('/pixel.js', (req, res) => {
@@ -2544,6 +2556,7 @@ app.post('/api/reservations', rateLimit({ max: 30, windowMs: 3600000 }), require
   sendMailQuietly({ to: NOTIFY_EMAIL, subject: `[訂位] ${r.date} ${r.time}｜${r.partySize} 位｜${r.name}`, text: reservations.staffMail(r, requestId, SITE_BASE) + `\n\n後台「訂位」分頁（排桌、取消、已到／未到）：${reservationAdminUrl(r)}`, replyTo: r.email });
   lineService.notifyStaffReservation(r, requestId, 'web');
   trackBooking(req, { kind: 'table', brand: tableOrders.reservationVenue(r.time), refId: id });
+  trackOpenAiReservation(req, { venue: tableOrders.reservationVenue(r.time), lang: r.lang, refId: id });
   /* Meta Conversions API：與前端 fbq('track','Schedule') 用同一個 event_id 去重；失敗不影響訂位 */
   { const eventId = /^[\w-]{8,64}$/.test(String(req.body?.event_id || '')) ? String(req.body.event_id) : 'resv-' + id;
     metaPixel.sendEvent(metaPixel.buildEvent({ name: 'Schedule', eventId, email: r.email, phone: r.phone, ip: req.ip, ua: req.headers['user-agent'],

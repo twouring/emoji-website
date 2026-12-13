@@ -64,11 +64,20 @@ jobs:
           META_PIXEL_ID: '1643272883590523'
           ATTRIBUTION_API_KEY: ${{ secrets.ATTRIBUTION_API_KEY }}
           META_CAPI_TOKEN: ${{ secrets.META_CAPI_TOKEN }}
+          # 僅前台服務使用；三項完整且開關嚴格為 true 才建立 CAPI 設定。
+          # GitHub Secrets 不輸出、不寫入 repo；admin 服務不接收這三項。
+          OPENAI_ADS_ENABLED: ${{ secrets.OPENAI_ADS_ENABLED }}
+          OPENAI_ADS_PIXEL_ID: ${{ secrets.OPENAI_ADS_PIXEL_ID }}
+          OPENAI_ADS_CAPI_KEY: ${{ secrets.OPENAI_ADS_CAPI_KEY }}
         run: |
           ADS_ENV="META_PIXEL_ID=$META_PIXEL_ID"
           [ -n "$ATTRIBUTION_API_KEY" ] && ADS_ENV="$ADS_ENV,ATTRIBUTION_API_KEY=$ATTRIBUTION_API_KEY"
           [ -n "$META_CAPI_TOKEN" ] && ADS_ENV="$ADS_ENV,META_CAPI_TOKEN=$META_CAPI_TOKEN"
-          gcloud run deploy "$SERVICE" --image "$IMAGE:${{ github.sha }}" --region "$REGION" --project "$PROJECT_ID" --update-env-vars "$ADS_ENV" --quiet
+          OPENAI_ENV='OPENAI_ADS_ENABLED=false'
+          if [ "$OPENAI_ADS_ENABLED" = 'true' ] && [ -n "$OPENAI_ADS_PIXEL_ID" ] && [ -n "$OPENAI_ADS_CAPI_KEY" ]; then
+            OPENAI_ENV="OPENAI_ADS_ENABLED=true,OPENAI_ADS_PIXEL_ID=$OPENAI_ADS_PIXEL_ID,OPENAI_ADS_CAPI_KEY=$OPENAI_ADS_CAPI_KEY"
+          fi
+          gcloud run deploy "$SERVICE" --image "$IMAGE:${{ github.sha }}" --region "$REGION" --project "$PROJECT_ID" --update-env-vars "$ADS_ENV" --update-env-vars "$OPENAI_ENV" --quiet
           gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)'
           gcloud run deploy "$ADMIN_SERVICE" --image "$IMAGE:${{ github.sha }}" --region "$REGION" --project "$PROJECT_ID" --quiet
           gcloud run services describe "$ADMIN_SERVICE" --region "$REGION" --format='value(status.url)'
