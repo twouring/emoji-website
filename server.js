@@ -807,6 +807,8 @@ async function migrate() {
   await q(`CREATE INDEX IF NOT EXISTS table_sessions_open_idx ON table_sessions(table_no) WHERE status='open'`);
   // 操作人員（排班打卡用的 4 位數識別碼，疊在品牌帳號之上）：開桌記下是誰開的
   await q(`ALTER TABLE table_sessions ADD COLUMN IF NOT EXISTS opened_by_staff_id TEXT, ADD COLUMN IF NOT EXISTS opened_by_staff_name TEXT`);
+  // 桌況處理中：在咖啡 POS 長按桌號切換；存操作人員，所有 POS 輪詢／SSE 同步紅色標記
+  await q(`ALTER TABLE table_sessions ADD COLUMN IF NOT EXISTS handling_staff_id TEXT, ADD COLUMN IF NOT EXISTS handling_staff_name TEXT`);
   // 客人手機送出的「結帳需求」（要付哪幾項）：POS 桌號畫面一點就勾好；結掉的品項自動剔除
   await q(`ALTER TABLE table_sessions ADD COLUMN IF NOT EXISTS pay_requests JSONB NOT NULL DEFAULT '[]'`);
   // 來客人數：只由 POS 店員設定（POST /api/admin/orders/sessions/:id/party），存 { __pos: n }
@@ -7136,7 +7138,7 @@ app.get('/api/admin/orders',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   const orders=(await q(all?"SELECT * FROM table_orders WHERE paid_at>now()-interval '1 day' ORDER BY paid_at DESC":"SELECT * FROM table_orders WHERE status IN ('paid','ready') ORDER BY paid_at")).rows.filter(o=>tableOrders.orderOwnedByVenues(o,venues)).map(o=>({...o,push:undefined,push_count:o.push.length,stations:tableOrders.splitByStation(o)}));
   // 桌況：每桌未付品項明細（櫃檯結帳用）＋ 狀態（空桌／點餐中／準備中／可取餐）
   const live=(await q("SELECT id,session_id,status FROM table_orders WHERE status IN ('paid','ready')")).rows;
-  let rows=(await q("SELECT id,table_no,venue,space,items,created_at,updated_at,opened_by_staff_name,pay_requests,pickup_at,pickup_note,pickup_placed_at,party_votes,members,notices FROM table_sessions WHERE status='open' ORDER BY table_no")).rows;
+  let rows=(await q("SELECT id,table_no,venue,space,items,created_at,updated_at,opened_by_staff_name,handling_staff_id,handling_staff_name,pay_requests,pickup_at,pickup_note,pickup_placed_at,party_votes,members,notices FROM table_sessions WHERE status='open' ORDER BY table_no")).rows;
   const spaceCfg=venues&&venues.length===1?await spaceSettingsOf(venues[0]):null;   // 單一品牌 POS 才有營業情境
   // 外帶單（W01–W99）結完帳且取餐完成就自動收掉，號碼釋出給下一位；內用桌留「待清桌」給人員確認客人離開
   const doneTakeout=rows.filter(s=>tableOrders.isTakeout(s.table_no)&&tableOrders.takeoutFinished(s,live)).map(s=>s.id);
@@ -7145,7 +7147,7 @@ app.get('/api/admin/orders',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   if(ghost.length){await q("UPDATE table_sessions SET status='closed',updated_at=now() WHERE id=ANY($1) AND status='open' AND items='[]'::jsonb",[ghost]);rows=rows.filter(s=>!ghost.includes(s.id));}
   if(doneTakeout.length){await q("UPDATE table_sessions SET status='closed',updated_at=now() WHERE id=ANY($1) AND status='open'",[doneTakeout]);rows=rows.filter(s=>!doneTakeout.includes(s.id));}
   const own=venues?new Set(rows.filter(s=>s.venue&&venues.includes(s.venue)).map(s=>s.table_no)):null;   // 同桌號兩店都開著：品牌頁只列自己那場
-  const sessions=rows.filter(s=>sessionInVenues(s,venues)&&!(own&&s.venue&&!venues.includes(s.venue)&&own.has(s.table_no))).map(s=>{const lines=tableOrders.unpaid(s.items).filter(line=>tableOrders.itemInVenues(line,venues)).map(({guest,...l})=>l);/* 已結帳的品項（只結這組後的下一組）也算低消，POS 結帳把關用（KK 11/7） */const paid_lines=s.items.filter(l=>l.order_id&&!l.cancelled&&!l.credit_of&&!l.prepay&&tableOrders.itemInVenues(l,venues)).map(l=>({line:l.line,venue:l.venue,cat:l.cat,price:l.price,qty:l.qty,comp_reason:l.comp_reason||undefined,tip:l.tip?true:undefined}));return{id:s.id,paid_lines,table:s.table_no,takeout:tableOrders.isTakeout(s.table_no),pickup_at:s.pickup_at||null,pickup_note:s.pickup_note||'',pickup_placed:!!s.pickup_placed_at,unpaid:lines.length,unpaid_amount:tableOrders.sum(lines),lines,other_lines:tableOrders.otherVenueLines(s.items,venues),mixed:!tableOrders.sessionClosableByVenues(s,venues),state:tableOrders.tableStatus(s,live),updated_at:s.updated_at,created_at:s.created_at,operator:s.opened_by_staff_name||null,party_size:tableOrders.partySize(s.party_votes),kids:tableOrders.partyKids(s.party_votes),foreign:tableOrders.partyForeign(s.party_votes),members:tableOrders.joinMember(s.members),last_notice:(()=>{const n=guestNotices.normalize(s.notices).slice(-1)[0];return n?{kind:n.kind,at:n.at,text:guestNotices.textOf(n),by:n.by}:null;})(),pay_requests:tableOrders.payRequestsView(s.pay_requests,s.items).map(r=>({...r,lines:r.lines.filter(l=>lines.some(x=>x.line===l))})).filter(r=>r.lines.length),space:s.space?posSpace.view(s,spaceCfg||posSpace.normalizeSettings({},sessionVenueOf(s))):undefined};});
+  const sessions=rows.filter(s=>sessionInVenues(s,venues)&&!(own&&s.venue&&!venues.includes(s.venue)&&own.has(s.table_no))).map(s=>{const lines=tableOrders.unpaid(s.items).filter(line=>tableOrders.itemInVenues(line,venues)).map(({guest,...l})=>l);/* 已結帳的品項（只結這組後的下一組）也算低消，POS 結帳把關用（KK 11/7） */const paid_lines=s.items.filter(l=>l.order_id&&!l.cancelled&&!l.credit_of&&!l.prepay&&tableOrders.itemInVenues(l,venues)).map(l=>({line:l.line,venue:l.venue,cat:l.cat,price:l.price,qty:l.qty,comp_reason:l.comp_reason||undefined,tip:l.tip?true:undefined}));return{id:s.id,paid_lines,table:s.table_no,takeout:tableOrders.isTakeout(s.table_no),handling:s.handling_staff_id?{id:s.handling_staff_id,name:s.handling_staff_name||''}:null,pickup_at:s.pickup_at||null,pickup_note:s.pickup_note||'',pickup_placed:!!s.pickup_placed_at,unpaid:lines.length,unpaid_amount:tableOrders.sum(lines),lines,other_lines:tableOrders.otherVenueLines(s.items,venues),mixed:!tableOrders.sessionClosableByVenues(s,venues),state:tableOrders.tableStatus(s,live),updated_at:s.updated_at,created_at:s.created_at,operator:s.opened_by_staff_name||null,party_size:tableOrders.partySize(s.party_votes),kids:tableOrders.partyKids(s.party_votes),foreign:tableOrders.partyForeign(s.party_votes),members:tableOrders.joinMember(s.members),last_notice:(()=>{const n=guestNotices.normalize(s.notices).slice(-1)[0];return n?{kind:n.kind,at:n.at,text:guestNotices.textOf(n),by:n.by}:null;})(),pay_requests:tableOrders.payRequestsView(s.pay_requests,s.items).map(r=>({...r,lines:r.lines.filter(l=>lines.some(x=>x.line===l))})).filter(r=>r.lines.length),space:s.space?posSpace.view(s,spaceCfg||posSpace.normalizeSettings({},sessionVenueOf(s))):undefined};});
   // 共用座位（KK 11/16）：別的品牌開著的內用桌，品牌 POS 桌位圖標「使用中」、不能開桌／帶位
   const occupied=tableOrders.occupiedByOthers(rows,venues,sessionVenueOf);
   // 其他店的預約取餐（未送單）：只回摘要給外帶欄提醒，不能操作、不放寬桌況隔離（t_e489acc0）
@@ -7324,6 +7326,18 @@ app.post('/api/admin/orders/sessions/:id/move',auth,adminOnly,requireDb,wrap(asy
     await client.query('COMMIT');
     res.json({ok:true,from:src.table_no,table,merged:!!dst,takeout:toTakeout,id:dst?dst.id:src.id});
   }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
+}));
+// POS 桌況「處理中」：在咖啡長按桌號標紅，長按已標紅桌號則清除；操作人員與所有 POS 同步。
+app.post('/api/admin/orders/sessions/:id/handling',auth,adminOnly,requireDb,wrap(async(req,res)=>{
+  if(!ORDER_ID_RE.test(req.params.id))return res.status(404).json({error:'找不到這桌。'});
+  const s=(await q("SELECT id,table_no,venue,items,handling_staff_id FROM table_sessions WHERE id=$1 AND status='open'",[req.params.id])).rows[0];
+  if(!s||!tableOrders.orderVisibleToVenues(s,posScope(req)))return res.status(404).json({error:'找不到這桌。'});
+  if(s.venue!=='CAFE')return res.status(403).json({error:'只有在咖啡桌況可標示處理中。'});
+  const operator=await resolveOperator(req,req.body?.operator_id);
+  if(!operator)return res.status(400).json({error:'請先輸入 4 位數識別碼，才可標示處理中。'});
+  const handling=!s.handling_staff_id;
+  await q('UPDATE table_sessions SET handling_staff_id=$2,handling_staff_name=$3,updated_at=now() WHERE id=$1',[s.id,handling?operator.id:null,handling?operator.name:null]);
+  res.json({ok:true,table:s.table_no,handling:handling?{id:operator.id,name:operator.name}:null});
 }));
 // POS 設定來客人數（客人端不填，統一由現場人員在 POS 點選）
 app.post('/api/admin/orders/sessions/:id/party',auth,adminOnly,requireDb,wrap(async(req,res)=>{
