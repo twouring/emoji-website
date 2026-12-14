@@ -35,7 +35,9 @@ test('12/3 出單沒聲音：每次點畫面、回到前景都重新喚醒音訊
   assert.doesNotMatch(js, /addEventListener\('pointerdown',\(\)=>\{posAudio\(\);\},\{once:true/);
   assert.match(js, /addEventListener\('pointerdown',\(\)=>\{posAudioWake\(\);\},\{capture:true\}\)/);
   assert.match(js, /addEventListener\('visibilitychange',\(\)=>\{if\(document\.visibilityState==='visible'\)setTimeout\(posAudioWake/);
-  assert.match(js, /pos-sound-off/);
+  assert.match(js, /pos-sound-status/);
+  assert.match(js, /POS_SOUND_PREF='pos-sound-enabled'/);
+  assert.match(js, /出單聲音：開啟（點一下測試）/);
   assert.match(js, /function notifyNewTickets\(jobs\)\{\n[^\n]*\n  posAudioWake\(\);newTicketChime\(\);/);
 });
 

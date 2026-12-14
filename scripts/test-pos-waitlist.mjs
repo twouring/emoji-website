@@ -15,7 +15,10 @@ test('在咖啡 POS 有獨立等候區，可登記與移除，不佔用桌號', 
   assert.match(ops, /api\('\/admin\/orders\/waitlist',\{method:'POST'/);
   assert.match(ops, /api\('\/admin\/orders\/waitlist\/'.+\{method:'DELETE'/);
   assert.match(ops, /<details class="pos-wait-add"><summary>＋ 登記等候<\/summary>/);
-  assert.match(css, /\.pos-waitlist\{flex:0 1 220px;min-width:190px/);
+  assert.match(css, /\.pos-wait-popover\{position:relative;flex:0 0 auto\}/);
+  assert.match(css, /\.pos-waitlist\{position:absolute;right:0;bottom:calc\(100% \+ 8px\)/);
+  assert.match(ops, /<details class="pos-wait-popover"/);
+  assert.match(ops, /<summary class="pos-wait-thumb"/);
 });
 
 test('後端候位資料只在在咖啡桌況回傳，新增與移除都要求操作人員', () => {
