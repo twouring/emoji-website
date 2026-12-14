@@ -53,7 +53,7 @@ window.__MENU_SEED = [
   // ── SPARKLING ──
   { venue:"CAFE", cat:"SPARKLING", zh:"柚子氣泡", en:"Yuzu Sparkling", price:160, note:"柚子果漿、氣泡水。清新柚香搭配細緻氣泡，酸甜輕盈，明亮果香隨氣泡展開，口感清爽俐落。", image:"/assets/menu-yuzu-bubble-v2.webp" },
   { venue:"CAFE", cat:"SPARKLING", zh:"莓果氣泡", en:"Berry Sparkling", price:160, note:"莓果果漿、氣泡水。莓果酸甜遇上細緻氣泡，明亮清爽，酸香與甜味平衡，留下輕盈鮮明的莓果香。", image:U('1623227314867-33230da9b493') },
-  { venue:"CAFE", cat:"SPARKLING", zh:"鳳梨氣泡", en:"Pineapple Sparkling", price:160, note:"鳳梨果漿、氣泡水。鳳梨的熱帶果香搭配細緻氣泡，酸甜鮮活，果香隨氣泡展開，口感清爽輕盈。", image:U('1626388877564-269967fb8ba7') },
+  { venue:"CAFE", cat:"SPARKLING", zh:"鳳梨氣泡", en:"Pineapple Sparkling", price:160, note:"鳳梨果漿、氣泡水。鳳梨的熱帶果香搭配細緻氣泡，酸甜鮮活，果香隨氣泡展開，口感清爽輕盈。", image:"/assets/menu-pineapple-bubble-1214.webp" },
   // ── OTHER（POS 限定，現場輸入金額：菜單上沒列的客製需求、加購服務等） ──
   { venue:"CAFE", cat:"OTHER", zh:"其他", en:"Other", price:0, note:"菜單上沒有的客製需求，由店員現場輸入金額。", custom_price:true, pos_only:true },
   // ══ 三點水 ══
