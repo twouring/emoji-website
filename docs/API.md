@@ -507,8 +507,17 @@ POS 用點數兌換空間時數。body `{ plan: day_4h|day_12h, user_id, operato
 ### POST /api/admin/orders/:id/invoice/reissue
 改開發票：已開立 ezPay 發票的單（例如客人結完帳才說要統編），先作廢原發票，再以同金額開新發票，類型可換（紙本／統編／手機載具／自然人憑證／捐贈）。body `{ invoice, reason?, operator_id? }`，`invoice` 格式同結帳。不動付款、品項、會員點數與報表營收。新發票的自訂編號為原編號加 `R<次數>`（ezPay 不允許重複），被作廢的舊票記在 `invoice.replaced[]`（號碼、作廢時間、原因、經手人，最多 10 筆）。原發票作廢失敗回 502、整筆不動；原發票已作廢但新發票開立失敗時，`invoice.status='failed'` 並回 502，之後用 `invoice/issue` 補開（沿用同一新編號）。限制：已作廢的單、尚未開立發票的單回 409；原發票與今天不同發票期別（每兩個月一期）回 409，請改到 ezPay 後台開折讓；0 元單回 400。回 `{ ok, invoice, voided }`（`voided`＝被作廢的原發票號碼）。
 
+### POST /api/admin/orders/waitlist
+在咖啡 POS 現場候位登記；不開桌、不產生點餐帳。body `{ venue:'CAFE', name, party_size, phone?, note?, operator_id }`；姓名必填（40 字內）、人數為 1–20，電話／備註選填。`operator_id` 必須是已用 `POST /api/admin/staff/verify` 認出的有效員工，缺少或無效回 400。回 `{ ok, waiter }`（201）。候位清單依登記時間排序，會隨 `GET /api/admin/orders` 的 `waitlist[]` 回傳，登記後即時更新所有在咖啡 POS。
+
+### DELETE /api/admin/orders/waitlist/:id
+移除尚在等候中的在咖啡候位登記。body `{ venue:'CAFE', operator_id }`；同樣須有效操作人員。回 `{ ok, name }`；找不到或已移除回 404。
+
 ### POST /api/admin/orders/sessions
 櫃檯開桌／外帶：開桌只能由外場在 POS 操作（客人進門 → 選桌開桌 → 自動印本桌點餐 QR → 夾進帳本帶位）。body `{ table_no }` 開內用桌（英數字與 -，8 字內；該桌已開著就直接回那一桌，`created:false`），或 `{ takeout: true }` 開外帶單（自動取 `W01`–`W99` 最小空號；用完回 409）。`W01`–`W99` 保留給外帶，不能當內用桌號。`table_no` 送 `未指定桌號` 或 `聚落桌` 時每次開新場，由伺服器依品牌配號（首組原名，之後 `-2`～`-99`，用完 409）；不可直接送流水號（400）。「聚落桌」給聚落合作的客人用，`GET /api/admin/accounting` 另列其營收供拆帳。可選 `operator_id`（`POST /api/admin/staff/verify` 認出的員工 id，記這桌是誰開的，查不到就忽略不擋）。回 `{ ok, id, table, created, takeout, operator?, qr_url }`（新開 201）；`qr_url` 為這一場的單次點餐 QR（外帶不回），POS 收到後自動列印。大組分桌就逐桌呼叫，各印一張。外帶單結完帳且取餐完成後，由 `GET /api/admin/orders` 自動收掉並釋出號碼；內用桌採離場前結帳，POS 整桌結清且具整桌權限時自動清桌；`GET /api/admin/orders` 回的 `sessions[].operator` 就是開桌的員工姓名。
+
+### POST /api/admin/orders/sessions/:id/handling
+在咖啡 POS 的桌況標記「處理中」。body `{ operator_id }`；須為有效的現場操作人員。第一次呼叫會把桌卡標紅、記下處理人；再呼叫同一桌會清除標記。只限仍開著的在咖啡內用桌，外帶或其他店別回 403／404。回 `{ ok, table, handling }`，其中 `handling` 為 `{id,name}` 或 `null`；桌況 `GET /api/admin/orders` 的 `sessions[].handling` 與所有 POS 即時同步。
 
 ### POST /api/admin/orders/sessions/:id/items
 櫃檯代客加菜。body `{ item_id, qty, note?, price? }`；`by` 固定「櫃檯」。可加任何已發布品項（含估清、非營業時段、僅供 POS 的 `pos_only` 品項如「其他」），但品牌子帳號不得加其他店別的品項（403）。`price` 只在該品項 `custom_price:true` 時才採信（店員現場輸入金額，0–100000 的整數；超出範圍或缺漏回 400），其餘品項一律用菜單定價、忽略 `price`。回更新後的場。

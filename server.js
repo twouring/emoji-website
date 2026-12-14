@@ -805,6 +805,9 @@ async function migrate() {
     id TEXT PRIMARY KEY, table_no TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', items JSONB NOT NULL DEFAULT '[]',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
   await q(`CREATE INDEX IF NOT EXISTS table_sessions_open_idx ON table_sessions(table_no) WHERE status='open'`);
+  // 在咖啡現場候位：候位不開桌、不建立點餐帳，入座後才由桌位圖正常開桌。
+  await q(`CREATE TABLE IF NOT EXISTS pos_waitlist (id TEXT PRIMARY KEY, venue TEXT NOT NULL, name TEXT NOT NULL, party_size INT NOT NULL CHECK(party_size BETWEEN 1 AND 20), phone TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'waiting' CHECK(status IN ('waiting','cancelled')), created_by_staff_id TEXT, created_by_staff_name TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+  await q(`CREATE INDEX IF NOT EXISTS pos_waitlist_open_idx ON pos_waitlist(venue,created_at) WHERE status='waiting'`);
   // 操作人員（排班打卡用的 4 位數識別碼，疊在品牌帳號之上）：開桌記下是誰開的
   await q(`ALTER TABLE table_sessions ADD COLUMN IF NOT EXISTS opened_by_staff_id TEXT, ADD COLUMN IF NOT EXISTS opened_by_staff_name TEXT`);
   // 桌況處理中：在咖啡 POS 長按桌號切換；存操作人員，所有 POS 輪詢／SSE 同步紅色標記
@@ -7158,6 +7161,8 @@ app.get('/api/admin/orders',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   // 今天已排桌號、還沒到的訂位：桌況格上標「預約」提示（不自動開桌）；子帳號只看自己時段的
   const resvRows=(await q(`SELECT id,to_char(reserve_date,'YYYY-MM-DD') AS reserve_date,reserve_time,party_size,name,status,table_no,internal_note FROM dining_reservations WHERE reserve_date BETWEEN CURRENT_DATE-1 AND CURRENT_DATE+1 AND status IN ('new','confirmed') AND table_no<>'' AND deleted_at IS NULL`)).rows.filter(r=>!venues||venues.includes(tableOrders.reservationVenue(r.reserve_time)));
   const reservations=tableOrders.reservationsByTable(resvRows);
+  // 候位只提供在咖啡桌況：不建立桌單，依登記先後顯示；電話僅在登入的 POS 顯示。
+  const waitlist=venues?.includes('CAFE')?(await q("SELECT id,name,party_size,phone,note,created_by_staff_name,created_at FROM pos_waitlist WHERE venue='CAFE' AND status='waiting' ORDER BY created_at,id")).rows:[];
   // payment_methods 一起回傳：已開著的 POS 畫面每 15 秒輪詢這支 API，新增的自訂收款帳戶才會即時出現在結帳選項，不用重新整理
   const pendingLinepay=(await q("SELECT id,session_id,state,amount,mode FROM linepay_payments WHERE state NOT IN ('failed','cancelled','settled')")).rows;
   for(const s of sessions){if(!s.mixed)s.linepay=pendingLinepay.find(a=>a.session_id===s.id)||null;}
@@ -7166,7 +7171,30 @@ app.get('/api/admin/orders',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   /* 入場單付款時間（KK 11/17）：方案款所在訂單的付款時間，入場單與補印都印 */
   {const sp=sessions.filter(s=>s.space);if(sp.length){const pr=(await q("SELECT session_id,items,paid_at FROM table_orders WHERE session_id=ANY($1) AND status<>'void'",[sp.map(s=>s.id)])).rows;for(const s of sp)s.space.paid_at=posSpace.planPaidAt(pr.filter(o=>o.session_id===s.id));}}
   const space_summary=spaceCfg&&spaceCfg.mode==='space'?posSpace.summary((await q("SELECT table_no,status,items,space FROM table_sessions WHERE space IS NOT NULL AND venue=$1 AND created_at>now()-interval '2 days'",[venues[0]])).rows,at=>tableOrders.MenuLib.businessDay(at)===tableOrders.MenuLib.businessDay()):undefined;
-  res.json({orders,tickets,sessions,occupied,reservations,pause:venues?Object.fromEntries(Object.entries(pause).filter(([v])=>venues.includes(v))):pause,active_venue:tableOrders.MenuLib.activeVenue(),table_layout:await tableLayoutOf(venues&&venues.length===1?venues[0]:''),space_settings:spaceCfg||undefined,space_summary,payment_methods:await paymentMethodsList(posPaymentMethods.groupsOf(venues)),linepay:linepayOfflineStatus(),stock:tableOrders.MenuLib.parseMenuDoc(await contentValue('menu')).items.filter(it=>tableOrders.MenuLib.stockLeft(it)!==null||tableOrders.MenuLib.soldOutToday(it)).map(it=>({id:it.id,sold_out:it.sold_out,sold_out_by:it.sold_out_by,stock_day:it.stock_day,stock_left:it.stock_left})),material_off:await materialOffNames(),pickups_other});
+  res.json({orders,tickets,sessions,occupied,reservations,pause:venues?Object.fromEntries(Object.entries(pause).filter(([v])=>venues.includes(v))):pause,active_venue:tableOrders.MenuLib.activeVenue(),table_layout:await tableLayoutOf(venues&&venues.length===1?venues[0]:''),space_settings:spaceCfg||undefined,space_summary,payment_methods:await paymentMethodsList(posPaymentMethods.groupsOf(venues)),linepay:linepayOfflineStatus(),stock:tableOrders.MenuLib.parseMenuDoc(await contentValue('menu')).items.filter(it=>tableOrders.MenuLib.stockLeft(it)!==null||tableOrders.MenuLib.soldOutToday(it)).map(it=>({id:it.id,sold_out:it.sold_out,sold_out_by:it.sold_out_by,stock_day:it.stock_day,stock_left:it.stock_left})),material_off:await materialOffNames(),pickups_other,waitlist});
+}));
+// 在咖啡 POS 現場候位：候位與桌單分開，登記／取消後即時通知所有已開啟的 POS。
+app.post('/api/admin/orders/waitlist',auth,adminOnly,requireDb,wrap(async(req,res)=>{
+  if(!posScope(req)?.includes('CAFE'))return res.status(403).json({error:'只有在咖啡可登記候位。'});
+  const name=tableOrders.cleanText(req.body?.name,40),phone=tableOrders.cleanText(req.body?.phone,30),note=tableOrders.cleanText(req.body?.note,100);
+  const partySize=Number(req.body?.party_size);
+  if(!name)return res.status(400).json({error:'請填候位姓名。'});
+  if(!Number.isInteger(partySize)||partySize<1||partySize>20)return res.status(400).json({error:'人數請填 1–20 位。'});
+  const operator=await resolveOperator(req,req.body?.operator_id);
+  if(!operator)return res.status(400).json({error:'請先輸入 4 位數識別碼，才可登記候位。'});
+  const row=(await q("INSERT INTO pos_waitlist(id,venue,name,party_size,phone,note,created_by_staff_id,created_by_staff_name) VALUES($1,'CAFE',$2,$3,$4,$5,$6,$7) RETURNING id,name,party_size,phone,note,created_at",[uid('wl_'),name,partySize,phone,note,operator.id,operator.name])).rows[0];
+  tableLive.notifyStaff('waitlist');
+  res.status(201).json({ok:true,waiter:row});
+}));
+app.delete('/api/admin/orders/waitlist/:id',auth,adminOnly,requireDb,wrap(async(req,res)=>{
+  if(!posScope(req)?.includes('CAFE'))return res.status(403).json({error:'只有在咖啡可管理候位。'});
+  if(!/^wl_[A-Za-z0-9]+$/.test(String(req.params.id||'')))return res.status(404).json({error:'找不到候位登記。'});
+  const operator=await resolveOperator(req,req.body?.operator_id);
+  if(!operator)return res.status(400).json({error:'請先輸入 4 位數識別碼，才可移除候位。'});
+  const row=(await q("UPDATE pos_waitlist SET status='cancelled',updated_at=now() WHERE id=$1 AND venue='CAFE' AND status='waiting' RETURNING name",[req.params.id])).rows[0];
+  if(!row)return res.status(404).json({error:'找不到候位登記。'});
+  tableLive.notifyStaff('waitlist');
+  res.json({ok:true,name:row.name});
 }));
 /* 櫃檯開桌／外帶：客人沒掃 QR（走進來直接在櫃檯點）也能開一桌；外帶自動取 W01–W99 最小空號。已開著的桌直接回那一桌 */
 app.post('/api/admin/orders/sessions',auth,adminOnly,requireDb,wrap(async(req,res)=>{
