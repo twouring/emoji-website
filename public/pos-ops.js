@@ -997,11 +997,13 @@ function orderSlipSpec(o){
     spec.push('dash');
   }
   const totalText=cafeSlip?'整桌未結應收':'合計',totalSize=cafeSlip?38:30,totalRowSize=cafeSlip?26:20;
-  spec.push({kind:'row',left:o.full?`已送出 ×${count}`:cafeSlip?'本次小計':`本次 ×${count}`,right:num(total),size:cafeSlip?26:22,bold:true});
+  // 在咖啡的整桌明細只顯示含 10% 服務費後的應收，避免把未含服務費的金額當成總額。
+  if(!(cafeSlip&&o.full))spec.push({kind:'row',left:o.full?`已送出 ×${count}`:cafeSlip?'本次小計':`本次 ×${count}`,right:num(total),size:cafeSlip?26:22,bold:true});
   if(tt){
-    // 在咖啡的整桌明細要把服務費列入可讀的總額區：小計、服務費、應收全用較大粗體，避免誤以為未含服務費。
-    spec.push({kind:'row',left:cafeSlip?'整桌未結累計':'整桌小計',right:num(tt.amount),size:totalRowSize,bold:cafeSlip});
-    if(tt.service)spec.push({kind:'row',left:'服務費 10%',right:'+'+num(tt.service),size:totalRowSize,bold:cafeSlip});
+    if(!(cafeSlip&&o.full)){
+      spec.push({kind:'row',left:cafeSlip?'整桌未結累計':'整桌小計',right:num(tt.amount),size:totalRowSize,bold:cafeSlip});
+      if(tt.service)spec.push({kind:'row',left:'服務費 10%',right:'+'+num(tt.service),size:totalRowSize,bold:cafeSlip});
+    }
     spec.push({kind:'row',left:totalText,right:'NT$'+num(tt.total),size:totalSize,bold:true});
   }else{
     const svc=MenuLib.serviceCharge?MenuLib.serviceCharge(lines.map(l=>l.comp_reason?{...l,price:0}:l),{takeout}):null;

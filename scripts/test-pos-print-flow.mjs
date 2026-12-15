@@ -181,9 +181,9 @@ test('列印點餐明細（KK 11/5）：整桌已送出品項補印，排除未�
  assert.equal(o.table_total.amount,770,'未送出品 50 元不計入整桌金額（KK 12/4）');
  assert.equal(vm.runInContext("tableSlipOrder({id:'x',table:'A1',lines:[{zh:'a',qty:1,price:1}]})",c),null,'沒送出的不印');
  c.cur={id:'cafe-slip',table:'A2',party_size:2,lines:[{line:1,zh:'在咖啡餐點',qty:1,price:500,cat:'MAIN',venue:'CAFE',placed_at:'t1',ticket:'k1'}]};
- const cafe=JSON.parse(JSON.stringify(vm.runInContext('orderSlipSpec(tableSlipOrder(cur))',c))), service=cafe.find(x=>x&&x.left==='服務費 10%'), grand=cafe.find(x=>x&&x.left==='整桌未結應收');
- assert.ok(service&&service.right==='+50'&&service.size===26&&service.bold,'在咖啡整桌明細須以大字粗體列服務費');
- assert.ok(grand&&grand.right==='NT$550'&&grand.size===38&&grand.bold,'在咖啡整桌應收含服務費，金額須放大加粗');
+ const cafe=JSON.parse(JSON.stringify(vm.runInContext('orderSlipSpec(tableSlipOrder(cur))',c))), service=cafe.find(x=>x&&x.left==='服務費 10%'), subtotal=cafe.find(x=>x&&x.left==='整桌未結累計'), grand=cafe.find(x=>x&&x.left==='整桌未結應收');
+ assert.ok(!service&&!subtotal,'在咖啡整桌明細不可列出未含服務費的小計或服務費拆項');
+ assert.ok(grand&&grand.right==='NT$550'&&grand.size===38&&grand.bold,'在咖啡整桌明細只顯示含服務費後應收，金額須放大加粗');
  });
 
 test('左欄動作鍵一排不換行（KK 11/5）：grid 單列＋圖示', () => {
