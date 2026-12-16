@@ -83,12 +83,12 @@ test('unified applications validate visibility, ticketing mode, refund policy an
   assert.ok(normalizeEventApplication({...valid,visibility:'secret'}).error);
   assert.ok(normalizeEventApplication({...valid,visibility:'public',registration_mode:'closed'}).error);
   assert.equal(normalizeEventApplication({...valid,kind:'business',venue:'1F',visibility:'private',registration_mode:'external',registration_url:'https://example.com'}).value.registration_mode,'closed');
-  // 公開活動可選言文字售票（native，不需外部網址）或外部售票（external，需網址）；未指定沿用舊表單＝外部售票
+  // 公開活動一律言文字報名（native）；外部售票不再收件
   const native=normalizeEventApplication({...valid,visibility:'public',registration_mode:'native'}).value;
   assert.deepEqual([native.registration_mode,native.registration_url,native.refund_policy],['native','','accept']);
-  assert.equal(normalizeEventApplication({...valid,visibility:'public',registration_mode:'native',registration_url:'https://example.com/e'}).value.registration_url,'','言文字售票不存外部網址');
-  assert.ok(normalizeEventApplication({...valid,visibility:'public'}).error,'未指定售票方式＝外部，需附網址');
-  assert.equal(normalizeEventApplication({...valid,visibility:'public',registration_url:'https://example.com/e'}).value.registration_mode,'external');
+  assert.equal(normalizeEventApplication({...valid,visibility:'public'}).value.registration_mode,'native');
+  assert.equal(normalizeEventApplication({...valid,visibility:'public',registration_url:'https://example.com/e'}).value.registration_mode,'native');
+  assert.match(normalizeEventApplication({...valid,visibility:'public',registration_mode:'external',registration_url:'https://example.com/e'}).error,/言文字報名/);
   assert.equal(normalizeEventApplication({...valid,visibility:'public',registration_mode:'native',refund_policy:'none'}).value.refund_policy,'none');
   assert.ok(normalizeEventApplication({...valid,visibility:'public',registration_mode:'native',refund_policy:'maybe'}).error);
   assert.equal(normalizeEventApplication({...valid,source_url:'https://lu.ma/abc'}).value.source_url,'https://lu.ma/abc');
@@ -349,8 +349,9 @@ test('application API persists private submissions and serializes retry/review r
     });
 
     await t.test('unified approval supports native, external and private events without duplicate schedule or private leaks', async () => {
-      for(const mode of ['native','external','closed']){
-        const created=await api('/api/event-applications',memberA,{...valid,request_id:randomUUID(),...(mode==='closed'?{kind:'business',venue:'1F'}:{}),visibility:mode==='closed'?'private':'public',registration_mode:mode,registration_url:'https://example.com/register'});
+      assert.equal((await api('/api/event-applications',memberA,{...valid,request_id:randomUUID(),visibility:'public',registration_mode:'external',registration_url:'https://example.com/register'})).status,400);
+      for(const mode of ['native','closed']){
+        const created=await api('/api/event-applications',memberA,{...valid,request_id:randomUUID(),...(mode==='closed'?{kind:'business',venue:'1F'}:{}),visibility:mode==='closed'?'private':'public',registration_mode:mode});
         assert.equal(created.status,201,JSON.stringify(created.body));
         const appId=created.body.application.id;
         if(mode==='closed'){
@@ -366,14 +367,11 @@ test('application API persists private submissions and serializes retry/review r
         const listed=(await api('/api/events')).body.events.find(e=>e.id===event.id);
         assert.ok(listed);
         assert.equal(listed.registration_mode,mode);
-        if(mode==='external')assert.equal(reviewed.body.application.deposit_twd,3000,'外部售票通過後應付 150×20');
         if(mode!=='native'){
           assert.equal((await api(`/api/events/${event.id}/register`,memberB,{})).status,403);
-          // Even changing lifecycle status cannot accidentally enable private/external registration.
           await pool.query("UPDATE events SET status='報名中' WHERE id=$1",[event.id]);
           assert.equal((await api(`/api/events/${event.id}/register`,null,{})).status,403);
         }
-        if(mode==='external')assert.equal(listed.registration_url,'https://example.com/register');
         if(mode==='native')assert.equal(listed.registration_url,'','言文字售票不帶外部網址');
         if(mode==='closed'){
           assert.equal(listed.title,'私人活動');
