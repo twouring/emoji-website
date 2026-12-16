@@ -118,22 +118,59 @@
   }
 
   // ---- 購買方案 ----
-  function buy(plan, btn) {
-    if (!token) return openLogin({ kind: 'plan', plan: plan });
+  function pad(n) { return ('0' + n).slice(-2); }
+  function localInputValue(d) {
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function isPeakLocal(d) {
+    var w = d.getDay(), h = d.getHours();
+    return w === 6 || (w === 5 && h >= 18);
+  }
+  function assignedAmt(plan, d) {
+    if (plan === 'assigned_6h') return isPeakLocal(d) ? 700 : 500;
+    if (plan === 'assigned_12h') return isPeakLocal(d) ? 1200 : 800;
+    return ({ opening_unlimited: 200, founding_resident_month: 3000, founding_resident_year: 30000, day_4h: 250, day_12h: 400, assigned_month: 20000, resident: 5000 })[plan] || 0;
+  }
+  function buy(plan, btn, entryAt, mattress) {
+    if (!token) return openLogin({ kind: 'plan', plan: plan, entry_at: entryAt || null, mattress: mattress || false });
     if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
-    if (window.EmojiTrack) EmojiTrack.checkout({ brand: 'STAY', kind: 'plan', item: plan, value: ({ opening_unlimited: 200, founding_resident_month: 3000, founding_resident_year: 30000, day_4h: 250, day_12h: 400, assigned_6h: 500, assigned_12h: 800, assigned_month: 20000, resident: 5000 })[plan] || 0 });
-    api('/api/me/plans/checkout', { plan: plan, return_host: location.hostname, lang: L }).then(function (j) { location.href = j.url; }, function (e) {
+    var body = { plan: plan, return_host: location.hostname, lang: L };
+    if (entryAt) body.entry_at = entryAt;
+    if (mattress) body.mattress = true;
+    if (window.EmojiTrack) EmojiTrack.checkout({ brand: 'STAY', kind: 'plan', item: plan, value: assignedAmt(plan, entryAt ? new Date(entryAt) : new Date()) + (mattress ? 500 : 0) });
+    api('/api/me/plans/checkout', body).then(function (j) { location.href = j.url; }, function (e) {
       if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); if ($('[data-sq-next]')) $('[data-sq-next]').disabled = false; }
-      if (e.status === 401) return openLogin({ kind: 'plan', plan: plan });
+      if (e.status === 401) return openLogin({ kind: 'plan', plan: plan, entry_at: entryAt || null });
       say(e.message, true);
     });
+  }
+  function askEntryThenBuy(plan, btn) {
+    if (plan !== 'assigned_6h' && plan !== 'assigned_12h') return buy(plan, btn);
+    var dlg = document.getElementById('sq-entry');
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'sq-entry';
+      dlg.innerHTML = '<form method="dialog" style="padding:1.25rem;max-width:22rem"><p style="margin:0 0 .75rem;font-weight:700">' + (L === 'en' ? 'First entry time' : L === 'ja' ? '初回入場時刻' : '首次入場時間') + '</p><p style="margin:0 0 .75rem">' + (L === 'en' ? 'Peak: Fri 18:00 through Saturday. Ten seats.' : L === 'ja' ? 'ピークは金曜18:00〜土曜。全10席。' : '尖峰＝週五 18:00 至週六結束。共 10 席。') + '</p><input required type="datetime-local" name="at" style="width:100%;font-size:1rem;margin:0 0 1rem;padding:.5rem"><label style="display:flex;gap:.5rem;align-items:center;margin:0 0 1rem"><input type="checkbox" name="mattress"><span>' + (L === 'en' ? 'Mattress add-on NT$500 (not lodging)' : L === 'ja' ? 'マット追加 NT$500（宿泊ではありません）' : '加購床墊 NT$500（非住宿）') + '</span></label><p data-sq-entry-price style="margin:0 0 1rem"></p><div style="display:flex;gap:.5rem;justify-content:flex-end"><button value="cancel" type="submit">' + (L === 'en' ? 'Cancel' : L === 'ja' ? 'キャンセル' : '取消') + '</button><button value="ok" type="submit">' + (L === 'en' ? 'Pay' : L === 'ja' ? '支払う' : '付款') + '</button></div></form>';
+      document.body.appendChild(dlg);
+    }
+    var form = dlg.querySelector('form'), inp = form.at, price = dlg.querySelector('[data-sq-entry-price]');
+    inp.value = localInputValue(new Date());
+    function paint() { var d = new Date(inp.value); price.textContent = 'NT$' + (assignedAmt(plan, d) + (form.mattress.checked ? 500 : 0)).toLocaleString('en-US') + (isPeakLocal(d) ? (L === 'en' ? ' peak' : L === 'ja' ? ' ピーク' : ' 尖峰') : (L === 'en' ? ' off-peak' : L === 'ja' ? ' 通常' : ' 一般')); }
+    inp.oninput = paint; form.mattress.onchange = paint; paint();
+    function onClose() {
+      dlg.removeEventListener('close', onClose);
+      if (dlg.returnValue !== 'ok' || !inp.value) return;
+      buy(plan, btn, new Date(inp.value).toISOString(), form.mattress.checked);
+    }
+    dlg.addEventListener('close', onClose);
+    dlg.showModal();
   }
   $$('[data-plan]').forEach(function (b) {
     var until = b.getAttribute('data-until');
     if (until && new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10) > until) { b.closest('li').hidden = true; return; }
     b.addEventListener('click', function () {
       if (b.getAttribute('data-placeholder') === 'true') return;
-      buy(b.getAttribute('data-plan'), b);
+      askEntryThenBuy(b.getAttribute('data-plan'), b);
     });
   });
 
@@ -513,7 +550,7 @@
     var pend = null; try { pend = JSON.parse(store.get(PENDING) || 'null'); } catch (e) {}
     if (pend && me && Date.now() - pend.at < 30 * 60e3) {
       store.set(PENDING, null);
-      if (pend.kind === 'plan') buy(pend.plan);
+      if (pend.kind === 'plan') askEntryThenBuy(pend.plan);
       else if (pend.kind === 'book' && form) { restore(pend.draft); $('#book').scrollIntoView(); say(T.saved); }
     } else if (pend && Date.now() - pend.at >= 30 * 60e3) store.set(PENDING, null);
   }); }

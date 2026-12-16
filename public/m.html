@@ -984,7 +984,7 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
   async function buyPlan(id,btn){
     if(!token()){lsSet(PEND,JSON.stringify({id,at:Date.now()}));toast(T.loginToBuy);tab='home';paint();return;}
     if(btn)btn.disabled=true;
-    try{const d=await post('/api/me/plans/checkout',{plan:id,lang:LANG});location.href=d.url;}
+    try{const body={plan:id,lang:LANG};if(id==='assigned_6h'||id==='assigned_12h')body.entry_at=new Date().toISOString();const d=await post('/api/me/plans/checkout',body);location.href=d.url;}
     catch(e){toast(e.status===503?T.planFail:(e.message||T.netFail));if(btn)btn.disabled=false;}
   }
   // 訪客按購買→登入→回到 App 後自動接續付款（30 分鐘內有效，只接續一次）

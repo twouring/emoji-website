@@ -72,6 +72,7 @@ const venueFees = require('./lib/venue-fees');
 const partnersLib = require('./lib/partners');
 const { sendMail, sendMailQuietly, NOTIFY_EMAIL } = require('./lib/mail');
 const { PLAN_PRICE_TWD, SALE_PLANS, RESIDENT_TERM_MONTHS, planIsForSale } = require('./lib/plans');
+const { ASSIGNED_SEATS, ASSIGNED_PLANS, ASSIGNED_PEAK_TWD, OCCUPY_SQL, WALKIN_SQL, assignedPrice, assignedWindow, parseEntryAt, assertAssignedEntry, isPeakEntry, posAssignedItemId, isAssignedMenuItem } = require('./lib/assigned');
 const { FEATURED_ID, eventPage, featuredEvent } = require('./lib/event-page');
 const { sendPage, layoutMiddleware, composeEventMeta, resolvePublicHtml } = require('./lib/layout');
 const bookingAttr = require('./lib/booking-attribution');  // 預約歸因（KK 12/8）：四品牌所有預約管道的來源與付款
@@ -1299,6 +1300,16 @@ async function seedMenuContent() {
         console.log('[menu-seed] 空間情境方案已補上計時欄位／等等空間方案：' + n + ' 項。');
       }
     } catch (e) { console.warn('[menu-seed] 空間情境方案略過：', e && e.message); }
+    try {   // 指定席尖峰／月票 POS 品項（既有 menu_space_plans_v1 不會再跑）
+      const done = (await q(`SELECT 1 FROM site_content WHERE key='menu_space_assigned_peak_v1'`)).rows.length;
+      if (!done) {
+        const doc = JSON.parse(await menuJson());
+        const n = posSpace.planBackfill(doc.items || (doc.items = []));
+        if (n > 0) await menuReplace(JSON.stringify(doc));
+        await q(`INSERT INTO site_content (key,value,updated_at) VALUES ('menu_space_assigned_peak_v1',$1,now()) ON CONFLICT (key) DO NOTHING`, [String(n)]);
+        console.log('[menu-seed] 指定席尖峰／月票 POS 品項：' + n + ' 項。');
+      }
+    } catch (e) { console.warn('[menu-seed] 指定席尖峰品項略過：', e && e.message); }
     try {   // 一次性：把已付、還沒入 POS 帳的等等空間 Stripe 會籍補成查單／入場單（KK 11/17 官網付款 POS 看不到）
       const done = (await q(`SELECT 1 FROM site_content WHERE key='online_plan_pos_v1'`)).rows.length;
       if (!done) {
@@ -1429,7 +1440,7 @@ const SEL_EVENT = `e.id,e.slug,e.title,e.description,e.location,e.translations,e
 const SEL_ENT = `id,user_id,plan,source,source_id,
   purchased_at, activated_at, starts_at, ends_at`;
 const numify = rows => rows.map(r => ({ ...r, amount: r.amount != null ? Number(r.amount) : r.amount }));
-const FLOOR_PLANS = ['opening_unlimited', 'founding_resident_month', 'founding_resident_year', 'day_4h', 'day_12h', 'month', 'quarter', 'year', 'year_promo']; // 後台補發可用；線上販售只限 SALE_PLANS
+const FLOOR_PLANS = ['opening_unlimited', 'founding_resident_month', 'founding_resident_year', 'day_4h', 'day_12h', 'assigned_6h', 'assigned_12h', 'assigned_month', 'month', 'quarter', 'year', 'year_promo']; // 後台補發可用；線上販售只限 SALE_PLANS
 const PROMO_SALE_END = '2026-12-31'; // 開幕優惠（年會員 18 個月）售止日，含當日
 const promoOpen = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10) <= PROMO_SALE_END;
 
@@ -1613,12 +1624,22 @@ async function ensureOnlineSpaceOrder(client, { venue, user, stripeSession, inte
     [orderId, sid, table, JSON.stringify(orderLines), amount, JSON.stringify(payer), user.id]);
   return { already: false, order_id: orderId, table, id: sid };
 }
-async function stayPlanLines(plan, price) {
-  const itemId = posSpace.STAY_PLAN_ITEMS[plan];
+async function stayPlanLines(plan, price, extra = {}) {
+  let itemKey = plan;
+  const base = ASSIGNED_PLANS.includes(plan) ? assignedPrice(plan, extra.entryAt || new Date()) : (PLAN_PRICE_TWD[plan] || price);
+  if (plan === 'assigned_6h' && base >= ASSIGNED_PEAK_TWD.assigned_6h) itemKey = 'assigned_6h_peak';
+  if (plan === 'assigned_12h' && base >= ASSIGNED_PEAK_TWD.assigned_12h) itemKey = 'assigned_12h_peak';
+  const itemId = posSpace.STAY_PLAN_ITEMS[itemKey];
   if (itemId) {
     const menuAll = tableOrders.menuIndex(await contentValue('menu'), 'STAY', { posOnly: true });
-    try { return { lines: tableOrders.posAddLine([], menuAll, { item_id: itemId, qty: 1, device_name: '官網' }), prepaid: true }; }
-    catch (e) { console.warn('[online-space] 菜單沒有', itemId, e.message); }
+    try {
+      let lines = tableOrders.posAddLine([], menuAll, { item_id: itemId, qty: 1, device_name: '官網' });
+      if (extra.mattress) {
+        try { lines = tableOrders.posAddLine(lines, menuAll, { item_id: 'm_stay_space_assigned_mattress', qty: 1, device_name: '官網' }); }
+        catch (e) { console.warn('[online-space] 菜單沒有床墊加購', e.message); }
+      }
+      return { lines, prepaid: true };
+    } catch (e) { console.warn('[online-space] 菜單沒有', itemId, e.message); }
   }
   return { lines: [{ line: uid('ln_').slice(0, 16), item_id: 'plan:' + plan, zh: PLAN_LABEL[plan] || plan, cat: 'SPACE', venue: 'STAY', qty: 1, price, by: '官網' }], prepaid: false };
 }
@@ -1629,21 +1650,38 @@ async function fulfillPlanCheckout(session) {
   trackPaid('plan', session.id, Math.round(Number(session.amount_total) / 100), session.customer_details?.email || session.customer_email);
   if (session.mode === 'subscription') return session.invoice ? fulfillResidentInvoice(typeof session.invoice === 'string' ? session.invoice : session.invoice.id) : { ignored: true };
   if (!FLOOR_PLANS.includes(meta.plan) || !meta.user_id) return { ignored: true };
-  if (session.currency !== 'twd' || session.amount_total !== PLAN_PRICE_TWD[meta.plan] * 100) throw new Error('會籍付款金額與方案不符');
+  const entryAt = ASSIGNED_PLANS.includes(meta.plan) ? parseEntryAt(meta.entry_at, new Date()) : null;
+  const expectAmt = (ASSIGNED_PLANS.includes(meta.plan) ? assignedPrice(meta.plan, entryAt) : PLAN_PRICE_TWD[meta.plan]) * 100 + (meta.mattress === '1' ? 50000 : 0);
+  if (session.currency !== 'twd' || session.amount_total !== expectAmt) throw new Error('會籍付款金額與方案不符');
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    if (ASSIGNED_PLANS.includes(meta.plan)) {
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['assigned-seats']);
+      const win = assignedWindow(meta.plan, entryAt);
+      const n = (await client.query(OCCUPY_SQL, [win.start, win.end])).rows[0].n;
+      if (n >= ASSIGNED_SEATS) {
+        const intent = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id;
+        if (intent && stripe) await stripe.refunds.create({ payment_intent: intent, metadata: { reason: 'assigned-seats-full' } });
+        await client.query('ROLLBACK');
+        return { soldOut: true };
+      }
+    }
     const id = uid('en_');
-    const immediate = meta.plan === 'founding_resident_month' || meta.plan === 'founding_resident_year';
+    const immediate = meta.plan === 'founding_resident_month' || meta.plan === 'founding_resident_year' || meta.plan === 'assigned_month';
     const activatedAt = immediate ? new Date() : null;
-    const endsAt = activatedAt ? endsAtAfterActivation(meta.plan, activatedAt) : null;
+    let startsAt = activatedAt, endsAt = activatedAt ? endsAtAfterActivation(meta.plan, activatedAt) : null;
+    if (ASSIGNED_PLANS.includes(meta.plan) && meta.plan !== 'assigned_month') {
+      const win = assignedWindow(meta.plan, entryAt);
+      startsAt = win.start; endsAt = win.end;
+    }
     const inserted = (await client.query(
       `INSERT INTO entitlements (id,user_id,plan,source,source_id,purchased_at,activated_at,starts_at,ends_at)
-       VALUES ($1,$2,$3,'stripe',$4,now(),$5,$5,$6) ON CONFLICT (source,source_id) DO NOTHING RETURNING id`,
-      [id, meta.user_id, meta.plan, session.id, activatedAt, endsAt])).rows[0];
+       VALUES ($1,$2,$3,'stripe',$4,now(),$5,$6,$7) ON CONFLICT (source,source_id) DO NOTHING RETURNING id`,
+      [id, meta.user_id, meta.plan, session.id, activatedAt, startsAt, endsAt])).rows[0];
     const user = (await client.query('SELECT id,name,phone,phone_e164 FROM users WHERE id=$1', [meta.user_id])).rows[0];
-    const amount = PLAN_PRICE_TWD[meta.plan];
-    const built = await stayPlanLines(meta.plan, amount);
+    const amount = expectAmt / 100;
+    const built = await stayPlanLines(meta.plan, amount, { mattress: meta.mattress === '1', entryAt });
     const pos = user ? await ensureOnlineSpaceOrder(client, { venue: 'STAY', user, stripeSession: session.id, intent: typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id, amount, lines: built.lines, prepaid: built.prepaid, earnYan: !!inserted }) : { mismatch: true };
     if (!inserted) { await client.query('COMMIT'); return { already: true, table: pos.table }; }
     await client.query('COMMIT');
@@ -1871,7 +1909,12 @@ app.use((req, res, next) => {
   if (req.path === '/sitemap.xml') return res.status(404).set('X-Robots-Tag', 'noindex').type('text/plain').send('Not found');
   if (req.path === '/index.html' || req.path === '/admin' || req.path === '/admin.html' || /^\/pos(\/|\.html$|$)/.test(req.path)) return res.redirect(302, '/');
   // POS 依店別分網址（KK 11/4）：/atcafe＝在咖啡、/3am＝三點水（含子分頁 /atcafe/sales…）；要在官網 /3am 品牌頁路由之前攔下
-  if ((req.method === 'GET' || req.method === 'HEAD') && /^\/(atcafe|3am|staysquare|restbook)(\/|$)/.test(req.path)) return sendPosPage(res);
+  if ((req.method === 'GET' || req.method === 'HEAD') && /^\/restbook(\/|$)/.test(req.path)) {
+    const rest = req.path.replace(/^\/restbook/, '') || '/';
+    const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
+    return res.redirect(302, '/staysquare' + (rest === '/' ? '' : rest) + qs);
+  }
+  if ((req.method === 'GET' || req.method === 'HEAD') && /^\/(atcafe|3am|staysquare)(\/|$)/.test(req.path)) return sendPosPage(res);
   // KTV 備用入口（ktv.emoji.tw DNS 生效前，KK 11/6）：pos.emoji.tw/ktv、/ktv/tv…回 KTV 頁
   if ((req.method === 'GET' || req.method === 'HEAD') && /^\/ktv(\/(tv|remote|playlists|stats|settings))?\/?$/.test(req.path)) return sendKtvPage(res);
   next();
@@ -1960,10 +2003,10 @@ const withOpenAiAdsConsent = (html, slug) => {
 };
 app.use((req, res, next) => {
   const slug = BRAND_HOSTS[String(req.hostname || '').toLowerCase()];
-  // 約書旅站併入等等空間（KK 2026-12-16）：公開頁 302；API／後台／靜態檔不轉
+  // 約書旅站併入等等空間（KK 2026-12-17）：公開頁、後台、POS 入口一律 302；API／靜態檔不轉
   if (slug === 'rest-book' && (req.method === 'GET' || req.method === 'HEAD')) {
     const p = req.path || '/';
-    const pass = /^(?:\/api|\/auth|\/admin|\/brand-sites\/|\/assets\/|\/vendor\/|\/cis\/assets)/.test(p)
+    const pass = /^(?:\/api|\/auth|\/brand-sites\/|\/assets\/|\/vendor\/|\/cis\/assets)/.test(p)
       || p === '/pixel.js' || p === '/sso-client.js' || p === '/openai-ads-consent.js'
       || /\.(?:css|js|mjs|map|webp|png|jpe?g|svg|ico|woff2?)$/i.test(p);
     if (!pass) {
@@ -2030,8 +2073,8 @@ app.use((req, res, next) => {
     return res.sendFile(path.join(PUB, cisM[1] || '', 'cis', 'brands', slug, 'index.html'));
   }
   // SEO／GEO（KK 11/10）：robots 擋 API、列 sitemap 與 llms.txt；sitemap 含等等空間子頁、三語 hreflang 與 lastmod（頁面檔修改日）
-  // 約書旅書籍造冊後台（KK 11/11）：restbook.emoji.tw/admin，管理員登入後掃 ISBN 造冊，寫入約書旅 POS 品項
-  if (slug === 'rest-book' && /^\/admin\/?$/.test(req.path) && (req.method === 'GET' || req.method === 'HEAD')) { res.set('X-Robots-Tag', 'noindex').set('Cache-Control', 'no-store'); return res.sendFile(path.join(PUB, 'rest-book-admin.html')); }
+  // 書籍造冊後台改掛等等空間（KK 12/17）：staysquare.emoji.tw/admin；restbook.emoji.tw/admin 已 302
+  if (slug === 'stay-square' && /^\/admin\/?$/.test(req.path) && (req.method === 'GET' || req.method === 'HEAD')) { res.set('X-Robots-Tag', 'noindex').set('Cache-Control', 'no-store'); return res.sendFile(path.join(PUB, 'rest-book-admin.html')); }
   if (req.path === '/robots.txt') return res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\nDisallow: /order\n\nSitemap: https://${req.hostname}/sitemap.xml\n# LLM 摘要：https://${req.hostname}/llms.txt\n`);
   if (req.path === '/llms.txt') { publicPageCache(req, res); return res.type('text/plain; charset=utf-8').sendFile(path.join(PUB, 'brand-sites', 'llms', slug + '.txt')); }
   if (req.path === '/sitemap.xml') return res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(brandSitemap(slug, String(req.hostname).toLowerCase()));
@@ -6539,9 +6582,22 @@ app.post('/api/me/plans/checkout', auth, requireDb, wrap(async (req, res) => {
       : plan === 'founding_resident_year'
         ? '創始進駐方案：一次付清 NT$30,000，付款後立即生效，效期 12 個月。'
         : plan === 'assigned_month'
-          ? '指定席月票：一次付清 NT$20,000，付款後立即生效，效期 1 個月。含公共區與個人席。'
-          : plan.startsWith('assigned_') ? '指定席單次票一般價，含同時段公共區與個人席；尖峰差額在首次入場時補收。首次進場啟用'
+          ? '指定席月票：一次付清 NT$20,000，付款後立即生效，效期 1 個月。含公共區與個人席；整月保留 10 席中的 1 席。'
+          : plan.startsWith('assigned_') ? '指定席單次票，含同時段公共區與個人席。金額依首次入場時間（尖峰＝週五 18:00 至週六結束）。共 10 席。'
           : plan.startsWith('day_') ? '等等空間自由席單次票，首次進場啟用' : '會員可使用等等空間公共區、電話亭與自助吧（會議室另外租借）';
+  let unitAmount = PLAN_PRICE_TWD[plan] * 100;
+  const metaOne = { kind: 'plan', plan, user_id: req.auth.sub, src: srcOf(req) || undefined };
+  if (ASSIGNED_PLANS.includes(plan)) {
+    const entryAt = parseEntryAt(req.body?.entry_at);
+    assertAssignedEntry(plan, entryAt);
+    const win = assignedWindow(plan, entryAt);
+    const n = (await q(OCCUPY_SQL, [win.start, win.end])).rows[0].n;
+    if (n >= ASSIGNED_SEATS) return res.status(409).json({ error: '指定席已滿（共 10 席），請改選其他時段或自由席。' });
+    unitAmount = assignedPrice(plan, entryAt) * 100;
+    metaOne.entry_at = entryAt.toISOString();
+    metaOne.peak = isPeakEntry(entryAt) ? '1' : '0';
+    if (req.body?.mattress === true || req.body?.mattress === '1') { unitAmount += 50000; metaOne.mattress = '1'; }
+  }
   const session = await stripe.checkout.sessions.create({
     mode: 'payment',
     payment_method_types: ['card'],
@@ -6550,16 +6606,16 @@ app.post('/api/me/plans/checkout', auth, requireDb, wrap(async (req, res) => {
       price_data: {
         currency: 'twd',
         product_data: { name: `等等空間 Stay Square 方案｜${PLAN_LABEL[plan]}`, description: oneTimeDescription },
-        unit_amount: PLAN_PRICE_TWD[plan] * 100,
+        unit_amount: unitAmount,
       },
       quantity: 1,
     }],
     // 付款完成／取消都回會員 App（App 讀 ?plan_paid=1&s= 後向 /api/me/plans/verify 確認）
     success_url: appPaidUrl(req.body, 'plan_paid=1&s={CHECKOUT_SESSION_ID}'),
     cancel_url: `${brandReturnBase(req.body) || APP_BASE + '/'}?plan_canceled=1`,
-    metadata: { kind: 'plan', plan, user_id: req.auth.sub, src: srcOf(req) || undefined },
+    metadata: metaOne,
   });
-  trackBooking(req, { kind: 'plan', brand: 'STAY', refId: session.id, value: PLAN_PRICE_TWD[plan] });
+  trackBooking(req, { kind: 'plan', brand: 'STAY', refId: session.id, value: unitAmount / 100 });
   res.json({ url: session.url });
 }));
 
@@ -6572,6 +6628,7 @@ app.post('/api/me/plans/verify', auth, requireDb, wrap(async (req, res) => {
   if (session.metadata?.kind !== 'plan' || session.metadata.user_id !== req.auth.sub) return res.status(404).json({ error: '找不到這筆方案付款。' });
   if (session.payment_status !== 'paid') return res.status(402).json({ error: '尚未付款。' });
   const result = await fulfillPlanCheckout(session);
+  if (result.soldOut) return res.status(409).json({ error: '指定席已滿（共 10 席），已退款。' });
   res.json({ ok: true, already: result.already === true, plan: session.metadata.plan });
 }));
 
@@ -9255,7 +9312,7 @@ app.post('/api/admin/orders/sessions/:id/close',auth,adminOnly,requireDb,wrap(as
    入場單＝一組客人（headcount 人）＋一個計時方案；先收款，收款當下 in_at 開始計時（checkout 路由寫入）；
    「離場」記 out_at、依寬限／計費單位自動加上超時品項（每人計），有超時再補收，結清即清單。設定 site_content pos_mode:<VENUE>。 */
 async function spaceSettingsOf(venue){return posSpace.normalizeSettings(await contentValue(posSpace.contentKey(venue)),venue);}
-function spaceVenue(req,res){const v=pinVenue(req,req.body?.venue||req.query?.venue);if(!v||!posSpace.VENUES.includes(v)){res.status(400).json({error:'請在品牌 POS（例如 /staysquare、/restbook）操作。'});return null;}return v;}
+function spaceVenue(req,res){const v=pinVenue(req,req.body?.venue||req.query?.venue);if(!v||!posSpace.VENUES.includes(v)){res.status(400).json({error:'請在品牌 POS（例如 /staysquare）操作。'});return null;}return v;}
 const spaceErr=(res,status,error)=>res.status(status).json({error});
 app.get('/api/admin/orders/space/settings',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   const v=spaceVenue(req,res);if(!v)return;
@@ -9279,7 +9336,8 @@ app.post('/api/admin/orders/space/entries',auth,adminOnly,requireDb,wrap(async(r
   const device=await counterDevice(req);if(!device&&!(req.auth.super===true||req.auth.agent))return spaceErr(res,403,'這台 POS 尚未綁定或未設定裝置名稱，不能開入場單。');
   const operator=await resolveOperator(req,req.body?.operator_id);if(!operator&&!req.auth.agent)return spaceErr(res,400,'請先輸入 4 位數識別碼，入場要記是誰開的。');
   const menuAll=tableOrders.menuIndex(await contentValue('menu'),v,{posOnly:true});
-  const it=menuAll.get(String(req.body?.item_id||''));
+  const wantId=posAssignedItemId(String(req.body?.item_id||''));
+  const it=menuAll.get(wantId)||menuAll.get(String(req.body?.item_id||''));
   if(!it||it.space_role!=='plan')return spaceErr(res,400,'請選一個入場方案。');
   const headcount=Math.floor(Number(req.body?.headcount||1));if(!(headcount>=1&&headcount<=20))return spaceErr(res,400,'人數須為 1–20。');
   const needSeat=cfg.seat_cats.includes(it.cat)&&cfg.seats.length>0;
@@ -9288,8 +9346,20 @@ app.post('/api/admin/orders/space/entries',auth,adminOnly,requireDb,wrap(async(r
   if(needSeat&&headcount!==1)return spaceErr(res,400,'指定席位一席一人，多人請分開入場。');
   const client=await pool.connect();
   try{await client.query('BEGIN');await client.query('SELECT pg_advisory_xact_lock(hashtext($1))',['space:'+v]);
-    const open=(await client.query("SELECT table_no,items,space FROM table_sessions WHERE status='open' AND venue=$1",[v])).rows;
-    if(cfg.capacity&&posSpace.occupancy(open,{pending:true})+headcount>cfg.capacity){await client.query('ROLLBACK');return spaceErr(res,409,`已達容量上限 ${cfg.capacity} 人（目前 ${posSpace.occupancy(open,{pending:true})} 人）。`);}
+    const open=(await client.query("SELECT table_no,items,space,venue FROM table_sessions WHERE status='open' AND venue=$1",[v])).rows;
+    if(v==='STAY'){
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))',['assigned-seats']);
+      const hireOn=(await stayBusy(client,new Date(),new Date(Date.now()+60e3))).length>0;
+      if(isAssignedMenuItem(it.id)&&it.id!=='m_stay_space_assigned_mattress'){
+        const win=assignedWindow(it.id.includes('month')?'assigned_month':it.id.includes('12')?'assigned_12h':'assigned_6h', new Date());
+        const nEnt=(await client.query(OCCUPY_SQL,[win.start,win.end])).rows[0].n;
+        const nWalk=posSpace.occupancyAssigned(open,{pending:true});
+        if(nEnt+nWalk+headcount>ASSIGNED_SEATS){await client.query('ROLLBACK');return spaceErr(res,409,'指定席已滿（共 10 席）。');}
+      } else if(!isAssignedMenuItem(it.id)){
+        const cap=hireOn?10:50, n=posSpace.occupancyOpen(open,{pending:true});
+        if(n+headcount>cap){await client.query('ROLLBACK');return spaceErr(res,409,hireOn?`三樓包場中，自由席上限 10 人（目前 ${n} 人）。`:`自由席已滿（上限 50 人，目前 ${n} 人）。`);}
+      }
+    } else if(cfg.capacity&&posSpace.occupancy(open,{pending:true})+headcount>cfg.capacity){await client.query('ROLLBACK');return spaceErr(res,409,`已達容量上限 ${cfg.capacity} 人（目前 ${posSpace.occupancy(open,{pending:true})} 人）。`);}
     const used=new Set(open.map(r=>r.table_no));
     if(seat&&used.has(seat)){await client.query('ROLLBACK');return spaceErr(res,409,`席位 ${seat} 使用中，請選別的席位。`);}
     const table=seat||posSpace.nextEntryNo(used);if(!table){await client.query('ROLLBACK');return spaceErr(res,409,'入場單號已用完（E01–E99），請先讓離場的客人結清。');}
@@ -9407,7 +9477,11 @@ app.post('/api/admin/orders/space/enter',auth,adminOnly,requireDb,wrap(async(req
   try{await client.query('BEGIN');await client.query('SELECT pg_advisory_xact_lock(hashtext($1))',['space:'+v]);
     const open=(await client.query("SELECT table_no,items,space,venue FROM table_sessions WHERE status='open'")).rows;
     const here=open.filter(r=>r.venue===v);
-    if(cfg.capacity&&posSpace.occupancy(here,{pending:true})+1>cfg.capacity){await client.query('ROLLBACK');return spaceErr(res,409,`已達容量上限 ${cfg.capacity} 人（目前 ${posSpace.occupancy(here,{pending:true})} 人）。`);}
+    if(v==='STAY'){
+      const hireOn=(await stayBusy(client,new Date(),new Date(Date.now()+60e3))).length>0;
+      const cap=hireOn?10:50, n=posSpace.occupancyOpen(here,{pending:true});
+      if(n+1>cap){await client.query('ROLLBACK');return spaceErr(res,409,hireOn?`三樓包場中，自由席上限 10 人（目前 ${n} 人）。`:`自由席已滿（上限 50 人，目前 ${n} 人）。`);}
+    } else if(cfg.capacity&&posSpace.occupancy(here,{pending:true})+1>cfg.capacity){await client.query('ROLLBACK');return spaceErr(res,409,`已達容量上限 ${cfg.capacity} 人（目前 ${posSpace.occupancy(here,{pending:true})} 人）。`);}
     const table=posSpace.nextEntryNo(new Set(open.map(r=>r.table_no)));if(!table){await client.query('ROLLBACK');return spaceErr(res,409,'入場單號已用完（E01–E99），請先讓離場的客人結清。');}
     const orderId=uid('to_'),sid=uid('ts_'),inAt=new Date().toISOString();
     const items=tableOrders.posAddLine([],menuAll,{item_id:it.id,qty:1,device_name:device?.label||'後台'}).map(l=>({...l,order_id:orderId}));
@@ -9415,7 +9489,10 @@ app.post('/api/admin/orders/space/enter',auth,adminOnly,requireDb,wrap(async(req
     await client.query('INSERT INTO table_sessions(id,table_no,opened_by_staff_id,opened_by_staff_name,party_votes,venue,items,space,user_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',[sid,table,operator?.id||null,operator?.name||null,JSON.stringify(tableOrders.partySetByPos({},1)),v,JSON.stringify(items),JSON.stringify(space),user.id]);
     await client.query(`INSERT INTO table_orders(id,session_id,table_no,items,amount,payer,invoice,status,done_at,user_id) VALUES($1,$2,$3,$4,0,$5,'{}','done',now(),$6)`,[orderId,sid,table,JSON.stringify(items),JSON.stringify({method:'cash',received:0,change:0,member:true,member_id:user.id,name:user.name||'',member_entry:true,staff:actorOf(req.auth)||''}),user.id]);
     let activated=false;
-    if(!ent.activated_at&&ent.plan!=='founding'){const ends=endsAtAfterActivation(ent.plan,now);activated=!!(await client.query('UPDATE entitlements SET activated_at=$2,starts_at=$2,ends_at=$3 WHERE id=$1 AND activated_at IS NULL RETURNING id',[ent.id,now,ends])).rows[0];}
+    if(!ent.activated_at&&ent.plan!=='founding'){
+      if(ASSIGNED_PLANS.includes(ent.plan)&&ent.starts_at&&ent.ends_at){activated=!!(await client.query('UPDATE entitlements SET activated_at=$2 WHERE id=$1 AND activated_at IS NULL RETURNING id',[ent.id,now])).rows[0];}
+      else {const ends=endsAtAfterActivation(ent.plan,now);activated=!!(await client.query('UPDATE entitlements SET activated_at=$2,starts_at=$2,ends_at=$3 WHERE id=$1 AND activated_at IS NULL RETURNING id',[ent.id,now,ends])).rows[0];}
+    }
     await client.query('INSERT INTO access_scans (id,entitlement_id,user_id,token_iat,scanned_at) VALUES ($1,$2,$3,$4,now()) ON CONFLICT (entitlement_id, token_iat) DO NOTHING',[uid('as_'),ent.id,user.id,p.iat]);
     await client.query('COMMIT');
     req.posLogDetail=`${table} ${who} 會員掃碼確認入場（${ent.plan}${activated?'，首次進場啟用':''}）`;
@@ -9433,7 +9510,16 @@ app.post('/api/admin/orders/sessions/:id/space/checkin',auth,adminOnly,requireDb
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))',['space:'+s.venue]);
     const cfg=await spaceSettingsOf(s.venue),cat=(posSpace.planLines(s.items)[0]||{}).cat,needSeat=cfg.seat_cats.includes(cat)&&cfg.seats.length>0;
     const open=(await client.query("SELECT table_no,items,space,venue FROM table_sessions WHERE status='open' AND id<>$1",[s.id])).rows;
-    if(cfg.capacity&&posSpace.occupancy(open.filter(r=>r.venue===s.venue&&r.space&&r.space.in_at),{pending:true})+1>cfg.capacity){await client.query('ROLLBACK');return spaceErr(res,409,`已達容量上限 ${cfg.capacity} 人。`);}
+    if(s.venue==='STAY'){
+      const here=open.filter(r=>r.venue==='STAY');
+      const hireOn=(await stayBusy(client,new Date(),new Date(Date.now()+60e3))).length>0;
+      if(posSpace.isAssignedSession(s)){
+        if(posSpace.occupancyAssigned(here,{pending:true})+1>ASSIGNED_SEATS){await client.query('ROLLBACK');return spaceErr(res,409,'指定席已滿（共 10 席）。');}
+      } else {
+        const cap=hireOn?10:50, n=posSpace.occupancyOpen(here,{pending:true});
+        if(n+1>cap){await client.query('ROLLBACK');return spaceErr(res,409,hireOn?`三樓包場中，自由席上限 10 人（目前 ${n} 人）。`:`自由席已滿（上限 50 人，目前 ${n} 人）。`);}
+      }
+    } else if(cfg.capacity&&posSpace.occupancy(open.filter(r=>r.venue===s.venue&&r.space&&r.space.in_at),{pending:true})+1>cfg.capacity){await client.query('ROLLBACK');return spaceErr(res,409,`已達容量上限 ${cfg.capacity} 人。`);}
     let table=s.table_no,seat='';
     if(needSeat){seat=String(req.body?.seat||'').trim().toUpperCase();
       if(!cfg.seats.includes(seat)){await client.query('ROLLBACK');return spaceErr(res,400,`「${tableOrders.MenuLib.CAT_LABEL[cat]?.zh||cat}」要指定席號。`);}

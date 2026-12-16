@@ -88,7 +88,7 @@ test('菜單：等等空間方案（KK 11/15：4h 200、12h 500、超時 50、�
   const n = S.planBackfill(items, T.MenuLib.normalizeItem || (x => x));
   assert.equal(items[0].space_minutes, 240); assert.equal(items[0].price, 750, '價格不動'); assert.equal(items[1].space_role, 'overtime');
   assert.equal(items.find(x => x.id === 'm_stay_space_entry_4_hours').price, 180, '已存在的等等空間品項不覆寫');
-  assert.equal(n, 2 + 5); assert.equal(S.planBackfill(items), 0, '再跑一次不重複');
+  assert.equal(n, 2 + 9); assert.equal(S.planBackfill(items), 0, '再跑一次不重複');
 });
 
 test('MenuLib：STAY 是有效店別；空間分類保留 space_role／space_minutes，非空間分類剔除；行快照分鐘數', () => {
@@ -115,7 +115,7 @@ test('接線：server 路由、結帳開始計時、清桌擋在場、MCP 目錄
   assert.match(srv, /ADD COLUMN IF NOT EXISTS space JSONB/);
   assert.match(srv, /spaceStart=!!\(sp&&!sp\.in_at&&out\.lines\.some\(l=>l\.space_role==='plan'\)\)/, '收方案款開始計時');
   assert.match(srv, /客人還在場內，請先按「離場」/);
-  assert.match(srv, /menu_space_plans_v1/);
+  assert.match(srv, /menu_space_assigned_peak_v1/);
   const cat = JSON.parse(read('lib/pos-mcp-catalog.json'));
   for (const k of ['POST /api/admin/orders/space/entries', 'POST /api/admin/orders/sessions/:id/space/leave', 'POST /api/admin/orders/space/settings']) assert.ok(cat[k], k);
   assert.match(html, /<script src="\/pos-space\.js"><\/script>/); assert.match(html, /pos-space\.css/);

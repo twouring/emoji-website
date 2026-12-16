@@ -19,7 +19,15 @@ const SPACE_GROUPS = [
 let SPACE_ALERTED = new Set();
 function posSpaceOn(){ return !!(SCOPE && POS_DATA && POS_DATA.space_settings && POS_DATA.space_settings.mode === 'space'); }
 function spaceCfg(){ return (POS_DATA && POS_DATA.space_settings) || { grace_min: 15, unit_min: 60, max_hours: 0, warn_min: 10, capacity: 0, seats: [], seat_cats: [] }; }
-function spacePlans(){ return (MENU_DOC?.items || []).filter(it => it.published && it.venue === SCOPE && it.space_role === 'plan').sort((a, b) => (a.sort || 0) - (b.sort || 0)); }
+function spacePlans(){
+  const peak = (d => d.getDay() === 6 || (d.getDay() === 5 && d.getHours() >= 18))(new Date());
+  return (MENU_DOC?.items || []).filter(it => {
+    if (!(it.published && it.venue === SCOPE && it.space_role === 'plan')) return false;
+    if (it.id === 'm_stay_space_assigned_6_hours' || it.id === 'm_stay_space_assigned_12_hours') return !peak;
+    if (String(it.id || '').endsWith('_peak')) return peak;
+    return true;
+  }).sort((a, b) => (a.sort || 0) - (b.sort || 0));
+}
 function spaceOvertimeItem(cat){ const l = (MENU_DOC?.items || []).filter(it => it.published && it.venue === SCOPE && it.space_role === 'overtime'); return l.find(it => it.cat === cat) || l[0] || null; }
 const spaceShortName = zh => String(zh || '').replace(/^空間使用費｜/, '').replace(/^(等等空間|貴賓室)/, '').trim() || zh;
 /* 補登離場時間解析（台北時間）：「HH:MM」＝入場後第一次出現的那個時刻；「M/D HH:MM」指定日期（年取入場那年）。須晚於入場、不晚於現在，否則 null */

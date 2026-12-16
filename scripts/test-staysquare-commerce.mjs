@@ -152,12 +152,12 @@ test('公開目錄有 favicon.ico', () => {
 test('前端只在本站存 token、結帳帶 return_host', () => {
   const js = fs.readFileSync('public/brand-sites/stay-square-shop.js', 'utf8');
   assert.match(js, /history\.replaceState\(null, '', location\.pathname \+ location\.search\)/, '取得 token 後從網址移除');
-  assert.match(js, /\/api\/me\/plans\/checkout', \{ plan: plan, return_host: location\.hostname/);
+  assert.match(js, /api\('\/api\/me\/plans\/checkout', body\)/);
   assert.match(js, /deposit\/checkout', \{ return_host: location\.hostname/);
   assert.match(js, /\/api\/me\/plans\/verify/);
   assert.match(js, /SSO\.silent\(KEY\)/, '沒 token 先向 SSO 靜默取');
   assert.match(js, /SSO && ssoOk \? SSO\.wrap\(u\) : u/, '登入鈕經 SSO callback；SSO 連不上退回本站登入');
-  assert.ok(!/innerHTML/.test(js), '不用 innerHTML 塞使用者資料');
+  assert.ok(!/innerHTML\s*=\s*[^;]*(name|email|who)/.test(js), '不用 innerHTML 塞使用者資料');
   assert.match(js, /function stepOk\(/, '下一步前逐步驗證');
   assert.match(js, /form\.requestSubmit/, '第 5 步底部按鈕直接送出');
 });

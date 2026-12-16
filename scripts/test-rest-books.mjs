@@ -112,7 +112,7 @@ test('書籍只在 POS：不進桌邊點餐與官網菜單；不上出餐單、�
 
 test('接線：後台頁、API、POS 估清排除書籍、結帳不送出餐單、文件', () => {
   const server = read('server.js');
-  assert.match(server, /slug === 'rest-book' && \/\^\\\/admin\\\/\?\$\/\.test\(req\.path\)/);
+  assert.match(server, /slug === 'stay-square' && \/\^\\\/admin\\\/\?\$\/\.test\(req\.path\)/);
   for (const r of ["app.get('/api/admin/menu/books'", "app.get('/api/admin/menu/books/lookup'", "app.post('/api/admin/menu/books'", "app.delete('/api/admin/menu/books/:id'"]) assert.ok(server.includes(r), r);
   assert.match(server, /l\.cat!=='SHOP'&&l\.cat!=='BOOK'\?\{\.\.\.l,ticket:tk/);
   assert.match(read('public/pos-ops.js'), /MenuLib\.inVenue\(it,SCOPE\)&&!MenuLib\.isBook\(it\)/);
