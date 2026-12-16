@@ -15,14 +15,14 @@ from html import escape
 ROOT = pathlib.Path(__file__).resolve().parent.parent / 'public'
 A = '/cis/brands/assets'
 
-# 子品牌固定順序（CIS）：在咖啡、三點水、等等空間、約書旅；start／end 為 0–32 時（27＝翌日 03:00）
+# 子品牌固定順序（CIS）：在咖啡、三點水、等等空間、約書旅；start／end 為 0–33 時（27＝翌日 03:00）
 BRANDS = [
     dict(id='cafe', slug='at-cafe', host='atcafe.emoji.tw', no='01', color='#984C37', zh='在咖啡', latin='at cafe',
          img='/brand-sites/assets/atcafe/latte-1080.webp', w=1080, h=1350, real=True, start=9, end=18),
     dict(id='bar', slug='3am', host='3am.emoji.tw', no='02', color='#6B8FAB', zh='三點水', latin='3AM',
          img='/assets/space/1f-night.jpg', w=1400, h=867, start=18, end=27),
     dict(id='stay', slug='stay-square', host='staysquare.emoji.tw', no='03', color='#2B4064', zh='等等空間', latin='Stay Square',
-         img='/assets/space/staysquare-interior.jpg', w=1500, h=1000, real=True, start=8, end=32),   # 店內實拍（12/2 使用者提供 IMG_3028：會議桌＋屏風），不標示意圖
+         img='/assets/space/staysquare-interior.jpg', w=1500, h=1000, real=True, start=9, end=33),   # 店內實拍（12/2 使用者提供 IMG_3028：會議桌＋屏風），不標示意圖
 ]
 
 T = {
@@ -47,7 +47,7 @@ T = {
   go='前往{name}官網', img_tag='示意圖',
   ten_eye='生活章節', ten_h='同一本手帳，<span class="keep">三個生活章節。</span>',
   ten_p='每個品牌都有自己的官網，菜單與營業資訊請到各品牌網站查看；線上訂位只開放在咖啡、三點水。',
-  day_eye='聚落的一日', day_h='從早上八點，<span class="keep">到凌晨三點以後。</span>',
+  day_eye='聚落的一日', day_h='從早上九點，<span class="keep">到凌晨三點以後。</span>',
   day_p='白天的咖啡、入夜的食堂、整天開著的工作與閱讀空間，輪流點亮這個街區。',
   tz='台北時間',
   idea_eye='聚落理念', idea_h='不只是空間，<span class="keep">是生活的下一頁。</span>',
@@ -80,7 +80,7 @@ T = {
   go='Visit {name}', img_tag='Rendering',
   ten_eye='Chapters', ten_h='One journal, <span class="keep">three chapters.</span>',
   ten_p='Each brand has its own website for menus and opening details. Online table bookings are for at cafe and 3AM only.',
-  day_eye='A day at the hub', day_h='From 8 a.m. <span class="keep">to past 3 a.m.</span>',
+  day_eye='A day at the hub', day_h='From 9 a.m. <span class="keep">to past 3 a.m.</span>',
   day_p='Coffee by day, a diner after dark, and work and reading spaces that stay open take turns lighting up the block.',
   tz='Taipei time',
   idea_eye='Our idea', idea_h='Not only rooms — <span class="keep">the next page of living.</span>',
@@ -113,7 +113,7 @@ T = {
   go='{name}の公式サイトへ', img_tag='イメージ',
   ten_eye='生活の章', ten_h='一冊の手帳、<span class="keep">三つの章。</span>',
   ten_p='各ブランドにそれぞれの公式サイトがあります。メニューと営業情報は各サイトでご確認ください。オンライン席予約は在咖啡・三點水のみです。',
-  day_eye='集落の一日', day_h='朝八時から、<span class="keep">深夜三時のその先まで。</span>',
+  day_eye='集落の一日', day_h='朝九時から、<span class="keep">深夜三時のその先まで。</span>',
   day_p='昼の喫茶、夜の食堂、一日中ひらいている仕事と読書の場所が、かわるがわる街区に灯をともします。',
   tz='台北時間',
   idea_eye='コンセプト', idea_h='空間だけではなく、<span class="keep">生活の次のページ。</span>',
@@ -128,7 +128,7 @@ T = {
 }
 
 ARROW = '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 17 17 7M9 7h8v8"/></svg>'
-AXIS = ((0, '08'), (4, '12'), (9, '17'), (14, '22'), (19, '03'), (24, '08'))
+AXIS = ((0, '09'), (3, '12'), (9, '18'), (13, '22'), (18, '03'), (24, '09'))
 
 
 def brand_url(b, t):
@@ -161,7 +161,7 @@ def card(b, t, lang):
 def day(t):
     ticks = ''.join(f'<span style="--h:{h}">{a}</span>' for h, a in AXIS)
     rows = ''.join(
-        f'<li style="--brand:{b["color"]};--s:{b["start"] - 8};--e:{b["end"] - 8}"><b>{b["zh"]}<span lang="en">{b["latin"]}</span></b>'
+        f'<li style="--brand:{b["color"]};--s:{b["start"] - 9};--e:{b["end"] - 9}"><b>{b["zh"]}<span lang="en">{b["latin"]}</span></b>'
         f'<span class="vl-day__track" aria-hidden="true"><i></i></span><small>{t["hours"][b["id"]]}</small></li>'
         for b in BRANDS)
     return (f'<div class="vl-day reveal"><div class="vl-day__axis" aria-hidden="true">{ticks}</div><ol>{rows}</ol>'
@@ -264,8 +264,12 @@ def json_ld(s, t):
             node['description'] = t['ld_desc']
         if 'Organization' in (node.get('@type') or []):
             node['subOrganization'] = [{'@type': 'LocalBusiness', 'name': f'{b["zh"]} {b["latin"]}', 'url': brand_url(b, t)} for b in BRANDS]
+        for hours in node.get('openingHoursSpecification', []):
+            if hours.get('name') == '在咖啡（at cafe）':
+                cafe = BRANDS[0]
+                hours.update(opens=f"{cafe['start']:02d}:00", closes=f"{cafe['end']:02d}:00")
         if 'dateModified' in node:
-            node['dateModified'] = '2026-11-04'
+            node['dateModified'] = '2026-12-17'
         graph.append(node)
     data['@graph'] = graph
     return s[:m.start(2)] + '\n' + json.dumps(data, ensure_ascii=False, indent=2) + '\n' + s[m.end(2):]

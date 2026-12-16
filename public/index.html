@@ -110,8 +110,8 @@
             "Saturday",
             "Sunday"
           ],
-          "opens": "08:00",
-          "closes": "17:00"
+          "opens": "09:00",
+          "closes": "18:00"
         },
         {
           "@type": "OpeningHoursSpecification",
@@ -135,7 +135,7 @@
         "name": "台灣數位遊牧者協會 TDNA",
         "url": "https://dna.org.tw"
       },
-      "dateModified": "2026-11-04",
+      "dateModified": "2026-12-17",
       "subOrganization": [
         {
           "@type": "LocalBusiness",
@@ -161,7 +161,7 @@
       "name": "言文字｜台灣人才聚落 Taiwan Talent Hub",
       "description": "言文字｜台灣人才聚落位於台北車站 Z10 出口斜對面，由在咖啡（at cafe）、三點水（3AM）與等等空間（Stay Square）組成；咖啡、深夜食堂、工作與閱讀各自經營、比鄰而居，並有社群活動與新創支援。",
       "inLanguage": "zh-Hant",
-      "dateModified": "2026-11-04",
+      "dateModified": "2026-12-17",
       "publisher": {
         "@id": "https://www.emoji.tw/#org"
       },
@@ -242,8 +242,8 @@
 <!-- ===== 聚落的一日 ===== -->
 <section class="vl-dayband" id="day">
   <div class="wrap">
-    <div class="vl-head reveal"><span class="vl-eye">聚落的一日</span><h2>從早上八點，<span class="keep">到凌晨三點以後。</span></h2><p>白天的咖啡、入夜的食堂、整天開著的工作與閱讀空間，輪流點亮這個街區。</p></div>
-    <div class="vl-day reveal"><div class="vl-day__axis" aria-hidden="true"><span style="--h:0">08</span><span style="--h:4">12</span><span style="--h:9">17</span><span style="--h:14">22</span><span style="--h:19">03</span><span style="--h:24">08</span></div><ol><li style="--brand:#984C37;--s:1;--e:10"><b>在咖啡<span lang="en">at cafe</span></b><span class="vl-day__track" aria-hidden="true"><i></i></span><small>09:00–18:00</small></li><li style="--brand:#6B8FAB;--s:10;--e:19"><b>三點水<span lang="en">3AM</span></b><span class="vl-day__track" aria-hidden="true"><i></i></span><small>18:00–翌日 03:00</small></li><li style="--brand:#2B4064;--s:0;--e:24"><b>等等空間<span lang="en">Stay Square</span></b><span class="vl-day__track" aria-hidden="true"><i></i></span><small>24 小時</small></li></ol><p class="vl-day__tz">台北時間</p></div>
+    <div class="vl-head reveal"><span class="vl-eye">聚落的一日</span><h2>從早上九點，<span class="keep">到凌晨三點以後。</span></h2><p>白天的咖啡、入夜的食堂、整天開著的工作與閱讀空間，輪流點亮這個街區。</p></div>
+    <div class="vl-day reveal"><div class="vl-day__axis" aria-hidden="true"><span style="--h:0">09</span><span style="--h:3">12</span><span style="--h:9">18</span><span style="--h:13">22</span><span style="--h:18">03</span><span style="--h:24">09</span></div><ol><li style="--brand:#984C37;--s:0;--e:9"><b>在咖啡<span lang="en">at cafe</span></b><span class="vl-day__track" aria-hidden="true"><i></i></span><small>09:00–18:00</small></li><li style="--brand:#6B8FAB;--s:9;--e:18"><b>三點水<span lang="en">3AM</span></b><span class="vl-day__track" aria-hidden="true"><i></i></span><small>18:00–翌日 03:00</small></li><li style="--brand:#2B4064;--s:0;--e:24"><b>等等空間<span lang="en">Stay Square</span></b><span class="vl-day__track" aria-hidden="true"><i></i></span><small>24 小時</small></li></ol><p class="vl-day__tz">台北時間</p></div>
   </div>
 </section>
 
@@ -279,16 +279,17 @@
 <section id="news" hidden style="padding:54px 0">
   <div class="wrap">
     <div class="sec-head reveal">
-      <span class="eyebrow">News & Events · 最新消息與活動</span>
-      <h2>聚落的<span class="swash">近況</span></h2>
+      <span class="eyebrow">News &amp; Events</span>
+      <h2>聚落<span class="swash">近況</span></h2>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:28px;margin-top:28px">
+    <div class="vl-agenda">
       <div id="news-events" hidden>
-        <h3 style="font-family:var(--serif);font-size:1.15rem;margin-bottom:14px">近期活動</h3>
+        <h3>近期活動</h3>
+        <a class="vl-agenda__all" href="/events">所有活動 <span aria-hidden="true">→</span></a>
         <div id="news-events-list"></div>
       </div>
       <div id="news-updates" hidden>
-        <h3 style="font-family:var(--serif);font-size:1.15rem;margin-bottom:14px">最新消息</h3>
+        <h3>最新消息</h3>
         <div id="news-updates-list"></div>
       </div>
     </div>

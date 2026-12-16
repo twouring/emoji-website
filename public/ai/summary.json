@@ -38,12 +38,12 @@
     "en": "https://www.emoji.tw/en/",
     "ja": "https://www.emoji.tw/ja/"
   },
-  "dateModified": "2026-11-10",
+  "dateModified": "2026-12-17",
   "brands": [
     {
       "name": "在咖啡 at cafe",
       "url": "https://atcafe.emoji.tw/",
-      "description": "日式簡餐與工作咖啡，每日 08:00–17:00，不需會員。",
+      "description": "日式簡餐與工作咖啡，每日 09:00–18:00，不需會員。",
       "llms": "https://atcafe.emoji.tw/llms.txt"
     },
     {

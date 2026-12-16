@@ -110,8 +110,8 @@
             "Saturday",
             "Sunday"
           ],
-          "opens": "08:00",
-          "closes": "17:00"
+          "opens": "09:00",
+          "closes": "18:00"
         },
         {
           "@type": "OpeningHoursSpecification",
@@ -135,7 +135,7 @@
         "name": "Taiwan Digital Nomad Association (TDNA)",
         "url": "https://dna.org.tw"
       },
-      "dateModified": "2026-11-04",
+      "dateModified": "2026-12-17",
       "subOrganization": [
         {
           "@type": "LocalBusiness",
@@ -161,7 +161,7 @@
       "name": "言文字｜台湾タレントハブ",
       "description": "言文字｜台湾タレントハブは台北駅Z10出口の斜め向かいにある、在咖啡（at cafe）、三點水（3AM）、等等空間（Stay Square）の3ブランドからなる集落です。コーヒー、深夜食堂、仕事と読書をそれぞれが営み、コミュニティイベントやスタートアップ支援も行っています。",
       "inLanguage": "ja",
-      "dateModified": "2026-11-04",
+      "dateModified": "2026-12-17",
       "publisher": {
         "@id": "https://www.emoji.tw/#org"
       },
@@ -248,8 +248,8 @@
 <!-- ===== 聚落的一日 ===== -->
 <section class="vl-dayband" id="day">
   <div class="wrap">
-    <div class="vl-head reveal"><span class="vl-eye">集落の一日</span><h2>朝八時から、<span class="keep">深夜三時のその先まで。</span></h2><p>昼の喫茶、夜の食堂、一日中ひらいている仕事と読書の場所が、かわるがわる街区に灯をともします。</p></div>
-    <div class="vl-day reveal"><div class="vl-day__axis" aria-hidden="true"><span style="--h:0">08</span><span style="--h:4">12</span><span style="--h:9">17</span><span style="--h:14">22</span><span style="--h:19">03</span><span style="--h:24">08</span></div><ol><li style="--brand:#984C37;--s:1;--e:10"><b>在咖啡<span lang="en">at cafe</span></b><span class="vl-day__track" aria-hidden="true"><i></i></span><small>09:00〜18:00</small></li><li style="--brand:#6B8FAB;--s:10;--e:19"><b>三點水<span lang="en">3AM</span></b><span class="vl-day__track" aria-hidden="true"><i></i></span><small>18:00〜翌03:00</small></li><li style="--brand:#2B4064;--s:0;--e:24"><b>等等空間<span lang="en">Stay Square</span></b><span class="vl-day__track" aria-hidden="true"><i></i></span><small>24時間</small></li></ol><p class="vl-day__tz">台北時間</p></div>
+    <div class="vl-head reveal"><span class="vl-eye">集落の一日</span><h2>朝九時から、<span class="keep">深夜三時のその先まで。</span></h2><p>昼の喫茶、夜の食堂、一日中ひらいている仕事と読書の場所が、かわるがわる街区に灯をともします。</p></div>
+    <div class="vl-day reveal"><div class="vl-day__axis" aria-hidden="true"><span style="--h:0">09</span><span style="--h:3">12</span><span style="--h:9">18</span><span style="--h:13">22</span><span style="--h:18">03</span><span style="--h:24">09</span></div><ol><li style="--brand:#984C37;--s:0;--e:9"><b>在咖啡<span lang="en">at cafe</span></b><span class="vl-day__track" aria-hidden="true"><i></i></span><small>09:00〜18:00</small></li><li style="--brand:#6B8FAB;--s:9;--e:18"><b>三點水<span lang="en">3AM</span></b><span class="vl-day__track" aria-hidden="true"><i></i></span><small>18:00〜翌03:00</small></li><li style="--brand:#2B4064;--s:0;--e:24"><b>等等空間<span lang="en">Stay Square</span></b><span class="vl-day__track" aria-hidden="true"><i></i></span><small>24時間</small></li></ol><p class="vl-day__tz">台北時間</p></div>
   </div>
 </section>
 
@@ -289,17 +289,18 @@
 <section id="news" hidden style="padding:54px 0">
   <div class="wrap">
     <div class="sec-head reveal">
-      <span class="eyebrow">News &amp; Events · お知らせとイベント</span>
+      <span class="eyebrow">News &amp; Events</span>
       <h2>ハブの<span class="swash">近況</span></h2>
       <p style="color:var(--muted);font-size:1rem;margin-top:.6rem">イベント名は翻訳公開まで中国語で表示される場合があります。</p>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:28px;margin-top:28px">
+    <div class="vl-agenda">
       <div id="news-events" hidden>
-        <h3 style="font-family:var(--serif);font-size:1.15rem;margin-bottom:14px">近日のイベント</h3>
+        <h3>近日のイベント</h3>
+        <a class="vl-agenda__all" href="/ja/events">イベント一覧 <span aria-hidden="true">→</span></a>
         <div id="news-events-list"></div>
       </div>
       <div id="news-updates" hidden>
-        <h3 style="font-family:var(--serif);font-size:1.15rem;margin-bottom:14px">最新のお知らせ</h3>
+        <h3>最新のお知らせ</h3>
         <div id="news-updates-list"></div>
       </div>
     </div>

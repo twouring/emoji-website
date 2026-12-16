@@ -89,10 +89,13 @@ test('聚落卡：依台北時間標示營業中，24 小時的等等空間永�
   assert.deepEqual(open(line.hubCard({ now: at(10) })), ['在咖啡', '等等空間']);
   assert.deepEqual(open(line.hubCard({ now: at(20) })), ['三點水', '等等空間']);
   assert.deepEqual(open(line.hubCard({ now: at(5) })), ['等等空間']);
+  assert.deepEqual(open(line.hubCard({ now: at(8) })), ['等等空間']);
+  for (const hour of [9, 17]) assert.deepEqual(open(line.hubCard({ now: at(hour) })), ['在咖啡', '等等空間']);
+  assert.deepEqual(open(line.hubCard({ now: at(18) })), ['三點水', '等等空間']);
   const c = line.hubCard({ now: at(5) });
   assert.equal(c.contents.type, 'carousel'); assert.equal(c.contents.contents.length, 4);
-  assert.match(JSON.stringify(c), /今天 08:00 開門/); assert.match(JSON.stringify(c), /今天 18:00 開門/);
-  assert.match(JSON.stringify(line.hubCard({ now: at(20) })), /明天 08:00 開門/);
+  assert.match(JSON.stringify(c), /今天 09:00 開門/); assert.match(JSON.stringify(c), /今天 18:00 開門/);
+  assert.match(JSON.stringify(line.hubCard({ now: at(20) })), /明天 09:00 開門/);
   const home = readFileSync(path.join(root, 'public/index.html'), 'utf8'), en = readFileSync(path.join(root, 'public/en/index.html'), 'utf8');
   for (const b of line.HUB) { assert.ok(home.includes(b.copy.zh), b.k); assert.ok(en.includes(b.copy.en.replace(/'/g, '’')) || en.includes(b.copy.en), b.k + ' en'); }
   assert.ok(Buffer.byteLength(JSON.stringify(c.contents)) < 50000);

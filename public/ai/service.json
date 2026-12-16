@@ -2,11 +2,11 @@
   "name": "言文字｜台灣人才聚落 Taiwan Talent Hub",
   "url": "https://www.emoji.tw/",
   "description": "台北車站旁的品牌聚落：在咖啡、三點水餐飲；等等空間共享工作與包場；約書旅閱讀空間。",
-  "dateModified": "2026-11-10",
+  "dateModified": "2026-12-17",
   "capabilities": [
     {
       "name": "在咖啡 at cafe",
-      "description": "日式簡餐與工作咖啡，每日 08:00–17:00，不需會員。",
+      "description": "日式簡餐與工作咖啡，每日 09:00–18:00，不需會員。",
       "url": "https://atcafe.emoji.tw/"
     },
     {

@@ -65,15 +65,15 @@
     const v = venue && CAT_LABEL_VENUE[String(venue).toUpperCase()];
     return (v && v[cat]) || CAT_LABEL[cat] || null;
   }
-  /* 當下營業品牌（台北時間，UTC+8 無日光節約）：08:00–17:00 在咖啡、18:00–翌日 03:00 三點水、其餘 null。
-   * ponytail：只看整點時段，不處理最後加點（16:30／02:00）；要擋再加分鐘判斷。 */
+  /* 當下營業品牌（台北時間，UTC+8 無日光節約）：09:00–18:00 在咖啡、18:00–翌日 03:00 三點水、其餘 null。
+   * ponytail：只看整點時段，不處理最後加點（17:30／02:30）；要擋再加分鐘判斷。 */
   function activeVenue(now) {
     const h = (new Date(now ?? Date.now()).getUTCHours() + 8) % 24;
     return h >= 9 && h < 18 ? 'CAFE' : (h >= 18 || h < 3) ? 'BAR' : null;
   }
   /* 掃碼點餐時段（台北時間）：與 POS 的 activeVenue 分開——
-   *   08:00–16:00 在咖啡（餐點＋飲品）、16:00–16:30 在咖啡只剩飲品；
-   *   17:30–18:00 不開放點餐，18:00 起換三點水菜單，02:00 後只剩酒水、02:30 後停止點餐，到 08:00 在咖啡開門。
+   *   09:00–17:00 在咖啡（餐點＋飲品）、17:00–17:30 在咖啡只剩飲品；
+   *   17:30–18:00 不開放點餐，18:00 起換三點水菜單，02:00 後只剩酒水、02:30 後停止點餐，到 09:00 在咖啡開門。
    * 回 { venue, food, drink }；非點餐時段 venue＝null。飲品／酒水＝BAR_CATS（吧檯出），其餘（含套餐）算餐點。 */
   function orderWindow(now) {
     const d = new Date(now ?? Date.now()), m = ((d.getUTCHours() + 8) % 24) * 60 + d.getUTCMinutes();

@@ -48,11 +48,11 @@ test('renderHome：公告、活動（連到活動頁）、消息填入並解除 
   assert.match(html, /<section id="news" style=/);
   assert.match(html, /<div id="news-events">/);
   assert.match(html, /<a href="\/events\/ai-night"[^>]*>生成式 AI 之夜<\/a>/);
-  assert.match(html, /2026\/11\/20 19:00｜等等空間/);
+  assert.match(html, /2026\/11\/20<span>19:00<\/span>[\s\S]*<p>等等空間<\/p>/);
   assert.match(html, /一起聊聊 &lt;b&gt;AI&lt;\/b&gt;/);
   assert.doesNotMatch(html, /已結束|私人/, '非公開／非進行中活動不出現');
   assert.match(html, /<div id="news-updates">/);
-  assert.match(html, /開幕倒數[\s\S]*2026\/10\/10｜公告[\s\S]*white-space:pre-wrap">11\/1 見\n第二行/);
+  assert.match(html, /2026\/10\/10[\s\S]*開幕倒數[\s\S]*<p>公告<\/p>[\s\S]*<details>[\s\S]*11\/1 見\n第二行/);
   const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => JSON.parse(m[1]));
   const list = ld.find(s => s['@type'] === 'ItemList');
   assert.equal(list.itemListElement.length, 1);
@@ -67,7 +67,7 @@ test('renderHome：公告、活動（連到活動頁）、消息填入並解除 
 test('renderHome：en／ja 用翻譯並連到語系活動頁；空快照時區塊維持 hidden、不注入 JSON-LD', () => {
   const en = R.renderHome(read('public/en/index.html'), SNAP, 'en');
   assert.match(en, /<a href="\/en\/events\/ai-night"[^>]*>Generative AI Night<\/a>/);
-  assert.match(en, /2026\/11\/20 19:00 · 等等空間/);
+  assert.match(en, /2026\/11\/20<span>19:00<\/span>[\s\S]*<p>等等空間<\/p>/);
   const ja = R.renderHome(read('public/ja/index.html'), SNAP, 'ja');
   assert.match(ja, /<a href="\/ja\/events\/ai-night"[^>]*>生成AIナイト<\/a>/);
   for (const snap of [null, {}, { events: [], updates: [], content: {} }]) {
@@ -75,6 +75,16 @@ test('renderHome：en／ja 用翻譯並連到語系活動頁；空快照時區�
     assert.match(html, /<section id="news" hidden/); assert.match(html, /<div id="site-notice" hidden/);
     assert.doesNotMatch(html, /ItemList/);
   }
+});
+
+test('近況清單預設收合內文，無日期、連結或內文時仍可讀', () => {
+  const events = [EVENT, { ...EVENT, slug: null, starts_at: null, starts_at_iso: null, description: '', title: 'A < B' }];
+  const html = R.renderHome(read('public/index.html'), { events }, 'zh');
+  const list = html.split('<div id="news-events-list">')[1].split('<div id="news-updates"')[0];
+  assert.equal((list.match(/<details/g) || []).length, 1);
+  assert.match(list, /<details><summary aria-label="詳細內容 · 生成式 AI 之夜"><\/summary><p>一起聊聊 &lt;b&gt;AI&lt;\/b&gt;<\/p>/);
+  assert.match(list, /時間待定[\s\S]*<h4>A &lt; B<\/h4>/);
+  assert.match(html, /<div id="news-updates" hidden>/);
 });
 
 test('renderSpace：Markdown 消毒（onerror 移除、圖片保留）、CMS 圖片覆蓋、無文案區塊 hidden、三語菜單', () => {

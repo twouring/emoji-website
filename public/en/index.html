@@ -108,8 +108,8 @@
             "Saturday",
             "Sunday"
           ],
-          "opens": "08:00",
-          "closes": "17:00"
+          "opens": "09:00",
+          "closes": "18:00"
         },
         {
           "@type": "OpeningHoursSpecification",
@@ -133,7 +133,7 @@
         "name": "Taiwan Digital Nomad Association (TDNA)",
         "url": "https://dna.org.tw"
       },
-      "dateModified": "2026-11-04",
+      "dateModified": "2026-12-17",
       "subOrganization": [
         {
           "@type": "LocalBusiness",
@@ -159,7 +159,7 @@
       "name": "Taiwan Talent Hub",
       "description": "emoji — Taiwan Talent Hub sits across from Exit Z10 of Taipei Main Station. It is a hub of three independently run brands — at cafe, 3AM and Stay Square — for coffee, late-night food, work and reading, with community events and startup support.",
       "inLanguage": "en",
-      "dateModified": "2026-11-04",
+      "dateModified": "2026-12-17",
       "publisher": {
         "@id": "https://www.emoji.tw/#org"
       },
@@ -243,8 +243,8 @@
 <!-- ===== 聚落的一日 ===== -->
 <section class="vl-dayband" id="day">
   <div class="wrap">
-    <div class="vl-head reveal"><span class="vl-eye">A day at the hub</span><h2>From 8 a.m. <span class="keep">to past 3 a.m.</span></h2><p>Coffee by day, a diner after dark, and work and reading spaces that stay open take turns lighting up the block.</p></div>
-    <div class="vl-day reveal"><div class="vl-day__axis" aria-hidden="true"><span style="--h:0">08</span><span style="--h:4">12</span><span style="--h:9">17</span><span style="--h:14">22</span><span style="--h:19">03</span><span style="--h:24">08</span></div><ol><li style="--brand:#984C37;--s:1;--e:10"><b>在咖啡<span lang="en">at cafe</span></b><span class="vl-day__track" aria-hidden="true"><i></i></span><small>09:00–18:00</small></li><li style="--brand:#6B8FAB;--s:10;--e:19"><b>三點水<span lang="en">3AM</span></b><span class="vl-day__track" aria-hidden="true"><i></i></span><small>18:00–03:00</small></li><li style="--brand:#2B4064;--s:0;--e:24"><b>等等空間<span lang="en">Stay Square</span></b><span class="vl-day__track" aria-hidden="true"><i></i></span><small>24 hours</small></li></ol><p class="vl-day__tz">Taipei time</p></div>
+    <div class="vl-head reveal"><span class="vl-eye">A day at the hub</span><h2>From 9 a.m. <span class="keep">to past 3 a.m.</span></h2><p>Coffee by day, a diner after dark, and work and reading spaces that stay open take turns lighting up the block.</p></div>
+    <div class="vl-day reveal"><div class="vl-day__axis" aria-hidden="true"><span style="--h:0">09</span><span style="--h:3">12</span><span style="--h:9">18</span><span style="--h:13">22</span><span style="--h:18">03</span><span style="--h:24">09</span></div><ol><li style="--brand:#984C37;--s:0;--e:9"><b>在咖啡<span lang="en">at cafe</span></b><span class="vl-day__track" aria-hidden="true"><i></i></span><small>09:00–18:00</small></li><li style="--brand:#6B8FAB;--s:9;--e:18"><b>三點水<span lang="en">3AM</span></b><span class="vl-day__track" aria-hidden="true"><i></i></span><small>18:00–03:00</small></li><li style="--brand:#2B4064;--s:0;--e:24"><b>等等空間<span lang="en">Stay Square</span></b><span class="vl-day__track" aria-hidden="true"><i></i></span><small>24 hours</small></li></ol><p class="vl-day__tz">Taipei time</p></div>
   </div>
 </section>
 
@@ -288,13 +288,14 @@
       <h2>What's <span class="swash">happening</span></h2>
       <p style="color:var(--muted);font-size:1rem;margin-top:.6rem">Event titles may appear in Chinese until translations are published.</p>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:28px;margin-top:28px">
+    <div class="vl-agenda">
       <div id="news-events" hidden>
-        <h3 style="font-family:var(--serif);font-size:1.15rem;margin-bottom:14px">Upcoming events</h3>
+        <h3>Upcoming</h3>
+        <a class="vl-agenda__all" href="/en/events">All events <span aria-hidden="true">→</span></a>
         <div id="news-events-list"></div>
       </div>
       <div id="news-updates" hidden>
-        <h3 style="font-family:var(--serif);font-size:1.15rem;margin-bottom:14px">Latest updates</h3>
+        <h3>Latest updates</h3>
         <div id="news-updates-list"></div>
       </div>
     </div>
