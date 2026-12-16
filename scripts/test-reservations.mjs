@@ -14,32 +14,31 @@ const htmlEn = fs.readFileSync(path.join(root, 'public/en/reserve.html'), 'utf8'
 const htmlJa = fs.readFileSync(path.join(root, 'public/ja/reserve.html'), 'utf8');
 const js = fs.readFileSync(path.join(root, 'public/reserve.js'), 'utf8');
 
-test('reservation page is mobile-first: tap-only slots and party size, no free-text time', () => {
+test('www /reserve is a brand hub and does not take bookings', () => {
   assert.match(html, /<link rel="canonical" href="https:\/\/www\.emoji\.tw\/reserve">/);
   assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1\.0, viewport-fit=cover">/);
-  assert.match(html, /<form id="reserveForm"/);
-  assert.match(html, /name="date" type="date"/);
-  assert.match(html, /id="slotGroups" role="radiogroup"/);
-  assert.doesNotMatch(html, /type="time"/, '時段改為點選，不再有時間輸入框');
-  assert.doesNotMatch(html, /<select name="party_size"/, '人數改為點選，不再用下拉');
-  for (const n of [1, 2, 3, 4, 5, 6]) assert.match(html, new RegExp(`<input type="radio" name="party_size" value="${n}" required>`));
-  assert.match(html, /name="phone" type="tel" inputmode="tel" autocomplete="tel"/);
-  assert.match(html, /name="email" type="email"/);
-  assert.match(html, /保留至預約時間後 10 分鐘/);
-  assert.doesNotMatch(html, /訂位申請/, '送出即成立訂位，不再稱申請');
-  // 消費者視角：不放店家內部資訊與重複說明
-  assert.doesNotMatch(html, /RESERVATION|at cafe|3AM/, '不放英文內部標籤');
-  assert.doesNotMatch(html, /class="(notice|lead|quick|fine)"/, '表單前後不放長段說明');
-  assert.doesNotMatch(html, /class="required"/, '全部必填就不標星號，只標「備註（選填）」');
-  assert.match(html, /備註（選填）/);
-  assert.doesNotMatch(html, /身分證|信用卡|回官網首頁|再訂一筆/);
+  assert.doesNotMatch(html, /<form id="reserveForm"/, '官網不再放訂位表單');
+  assert.doesNotMatch(html, /<script defer src="\/reserve\.js">/);
+  assert.doesNotMatch(html, /<script defer src="\/menu-lib\.js">/);
+  assert.match(html, /選品牌訂位/);
+  assert.match(html, /官網不直接收訂位/);
+  const order = ['atcafe.emoji.tw/book', '3am.emoji.tw/book', 'staysquare.emoji.tw/book', 'restbook.emoji.tw/book'];
+  let last = 0;
+  for (const u of order) {
+    const i = html.indexOf(u);
+    assert.ok(i > last, u);
+    last = i;
+  }
+  assert.equal((html.match(/<a class="brand-card" data-brand-book /g) || []).length, 4);
+  assert.match(html, /tel:\+886921102067/);
+  assert.match(html, /map=\{CAFE:'atcafe',ATCAFE:'atcafe',BAR:'3am','3AM':'3am'/);
 });
 
-test('reservation page ships in all three site locales with hreflang and the same form', () => {
+test('reservation hub ships in all three site locales with hreflang', () => {
   const pages = [
-    ['zh', html, 'zh-Hant', 'https://www.emoji.tw/reserve', /線上訂位/],
-    ['en', htmlEn, 'en', 'https://www.emoji.tw/en/reserve', /Book a table/],
-    ['ja', htmlJa, 'ja', 'https://www.emoji.tw/ja/reserve', /オンライン予約/],
+    ['zh', html, 'zh-Hant', 'https://www.emoji.tw/reserve', /選品牌訂位/],
+    ['en', htmlEn, 'en', 'https://www.emoji.tw/en/reserve', /Book with a brand/],
+    ['ja', htmlJa, 'ja', 'https://www.emoji.tw/ja/reserve', /ブランドから予約/],
   ];
   for (const [lang, page, htmlLang, canonical, h1] of pages) {
     assert.match(page, new RegExp(`<html lang="${htmlLang}">`), lang);
@@ -50,24 +49,21 @@ test('reservation page ships in all three site locales with hreflang and the sam
     assert.match(page, /hreflang="x-default" href="https:\/\/www\.emoji\.tw\/reserve"/, lang);
     assert.match(page, h1, lang);
     assert.match(page, /<!--SITE_HEADER-->/, lang);
-    assert.match(page, /<script defer src="\/reserve\.js"><\/script>/, lang);
-    assert.equal((page.match(/name="party_size"/g) || []).length, 6, `${lang} party chips`);
+    assert.doesNotMatch(page, /<script defer src="\/reserve\.js"><\/script>/, lang);
+    assert.doesNotMatch(page, /<form id="reserveForm"/, lang);
+    assert.equal((page.match(/<a class="brand-card" data-brand-book /g) || []).length, 4, `${lang} brand cards`);
     assert.match(page, /tel:\+886921102067/, lang);
   }
-  // 英文頁：表單與成功畫面不殘留中文 UI 文案（品牌名除外）
   const enBody = htmlEn.replace(/<head>[\s\S]*?<\/head>/, '');
   const leftovers = (enBody.match(/[\u4e00-\u9fff]+/g) || []).filter(w => !/^(在咖啡|三點水|言文字)$/.test(w));
   assert.deepEqual(leftovers, [], 'en page must not leak Chinese UI copy');
-  assert.match(htmlEn, /placeholder="\+886 912 345 678"/, '外國人手機欄位提示國碼');
-  assert.match(htmlJa, /placeholder="\+81 90 1234 5678"/);
   assert.match(htmlEn, /For 7 or more, please call/);
   assert.match(htmlJa, /7名以上はお電話で/);
   // 只有中文入口頁依瀏覽器語言自動導向；站內連過來或本次已導過不再跳
   assert.match(html, /location\.pathname!=='\/reserve'/);
-  assert.match(html, /document\.referrer\.indexOf\(location\.origin\+'\/'\)===0\)return/);
   assert.match(html, /sessionStorage\.getItem\('reserve_lang_auto'\)/);
-  assert.match(html, /\/\^ja\/\.test\(l\)\?'\/ja\/reserve':\(l&&!\/\^zh\/\.test\(l\)\?'\/en\/reserve':''\)/);
-  assert.match(html, /location\.replace\(to\+location\.search\+location\.hash\)/, '保留 utm 參數');
+  assert.match(html, /langPref=\/\^ja\/\.test\(l\)\?'\/ja':\(l&&!\/\^zh\/\.test\(l\)\?'\/en':''\)/);
+  assert.match(html, /if\(host\)\{/, 'venue 與語系同一支腳本');
   assert.doesNotMatch(htmlEn, /reserve_lang_auto/);
   assert.doesNotMatch(htmlJa, /reserve_lang_auto/);
   // 實際執行導向腳本：模擬各種瀏覽器語言與來源
@@ -77,6 +73,7 @@ test('reservation page ships in all three site locales with hreflang and the sam
     const store = new Map(stored ? [['reserve_lang_auto', stored]] : []);
     const replaced = [];
     vm.runInNewContext(redirectScript, {
+      URLSearchParams,
       location: { pathname: path, origin: 'https://www.emoji.tw', search, hash, replace: to => replaced.push(to) },
       document: { referrer },
       navigator: { languages, language },
@@ -95,6 +92,10 @@ test('reservation page ships in all three site locales with hreflang and the sam
   assert.equal(run({ languages: ['en-US'], language: 'en-US', stored: '1' }), null, '本次已導過（例如手動切回中文）不再跳');
   assert.equal(run({ languages: ['en-US'], language: 'en-US', search: '?utm_source=line', hash: '#x' }), '/en/reserve?utm_source=line#x', '保留查詢參數');
   assert.equal(run({ languages: ['en-US'], language: 'en-US', path: '/en/reserve' }), null, '只在中文入口頁作用');
+  assert.equal(run({ languages: ['en-US'], language: 'en-US', search: '?venue=CAFE&utm_source=line' }), 'https://atcafe.emoji.tw/en/book?venue=CAFE&utm_source=line', '外語＋venue 直接進品牌英文預約頁');
+  assert.equal(run({ languages: ['ja-JP'], language: 'ja-JP', search: '?venue=BAR' }), 'https://3am.emoji.tw/ja/book?venue=BAR');
+  assert.equal(run({ languages: ['zh-TW'], language: 'zh-TW', search: '?venue=3am' }), 'https://3am.emoji.tw/book?venue=3am', '別名 3am');
+  assert.equal(run({ languages: ['en-US'], language: 'en-US', search: '?venue=CAFE', referrer: 'https://www.emoji.tw/about' }), 'https://atcafe.emoji.tw/book?venue=CAFE', '站內切回中文時 venue 跟頁面語系');
   assert.match(fs.readFileSync(path.join(root, 'public/sitemap.xml'), 'utf8'), /https:\/\/www\.emoji\.tw\/en\/reserve[\s\S]*https:\/\/www\.emoji\.tw\/ja\/reserve/);
 });
 
@@ -245,14 +246,17 @@ test('現場人員（四位數密碼登入）的操作紀錄記姓名，不記 s
 });
 
 test('訂位以客人為出發：目的 → 日期 → 時段 → 人數（KK 11/7）', () => {
-  for (const [lang, page] of [['zh', html], ['en', htmlEn], ['ja', htmlJa]]) {
+  const bookZh = fs.readFileSync(path.join(root, 'public/brand-sites/at-cafe-book.html'), 'utf8');
+  const bookEn = fs.readFileSync(path.join(root, 'public/brand-sites/en/at-cafe-book.html'), 'utf8');
+  const bookJa = fs.readFileSync(path.join(root, 'public/brand-sites/ja/at-cafe-book.html'), 'utf8');
+  for (const [lang, page] of [['zh', bookZh], ['en', bookEn], ['ja', bookJa]]) {
     const iP = page.indexOf('id="purposeChips"'), iD = page.indexOf('id="dateChips"'), iT = page.indexOf('id="slotGroups"'), iN = page.indexOf('name="party_size"');
     assert.ok(iP > 0 && iP < iD && iD < iT && iT < iN, `${lang}：順序要是 目的→日期→時段→人數`);
     assert.match(page, /id="venueInfo"/, lang);
     assert.match(page, /<input name="date" type="date" required>/, `${lang}：仍保留日曆選更遠的日期`);
     assert.match(page, /<script defer src="\/menu-lib\.js"><\/script>\n<script defer src="\/reserve\.js">/, `${lang}：低消數字取自 MenuLib`);
   }
-  assert.match(html, /想做什麼？/); assert.match(htmlEn, /What brings you in\?/); assert.match(htmlJa, /ご利用目的/);
+  assert.match(bookZh, /想做什麼？/); assert.match(bookEn, /What brings you in\?/); assert.match(bookJa, /ご利用目的/);
   // 目的對應店別：咖啡→在咖啡；晚餐、小酌→三點水；工作、慶生、都可以→兩店。工作・讀書可訂到半夜（23:30），不列 00:00 後的深夜場（KK 11/7）
   assert.match(js, /&&!\(g\.k==='late'&&P==='work'\)/);
   assert.match(js, /\{k:'coffee',v:'CAFE'\},\{k:'work',v:'',noLate:true\},\{k:'meal',v:'BAR'\},\{k:'drinks',v:'BAR'\},\{k:'celebrate',v:''\},\{k:'any',v:''\}/);
@@ -292,5 +296,5 @@ test('訂位頁線稿 icon 只輔助、不取代文字（KK 11/7）', () => {
   assert.match(js, /prependIco\(c\.querySelector\('span'\),x\.k\)/, '目的按鈕：icon＋文字');
   assert.match(js, /prependIco\(h,g\.k\)/, '時段分組標題');
   assert.match(js, /'hero-art','0 0 220 96'/, '頁首插圖');
-  for (const page of [html, htmlEn, htmlJa]) assert.match(page, /\.ico\{[^}]*stroke:currentColor/);
+  assert.match(fs.readFileSync(path.join(root, 'public/brand-sites/booking.css'), 'utf8'), /\.bk-table \.ico \{[^}]*stroke: currentColor/);
 });

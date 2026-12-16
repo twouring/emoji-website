@@ -61,11 +61,13 @@ for (const dir of ['', 'en/', 'ja/']) {
   });
 }
 
-test('官網：訂位頁標明只開放在咖啡、三點水，並連到四個品牌的包場', () => {
+test('官網：訂位頁不收表單，改連四個品牌 /book', () => {
   for (const f of ['public/reserve.html', 'public/en/reserve.html', 'public/ja/reserve.html']) {
     const html = fs.readFileSync(f, 'utf8');
     assert.ok(html.includes('class="hint reserve-scope"'), f);
+    assert.ok(!html.includes('id="reserveForm"'), f + ' 不放訂位表單');
     for (const u of ['staysquare.emoji.tw', 'restbook.emoji.tw', 'atcafe.emoji.tw', '3am.emoji.tw']) assert.ok(html.includes(u), f + ' ' + u);
+    assert.ok(html.includes('/book'), f + ' 連品牌預約頁');
   }
   const js = fs.readFileSync('public/brand-sites/stay-square-shop.js', 'utf8');
   assert.match(js, /request_id: rid, kind: 'business', visibility: 'private', zone: form\.zone\.value/, '空間由 zone 決定，不寫死 3F');

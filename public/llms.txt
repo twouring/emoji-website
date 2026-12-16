@@ -41,7 +41,11 @@
 - 新創支援：[中文](https://www.emoji.tw/startup) · [English](https://www.emoji.tw/en/startup) · [日本語](https://www.emoji.tw/ja/startup)
 - 關於聚落：[中文](https://www.emoji.tw/about) · [English](https://www.emoji.tw/en/about) · [日本語](https://www.emoji.tw/ja/about)
 - 交通與抵達：[中文](https://www.emoji.tw/access) · [English](https://www.emoji.tw/en/access) · [日本語](https://www.emoji.tw/ja/access)
-- 線上訂位（在咖啡、三點水）：[中文](https://www.emoji.tw/reserve) · [English](https://www.emoji.tw/en/reserve) · [日本語](https://www.emoji.tw/ja/reserve)
+- 訂位入口（導向各品牌，官網不直接收訂位）：[中文](https://www.emoji.tw/reserve) · [English](https://www.emoji.tw/en/reserve) · [日本語](https://www.emoji.tw/ja/reserve)
+- 在咖啡訂位：https://atcafe.emoji.tw/book
+- 三點水訂位：https://3am.emoji.tw/book
+- 等等空間預約：https://staysquare.emoji.tw/book
+- 約書旅預約：https://restbook.emoji.tw/book
 - 企業識別 CIS：[中文](https://www.emoji.tw/cis/) · [English](https://www.emoji.tw/en/cis/) · [日本語](https://www.emoji.tw/ja/cis/)
 
 ## 聯絡

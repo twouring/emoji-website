@@ -25,8 +25,8 @@
       "url": "https://restbook.emoji.tw/"
     },
     {
-      "name": "Table reservations (at cafe, 3AM)",
-      "description": "在咖啡、三點水線上訂位。",
+      "name": "Brand bookings",
+      "description": "訂位請到各品牌網站。官網 /reserve 只導向品牌預約頁。",
       "url": "https://www.emoji.tw/reserve"
     },
     {
