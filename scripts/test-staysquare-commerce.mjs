@@ -36,14 +36,14 @@ test('開幕季區塊可購買，創始進駐標示 24 小時權益', () => {
   }
 });
 
-test('常駐方案保留單日 4 小時、12 小時與進駐月繳', () => {
+test('常駐方案保留自由席半日 6 小時、全日 12 小時與月票', () => {
   for (const dir of ['', 'en/', 'ja/']) {
     for (const file of [`public/brand-sites/${dir}stay-square-cis.html`, `public/brand-sites/${dir}stay-square-book.html`]) {
       const html = fs.readFileSync(file, 'utf8');
       const membership = file.includes('-book')
         ? html.match(/id="plan"[\s\S]*?<\/section>/)?.[0] || html
         : html.match(/id="membership"[\s\S]*?<\/section>/)?.[0] || '';
-      assert.match(membership, /data-plan="day_4h"/, file + ' 單日 4 小時');
+      assert.match(membership, /data-plan="day_4h"/, file + ' 自由席半日');
       assert.match(membership, /data-plan="day_12h"/, file + ' 單日 12 小時');
       assert.match(membership, /data-plan="resident"/, file + ' 進駐');
       assert.match(membership, /5,000/, file + ' 進駐為 NT$5,000');
@@ -100,7 +100,7 @@ for (const dir of ['', 'en/', 'ja/']) {
       assert.ok(any.includes('<script src="/sso-client.js" defer></script>\n<script src="/brand-sites/stay-square-shop.js" defer></script>'), page + ' 先載 SSO 再載購買腳本');
       assert.ok(any.includes('id="sq-login"') && any.includes('data-sq-flash'), page + ' 登入對話框與提示');
     }
-    let html = fs.readFileSync(`public/brand-sites/${dir}stay-square.html`, 'utf8');
+    let html = fs.readFileSync(`public/brand-sites/${dir}stay-square-cis.html`, 'utf8');
     assert.ok(html.includes('data-sq-login') && html.includes('id="member"'));
     for (const plan of ['month', 'quarter', 'year', 'year_promo']) assert.ok(!html.includes(`data-plan="${plan}"`), plan + ' 已停售（KK 11/19）');
     assert.doesNotMatch(html.replace(/<[^>]+>/g, ' '), /會籍/, '會籍改稱方案（KK 11/19）');

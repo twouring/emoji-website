@@ -12,7 +12,7 @@ const {
 const t0 = new Date('2026-07-01T10:00:00.000Z');
 
 test('PLAN_DURATION covers all plans', () => {
-  assert.equal(PLAN_DURATION.day_4h.hours, 4);
+  assert.equal(PLAN_DURATION.day_4h.hours, 6);
   assert.equal(PLAN_DURATION.day_12h.hours, 12);
   assert.equal(PLAN_DURATION.month.months, 1);
   assert.equal(PLAN_DURATION.quarter.months, 3);
@@ -23,7 +23,7 @@ test('PLAN_DURATION covers all plans', () => {
 test('endsAtAfterActivation day and month', () => {
   assert.equal(
     endsAtAfterActivation('day_4h', t0).toISOString(),
-    '2026-07-01T14:00:00.000Z'
+    '2026-07-01T16:00:00.000Z'
   );
   assert.equal(
     endsAtAfterActivation('month', t0).toISOString(),

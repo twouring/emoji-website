@@ -1703,7 +1703,7 @@ async function fulfillResidentInvoice(invoiceOrId) {
 }
 
 /* ---------- 交易通知信（失敗只記 log） ---------- */
-const PLAN_LABEL = { opening_unlimited: '開幕季單日不限時', founding_resident_month: '創始進駐方案 1 個月', founding_resident_year: '創始進駐方案 12 個月', day_4h: '單日 4 小時', day_12h: '單日 12 小時', resident: '進駐方案', month: '月會員', quarter: '季會員', year: '年會員', founding: '創始會員', year_promo: '開幕優惠 年會員 18 個月' };
+const PLAN_LABEL = { opening_unlimited: '開幕季單日不限時', founding_resident_month: '創始進駐方案 1 個月', founding_resident_year: '創始進駐方案 12 個月', day_4h: '自由席半日 6 小時', day_12h: '自由席全日 12 小時', resident: '自由席月票', month: '月會員', quarter: '季會員', year: '年會員', founding: '創始會員', year_promo: '開幕優惠 年會員 18 個月' };
 const fmtTaipei = d => d ? new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(d)) : '';
 const fmtTaipeiDate = d => d ? new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(d)) : '';
 const appKind = a => a.kind === 'business' ? '企業包場' : '社群活動';
@@ -1928,7 +1928,7 @@ app.use((req, res, next) => {
 });
 // 官網上的子品牌頁一律轉到各自的子品牌官網（KK 12/1）：/at-cafe、/3am、/stay-square、/rest-book（含 /en、/ja、結尾斜線、.html）
 // → https://<子網域>{,/en,/ja}；保留查詢字串（utm）。排在語系中介層之前，中文網址只跳一次。用 302，日後要改回不會被瀏覽器永久記住。
-const WWW_BRAND_PAGES = { 'at-cafe': 'atcafe.emoji.tw', '3am': '3am.emoji.tw', 'stay-square': 'staysquare.emoji.tw', 'rest-book': 'restbook.emoji.tw' };
+const WWW_BRAND_PAGES = { 'at-cafe': 'atcafe.emoji.tw', '3am': '3am.emoji.tw', 'stay-square': 'staysquare.emoji.tw', 'rest-book': 'staysquare.emoji.tw' };
 app.use((req, res, next) => {
   if ((req.method !== 'GET' && req.method !== 'HEAD') || ADMIN_MODE || String(req.hostname || '').toLowerCase() !== SITE_HOST) return next();
   const m = /^(?:\/(en|ja))?\/(at-cafe|3am|stay-square|rest-book)(?:\.html|\/)?$/.exec(req.path);
@@ -1960,6 +1960,18 @@ const withOpenAiAdsConsent = (html, slug) => {
 };
 app.use((req, res, next) => {
   const slug = BRAND_HOSTS[String(req.hostname || '').toLowerCase()];
+  // 約書旅站併入等等空間（KK 2026-12-16）：公開頁 302；API／後台／靜態檔不轉
+  if (slug === 'rest-book' && (req.method === 'GET' || req.method === 'HEAD')) {
+    const p = req.path || '/';
+    const pass = /^(?:\/api|\/auth|\/admin|\/brand-sites\/|\/assets\/|\/vendor\/|\/cis\/assets)/.test(p)
+      || p === '/pixel.js' || p === '/sso-client.js' || p === '/openai-ads-consent.js'
+      || /\.(?:css|js|mjs|map|webp|png|jpe?g|svg|ico|woff2?)$/i.test(p);
+    if (!pass) {
+      const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
+      const destPath = p.replace(/\/+$/, '') || '/';
+      return res.redirect(302, 'https://staysquare.emoji.tw' + destPath + qs);
+    }
+  }
   if (!slug) {
     // 官網上的模板原檔（未填菜單）不直接提供，導到對應子網域
     const m = /^\/brand-sites\/(at-cafe|3am|stay-square|rest-book)(?:\.html)?$/.exec(req.path);
