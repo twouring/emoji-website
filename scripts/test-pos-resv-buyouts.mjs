@@ -43,7 +43,7 @@ test('公開已通過的場地申請要列在對應品牌，待審公開不列',
 test('沒有申請單的活動依場地字串歸品牌', () => {
   const events = [
     { id: 'e_nye', title: '跨年', location: '言文字 emoji｜Stay Square｜台北市中正區重慶南路一段 11 號', starts_at: '2026-12-31T13:00:00Z', ends_at: '2026-12-31T17:00:00Z', capacity: 100, status: '報名中' },
-    { id: 'e_talk', title: 'scitalks', location: '等等空間共享活動區', starts_at: '2026-12-18T11:00:00Z', ends_at: '2026-12-18T13:00:00Z', capacity: 20, status: '報名中' },
+    { id: 'e_talk', title: 'scitalks', location: '三樓共享空間', starts_at: '2026-12-18T11:00:00Z', ends_at: '2026-12-18T13:00:00Z', capacity: 20, status: '報名中' },
     { id: 'e_lounge', title: '交換禮物', location: '約書旅交誼廳', starts_at: '2026-12-26T09:00:00Z', ends_at: '2026-12-26T13:00:00Z', capacity: 10, status: '預告' },
     { id: 'e_draft', title: '草稿', location: '等等空間', starts_at: '2026-12-20T11:00:00Z', ends_at: '2026-12-20T13:00:00Z', status: '草稿' },
     { id: 'e_addr', title: '只有地址', location: '台北市中正區重慶南路一段 11 號', starts_at: '2026-12-20T11:00:00Z', status: '報名中' },
