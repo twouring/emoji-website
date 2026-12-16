@@ -706,7 +706,8 @@ def topbar(lang, urls, current):
             f'<nav class="nav" aria-label="{t["nav_label"]}">{nav}</nav>{lang_switch(lang, urls)}</div></header>')
 
 
-EMAIL = {'at-cafe': 'contact+atcafe@emoji.tw', '3am': 'contact+3am@emoji.tw', 'stay-square': 'contact+staysquare@emoji.tw'}
+EMAIL = {'at-cafe': 'contact+atcafe@emoji.tw', '3am': 'contact+3am@emoji.tw',
+         'stay-square': 'contact+staysquare@emoji.tw', 'rest-book': 'contact+restbook@emoji.tw'}
 
 
 def footer(lang, slug=None):

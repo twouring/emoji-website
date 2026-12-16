@@ -44,9 +44,9 @@ BRANDS = {
 e = html.escape
 L = 'zh'  # 目前產生中的語系（build() 設定）
 CUR = ''  # 目前產生中的品牌 slug（包場表單用）
-# 各品牌對外信箱（KK 2026-12-17）；約書旅沒有專屬信箱，用母品牌 contact@
+# 各品牌對外信箱（KK 2026-12-17）
 EMAIL = {'at-cafe': 'contact+atcafe@emoji.tw', '3am': 'contact+3am@emoji.tw',
-         'stay-square': 'contact+staysquare@emoji.tw', 'rest-book': 'contact@emoji.tw'}
+         'stay-square': 'contact+staysquare@emoji.tw', 'rest-book': 'contact+restbook@emoji.tw'}
 SUB = ''  # 目前產生中的子頁（等等空間多頁站；其他站固定空字串）
 
 

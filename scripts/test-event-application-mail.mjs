@@ -65,11 +65,11 @@ test('worker sends due notifications with an idempotency key and records the pro
   const { q } = fakeQueue(rows);
   const sent = [];
   const send = async msg => { sent.push(msg); return { id: 'resend_1' }; };
-  assert.equal(await mail.deliverApplicationMailOnce(q, send, { origin: 'https://www.emoji.tw', replyTo: 'us@emoji.tw' }), true);
+  assert.equal(await mail.deliverApplicationMailOnce(q, send, { origin: 'https://www.emoji.tw', replyTo: 'contact@emoji.tw' }), true);
   assert.equal(await mail.deliverApplicationMailOnce(q, send, {}), false);
   assert.equal(sent.length, 1);
   assert.equal(sent[0].to, 'applicant@example.test');
-  assert.equal(sent[0].replyTo, 'us@emoji.tw');
+  assert.equal(sent[0].replyTo, 'contact@emoji.tw');
   assert.equal(sent[0].idempotencyKey, 'application-update/eau_1');
   assert.equal(rows[0].mail_state, 'sent');
   assert.equal(rows[0].mail_provider_id, 'resend_1');

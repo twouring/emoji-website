@@ -48,8 +48,8 @@ DB 未設定時伺服器優雅降級：靜態頁照常，`/api/*` 回 503。
 | `META_CAPI_TOKEN` | Meta Conversions API 存取權杖（Events Manager → 該 Pixel → 設定 → 產生存取權杖）；訂位成功由伺服器回傳 `Schedule` 事件（只送雜湊後 Email／手機），未設＝只靠瀏覽器 Pixel |
 | `META_CAPI_TEST_CODE` | 選填：Events Manager「測試事件」代碼，驗收時暫設，驗完移除 |
 | `RESEND_API_KEY` | Resend 交易通知信金鑰。設定後：場地活動申請送出時自動寄「[後台] 新申請」通知到 `NOTIFY_EMAIL`、寄收件確認給申請人，審核結果、會籍購買／到期、活動異動等信件亦由此寄出；未設時只記 log、不寄信，流程照常。寄件網域 `emoji.tw` 須先在 Resend 完成 DNS 驗證 |
-| `NOTIFY_EMAIL` | 後台通知信收件人（預設 `us@emoji.tw`），也是申請人回信的 Reply-To |
-| `MAIL_FROM` | 寄件人（預設 `言文字｜台灣人才聚落 <us@emoji.tw>`），網域須與 Resend 已驗證網域相同 |
+| `NOTIFY_EMAIL` | 後台通知信收件人（預設 `contact@emoji.tw`），也是申請人回信的 Reply-To |
+| `MAIL_FROM` | 寄件人（預設 `言文字｜台灣人才聚落 <contact@emoji.tw>`），網域須與 Resend 已驗證網域相同 |
 | `RESEND_WEBHOOK_SECRET` | Resend 送達／退信事件簽章（`whsec_...`），送至 `/api/email/webhook`；未設時該端點回 503 |
 | `STRIPE_SECRET_KEY` | Stripe 結帳；只使用 Emoji 言文字帳號 `acct_1Ts2y95NXMKDsl40`；未設時 `/api/checkout` 回 503 |
 | `TAPPAY_APP_ID` / `TAPPAY_APP_KEY` / `TAPPAY_PARTNER_KEY` / `TAPPAY_MERCHANT_ID` / `TAPPAY_ENV` | 桌邊 QR 點餐刷卡（TapPay Pay by Prime）；`TAPPAY_ENV` 為 `sandbox`（預設）或 `production`。缺任一項時 `/order` 顯示「請至櫃檯結帳」 |
