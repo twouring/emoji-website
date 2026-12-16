@@ -119,14 +119,19 @@ test('帳本夾：內用送單（在咖啡、三點水）多印一張點餐明�
  const {c,sent}=printContext();c.o={id:'tk_2',table_no:'A1',items:[{zh:'烏龍麵',qty:1,price:320,cat:'MAIN',venue:'BAR'}]};
  await vm.runInContext('printOrder(o);',c);assert.equal(sent.length,1,'補印出餐單不附明細');
 });
-test('點餐明細：本次價格與整桌未結累計明確分列', async () => {
+test('點餐明細：在咖啡列出服務費，小計為含服務費金額', async () => {
  const {c,texts}=printContext();
  c.o={id:'tk_abc123',table_no:'B1',placed_at:'now',items:[
   {zh:'黑糖牛乳',qty:1,price:180,cat:'BEVERAGE',venue:'CAFE',by:'小明'}]};
+ const spec=JSON.parse(JSON.stringify(vm.runInContext('orderSlipSpec(o)',c)));
+ const svc=spec.find(x=>x&&x.left==='服務費 10%'), sub=spec.find(x=>x&&x.left==='本次小計');
+ assert.ok(svc&&svc.right==='+18'&&svc.size===26&&svc.bold,'須印服務費金額');
+ assert.ok(sub&&sub.right==='198'&&sub.bold,'本次小計含 10% 服務費');
+ assert.ok(!spec.some(x=>x&&x.left==='整桌未結累計'),'加點單不印整桌累計');
  await vm.runInContext('ticketCanvas(orderSlipSpec(o))',c);
  const all=texts.join('').replace(/,/g,'');
- for(const t of ['桌 B1','□ 黑糖牛乳','180 × 1','本次小計','180','點餐：小明','用餐完請到櫃檯結帳，謝謝'])assert.ok(all.includes(t.replace(/,/g,'')),t+' 未印出：'+JSON.stringify(texts));
- for(const t of ['整桌未結累計','整桌未結應收','NT$360'])assert.ok(!all.includes(t),t+' 不該印：'+all);
+ for(const t of ['桌 B1','□ 黑糖牛乳','180 × 1','本次小計','198','服務費 10%','點餐：小明','用餐完請到櫃檯結帳，謝謝'])assert.ok(all.includes(t.replace(/,/g,'')),t+' 未印出：'+JSON.stringify(texts));
+ for(const t of ['整桌未結累計','整桌未結應收','NT$360','另加 10% 服務費，結帳時計算'])assert.ok(!all.includes(t),t+' 不該印：'+all);
 });
 test('自動出單佇列送單時附點餐明細', () => {
  assert.ok(src.includes('printOrder(claim.job,{auto:true,slip:true})'));
@@ -182,8 +187,9 @@ test('列印點餐明細（KK 11/5）：整桌已送出品項補印，排除未�
  assert.equal(vm.runInContext("tableSlipOrder({id:'x',table:'A1',lines:[{zh:'a',qty:1,price:1}]})",c),null,'沒送出的不印');
  c.cur={id:'cafe-slip',table:'A2',party_size:2,lines:[{line:1,zh:'在咖啡餐點',qty:1,price:500,cat:'MAIN',venue:'CAFE',placed_at:'t1',ticket:'k1'}]};
  const cafe=JSON.parse(JSON.stringify(vm.runInContext('orderSlipSpec(tableSlipOrder(cur))',c))), service=cafe.find(x=>x&&x.left==='服務費 10%'), subtotal=cafe.find(x=>x&&x.left==='整桌未結累計'), grand=cafe.find(x=>x&&x.left==='整桌未結應收');
- assert.ok(!service&&!subtotal,'在咖啡整桌明細不可列出未含服務費的小計或服務費拆項');
- assert.ok(grand&&grand.right==='NT$550'&&grand.size===38&&grand.bold,'在咖啡整桌明細只顯示含服務費後應收，金額須放大加粗');
+ assert.ok(!subtotal,'在咖啡整桌明細不列出未含服務費的累計');
+ assert.ok(service&&service.right==='+50'&&service.size===26&&service.bold,'在咖啡整桌明細須列出服務費 10% 與金額');
+ assert.ok(grand&&grand.right==='NT$550'&&grand.size===38&&grand.bold,'在咖啡整桌應收為含服務費後金額，須放大加粗');
  });
 
 test('左欄動作鍵一排不換行（KK 11/5）：grid 單列＋圖示', () => {

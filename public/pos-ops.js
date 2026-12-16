@@ -966,7 +966,7 @@ function kitchenTicketSpec(o,kind,total=1){
 }
 // 點餐明細（夾帳本夾給客人，KK 10/27 依樣張改版）：表頭桌號大字＋人數＋單號＋時間＋點餐人；
 // 每項「□ 品名」一行、下一行「單價 × 數量　小計」靠右；套餐內容與規格縮排各帶 □，送到一項劃一項。
-// 底部：在咖啡標「本次小計」與「整桌未結累計／應收」，避免加點單被誤讀為單筆合計；三點水沿用既有標示。
+// 底部：在咖啡列出「服務費 10%」，小計／應收數字為含服務費後金額；未含服務費的數字不當總額。
 // 整桌點餐明細（POS「列印點餐明細」）：這桌目前所有已送出、未取消的品項；合計規則同 lib/pos-kitchen-print.tableTotal
 /* 客人手機還沒送出的草稿：與 lib/table-orders.isDraft 同一套；明細、收據、結帳金額都不算（KK 12/4） */
 function posLineDraft(l){return !!l&&!l.order_id&&!l.cancelled&&!l.placed_at&&!l.served_at&&!l.credit_of&&l.by!=='櫃檯'&&l.by!=='官網'&&l.guest!=='posstaff00';}
@@ -996,18 +996,23 @@ function orderSlipSpec(o){
     if(opts.length)spec.push({kind:'wrap',text:'　'+opts.map(t=>'['+t+']').join(' '),size:20});
     spec.push('dash');
   }
-  const totalText=cafeSlip?'整桌未結應收':'合計',totalSize=cafeSlip?38:30,totalRowSize=cafeSlip?26:20;
-  // 在咖啡的整桌明細只顯示含 10% 服務費後的應收，避免把未含服務費的金額當成總額。
-  if(!(cafeSlip&&o.full))spec.push({kind:'row',left:o.full?`已送出 ×${count}`:cafeSlip?'本次小計':`本次 ×${count}`,right:num(total),size:cafeSlip?26:22,bold:true});
-  if(tt){
-    if(!(cafeSlip&&o.full)){
-      spec.push({kind:'row',left:cafeSlip?'整桌未結累計':'整桌小計',right:num(tt.amount),size:totalRowSize,bold:cafeSlip});
-      if(tt.service)spec.push({kind:'row',left:'服務費 10%',right:'+'+num(tt.service),size:totalRowSize,bold:cafeSlip});
-    }
-    spec.push({kind:'row',left:totalText,right:'NT$'+num(tt.total),size:totalSize,bold:true});
+  const charged=lines.map(l=>l.comp_reason?{...l,price:0}:l);
+  const computed=MenuLib.serviceCharge?MenuLib.serviceCharge(charged,{takeout}):null;
+  const svcAmt=tt&&tt.service!=null?Number(tt.service)||0:(computed?Number(computed.amount)||0:0);
+  const due=tt&&tt.total!=null?Number(tt.total):total+svcAmt;
+  if(cafeSlip){
+    if(o.full)spec.push({kind:'row',left:`已送出 ×${count}`,right:'',size:26,bold:true});
+    if(svcAmt)spec.push({kind:'row',left:'服務費 10%',right:'+'+num(svcAmt),size:26,bold:true});
+    spec.push({kind:'row',left:o.full?'整桌未結應收':'本次小計',right:(o.full?'NT$':'')+num(due),size:o.full?38:26,bold:true});
   }else{
-    const svc=MenuLib.serviceCharge?MenuLib.serviceCharge(lines.map(l=>l.comp_reason?{...l,price:0}:l),{takeout}):null;
-    if(svc)spec.push({kind:'wrap',text:'另加 10% 服務費，結帳時計算',size:16});
+    spec.push({kind:'row',left:o.full?`已送出 ×${count}`:`本次 ×${count}`,right:num(total),size:22,bold:true});
+    if(tt){
+      spec.push({kind:'row',left:'整桌小計',right:num(tt.amount),size:20});
+      if(tt.service)spec.push({kind:'row',left:'服務費 10%',right:'+'+num(tt.service),size:20});
+      spec.push({kind:'row',left:'合計',right:'NT$'+num(tt.total),size:30,bold:true});
+    }else if(computed){
+      spec.push({kind:'wrap',text:'另加 10% 服務費，結帳時計算',size:16});
+    }
   }
   spec.push('dash');
   spec.push({kind:'center',text:'送到一項劃一項；加點會再印一張',size:16});
