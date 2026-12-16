@@ -14,6 +14,8 @@ const t0 = new Date('2026-07-01T10:00:00.000Z');
 test('PLAN_DURATION covers all plans', () => {
   assert.equal(PLAN_DURATION.day_4h.hours, 6);
   assert.equal(PLAN_DURATION.day_12h.hours, 12);
+  assert.equal(PLAN_DURATION.assigned_6h.hours, 6);
+  assert.equal(PLAN_DURATION.assigned_month.months, 1);
   assert.equal(PLAN_DURATION.month.months, 1);
   assert.equal(PLAN_DURATION.quarter.months, 3);
   assert.equal(PLAN_DURATION.year.months, 12);

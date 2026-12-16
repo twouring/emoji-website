@@ -181,7 +181,7 @@ test('header and footer partials guide to brand sites and never show 消費方�
     assert.doesNotMatch(h, /\/cis\/|Programs|聚落計畫|プログラム/);
     for (const html of [h, f]) {
       assert.doesNotMatch(html, /href="[^"]*\/system"|消費方式|>Membership<|会員プラン/);
-      for (const host of ['atcafe', '3am', 'staysquare', 'restbook']) assert.match(html, new RegExp(`href="https://${host}\\.emoji\\.tw${expect[lang].prefix}"`), `${lang} ${host}`);
+      for (const host of ['atcafe', '3am', 'staysquare']) assert.match(html, new RegExp(`href="https://${host}\\.emoji\\.tw${expect[lang].prefix}"`), `${lang} ${host}`);
     }
     assert.match(h, new RegExp(`href="${expect[lang].prefix}/#brands"[^>]*>\\s*${expect[lang].label}`));
     const positions = [`${expect[lang].prefix}/about"`, `${expect[lang].prefix}/#brands"`, `${expect[lang].prefix}/events"`, `${expect[lang].prefix}/access"`].map(href => h.indexOf(`href="${href}`));
@@ -388,22 +388,20 @@ test('homepages no longer ship #about section', () => {
   }
 });
 
-test('homepage is a village directory: hero, four brand cards linking out to each brand site, no consumption info (KK 2026-11-04)', () => {
+test('homepage is a village directory: hero, three brand cards linking out to each brand site, no consumption info (KK 2026-12-16)', () => {
   const site = { 'index.html': '', [path.join('en', 'index.html')]: '/en', [path.join('ja', 'index.html')]: '/ja' };
   for (const [rel, pre] of Object.entries(site)) {
     const html = fs.readFileSync(path.join(PUB, rel), 'utf8');
     assert.match(html, /<link rel="stylesheet" href="\/hub\.css">/);
     for (const id of ['top', 'brands', 'day', 'idea', 'community']) assert.match(html, new RegExp('id="' + id + '"'), rel + ' #' + id);
     assert.match(html, /class="vl-dir"/);
-    assert.equal((html.match(/<article class="vl-brand reveal"/g) || []).length, 4);
-    // CIS 順序：在咖啡 → 三點水 → 等等空間 → 約書旅，各自導到品牌官網並用品牌主標誌
-    const order = ['atcafe', '3am', 'staysquare', 'restbook'].map(h => html.indexOf(`class="vl-brand__go" href="https://${h}.emoji.tw${pre}"`));
+    assert.equal((html.match(/<article class="vl-brand reveal"/g) || []).length, 3);
+    // CIS 順序：在咖啡 → 三點水 → 等等空間（約書旅併入等等空間）
+    const order = ['atcafe', '3am', 'staysquare'].map(h => html.indexOf(`class="vl-brand__go" href="https://${h}.emoji.tw${pre}"`));
     assert.ok(order.every((n, i) => n > 0 && (!i || n > order[i - 1])), rel + ' brand order');
-    for (const slug of ['at-cafe', '3am', 'stay-square', 'rest-book']) assert.match(html, new RegExp(`/cis/brands/assets/${slug}/preview/logo-01\\.webp`));
+    for (const slug of ['at-cafe', '3am', 'stay-square']) assert.match(html, new RegExp(`/cis/brands/assets/${slug}/preview/logo-01\\.webp`));
     assert.match(html, /assets\/space\/atcafe-interior-2\.jpg/);   // 在咖啡改店內實拍（12/2）
     assert.doesNotMatch(html.slice(html.indexOf('id="brand-cafe"'), html.indexOf('id="brand-bar"')), /vl-brand__tag/, rel + ' 在咖啡實拍不標示意圖');
-    assert.match(html, /assets\/space\/restbook-interior\.jpg/);   // 約書旅改店內實拍（12/2）
-    assert.doesNotMatch(html.slice(html.indexOf('id="brand-book"'), html.indexOf('</article>', html.indexOf('id="brand-book"'))), /vl-brand__tag/, rel + ' 約書旅實拍不標示意圖');
     assert.match(html, /assets\/space\/staysquare-interior\.jpg/);   // 等等空間改店內實拍（12/2）
     assert.doesNotMatch(html.slice(html.indexOf('id="brand-stay"'), html.indexOf('</article>', html.indexOf('id="brand-stay"'))), /vl-brand__tag/, rel + ' 等等空間實拍不標示意圖');
     assert.match(html, new RegExp(`href="${pre}/events"`));

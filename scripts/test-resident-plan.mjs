@@ -8,7 +8,7 @@ const { PLAN_PRICE_TWD, SALE_PLANS, RESIDENT_TERM_MONTHS } = require('../lib/pla
 const server = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
 
 test('販售方案含開幕季、創始進駐與標準進駐方案', () => {
-  assert.deepEqual(SALE_PLANS, ['opening_unlimited', 'founding_resident_month', 'founding_resident_year', 'day_4h', 'day_12h', 'resident']);
+  assert.deepEqual(SALE_PLANS, ['opening_unlimited', 'founding_resident_month', 'founding_resident_year', 'day_4h', 'day_12h', 'assigned_6h', 'assigned_12h', 'assigned_month', 'resident']);
   assert.equal(PLAN_PRICE_TWD.opening_unlimited, 200);
   assert.equal(PLAN_PRICE_TWD.founding_resident_month, 3000);
   assert.equal(PLAN_PRICE_TWD.founding_resident_year, 30000);

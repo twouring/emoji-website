@@ -83,14 +83,14 @@ test('關鍵字：低消／服務費三語回覆與官網口徑一致，不搶�
   for (const l of ['zh', 'en', 'ja']) assert.match(line.T[l].help, /低消|minimum|最低料金/);
 });
 
-test('聚落卡：依台北時間標示營業中，24 小時的等等空間／約書旅永遠開著，文案同官網首頁', () => {
+test('聚落卡：依台北時間標示營業中，24 小時的等等空間永遠開著，文案同官網首頁', () => {
   const at = h => new Date(Date.UTC(2026, 10, 8, (h - 8 + 24) % 24, 0));
   const open = (card, l = 'zh') => card.contents.contents.slice(1).filter(b => /●/.test(b.body.contents[0].text)).map(b => b.header.contents[1].text.split(' ')[0]);
-  assert.deepEqual(open(line.hubCard({ now: at(10) })), ['在咖啡', '等等空間', '約書旅']);
-  assert.deepEqual(open(line.hubCard({ now: at(20) })), ['三點水', '等等空間', '約書旅']);
-  assert.deepEqual(open(line.hubCard({ now: at(5) })), ['等等空間', '約書旅']);
+  assert.deepEqual(open(line.hubCard({ now: at(10) })), ['在咖啡', '等等空間']);
+  assert.deepEqual(open(line.hubCard({ now: at(20) })), ['三點水', '等等空間']);
+  assert.deepEqual(open(line.hubCard({ now: at(5) })), ['等等空間']);
   const c = line.hubCard({ now: at(5) });
-  assert.equal(c.contents.type, 'carousel'); assert.equal(c.contents.contents.length, 5);
+  assert.equal(c.contents.type, 'carousel'); assert.equal(c.contents.contents.length, 4);
   assert.match(JSON.stringify(c), /今天 08:00 開門/); assert.match(JSON.stringify(c), /今天 18:00 開門/);
   assert.match(JSON.stringify(line.hubCard({ now: at(20) })), /明天 08:00 開門/);
   const home = readFileSync(path.join(root, 'public/index.html'), 'utf8'), en = readFileSync(path.join(root, 'public/en/index.html'), 'utf8');
@@ -249,7 +249,7 @@ test('Flex 與圖文選單：三語都有、postback 與按鈕標籤在 LINE 限
   }
   const spec = line.richMenuSpec('https://www.emoji.tw', {});
   assert.equal(spec.areas.length, 7);
-  assert.deepEqual(spec.areas.slice(0, 4).map(a => a.action.label), ['工作咖啡廳', '日式餐酒館', '書店貴賓室', '共享空間']);
+  assert.deepEqual(spec.areas.slice(0, 4).map(a => a.action.label), ['工作咖啡廳', '日式餐酒館', '工作閱讀', '共享空間']);
   const rm = readFileSync(path.join(root, 'public/line-richmenu.html'), 'utf8');
   for (const c of line.richMenuCells('https://www.emoji.tw')) { assert.ok(rm.includes(`>${c.zh}<`), c.zh); if (c.brand) assert.ok(rm.includes(`>${c.brand}<`), c.brand); }
   assert.equal(spec.areas.reduce((n, a) => n + a.bounds.width * a.bounds.height, 0), 2500 * 1686);

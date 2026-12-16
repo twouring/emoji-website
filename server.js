@@ -1703,7 +1703,7 @@ async function fulfillResidentInvoice(invoiceOrId) {
 }
 
 /* ---------- 交易通知信（失敗只記 log） ---------- */
-const PLAN_LABEL = { opening_unlimited: '開幕季單日不限時', founding_resident_month: '創始進駐方案 1 個月', founding_resident_year: '創始進駐方案 12 個月', day_4h: '自由席半日 6 小時', day_12h: '自由席全日 12 小時', resident: '自由席月票', month: '月會員', quarter: '季會員', year: '年會員', founding: '創始會員', year_promo: '開幕優惠 年會員 18 個月' };
+const PLAN_LABEL = { opening_unlimited: '開幕季單日不限時', founding_resident_month: '創始進駐方案 1 個月', founding_resident_year: '創始進駐方案 12 個月', day_4h: '自由席半日 6 小時', day_12h: '自由席全日 12 小時', assigned_6h: '指定席半日 6 小時', assigned_12h: '指定席全日 12 小時', assigned_month: '指定席月票', resident: '自由席月票', month: '月會員', quarter: '季會員', year: '年會員', founding: '創始會員', year_promo: '開幕優惠 年會員 18 個月' };
 const fmtTaipei = d => d ? new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(d)) : '';
 const fmtTaipeiDate = d => d ? new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(d)) : '';
 const appKind = a => a.kind === 'business' ? '企業包場' : '社群活動';
@@ -6538,7 +6538,10 @@ app.post('/api/me/plans/checkout', auth, requireDb, wrap(async (req, res) => {
       ? '創始進駐方案：一次付清 NT$3,000，付款後立即生效，效期 1 個月。'
       : plan === 'founding_resident_year'
         ? '創始進駐方案：一次付清 NT$30,000，付款後立即生效，效期 12 個月。'
-        : plan.startsWith('day_') ? '等等空間單日方案，首次進場啟用' : '會員可使用等等空間共享工作區、電話亭與自助吧（會議室另外租借）';
+        : plan === 'assigned_month'
+          ? '指定席月票：一次付清 NT$20,000，付款後立即生效，效期 1 個月。含公共區與個人席。'
+          : plan.startsWith('assigned_') ? '指定席單次票一般價，含同時段公共區與個人席；尖峰差額在首次入場時補收。首次進場啟用'
+          : plan.startsWith('day_') ? '等等空間自由席單次票，首次進場啟用' : '會員可使用等等空間公共區、電話亭與自助吧（會議室另外租借）';
   const session = await stripe.checkout.sessions.create({
     mode: 'payment',
     payment_method_types: ['card'],

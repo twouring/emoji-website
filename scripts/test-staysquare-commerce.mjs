@@ -44,7 +44,8 @@ test('常駐方案保留自由席半日 6 小時、全日 12 小時與月票', (
         ? html.match(/id="plan"[\s\S]*?<\/section>/)?.[0] || html
         : html.match(/id="membership"[\s\S]*?<\/section>/)?.[0] || '';
       assert.match(membership, /data-plan="day_4h"/, file + ' 自由席半日');
-      assert.match(membership, /data-plan="day_12h"/, file + ' 單日 12 小時');
+      assert.match(membership, /data-plan="day_12h"/, file + ' 自由席全日');
+      assert.match(membership, /data-plan="assigned_6h"/, file + ' 指定席半日');
       assert.match(membership, /data-plan="resident"/, file + ' 進駐');
       assert.match(membership, /5,000/, file + ' 進駐為 NT$5,000');
       assert.doesNotMatch(membership, /data-plan="opening_unlimited"/, file + ' 開幕季不佔常駐方案區');
@@ -104,7 +105,7 @@ for (const dir of ['', 'en/', 'ja/']) {
     assert.ok(html.includes('data-sq-login') && html.includes('id="member"'));
     for (const plan of ['month', 'quarter', 'year', 'year_promo']) assert.ok(!html.includes(`data-plan="${plan}"`), plan + ' 已停售（KK 11/19）');
     assert.doesNotMatch(html.replace(/<[^>]+>/g, ' '), /會籍/, '會籍改稱方案（KK 11/19）');
-    for (const plan of ['day_4h', 'day_12h', 'resident']) {
+    for (const plan of ['day_4h', 'day_12h', 'assigned_6h', 'assigned_12h', 'assigned_month', 'resident']) {
       const m = html.match(new RegExp(`data-plan="${plan}"[^>]*>[^<]*NT\\$([\\d,]+)<`));
       assert.ok(m, plan);
       assert.equal(Number(m[1].replace(/,/g, '')), PLAN_PRICE_TWD[plan], plan + ' 價格');
