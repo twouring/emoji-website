@@ -1,0 +1,567 @@
+/* at cafe CIS page (atcafe.emoji.tw/cis). Visual language from 在咖啡_CIS_品牌手冊.html v0.1; every rule is scoped to html.cis-at-cafe so other brands are unaffected.
+   Type floor: public pages need >=16px, so manual sizes under 16px are raised to 1rem and the social template canvases are drawn at 2x (no transform scaling). */
+@font-face{font-family:"Cubic11";src:url("https://cdn.jsdelivr.net/gh/ACh-K/Cubic-11@main/fonts/web/Cubic_11.woff2") format("woff2");font-display:swap}
+html.cis-at-cafe{
+  --paper:#FBF6EC; --cream:#F1E3C2; --cream-d:#E4CFA2;
+  --terra:#984C37; --terra-d:#6E3122; --roast:#2B1712; --coffee:#5A2E1E;
+  --coin:#F0C15C; --coin-d:#C98F2A;
+  --soda:#7CC6E0; --pink:#F4A9BE; --matcha:#9DBB72; --crt:#1A1210;
+  --px:"Cubic11","Noto Sans TC",monospace;
+  --hud:"Press Start 2P",monospace;
+  --vt:"VT323",monospace;
+  --sans:"Noto Sans TC",system-ui,-apple-system,"PingFang TC",sans-serif;
+  --step:steps(4,end);
+}
+html.cis-at-cafe .atc-m *,html.cis-at-cafe .atc-main *{box-sizing:border-box}
+html.cis-at-cafe{scroll-behavior:smooth}
+html.cis-at-cafe body{margin:0;background:var(--paper);color:var(--roast);font-family:var(--sans);line-height:1.75;font-size:1rem;
+  background-image:linear-gradient(rgba(152,76,55,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(152,76,55,.06) 1px,transparent 1px);
+  background-size:24px 24px}
+html.cis-at-cafe img{display:block;max-width:100%}
+html.cis-at-cafe a{color:inherit}
+html.cis-at-cafe .pwrap{max-width:1160px;margin:0 auto;padding:0 24px}
+html.cis-at-cafe .px{font-family:var(--px);letter-spacing:.04em}
+html.cis-at-cafe .hud{font-family:var(--hud);letter-spacing:0}
+html.cis-at-cafe .vt{font-family:var(--vt)}
+html.cis-at-cafe .spr{display:inline-block;line-height:0;image-rendering:pixelated}
+html.cis-at-cafe .spr svg{display:block}
+html.cis-at-cafe .topnav{position:sticky;top:0;z-index:50;background:var(--roast);color:var(--cream);border-bottom:4px solid var(--terra)}
+html.cis-at-cafe .topnav .pwrap{display:flex;align-items:center;gap:18px;height:54px;overflow-x:auto;scrollbar-width:none}
+html.cis-at-cafe .topnav .pbrand{display:flex;align-items:center;gap:8px;font-family:var(--px);font-size:16px;white-space:nowrap;text-decoration:none}
+html.cis-at-cafe .topnav nav{display:flex;gap:4px;margin-left:auto}
+html.cis-at-cafe .topnav nav a{font-family:var(--px);font-size:1rem;text-decoration:none;padding:6px 10px 6px 18px;position:relative;white-space:nowrap;color:var(--cream)}
+html.cis-at-cafe .topnav nav a::before{content:"▶";position:absolute;left:4px;top:7px;font-size:1rem;color:var(--coin);opacity:0}
+html.cis-at-cafe .topnav nav a:hover::before,html.cis-at-cafe .topnav nav a.on::before{opacity:1;animation:atc-blink .8s steps(1) infinite}
+html.cis-at-cafe .topnav nav a.on{color:var(--coin)}
+html.cis-at-cafe .cover{position:relative;background:var(--crt);color:var(--cream);overflow:hidden;min-height:620px;display:flex;align-items:center}
+html.cis-at-cafe .cover .stars i{position:absolute;width:4px;height:4px;background:var(--cream);opacity:.0;animation:atc-twinkle 3s steps(3) infinite}
+html.cis-at-cafe .crt::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px);animation:atc-flicker 6s steps(1) infinite}
+html.cis-at-cafe .cover .pwrap{position:relative;z-index:2;width:100%;display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding-top:70px;padding-bottom:70px}
+html.cis-at-cafe .cover .kicker{font-family:var(--hud);font-size:1rem;color:var(--coin);margin-bottom:22px}
+html.cis-at-cafe .cover h1{font-family:var(--px);font-size:clamp(56px,9vw,112px);line-height:1;margin:0 0 6px;color:#fff;text-shadow:6px 6px 0 var(--terra)}
+html.cis-at-cafe .cover .sub{font-family:var(--hud);font-size:clamp(16px,2vw,22px);color:var(--cream);margin-bottom:30px}
+html.cis-at-cafe .cover .doc{font-size:1rem;color:#cdb9a0;max-width:460px}
+html.cis-at-cafe .press{font-family:var(--hud);font-size:1rem;color:var(--coin);margin-top:34px;animation:atc-blink 1s steps(1) infinite}
+html.cis-at-cafe .load{margin-top:18px;width:300px;height:18px;border:3px solid var(--cream);padding:2px}
+html.cis-at-cafe .load b{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--coin) 0 10px,transparent 10px 12px);animation:atc-loadbar 3.2s steps(16) infinite}
+html.cis-at-cafe .cover-stage{position:relative;height:340px}
+html.cis-at-cafe .cover-stage .big-at{position:absolute;left:50%;top:10px;transform:translateX(-50%)}
+html.cis-at-cafe .cover-stage .pmoji{position:absolute;bottom:22px;left:0;animation:atc-walk 9s linear infinite}
+html.cis-at-cafe .cover-stage .pmoji .spr{animation:atc-bob .5s steps(1) infinite}
+html.cis-at-cafe .cover-stage .ground{position:absolute;left:0;right:0;bottom:0;height:22px;background:repeating-linear-gradient(90deg,var(--terra) 0 16px,var(--terra-d) 16px 32px);border-top:4px solid var(--coin)}
+html.cis-at-cafe section.chap{padding:88px 0 40px;scroll-margin-top:60px}
+html.cis-at-cafe .chap-head{display:flex;align-items:flex-end;gap:18px;margin-bottom:28px;flex-wrap:wrap}
+html.cis-at-cafe .chap-no{font-family:var(--hud);font-size:1rem;background:var(--terra);color:#fff;padding:10px 12px;box-shadow:4px 4px 0 var(--roast)}
+html.cis-at-cafe .chap-head h2{font-family:var(--px);font-size:clamp(28px,4vw,40px);margin:0;line-height:1.1}
+html.cis-at-cafe .chap-head .en{font-family:var(--hud);font-size:1rem;color:var(--terra);margin-left:auto;padding-bottom:6px}
+html.cis-at-cafe .lead{max-width:760px;font-size:16px;margin:0 0 28px}
+html.cis-at-cafe h3.sub{font-family:var(--px);font-size:22px;margin:44px 0 16px;display:flex;align-items:center;gap:10px}
+html.cis-at-cafe h3.sub::before{content:"";width:12px;height:12px;background:var(--terra);box-shadow:3px 3px 0 var(--roast)}
+html.cis-at-cafe .pnote{font-size:1rem;color:#7a6150}
+html.cis-at-cafe .box{background:#fff;border:3px solid var(--roast);box-shadow:6px 6px 0 var(--roast);padding:22px}
+html.cis-at-cafe .pgrid{display:grid;gap:22px}
+html.cis-at-cafe .g2{grid-template-columns:repeat(2,1fr)}
+html.cis-at-cafe .g3{grid-template-columns:repeat(3,1fr)}
+html.cis-at-cafe .g4{grid-template-columns:repeat(4,1fr)}
+@media (max-width:900px){html.cis-at-cafe .g3,html.cis-at-cafe .g4{grid-template-columns:repeat(2,1fr)}
+html.cis-at-cafe .cover .pwrap{grid-template-columns:1fr}}
+@media (max-width:560px){html.cis-at-cafe .g2,html.cis-at-cafe .g3,html.cis-at-cafe .g4{grid-template-columns:1fr}}
+html.cis-at-cafe .rv{opacity:0;transform:translateY(16px)}
+html.cis-at-cafe .rv.in{animation:atc-pxin .5s steps(5) forwards}
+html.cis-at-cafe .concept{display:grid;grid-template-columns:auto 1fr;gap:30px;align-items:center}
+html.cis-at-cafe .concept .eq{font-family:var(--px);font-size:clamp(30px,5vw,54px);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+html.cis-at-cafe .concept .eq em{font-style:normal;color:var(--terra)}
+html.cis-at-cafe .style-card{position:relative;padding:20px 20px 18px;border:3px solid var(--roast);background:#fff;box-shadow:6px 6px 0 var(--roast);transition:transform .12s steps(3)}
+html.cis-at-cafe .style-card:hover{transform:translate(-3px,-3px)}
+html.cis-at-cafe .style-card .tag{font-family:var(--hud);font-size:1rem;display:inline-block;padding:5px 7px;margin-bottom:10px;color:#fff}
+html.cis-at-cafe .style-card h4{font-family:var(--px);font-size:20px;margin:0 0 8px}
+html.cis-at-cafe .style-card p{margin:0;font-size:1rem}
+html.cis-at-cafe .style-card .use{margin-top:10px;font-size:1rem;color:#7a6150}
+html.cis-at-cafe .mix{display:flex;height:34px;border:3px solid var(--roast);margin-top:10px;font-family:var(--hud);font-size:1rem;color:#fff}
+html.cis-at-cafe .mix span{display:flex;align-items:center;padding:0 10px;white-space:nowrap;overflow:hidden}
+html.cis-at-cafe .charsheet{background:var(--crt);color:var(--cream);border:4px solid var(--cream);outline:4px solid var(--roast);padding:22px;font-size:1rem;position:relative}
+html.cis-at-cafe .charsheet h4{font-family:var(--hud);font-size:1rem;color:var(--coin);margin:0 0 16px}
+html.cis-at-cafe .charsheet dl{display:grid;grid-template-columns:110px 1fr;gap:8px 12px;margin:0}
+html.cis-at-cafe .charsheet dt{font-family:var(--hud);font-size:1rem;color:var(--soda);padding-top:4px}
+html.cis-at-cafe .charsheet dd{margin:0}
+html.cis-at-cafe .bar{height:12px;border:2px solid var(--cream);margin-top:6px;padding:1px;width:100%;max-width:220px}
+html.cis-at-cafe .bar b{display:block;height:100%;width:0;background:var(--pink);transition:width 1.2s steps(12)}
+html.cis-at-cafe .in .bar b{width:var(--v)}
+html.cis-at-cafe .at-evo{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
+@media (max-width:900px){html.cis-at-cafe .at-evo{grid-template-columns:repeat(3,1fr)}}
+html.cis-at-cafe .evo{background:#fff;border:3px solid var(--roast);padding:16px 10px 12px;text-align:center;position:relative}
+html.cis-at-cafe .evo:not(:last-child)::after{content:"▶";position:absolute;right:-14px;top:42%;font-size:1rem;color:var(--terra);z-index:2}
+html.cis-at-cafe .evo .stage{height:96px;display:flex;align-items:center;justify-content:center}
+html.cis-at-cafe .evo b{display:block;font-family:var(--px);font-size:1rem;margin-top:6px}
+html.cis-at-cafe .evo small{display:block;font-size:1rem;color:#7a6150;line-height:1.5;margin-top:4px}
+html.cis-at-cafe .spin{animation:atc-spin 4s linear infinite}
+html.cis-at-cafe .evo:hover .spin{animation-duration:1s}
+html.cis-at-cafe .flip{animation:atc-flip 1.6s steps(8) infinite}
+html.cis-at-cafe .bounce{animation:atc-bounce 1s steps(2) infinite}
+html.cis-at-cafe .icon-sheet{display:grid;grid-template-columns:repeat(7,1fr);gap:0;border:3px solid var(--roast);background:#fff}
+@media (max-width:900px){html.cis-at-cafe .icon-sheet{grid-template-columns:repeat(4,1fr)}}
+html.cis-at-cafe .ic{aspect-ratio:1;border-right:2px dashed var(--cream-d);border-bottom:2px dashed var(--cream-d);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;position:relative;cursor:pointer;transition:background .1s steps(2)}
+html.cis-at-cafe .ic:hover{background:var(--cream)}
+html.cis-at-cafe .ic:hover .spr{animation:atc-bounce .5s steps(2) infinite}
+html.cis-at-cafe .ic span{font-family:var(--px);font-size:1rem}
+html.cis-at-cafe .ic i{position:absolute;top:6px;left:8px;font-family:var(--hud);font-size:1rem;color:#b49a80;font-style:normal}
+html.cis-at-cafe .logos{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:22px}
+@media (max-width:900px){html.cis-at-cafe .logos{grid-template-columns:1fr}}
+html.cis-at-cafe .logo-tile{border:3px solid var(--roast);min-height:210px;display:flex;align-items:center;justify-content:center;position:relative;padding:28px}
+html.cis-at-cafe .logo-tile .cap{position:absolute;left:10px;bottom:8px;font-size:1rem;font-family:var(--px)}
+html.cis-at-cafe .lock{display:flex;align-items:center;gap:14px}
+html.cis-at-cafe .lock .badge{width:76px;height:76px;background:var(--terra);display:flex;align-items:center;justify-content:center;box-shadow:inset -5px -5px 0 var(--terra-d),inset 5px 5px 0 #b5664f;
+  clip-path:polygon(25% 0,75% 0,75% 6%,88% 6%,88% 12%,94% 12%,94% 25%,100% 25%,100% 75%,94% 75%,94% 88%,88% 88%,88% 94%,75% 94%,75% 100%,25% 100%,25% 94%,12% 94%,12% 88%,6% 88%,6% 75%,0 75%,0 25%,6% 25%,6% 12%,12% 12%,12% 6%,25% 6%)}
+html.cis-at-cafe .lock .words b{display:block;font-family:var(--px);font-size:34px;line-height:1}
+html.cis-at-cafe .lock .words span{font-family:var(--hud);font-size:1rem;color:var(--terra)}
+html.cis-at-cafe .sticker{transform:rotate(-6deg);background:#fff;border-radius:22px;padding:18px 22px;box-shadow:0 0 0 6px #fff,0 0 0 9px var(--roast),8px 10px 0 9px rgba(43,23,18,.25);text-align:center;transition:transform .15s steps(3)}
+html.cis-at-cafe .sticker:hover{transform:rotate(3deg) scale(1.05)}
+html.cis-at-cafe .chrome{font-family:var(--hud);font-size:22px;line-height:1.3;background:linear-gradient(180deg,#fff 0%,#dfe8ef 38%,#6f8396 50%,#cfe0ea 62%,#fff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(2px 2px 0 var(--roast))}
+html.cis-at-cafe .favs{display:flex;align-items:flex-end;gap:18px}
+html.cis-at-cafe .favs div{text-align:center;font-family:var(--hud);font-size:1rem;color:#7a6150}
+html.cis-at-cafe .favs .f{background:var(--terra);display:flex;align-items:center;justify-content:center;margin:0 auto 8px;border:2px solid var(--roast)}
+html.cis-at-cafe .pswatches{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+@media (max-width:900px){html.cis-at-cafe .pswatches{grid-template-columns:repeat(2,1fr)}}
+html.cis-at-cafe .psw{border:3px solid var(--roast);background:#fff;box-shadow:5px 5px 0 var(--roast);cursor:pointer;transition:transform .1s steps(2)}
+html.cis-at-cafe .psw:hover{transform:translate(-2px,-2px)}
+html.cis-at-cafe .psw .chip{height:96px;border-bottom:3px solid var(--roast);position:relative}
+html.cis-at-cafe .psw .chip::after{content:attr(data-copied);position:absolute;right:8px;top:8px;font-family:var(--hud);font-size:1rem;background:var(--roast);color:#fff;padding:4px;opacity:0}
+html.cis-at-cafe .psw.copied .chip::after{opacity:1}
+html.cis-at-cafe .psw .meta{padding:10px 12px}
+html.cis-at-cafe .psw b{font-family:var(--px);font-size:16px;display:block}
+html.cis-at-cafe .psw code{font-family:var(--hud);font-size:1rem}
+html.cis-at-cafe .psw small{display:block;font-size:1rem;color:#7a6150;margin-top:2px}
+html.cis-at-cafe .ratio{display:flex;height:46px;border:3px solid var(--roast);margin-top:26px;font-family:var(--hud);font-size:1rem}
+html.cis-at-cafe .ratio span{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+html.cis-at-cafe .type-row{display:grid;grid-template-columns:200px 1fr;gap:24px;padding:24px 0;border-bottom:2px dashed var(--cream-d);align-items:center}
+@media (max-width:700px){html.cis-at-cafe .type-row{grid-template-columns:1fr}}
+html.cis-at-cafe .type-row .lab b{font-family:var(--px);font-size:16px;display:block}
+html.cis-at-cafe .type-row .lab small{font-size:1rem;color:#7a6150;display:block}
+html.cis-at-cafe .type-row .spec{font-size:1rem;color:#7a6150;margin-top:6px}
+html.cis-at-cafe .pbtn{font-family:var(--px);font-size:16px;background:var(--terra);color:#fff;border:3px solid var(--roast);padding:12px 22px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;
+  box-shadow:inset -4px -4px 0 rgba(0,0,0,.22),inset 4px 4px 0 rgba(255,255,255,.22),5px 5px 0 var(--roast);transition:transform .08s steps(2),box-shadow .08s steps(2)}
+html.cis-at-cafe .pbtn:hover{transform:translate(-2px,-2px);box-shadow:inset -4px -4px 0 rgba(0,0,0,.22),inset 4px 4px 0 rgba(255,255,255,.22),7px 7px 0 var(--roast)}
+html.cis-at-cafe .pbtn:active{transform:translate(5px,5px);box-shadow:inset 4px 4px 0 rgba(0,0,0,.22)}
+html.cis-at-cafe .pbtn.alt{background:var(--cream);color:var(--roast)}
+html.cis-at-cafe .pbtn.coin{background:var(--coin);color:var(--roast)}
+html.cis-at-cafe .dialog{background:var(--crt);color:#fff;border:4px solid #fff;outline:4px solid var(--roast);padding:16px 20px 26px;font-family:var(--px);font-size:17px;line-height:1.7;position:relative;min-height:96px}
+html.cis-at-cafe .dialog .who{position:absolute;top:-18px;left:14px;background:var(--terra);border:3px solid #fff;padding:2px 10px;font-size:1rem}
+html.cis-at-cafe .dialog::after{content:"▼";position:absolute;right:14px;bottom:6px;font-size:1rem;color:var(--coin);animation:atc-bounce .6s steps(2) infinite}
+html.cis-at-cafe .price{display:inline-flex;align-items:center;gap:6px;font-family:var(--hud);font-size:1rem;background:var(--roast);color:var(--coin);padding:7px 10px 7px 7px;border:2px solid var(--coin);cursor:pointer;position:relative;user-select:none}
+html.cis-at-cafe .price .spr{transition:transform .3s}
+html.cis-at-cafe .price:hover .spr{animation:atc-flip .6s steps(6)}
+html.cis-at-cafe .pop{position:absolute;left:50%;top:-6px;font-family:var(--hud);font-size:1rem;color:var(--coin);pointer-events:none;animation:atc-popup .7s steps(7) forwards;text-shadow:2px 2px 0 var(--roast)}
+html.cis-at-cafe .hpbar{display:flex;align-items:center;gap:10px;font-family:var(--hud);font-size:1rem;margin:8px 0}
+html.cis-at-cafe .hpbar .bar{border-color:var(--roast);max-width:none;flex:1;height:16px}
+html.cis-at-cafe .hpbar .bar b{background:var(--terra)}
+html.cis-at-cafe .chip-tag{font-family:var(--hud);font-size:1rem;padding:6px 8px;border:2px solid var(--roast);display:inline-block;background:#fff;margin:0 6px 6px 0}
+html.cis-at-cafe .win{border:3px solid var(--roast);background:#fff;box-shadow:6px 6px 0 var(--roast)}
+html.cis-at-cafe .win .tb{display:flex;align-items:center;gap:8px;padding:6px 8px;background:linear-gradient(90deg,var(--soda),var(--pink));border-bottom:3px solid var(--roast);font-family:var(--vt);font-size:20px;line-height:1}
+html.cis-at-cafe .win .tb .dots{margin-left:auto;display:flex;gap:5px}
+html.cis-at-cafe .win .tb .dots i{width:16px;height:16px;border:2px solid var(--roast);background:#fff;display:block;box-shadow:inset -2px -2px 0 var(--cream-d)}
+html.cis-at-cafe .ticker{background:var(--roast);color:var(--coin);font-family:var(--px);font-size:1rem;white-space:nowrap;overflow:hidden;padding:8px 0;border-top:3px solid var(--terra);border-bottom:3px solid var(--terra)}
+html.cis-at-cafe .ticker div{display:inline-block;padding-left:100%;animation:atc-marquee 26s linear infinite}
+html.cis-at-cafe .sparkle{position:absolute;pointer-events:none;animation:atc-twinkle2 1.6s steps(3) infinite}
+html.cis-at-cafe .site{background:var(--paper);overflow:hidden;position:relative}
+html.cis-at-cafe .site-head{display:flex;align-items:center;gap:20px;padding:14px 26px;background:var(--paper);border-bottom:3px solid var(--roast)}
+html.cis-at-cafe .site-head .lg{display:flex;align-items:center;gap:10px}
+html.cis-at-cafe .site-head .lg b{font-family:var(--px);font-size:22px;line-height:1}
+html.cis-at-cafe .site-head .lg small{display:block;font-family:var(--hud);font-size:1rem;color:var(--terra);margin-top:4px}
+html.cis-at-cafe .site-head nav{display:flex;gap:6px;margin-left:auto}
+html.cis-at-cafe .site-head nav a{font-family:var(--px);font-size:1rem;text-decoration:none;padding:6px 8px 6px 18px;position:relative}
+html.cis-at-cafe .site-head nav a::before{content:"▶";position:absolute;left:3px;top:8px;font-size:1rem;color:var(--terra);opacity:0}
+html.cis-at-cafe .site-head nav a:hover::before{opacity:1;animation:atc-blink .7s steps(1) infinite}
+html.cis-at-cafe .site-head .pbtn{font-size:1rem;padding:8px 14px}
+@media (max-width:900px){html.cis-at-cafe .site-head nav{display:none}}
+html.cis-at-cafe .s-hero{display:grid;grid-template-columns:1fr 1fr;gap:34px;padding:44px 26px 54px;position:relative}
+@media (max-width:900px){html.cis-at-cafe .s-hero{grid-template-columns:1fr}}
+html.cis-at-cafe .s-hero .peyebrow{display:inline-block;font-family:var(--px);font-size:1rem;background:var(--terra);color:#fff;padding:5px 10px;box-shadow:3px 3px 0 var(--roast)}
+html.cis-at-cafe .s-hero h3{font-family:var(--px);font-size:clamp(48px,7vw,84px);line-height:1;margin:18px 0 4px;color:var(--roast);text-shadow:5px 5px 0 var(--cream-d)}
+html.cis-at-cafe .s-hero .at{font-family:var(--hud);font-size:16px;color:var(--terra)}
+html.cis-at-cafe .s-hero .dialog{margin:28px 0 24px;font-size:16px;min-height:88px}
+html.cis-at-cafe .s-hero .stats{display:grid;grid-template-columns:repeat(3,1fr);border:3px solid var(--roast);background:#fff;margin-top:26px}
+html.cis-at-cafe .s-hero .stats div{padding:10px 12px;border-right:2px dashed var(--cream-d)}
+html.cis-at-cafe .s-hero .stats div:last-child{border:0}
+html.cis-at-cafe .s-hero .stats b{display:block;font-family:var(--hud);font-size:1rem;color:var(--terra);margin-bottom:4px}
+html.cis-at-cafe .s-hero .stats span{font-size:1rem}
+html.cis-at-cafe .photo-frame{position:relative;border:4px solid var(--roast);box-shadow:8px 8px 0 var(--terra),8px 8px 0 3px var(--roast);background:#fff;padding:8px}
+html.cis-at-cafe .photo-frame img{width:100%;aspect-ratio:4/5;object-fit:cover}
+html.cis-at-cafe .photo-frame .item-tag{position:absolute;left:-14px;bottom:28px;background:var(--crt);color:#fff;border:3px solid #fff;outline:3px solid var(--roast);padding:8px 12px;font-family:var(--px);font-size:1rem}
+html.cis-at-cafe .photo-frame .item-tag small{display:block;font-family:var(--hud);font-size:1rem;color:var(--coin);margin-bottom:4px}
+html.cis-at-cafe .photo-frame .moji-run{position:absolute;bottom:-26px;left:0;animation:atc-walk 12s linear infinite;cursor:pointer}
+html.cis-at-cafe .photo-frame .moji-run .spr{animation:atc-bob .5s steps(1) infinite}
+html.cis-at-cafe .bubble{position:absolute;bottom:62px;left:6px;background:#fff;border:3px solid var(--roast);font-family:var(--px);font-size:1rem;padding:3px 8px;white-space:nowrap;opacity:0;transition:opacity .1s steps(1)}
+html.cis-at-cafe .moji-run.talk .bubble{opacity:1}
+html.cis-at-cafe .s-sec{padding:52px 26px;border-top:3px solid var(--roast)}
+html.cis-at-cafe .s-sec h4{font-family:var(--px);font-size:28px;margin:0 0 4px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+html.cis-at-cafe .s-sec h4 small{font-family:var(--hud);font-size:1rem;color:var(--terra)}
+html.cis-at-cafe .s-sec .desc{font-size:1rem;margin:0 0 26px;color:#5b4536}
+html.cis-at-cafe .sets{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+@media (max-width:900px){html.cis-at-cafe .sets{grid-template-columns:repeat(2,1fr)}}
+html.cis-at-cafe .set{background:#fff;border:3px solid var(--roast);box-shadow:5px 5px 0 var(--roast);position:relative;transition:transform .12s steps(3),box-shadow .12s steps(3);cursor:pointer}
+html.cis-at-cafe .set:hover{transform:translate(-4px,-6px);box-shadow:9px 11px 0 var(--roast)}
+html.cis-at-cafe .set::before{content:"▶";position:absolute;left:-22px;top:46%;color:var(--terra);font-size:16px;opacity:0}
+html.cis-at-cafe .set:hover::before{opacity:1;animation:atc-blink .6s steps(1) infinite}
+html.cis-at-cafe .set img{width:100%;aspect-ratio:1;object-fit:cover;border-bottom:3px solid var(--roast)}
+html.cis-at-cafe .set .b{padding:12px}
+html.cis-at-cafe .set .no{font-family:var(--hud);font-size:1rem;color:#b49a80}
+html.cis-at-cafe .set h5{font-family:var(--px);font-size:17px;margin:4px 0 6px}
+html.cis-at-cafe .set p{font-size:1rem;margin:0 0 10px;line-height:1.6;color:#5b4536}
+html.cis-at-cafe .set .row{display:flex;justify-content:space-between;align-items:center}
+html.cis-at-cafe .set .q{font-family:var(--px);font-size:1rem;padding:3px 7px;color:#fff}
+html.cis-at-cafe .levels{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding-top:70px}
+@media (max-width:900px){html.cis-at-cafe .levels{grid-template-columns:repeat(2,1fr)}}
+html.cis-at-cafe .levels .path{position:absolute;left:4%;right:4%;top:34px;height:8px;background:repeating-linear-gradient(90deg,var(--terra) 0 12px,transparent 12px 20px)}
+html.cis-at-cafe .levels .walker{position:absolute;top:-6px;left:2%;animation:atc-levelwalk 10s steps(40) infinite}
+html.cis-at-cafe .lv{background:#fff;border:3px solid var(--roast);padding:14px;position:relative}
+html.cis-at-cafe .lv::before{content:"";position:absolute;top:-46px;left:22px;width:20px;height:20px;background:var(--coin);border:3px solid var(--roast)}
+html.cis-at-cafe .lv .t{font-family:var(--hud);font-size:1rem;color:var(--terra)}
+html.cis-at-cafe .lv .st{font-family:var(--hud);font-size:1rem;color:#b49a80;display:block;margin:6px 0}
+html.cis-at-cafe .lv p{font-size:1rem;margin:0;line-height:1.6}
+html.cis-at-cafe .mapstage{display:grid;grid-template-columns:1.2fr 1fr;gap:28px}
+@media (max-width:900px){html.cis-at-cafe .mapstage{grid-template-columns:1fr}}
+html.cis-at-cafe .pxmap{position:relative;height:300px;border:3px solid var(--roast);background:#d9e7c9;overflow:hidden;
+  background-image:linear-gradient(#fff 0 0),linear-gradient(#fff 0 0),linear-gradient(#fff 0 0),linear-gradient(#fff 0 0);
+  background-size:100% 22px,100% 22px,26px 100%,26px 100%;background-position:0 70px,0 210px,30% 0,72% 0;background-repeat:no-repeat}
+html.cis-at-cafe .pxmap .stn{position:absolute;left:4%;top:104px;width:34%;height:90px;background:var(--soda);border:3px solid var(--roast);font-family:var(--px);font-size:1rem;display:flex;align-items:center;justify-content:center;box-shadow:inset -6px -6px 0 rgba(0,0,0,.12)}
+html.cis-at-cafe .pxmap .blk{position:absolute;background:var(--cream);border:3px solid var(--roast);box-shadow:inset -5px -5px 0 rgba(0,0,0,.08)}
+html.cis-at-cafe .pxmap .z10{position:absolute;left:30%;top:66px;font-family:var(--hud);font-size:1rem;background:var(--roast);color:var(--coin);padding:5px 6px}
+html.cis-at-cafe .pxmap .pin{position:absolute;left:60%;top:110px;text-align:center}
+html.cis-at-cafe .pxmap .pin .spr{animation:atc-bounce .8s steps(2) infinite}
+html.cis-at-cafe .pxmap .pin b{display:block;font-family:var(--px);font-size:1rem;background:#fff;border:2px solid var(--roast);padding:2px 6px;margin-top:4px}
+html.cis-at-cafe .pxmap .road{position:absolute;font-family:var(--px);font-size:1rem;color:#8a7766}
+html.cis-at-cafe .info dl{display:grid;grid-template-columns:96px 1fr;gap:10px 12px;margin:0;font-size:1rem}
+html.cis-at-cafe .info dt{font-family:var(--hud);font-size:1rem;color:var(--terra);padding-top:5px}
+html.cis-at-cafe .info dd{margin:0}
+html.cis-at-cafe .s-foot{background:var(--roast);color:var(--cream);padding:22px 26px;display:flex;justify-content:space-between;align-items:center;font-size:1rem;flex-wrap:wrap;gap:10px}
+html.cis-at-cafe .s-foot .hud{font-size:1rem;color:var(--coin)}
+html.cis-at-cafe .phone{width:300px;border:10px solid var(--roast);border-radius:34px;overflow:hidden;background:var(--paper);box-shadow:10px 10px 0 var(--terra);position:relative;height:610px;margin:0 auto}
+html.cis-at-cafe .phone .scr{height:100%;overflow:hidden;position:relative}
+html.cis-at-cafe .phone .ph-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:3px solid var(--roast)}
+html.cis-at-cafe .phone .ph-head b{font-family:var(--px);font-size:16px}
+html.cis-at-cafe .phone .ph-hero{padding:14px}
+html.cis-at-cafe .phone .ph-hero img{width:100%;height:190px;object-fit:cover;border:3px solid var(--roast)}
+html.cis-at-cafe .phone .ph-hero h5{font-family:var(--px);font-size:34px;margin:12px 0 0;line-height:1}
+html.cis-at-cafe .phone .ph-hero .hud{font-size:1rem;color:var(--terra)}
+html.cis-at-cafe .phone .ph-hero .mini{margin-top:12px;display:flex;gap:8px}
+html.cis-at-cafe .phone .ph-hero .mini span{font-family:var(--hud);font-size:1rem;border:2px solid var(--roast);padding:6px;background:#fff}
+html.cis-at-cafe .phone .tabbar{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--roast);border-top:4px solid var(--terra)}
+html.cis-at-cafe .phone .tabbar a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 10px;color:var(--cream);text-decoration:none;font-family:var(--px);font-size:1rem}
+html.cis-at-cafe .phone .tabbar a.on{background:var(--terra)}
+html.cis-at-cafe .phone .tabbar a.on .spr{animation:atc-bounce .6s steps(2) infinite}
+html.cis-at-cafe .phone .ph-ticker{font-size:1rem}
+html.cis-at-cafe .spec-table{width:100%;border-collapse:collapse;background:#fff;border:3px solid var(--roast);font-size:1rem}
+html.cis-at-cafe .spec-table th{font-family:var(--px);font-weight:400;text-align:left;background:var(--roast);color:var(--cream);padding:9px 10px;font-size:1rem}
+html.cis-at-cafe .spec-table td{padding:9px 10px;border-top:2px dashed var(--cream-d);vertical-align:top}
+html.cis-at-cafe .spec-table td:first-child{font-family:var(--px)}
+html.cis-at-cafe .demo{display:inline-block;min-width:60px}
+html.cis-at-cafe .tpl-row{display:flex;flex-wrap:wrap;gap:56px;align-items:flex-start}
+html.cis-at-cafe .tpl{display:flex;flex-direction:column;gap:20px;width:640px}
+html.cis-at-cafe .tpl.s{width:540px}
+html.cis-at-cafe .tpl .cap b{font-family:var(--px);font-size:32px;display:block}
+html.cis-at-cafe .tpl .cap small{font-family:var(--hud);font-size:16px;color:var(--terra);display:block;margin:8px 0}
+html.cis-at-cafe .tpl .cap p{font-size:26px;margin:8px 0 0;line-height:1.6;color:#5b4536}
+html.cis-at-cafe .cv{position:relative;overflow:hidden;border:6px solid var(--roast);box-shadow:12px 12px 0 var(--roast)}
+html.cis-at-cafe .cv.feed{width:640px;height:800px}
+html.cis-at-cafe .cv.story{width:540px;height:960px}
+html.cis-at-cafe .ph{position:absolute;object-fit:cover}
+html.cis-at-cafe .ph-slot{position:absolute;border:6px dashed rgba(43,23,18,.35);display:flex;align-items:center;justify-content:center;font-size:22px;color:rgba(43,23,18,.55);background:repeating-linear-gradient(45deg,rgba(152,76,55,.08) 0 16px,transparent 16px 32px);text-align:center;padding:8px}
+html.cis-at-cafe .fill{color:var(--terra)}
+html.cis-at-cafe .tl{position:absolute}
+html.cis-at-cafe .fa{background:var(--crt)}
+html.cis-at-cafe .fa .hudtop{left:0;right:0;top:0;padding:24px 28px;display:flex;justify-content:space-between;font-family:var(--hud);font-size:16px;color:var(--cream)}
+html.cis-at-cafe .fa .title{left:0;right:0;top:68px;text-align:center;font-family:var(--hud);font-size:30px;color:var(--coin);text-shadow:6px 6px 0 var(--terra);animation:atc-blink 1.2s steps(1) infinite}
+html.cis-at-cafe .fa .frame{left:60px;top:132px;width:520px;height:400px;border:8px solid var(--cream);box-shadow:0 0 0 6px var(--roast);overflow:hidden}
+html.cis-at-cafe .fa .frame img{width:100%;height:100%;object-fit:cover}
+html.cis-at-cafe .fa .dlg{left:28px;right:28px;bottom:28px;background:var(--crt);border:6px solid #fff;outline:6px solid var(--roast);color:#fff;padding:20px 24px;font-family:var(--px);font-size:26px;line-height:1.6}
+html.cis-at-cafe .fa .dlg .price{position:absolute;right:16px;top:-38px;font-size:18px}
+html.cis-at-cafe .fb{background:var(--cream)}
+html.cis-at-cafe .fb .t{left:32px;top:32px;font-family:var(--px);font-size:48px;line-height:1.1}
+html.cis-at-cafe .fb .t small{display:block;font-family:var(--hud);font-size:16px;color:var(--terra);margin-top:12px}
+html.cis-at-cafe .fb .g{left:32px;right:32px;top:160px;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+html.cis-at-cafe .fb .g div{background:#fff;border:6px solid var(--roast);position:relative}
+html.cis-at-cafe .fb .g img{width:100%;height:164px;object-fit:cover;border-bottom:4px solid var(--roast)}
+html.cis-at-cafe .fb .g b{display:block;font-family:var(--px);font-size:23px;padding:8px 12px 0}
+html.cis-at-cafe .fb .g span{display:block;font-family:var(--hud);font-size:16px;color:var(--terra);padding:4px 12px 12px}
+html.cis-at-cafe .fb .g .sel{outline:6px solid var(--coin);outline-offset:4px}
+html.cis-at-cafe .fb .g .sel::before{content:"▶";position:absolute;left:-12px;top:80px;font-size:24px;color:var(--terra);animation:atc-blink .7s steps(1) infinite;z-index:2}
+html.cis-at-cafe .fb .ft{left:32px;right:32px;bottom:24px;display:flex;justify-content:space-between;font-family:var(--hud);font-size:1rem}
+html.cis-at-cafe .fc{background:var(--terra);background-image:linear-gradient(rgba(255,255,255,.07) 4px,transparent 4px),linear-gradient(90deg,rgba(255,255,255,.07) 4px,transparent 4px);background-size:40px 40px}
+html.cis-at-cafe .fc .pcard{left:76px;top:52px;width:488px;height:692px;background:var(--paper);border:8px solid var(--roast);transform:rotate(-2.5deg);box-shadow:12px 12px 0 var(--roast);padding:20px}
+html.cis-at-cafe .fc .pcard .hd{display:flex;justify-content:space-between;font-family:var(--hud);font-size:16px;color:var(--terra)}
+html.cis-at-cafe .fc .pcard h6{font-family:var(--px);font-size:34px;margin:12px 0 16px;font-weight:400}
+html.cis-at-cafe .fc .pcard img{width:100%;height:300px;object-fit:cover;border:6px solid var(--roast)}
+html.cis-at-cafe .fc .pcard .tags{margin:16px 0 8px}
+html.cis-at-cafe .fc .pcard .chip-tag{font-size:1rem;padding:8px 10px}
+html.cis-at-cafe .fc .pcard p{font-size:22px;margin:0;line-height:1.5}
+html.cis-at-cafe .fc .pcard .price{position:absolute;right:20px;bottom:20px;font-size:18px}
+html.cis-at-cafe .vhs{background:#000}
+html.cis-at-cafe .vhs img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(1.15) contrast(1.05)}
+html.cis-at-cafe .vhs .ov{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35),transparent 30%,transparent 55%,rgba(0,0,0,.65))}
+html.cis-at-cafe .vhs .play{left:28px;top:28px;font-family:var(--vt);font-size:48px;color:#fff;text-shadow:4px 4px 0 #000}
+html.cis-at-cafe .vhs .rec{right:28px;top:32px;font-family:var(--vt);font-size:44px;color:#fff}
+html.cis-at-cafe .vhs .rec i{display:inline-block;width:20px;height:20px;background:#ff3b3b;border-radius:50%;margin-right:12px;animation:atc-blink 1s steps(1) infinite}
+html.cis-at-cafe .vhs .ttl{left:32px;right:32px;bottom:124px}
+html.cis-at-cafe .vhs .ttl .chrome{font-size:38px}
+html.cis-at-cafe .vhs .ttl b{display:block;font-family:var(--px);font-size:60px;color:#fff;text-shadow:6px 6px 0 var(--terra);line-height:1.15;margin-top:8px}
+html.cis-at-cafe .vhs .ts{left:32px;bottom:36px;font-family:var(--vt);font-size:44px;color:#fff;text-shadow:4px 4px 0 #000}
+html.cis-at-cafe .vhs .glitch{position:absolute;left:0;right:0;height:12px;background:rgba(255,255,255,.18);animation:atc-glitch 3.5s steps(1) infinite}
+html.cis-at-cafe .player .shot{position:absolute;inset:0;opacity:0;transition:opacity .25s steps(2)}
+html.cis-at-cafe .player .shot.on{opacity:1}
+html.cis-at-cafe .player .shot .cc{position:absolute;left:24px;right:24px;bottom:112px;font-family:var(--px);font-size:32px;color:#fff;background:rgba(26,18,16,.82);border:4px solid #fff;padding:16px 20px;line-height:1.5}
+html.cis-at-cafe .player .prog{position:absolute;left:20px;right:20px;top:20px;display:flex;gap:8px;z-index:3}
+html.cis-at-cafe .player .prog i{flex:1;height:8px;background:rgba(255,255,255,.35);position:relative;overflow:hidden}
+html.cis-at-cafe .player .prog i b{position:absolute;inset:0;width:0;background:#fff}
+html.cis-at-cafe .player .prog i.done b{width:100%}
+html.cis-at-cafe .player .prog i.on b{animation:atc-fillw 2.6s linear forwards}
+html.cis-at-cafe .player .tc{position:absolute;left:28px;bottom:32px;font-family:var(--vt);font-size:44px;color:#fff;z-index:3;text-shadow:4px 4px 0 #000}
+html.cis-at-cafe .player .shotno{position:absolute;right:28px;bottom:36px;font-family:var(--hud);font-size:16px;color:var(--coin);z-index:3}
+html.cis-at-cafe .st-prog{left:20px;right:20px;top:16px;display:flex;gap:8px}
+html.cis-at-cafe .st-prog i{flex:1;height:6px;background:rgba(255,255,255,.5)}
+html.cis-at-cafe .st-prog i:first-child{background:#fff}
+html.cis-at-cafe .sa{background:var(--terra);color:#fff}
+html.cis-at-cafe .sa .hd{left:28px;top:48px;font-family:var(--hud);font-size:20px;color:var(--coin)}
+html.cis-at-cafe .sa .day{left:28px;top:88px;font-family:var(--px);font-size:52px}
+html.cis-at-cafe .sa .hudbox{left:28px;right:28px;top:184px;background:var(--crt);border:6px solid #fff;padding:20px;font-size:22px}
+html.cis-at-cafe .sa .hudbox div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:2px dashed rgba(255,255,255,.2)}
+html.cis-at-cafe .sa .hudbox div:last-child{border:0}
+html.cis-at-cafe .sa .hudbox span{font-family:var(--hud);font-size:1rem;color:var(--soda);padding-top:8px}
+html.cis-at-cafe .sa .rec-it{left:28px;right:28px;top:412px;height:340px;border:6px solid #fff;overflow:hidden}
+html.cis-at-cafe .sa .rec-it img{width:100%;height:100%;object-fit:cover}
+html.cis-at-cafe .sa .rec-it b{position:absolute;left:0;bottom:0;background:var(--crt);font-family:var(--px);font-size:24px;padding:8px 16px}
+html.cis-at-cafe .sa .stk{left:80px;right:80px;bottom:60px;height:84px;border:4px dashed rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;font-size:22px}
+html.cis-at-cafe .sb{background:var(--cream)}
+html.cis-at-cafe .sb .q{left:0;right:0;top:68px;text-align:center;font-family:var(--px);font-size:52px}
+html.cis-at-cafe .sb .q small{display:block;font-family:var(--hud);font-size:16px;color:var(--terra);margin-top:12px}
+html.cis-at-cafe .sb .opt{top:240px;width:200px;height:300px;background:#fff;border:6px solid var(--roast);box-shadow:8px 8px 0 var(--roast);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+html.cis-at-cafe .sb .opt b{font-family:var(--px);font-size:28px}
+html.cis-at-cafe .sb .opt.l{left:36px}
+html.cis-at-cafe .sb .opt.r{right:36px}
+html.cis-at-cafe .sb .vs{left:0;right:0;top:364px;text-align:center;font-family:var(--hud);font-size:24px;color:var(--terra)}
+html.cis-at-cafe .sb .poll{left:56px;right:56px;top:592px;height:124px;border:4px dashed var(--roast);display:flex;align-items:center;justify-content:center;font-size:22px;background:rgba(255,255,255,.5)}
+html.cis-at-cafe .sb .mj{left:50%;bottom:44px;transform:translateX(-50%)}
+html.cis-at-cafe .sc{background:var(--crt);color:#fff}
+html.cis-at-cafe .sc .lb{left:0;right:0;top:80px;text-align:center;font-family:var(--hud);font-size:20px;color:var(--coin)}
+html.cis-at-cafe .sc .cd{left:0;right:0;top:132px;text-align:center;font-family:var(--hud);font-size:52px;letter-spacing:4px;color:#fff;text-shadow:6px 6px 0 var(--terra)}
+html.cis-at-cafe .sc .cdl{left:0;right:0;top:220px;text-align:center;font-family:var(--px);font-size:26px;color:var(--cream)}
+html.cis-at-cafe .sc .load{left:60px;right:60px;top:292px;width:auto;position:absolute;margin:0;border-color:#fff}
+html.cis-at-cafe .sc .img{left:80px;right:80px;top:380px;height:340px;border:6px solid #fff;overflow:hidden}
+html.cis-at-cafe .sc .img img{width:100%;height:100%;object-fit:cover}
+html.cis-at-cafe .sc .bt{left:0;right:0;bottom:60px;text-align:center;font-family:var(--px);font-size:26px;line-height:1.6}
+html.cis-at-cafe .pa{background:linear-gradient(160deg,#cdeefa 0%,#fbe3ec 55%,#fff6d6 100%)}
+html.cis-at-cafe .pa::before{content:"";position:absolute;inset:0;background-image:linear-gradient(45deg,rgba(255,255,255,.55) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.55) 75%),linear-gradient(45deg,rgba(255,255,255,.55) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.55) 75%);background-size:56px 56px;background-position:0 0,28px 28px;opacity:.5}
+html.cis-at-cafe .pa .ttl{left:0;right:0;top:48px;text-align:center}
+html.cis-at-cafe .pa .ttl .chrome{font-size:44px}
+html.cis-at-cafe .pa .ttl small{display:block;font-family:var(--px);font-size:26px;margin-top:8px}
+html.cis-at-cafe .pa .photo{left:48px;top:192px;width:300px;height:300px;border:8px solid #fff;outline:6px solid var(--roast);transform:rotate(-4deg);overflow:hidden}
+html.cis-at-cafe .pa .photo img{width:100%;height:100%;object-fit:cover}
+html.cis-at-cafe .pa .ticket{right:36px;top:236px;width:280px;background:#fff;border:6px solid var(--roast);padding:20px;transform:rotate(3deg);font-size:22px;line-height:1.55;
+  -webkit-mask:radial-gradient(circle 14px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 14px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat;
+  mask:radial-gradient(circle 14px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 14px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat}
+html.cis-at-cafe .pa .ticket b{font-family:var(--px);font-size:28px;display:block;margin-bottom:8px}
+html.cis-at-cafe .pa .prule{left:40px;right:40px;bottom:88px;font-size:22px;background:rgba(255,255,255,.8);border:4px solid var(--roast);padding:16px 20px;line-height:1.55}
+html.cis-at-cafe .pa .ft{left:0;right:0;bottom:28px;text-align:center;font-family:var(--hud);font-size:1rem}
+html.cis-at-cafe .pb{background:var(--paper)}
+html.cis-at-cafe .pb .ttl{left:36px;top:36px;font-family:var(--px);font-size:52px;line-height:1.1}
+html.cis-at-cafe .pb .ttl small{display:block;font-family:var(--hud);font-size:16px;color:var(--terra);margin-top:12px}
+html.cis-at-cafe .pb .slots{left:36px;right:36px;top:192px;display:grid;grid-template-columns:repeat(5,1fr);gap:16px;background:#fff;border:6px solid var(--roast);padding:24px;box-shadow:10px 10px 0 var(--roast)}
+html.cis-at-cafe .pb .slots i{aspect-ratio:1;border:4px dashed var(--cream-d);display:flex;align-items:center;justify-content:center;font-family:var(--hud);font-size:1rem;color:#c9b393;font-style:normal}
+html.cis-at-cafe .pb .slots i.got{border:4px solid var(--roast);background:var(--cream)}
+html.cis-at-cafe .pb .slots i.last{background:var(--terra);color:#fff;border:4px solid var(--roast)}
+html.cis-at-cafe .pb .msg{left:36px;right:36px;top:500px}
+html.cis-at-cafe .pb .msg .dialog{font-size:25px;padding:24px 28px 40px;min-height:0}
+html.cis-at-cafe .pb .ft{left:36px;right:36px;bottom:28px;display:flex;justify-content:space-between;font-family:var(--hud);font-size:1rem}
+html.cis-at-cafe .pc{background:#2f4a3a;color:#fff}
+html.cis-at-cafe .pc .snow i{position:absolute;top:-10px;width:10px;height:10px;background:#fff;animation:atc-snow linear infinite}
+html.cis-at-cafe .pc .ttl{left:0;right:0;top:44px;text-align:center}
+html.cis-at-cafe .pc .ttl small{display:block;font-family:var(--hud);font-size:18px;color:var(--coin)}
+html.cis-at-cafe .pc .ttl b{display:block;font-family:var(--px);font-size:56px;margin-top:16px;text-shadow:6px 6px 0 var(--terra)}
+html.cis-at-cafe .pc .photo{left:100px;right:100px;top:220px;height:340px;border:8px solid var(--cream);overflow:hidden}
+html.cis-at-cafe .pc .photo img{width:100%;height:100%;object-fit:cover}
+html.cis-at-cafe .pc .info{left:40px;right:40px;bottom:40px;font-size:23px;line-height:1.6;background:rgba(0,0,0,.35);border:4px solid var(--cream);padding:16px 20px}
+html.cis-at-cafe .ideas{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media (max-width:900px){html.cis-at-cafe .ideas{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){html.cis-at-cafe .ideas{grid-template-columns:1fr}}
+html.cis-at-cafe .idea{background:#fff;border:3px solid var(--roast);padding:14px 16px;position:relative;transition:transform .1s steps(2)}
+html.cis-at-cafe .idea:hover{transform:translate(-2px,-3px);box-shadow:5px 6px 0 var(--roast)}
+html.cis-at-cafe .idea .no{font-family:var(--hud);font-size:1rem;color:#b49a80}
+html.cis-at-cafe .idea h5{font-family:var(--px);font-size:17px;margin:6px 0 2px}
+html.cis-at-cafe .idea .en{font-family:var(--hud);font-size:1rem;color:var(--terra)}
+html.cis-at-cafe .idea p{font-size:1rem;margin:8px 0;line-height:1.6}
+html.cis-at-cafe .idea .meta{display:flex;flex-wrap:wrap;gap:6px}
+html.cis-at-cafe .idea .meta span{font-size:1rem;padding:2px 7px;border:2px solid var(--roast);background:var(--paper)}
+html.cis-at-cafe .idea .ex{font-size:1rem;color:#7a6150;border-top:2px dashed var(--cream-d);margin-top:10px;padding-top:8px}
+html.cis-at-cafe .idea.from::after{content:attr(data-from);position:absolute;right:10px;top:10px;font-size:1rem;background:var(--coin);border:2px solid var(--roast);padding:0 6px;font-family:var(--px)}
+html.cis-at-cafe .week{width:100%;border-collapse:collapse;background:#fff;border:3px solid var(--roast);font-size:1rem}
+html.cis-at-cafe .week th{background:var(--roast);color:var(--cream);font-family:var(--px);font-weight:400;padding:8px}
+html.cis-at-cafe .week td{border:2px dashed var(--cream-d);padding:10px 8px;vertical-align:top;text-align:center}
+html.cis-at-cafe .week td b{display:block;font-family:var(--px);font-size:1rem}
+html.cis-at-cafe .week td small{font-size:1rem;color:#7a6150}
+html.cis-at-cafe .week .lab{font-family:var(--hud);font-size:1rem;color:var(--terra);background:var(--paper)}
+html.cis-at-cafe .dd{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+@media (max-width:700px){html.cis-at-cafe .dd{grid-template-columns:1fr}}
+html.cis-at-cafe .dd .col{border:3px solid var(--roast);background:#fff}
+html.cis-at-cafe .dd .col h4{margin:0;padding:10px 14px;font-family:var(--hud);font-size:1rem;color:#fff}
+html.cis-at-cafe .dd ul{margin:0;padding:14px 18px 16px 34px;font-size:1rem}
+html.cis-at-cafe .dd li{margin:6px 0}
+html.cis-at-cafe footer.end{margin-top:80px;background:var(--crt);color:var(--cream);text-align:center;padding:50px 20px;position:relative;overflow:hidden}
+html.cis-at-cafe footer.end .hud{font-size:1rem;color:var(--coin)}
+html.cis-at-cafe footer.end p{font-size:1rem;color:#bba68c}
+@keyframes atc-blink{50%{opacity:0}}
+@keyframes atc-twinkle{0%,100%{opacity:0}50%{opacity:1}}
+@keyframes atc-twinkle2{0%,100%{opacity:0;transform:scale(.6)}50%{opacity:1;transform:scale(1)}}
+@keyframes atc-flicker{0%,96%,100%{opacity:1}97%{opacity:.6}98%{opacity:1}99%{opacity:.75}}
+@keyframes atc-loadbar{0%{width:0}80%,100%{width:100%}}
+@keyframes atc-walk{0%{transform:translateX(-80px)}100%{transform:translateX(calc(100% + 520px))}}
+@keyframes atc-bob{50%{transform:translateY(-3px)}}
+@keyframes atc-bounce{50%{transform:translateY(-5px)}}
+@keyframes atc-spin{to{transform:rotate(360deg)}}
+@keyframes atc-flip{0%{transform:scaleX(1)}50%{transform:scaleX(.1)}100%{transform:scaleX(1)}}
+@keyframes atc-pxin{to{opacity:1;transform:none}}
+@keyframes atc-marquee{to{transform:translateX(-100%)}}
+@keyframes atc-popup{0%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-30px)}}
+@keyframes atc-levelwalk{0%{left:2%}100%{left:90%}}
+@keyframes atc-fillw{to{width:100%}}
+@keyframes atc-glitch{0%,88%{top:-10%}89%{top:30%}91%{top:62%}93%{top:-10%}}
+@keyframes atc-snow{to{transform:translateY(420px)}}
+@media (prefers-reduced-motion:reduce){html.cis-at-cafe .atc-m *,html.cis-at-cafe .atc-main *,html.cis-at-cafe *::before,html.cis-at-cafe *::after{animation:none!important;transition:none!important}
+html.cis-at-cafe .rv{opacity:1;transform:none}}
+/* ---- page integration (shared CIS shell + kit sections), scoped to the at cafe CIS page ---- */
+html.cis-at-cafe{--paper:#FBF6EC;--cream:#F1E3C2;--cream-d:#E4CFA2;--terra:#984C37;--terra-d:#6E3122;--roast:#2B1712;--coffee:#5A2E1E;--coin:#F0C15C;--coin-d:#C98F2A;--soda:#7CC6E0;--pink:#F4A9BE;--matcha:#9DBB72;--crt:#1A1210;--px:"Cubic11","Noto Sans TC",monospace;--hud:"Press Start 2P",monospace;--vt:"VT323",monospace;--sans:"Noto Sans TC",system-ui,-apple-system,"PingFang TC",sans-serif;--ink:#2B1712;--ink-soft:#5b4536;--muted:#7a6150;--line:#E4CFA2;--card:#fff;--paper-alt:#F1E3C2;--brand:#984C37}
+html.cis-at-cafe[lang="ja"]{--px:"Cubic11","Noto Sans JP","Noto Sans TC",monospace;--sans:"Noto Sans JP","Noto Sans TC",system-ui,-apple-system,"Hiragino Sans",sans-serif}
+html.cis-at-cafe{overflow-x:clip}
+html.cis-at-cafe body{overflow-x:clip}
+html.cis-at-cafe .top{position:relative;background:var(--paper);border-bottom:3px solid var(--roast)}
+html.cis-at-cafe .top .home{font-family:var(--px)}
+html.cis-at-cafe .lang-switch{border:2px solid var(--roast);border-radius:0;background:#fff}
+html.cis-at-cafe .lang-switch a{font-family:var(--px)}
+html.cis-at-cafe .lang-switch a+a{border-left:2px solid var(--roast)}
+html.cis-at-cafe .lang-switch a[aria-current]{background:var(--roast);color:var(--cream)}
+html.cis-at-cafe .nav a{font-family:var(--px);border-radius:0}
+html.cis-at-cafe .nav a[aria-current]{background:var(--cream)}
+html.cis-at-cafe .topnav{min-width:0}
+html.cis-at-cafe .topnav .pwrap{max-width:none}
+/* kit sections */
+html.cis-at-cafe .atc-kit .sec{padding:72px 0 8px;scroll-margin-top:60px}
+html.cis-at-cafe .atc-kit .sec__head{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap;margin-bottom:24px}
+html.cis-at-cafe .atc-kit .sec__head .num{font-family:var(--hud);font-size:1rem;background:var(--terra);color:#fff;padding:10px 12px;box-shadow:4px 4px 0 var(--roast);line-height:1}
+html.cis-at-cafe .atc-kit .sec__head h2{font-family:var(--px);font-weight:400;font-size:clamp(28px,4vw,40px);line-height:1.1;letter-spacing:.02em;margin:0}
+html.cis-at-cafe .atc-kit .sec__head p{flex-basis:100%;max-width:760px;font-size:1rem;color:var(--roast);font-weight:400;margin:0}
+html.cis-at-cafe .atc-kit .names{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+html.cis-at-cafe .atc-kit .name{background:#fff;border:3px solid var(--roast);box-shadow:6px 6px 0 var(--roast);padding:20px;min-width:0}
+html.cis-at-cafe .atc-kit .name b{display:block;font-family:var(--px);font-weight:400;font-size:clamp(22px,2.4vw,28px);line-height:1.3;margin:6px 0 8px;overflow-wrap:anywhere}
+html.cis-at-cafe .atc-kit .name b.latin{font-family:var(--hud);font-size:1.15rem;color:var(--terra)}
+html.cis-at-cafe .atc-kit .name p{font-size:1rem;color:var(--ink-soft)}
+html.cis-at-cafe .atc-kit .name--wide{grid-column:1/-1;background:var(--crt);color:var(--cream);border-color:var(--roast)}
+html.cis-at-cafe .atc-kit .name--wide b{color:#fff}
+html.cis-at-cafe .atc-kit .name--wide p,html.cis-at-cafe .atc-kit .name--wide .label{color:#cdb9a0}
+html.cis-at-cafe .atc-kit .label{font-family:var(--hud);font-size:1rem;letter-spacing:0;text-transform:none;color:var(--terra);line-height:1.4}
+html.cis-at-cafe .atc-kit .pair{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:22px}
+html.cis-at-cafe .atc-kit .pair__item{background:var(--cream);border:3px solid var(--roast);padding:16px 18px}
+html.cis-at-cafe .atc-kit .pair__item p{font-size:1rem;margin:4px 0 0;color:var(--roast)}
+html.cis-at-cafe .atc-kit .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+html.cis-at-cafe .atc-kit .grid--logo .card:first-child{grid-column:span 2}
+html.cis-at-cafe .atc-kit .grid--3{grid-template-columns:repeat(5,minmax(0,1fr))}
+html.cis-at-cafe .atc-kit .card{background:#fff;border:3px solid var(--roast);box-shadow:5px 5px 0 var(--roast);display:flex;flex-direction:column;min-width:0;transition:transform .1s steps(2)}
+html.cis-at-cafe .atc-kit .card:hover{transform:translate(-2px,-2px)}
+html.cis-at-cafe .atc-kit .card__art{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;padding:18px;border-bottom:3px solid var(--roast)}
+html.cis-at-cafe .atc-kit .grid--3 .card__art{aspect-ratio:1;padding:0}
+html.cis-at-cafe .atc-kit .card__art--check{background-color:#fff;background-image:linear-gradient(45deg,var(--cream) 25%,transparent 25%,transparent 75%,var(--cream) 75%),linear-gradient(45deg,var(--cream) 25%,transparent 25%,transparent 75%,var(--cream) 75%);background-size:16px 16px;background-position:0 0,8px 8px}
+html.cis-at-cafe .atc-kit .card__art img{max-height:100%;max-width:100%;object-fit:contain}
+html.cis-at-cafe .atc-kit .grid--logo .card:first-child .card__art{aspect-ratio:auto;flex:1;min-height:220px}
+html.cis-at-cafe .atc-kit .card figcaption{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:12px 14px}
+html.cis-at-cafe .atc-kit .card figcaption span{display:block;min-width:0}
+html.cis-at-cafe .atc-kit .card figcaption i{display:block;font-style:normal;font-family:var(--hud);font-size:1rem;color:#b49a80;line-height:1.4}
+html.cis-at-cafe .atc-kit .card figcaption b{display:block;font-family:var(--px);font-weight:400;font-size:1rem;overflow-wrap:anywhere}
+html.cis-at-cafe .atc-kit .dl,html.cis-at-cafe .atc-kit .source em{font-family:var(--px);font-style:normal;font-size:1rem;background:var(--terra);color:#fff;border:3px solid var(--roast);padding:8px 14px;line-height:1.3;white-space:nowrap;max-width:100%;text-decoration:none;display:inline-flex;box-shadow:inset -3px -3px 0 rgba(0,0,0,.22),inset 3px 3px 0 rgba(255,255,255,.22),4px 4px 0 var(--roast);transition:transform .08s steps(2),box-shadow .08s steps(2)}
+html.cis-at-cafe .atc-kit .dl:hover,html.cis-at-cafe .atc-kit .source:hover em{transform:translate(-2px,-2px);background:var(--terra);color:#fff}
+html.cis-at-cafe .atc-kit .dl:active{transform:translate(4px,4px);box-shadow:inset 3px 3px 0 rgba(0,0,0,.22)}
+html.cis-at-cafe .atc-kit .pnote,html.cis-at-cafe .atc-kit .note{font-size:1rem;color:#7a6150;margin-top:14px}
+html.cis-at-cafe .atc-kit .source{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:#fff;border:3px solid var(--roast);box-shadow:6px 6px 0 var(--roast);padding:18px 20px;text-decoration:none}
+html.cis-at-cafe .atc-kit .source>span{min-width:0}
+html.cis-at-cafe .atc-kit .source b{display:block;font-family:var(--vt);font-size:24px;font-weight:400;overflow-wrap:anywhere;line-height:1.2}
+html.cis-at-cafe .atc-kit .source b+span{display:block;font-size:1rem;color:#7a6150}
+html.cis-at-cafe .foot{background:var(--crt);color:#bba68c;padding:28px 0 40px}
+html.cis-at-cafe .foot .pwrap,html.cis-at-cafe .foot .wrap{color:#bba68c}
+html.cis-at-cafe .foot a{border-bottom-color:#6e5a4a}
+html.cis-at-cafe footer.end{margin-top:80px;margin-bottom:0}
+/* interactive elements rendered as buttons */
+html.cis-at-cafe button.ic,html.cis-at-cafe button.psw{font:inherit;color:inherit;background:#fff;border-radius:0;text-align:left;padding:0;margin:0;-webkit-appearance:none;appearance:none}
+html.cis-at-cafe button.ic{background:#fff;border:0;border-right:2px dashed var(--cream-d);border-bottom:2px dashed var(--cream-d);width:100%}
+html.cis-at-cafe button.ic:hover{background:var(--cream)}
+html.cis-at-cafe button.ic:focus-visible,html.cis-at-cafe button.psw:focus-visible{outline:3px solid var(--coin);outline-offset:2px}
+html.cis-at-cafe button.psw{display:block;width:100%}
+html.cis-at-cafe .psw .chip,html.cis-at-cafe .psw .meta{display:block}
+html.cis-at-cafe .psw small{overflow-wrap:anywhere}
+/* larger type: let labels wrap instead of clipping */
+html.cis-at-cafe .mix,html.cis-at-cafe .ratio{height:auto;min-height:46px;flex-wrap:wrap}
+html.cis-at-cafe .mix span,html.cis-at-cafe .ratio span{min-width:max-content;flex-grow:1;padding:10px;line-height:1.3}
+html.cis-at-cafe .chap-head .en{line-height:1.3}
+html.cis-at-cafe .chap-no{line-height:1}
+html.cis-at-cafe .charsheet dl{grid-template-columns:minmax(0,auto) minmax(0,1fr)}
+html.cis-at-cafe .charsheet dt{line-height:1.4}
+html.cis-at-cafe .hpbar{flex-wrap:wrap}
+html.cis-at-cafe .hpbar .bar{min-width:120px}
+html.cis-at-cafe .s-hero .stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+html.cis-at-cafe .s-hero .stats div{border-right:2px dashed var(--cream-d);border-bottom:2px dashed var(--cream-d)}
+html.cis-at-cafe .s-hero .stats b{line-height:1.4}
+html.cis-at-cafe .info dl{grid-template-columns:minmax(0,auto) minmax(0,1fr)}
+html.cis-at-cafe .info dt{line-height:1.4}
+html.cis-at-cafe .lv .t,html.cis-at-cafe .lv .st{line-height:1.4}
+html.cis-at-cafe .spec-table{display:block;width:100%;min-width:0;overflow-x:auto}
+html.cis-at-cafe .spec-table td,html.cis-at-cafe .spec-table th{min-width:7em}
+html.cis-at-cafe .idea .en,html.cis-at-cafe .idea .no{display:block;line-height:1.4}
+html.cis-at-cafe .week{min-width:640px}
+html.cis-at-cafe .atc-main table th,html.cis-at-cafe .atc-main table td{letter-spacing:0}
+/* social templates: canvases are drawn at 2x so the type stays >=16px; narrow screens scroll inside the template */
+html.cis-at-cafe .tpl{max-width:100%;overflow-x:auto;overflow-y:hidden;padding:0 14px 14px 0}
+html.cis-at-cafe .tpl .cap{position:sticky;left:0;max-width:min(640px,calc(100vw - 50px))}
+html.cis-at-cafe .tpl.s .cap{max-width:min(540px,calc(100vw - 50px))}
+html.cis-at-cafe .cv{flex:none}
+html.cis-at-cafe .tpl-row>.rv[style]{min-width:0!important;max-width:100%}
+@media (max-width:900px){
+  html.cis-at-cafe .atc-kit .names{grid-template-columns:1fr 1fr}
+  html.cis-at-cafe .atc-kit .grid,html.cis-at-cafe .atc-kit .grid--3{grid-template-columns:1fr 1fr}
+  html.cis-at-cafe .atc-kit .grid--logo .card:first-child{grid-column:1/-1}
+}
+@media (max-width:600px){
+  html.cis-at-cafe .pwrap{padding:0 18px}
+  html.cis-at-cafe .atc-kit .names,html.cis-at-cafe .atc-kit .pair{grid-template-columns:1fr}
+  html.cis-at-cafe .atc-kit .grid--3{grid-template-columns:1fr 1fr}
+  html.cis-at-cafe .cover-stage{height:300px;overflow:hidden}
+  html.cis-at-cafe .load{width:100%;max-width:300px}
+  html.cis-at-cafe .at-evo{grid-template-columns:repeat(2,1fr)}
+  html.cis-at-cafe .icon-sheet{grid-template-columns:repeat(3,1fr)}
+  html.cis-at-cafe .phone{max-width:100%}
+  html.cis-at-cafe .site-head{flex-wrap:wrap;padding:14px}
+  html.cis-at-cafe .s-hero,html.cis-at-cafe .s-sec{padding-left:14px;padding-right:14px}
+  html.cis-at-cafe .photo-frame .item-tag{left:-6px}
+  html.cis-at-cafe .sets,html.cis-at-cafe .levels{grid-template-columns:1fr}
+  html.cis-at-cafe .set::before{display:none}
+  html.cis-at-cafe .s-foot{padding:18px 14px}
+  html.cis-at-cafe .logo-tile{padding:28px 14px 40px}
+  html.cis-at-cafe .favs{flex-wrap:wrap}
+  html.cis-at-cafe .box{padding:18px}
+}
+
+/* grid tracks: 1fr defaults to min-content, which the nowrap marquee would blow up; clamp every track and child */
+html.cis-at-cafe .pgrid>*,html.cis-at-cafe .sets>*,html.cis-at-cafe .levels>*,html.cis-at-cafe .ideas>*,html.cis-at-cafe .dd>*,html.cis-at-cafe .logos>*,html.cis-at-cafe .mapstage>*,html.cis-at-cafe .s-hero>*,html.cis-at-cafe .cover .pwrap>*,html.cis-at-cafe .concept>*,html.cis-at-cafe .pswatches>*{min-width:0}
+html.cis-at-cafe .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.cis-at-cafe .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+html.cis-at-cafe .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+html.cis-at-cafe .ticker{max-width:100%}
+html.cis-at-cafe .price{flex-wrap:nowrap;max-width:100%}
+@media (max-width:900px){html.cis-at-cafe .g3,html.cis-at-cafe .g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){html.cis-at-cafe .g2,html.cis-at-cafe .g3,html.cis-at-cafe .g4{grid-template-columns:minmax(0,1fr)}html.cis-at-cafe .concept{grid-template-columns:minmax(0,1fr)}html.cis-at-cafe .pgrid .box[style*="span 2"]{grid-column:auto!important}}
+html.cis-at-cafe .sticker .px{margin-top:6px}
+html.cis-at-cafe .phone .ph-hero .mini{flex-wrap:wrap}
+html.cis-at-cafe .icon-sheet{grid-template-columns:repeat(7,minmax(0,1fr))}
+html.cis-at-cafe .at-evo{grid-template-columns:repeat(6,minmax(0,1fr))}
+html.cis-at-cafe .ic>span:last-child,html.cis-at-cafe .evo b,html.cis-at-cafe .evo small{max-width:100%;padding:0 4px;text-align:center;overflow-wrap:anywhere;line-height:1.3}
+@media (max-width:900px){html.cis-at-cafe .icon-sheet{grid-template-columns:repeat(4,minmax(0,1fr))}html.cis-at-cafe .at-evo{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:600px){html.cis-at-cafe .icon-sheet{grid-template-columns:repeat(3,minmax(0,1fr))}html.cis-at-cafe .at-evo{grid-template-columns:repeat(2,minmax(0,1fr))}}
+html.cis-at-cafe .pxmap .road:not([style*="vertical"]){max-width:24%;line-height:1.2}
+html.cis-at-cafe .fc .pcard{height:auto;min-height:692px;padding-bottom:96px}
+html.cis-at-cafe .phone{height:660px}
+html.cis-at-cafe .set .row{gap:8px;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){html.cis-at-cafe *,html.cis-at-cafe *::before,html.cis-at-cafe *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}html.cis-at-cafe .rv{opacity:1;transform:none}html.cis-at-cafe .bar b{width:var(--v)}html.cis-at-cafe .player .shot.on{opacity:1}html.cis-at-cafe .cover-stage .moji{left:40%}html.cis-at-cafe .levels .walker{left:2%}}

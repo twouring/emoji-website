@@ -50,6 +50,7 @@ BRANDS = [
             "en": ("Daytime coffee", "Elephants meeting at the water’s edge. Cup sleeves, placemats, table signs."),
             "ja": ("昼のコーヒー", "水辺で出会う象たち。カップスリーブ、ランチョンマット、卓上サイン。"),
         }),
+        "updated": "2026-12-17",
         "primary": 1, "horizontal": 4,
         "logos": {
             "zh": ["圖形標＋英文＋中文 · 直式主標", "圖形標＋英文", "英文＋中文", "圖形標＋英文 · 橫式", "英文主標＋中文"],
@@ -710,9 +711,9 @@ EMAIL = {'at-cafe': 'contact+atcafe@emoji.tw', '3am': 'contact+3am@emoji.tw',
          'stay-square': 'contact+staysquare@emoji.tw', 'rest-book': 'contact+restbook@emoji.tw'}
 
 
-def footer(lang, slug=None):
+def footer(lang, slug=None, updated=UPDATED):
     t = T[lang]
-    return (f'<footer class="foot"><div class="wrap"><span>{MASTER[lang]} · {t["foot"]} {UPDATED}</span>'
+    return (f'<footer class="foot"><div class="wrap"><span>{MASTER[lang]} · {t["foot"]} {updated}</span>'
             f'<span><a href="{master_url(lang)}">{t["master_cis"]}</a> · <a href="{index_url(lang)}">{t["brands"]}</a> · {EMAIL.get(slug, 'contact@emoji.tw')}</span></div></footer>')
 
 
@@ -725,6 +726,8 @@ def asset_card(lang, slug, kind, i, src, label, solid):
 
 
 def brand_page(b, lang):
+    if b["slug"] == "at-cafe":
+        return at_cafe_page(b, lang)
     t, s = T[lang], b["slug"]
     urls = {l: brand_url(s, l) for l in LANGS}
     logos, avatars = files(s, "logo"), files(s, "avatar")
@@ -912,6 +915,90 @@ def brand_page(b, lang):
             f'<section class="sec" id="cases"><div class="wrap"><header class="sec__head"><span class="num">08</span><h2>{c["title"]}</h2>'
             f'<p>{c["p"]}</p></header><div class="rb-cases">{"".join(figs)}</div></div></section>')
     p += ["</main>", footer(lang, s), "</body></html>"]
+    return "".join(p)
+
+
+# ---------------------------------------------------------------------------
+# 在咖啡 at cafe：/cis 依《在咖啡 CIS 品牌手冊 v0.1》（2026-12，01–09 章）呈現。
+# 手冊內文抽成 tools/at_cafe_cis/body.html（{{key}} 佔位）＋ strings.json（zh 為手冊原文；en/ja 為翻譯），
+# 樣式 public/brand-sites/at-cafe-cis-manual.css 全部限定在 html.cis-at-cafe，互動 public/brand-sites/at-cafe-cis-manual.js。
+# 原有的名稱、標誌 5 款、頭像 5 款、AI 原始檔與母品牌關係保留在 #name #logo #avatar #source；
+# 舊版三色與使用原則改以手冊第 02、03、09 章為準，不再另列。
+# ---------------------------------------------------------------------------
+import json
+import re
+
+ATC_DIR = ROOT / "tools" / "at_cafe_cis"
+ATC_FONTS = ('<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">')
+ATC_KIT_NUM = ("A", "B", "C", "D")
+
+
+def _atc_text(v, lang):
+    """zh strings are copied from the manual's HTML verbatim (already escaped); translations are plain text."""
+    if lang == "zh":
+        return v
+    v = re.sub(r"&(?!(?:[a-zA-Z]+|#\d+|#x[0-9a-fA-F]+);)", "&amp;", v)
+    return v.replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def at_cafe_page(b, lang):
+    t, s = T[lang], b["slug"]
+    data = json.loads((ATC_DIR / "strings.json").read_text(encoding="utf-8"))
+    zh = data["zh"]
+    loc = data.get(lang, zh) if lang != "zh" else zh
+    strings = dict(zh["strings"]); strings.update(loc["strings"])
+    missing = [k for k in zh["strings"] if k not in loc["strings"]]
+    if lang != "zh" and missing:
+        raise SystemExit(f"at-cafe CIS {lang}: missing {len(missing)} strings, e.g. {missing[:5]}")
+    body = (ATC_DIR / "body.html").read_text(encoding="utf-8")
+    body = re.sub(r"\{\{(\w+)\}\}", lambda m: _atc_text(strings[m.group(1)], lang), body)
+    body = body.replace("https://atcafe.emoji.tw/brand-sites/", "/brand-sites/")
+    assert "{{" not in body
+    urls = {l: brand_url(s, l) for l in LANGS}
+    logos, avatars = files(s, "logo"), files(s, "avatar")
+    f = dict(zh=b["zh"], latin=b["latin"], logo_latin=b["logo_latin"], master=MASTER[lang], name=name(b, lang))
+    extra = (f'<style>:root{{--brand:{b["color"]}}}</style>{ATC_FONTS}'
+             '<link rel="stylesheet" href="/brand-sites/at-cafe-cis-manual.css">')
+    p = [head(lang, t["title"].format(**f), t["desc"].format(**f), urls, extra, "cis-at-cafe"), "<body>", topbar(lang, urls, s)]
+    # manual top menu + title screen
+    i = body.index('<main class="pwrap atc-main">')
+    p.append(body[:i])
+    p.append('<main class="pwrap atc-main"><div class="atc-kit">')
+    # A 名稱（含與母品牌的關係）
+    p.append(
+        f'<section class="sec" id="name"><header class="sec__head"><span class="num">{ATC_KIT_NUM[0]}</span><h2>{t["s_name"]}</h2>'
+        f'<p>{t["s_name_p"]}</p></header><div class="names">'
+        f'<div class="name"><span class="label">{t["n_zh"]}</span><b>{b["zh"]}</b><p>{t["n_zh_p"]}</p></div>'
+        f'<div class="name"><span class="label">{t["n_en"]}</span><b class="latin">{b["latin"]}</b><p>{t["n_en_p"].format(**f)}</p></div>'
+        f'<div class="name"><span class="label">{t["n_pair"]}</span><b>{t["n_pair_b"].format(**f)}</b><p>{t["n_pair_p"].format(**f)}</p></div>'
+        f'<div class="name name--wide"><span class="label">{t["n_master"]}</span><b>{t["n_master_b"].format(**f)}</b>'
+        f'<p>{t["n_master_p"]}</p></div></div></section>')
+    # B 標誌 5 款下載
+    cards = "".join(asset_card(lang, s, "logo", i, fn, lab, False) for i, (fn, lab) in enumerate(zip(logos, b["logos"][lang]), 1))
+    p.append(
+        f'<section class="sec" id="logo"><header class="sec__head"><span class="num">{ATC_KIT_NUM[1]}</span><h2>{t["s_logo"]}</h2>'
+        f'<p>{b["mark"][lang]}</p></header>'
+        f'<div class="pair"><div class="pair__item"><span class="label">{t["primary"]}</span><p>{t["primary_p"].format(n=b["primary"])}</p></div>'
+        f'<div class="pair__item"><span class="label">{t["narrow"]}</span><p>{t["narrow_p"].format(n=b["horizontal"])}</p></div></div>'
+        f'<div class="grid grid--logo">{cards}</div><p class="note">{t["logo_note"]}</p></section>')
+    # C 頭像 5 款下載
+    cards = "".join(asset_card(lang, s, "avatar", i, fn, lab, True) for i, (fn, lab) in enumerate(zip(avatars, b["avatars"][lang]), 1))
+    p.append(
+        f'<section class="sec" id="avatar"><header class="sec__head"><span class="num">{ATC_KIT_NUM[2]}</span><h2>{t["s_avatar"]}</h2>'
+        f'<p>{t["s_avatar_p"]}</p></header><div class="grid grid--3">{cards}</div></section>')
+    # D AI 原始檔
+    src = files(s, "source")[0]
+    p.append(
+        f'<section class="sec" id="source"><header class="sec__head"><span class="num">{ATC_KIT_NUM[3]}</span><h2>{t["s_source"]}</h2>'
+        f'<p>{t["s_source_p"]}</p></header>'
+        f'<a class="source" href="{A}/{s}/source/{u(src)}" download><span><b>{escape(src)}</b><span>{t["source_meta"]}</span></span><em>{t["dl_ai"]}</em></a></section>')
+    p.append('</div>')
+    p.append(body[i + len('<main class="pwrap atc-main">'):])
+    js = dict(loc["js"]) if lang != "zh" else zh["js"]
+    payload = json.dumps(js, ensure_ascii=False).replace("</", "<\\/")
+    p.append(f'<script type="application/json" id="atc-cis-data">{payload}</script>'
+             '<script src="/brand-sites/at-cafe-cis-manual.js" defer></script>')
+    p += [footer(lang, s, b.get("updated", UPDATED)), "</body></html>"]
     return "".join(p)
 
 
