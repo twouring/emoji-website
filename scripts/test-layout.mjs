@@ -395,6 +395,13 @@ test('homepage is a village directory: hero, three brand cards linking out to ea
     assert.match(html, /<link rel="stylesheet" href="\/hub\.css">/);
     for (const id of ['top', 'brands', 'day', 'idea', 'community']) assert.match(html, new RegExp('id="' + id + '"'), rel + ' #' + id);
     assert.match(html, /class="vl-dir"/);
+    assert.ok(html.includes(`href="${pre}/reserve" data-cta="home-reserve"`), rel);
+    assert.ok(html.includes(`class="vl-hero__loc" href="${pre}/access"`), rel);
+    assert.match(html, /class="vl-hero__image"[^>]*fetchpriority="high"/);
+    assert.match(html, /id="our-partners-list"/);
+    for (const id of ['cafe', 'bar', 'stay']) {
+      assert.ok(html.includes(`href="#brand-${id}"`) && html.includes(`id="brand-${id}"`), rel);
+    }
     assert.equal((html.match(/<article class="vl-brand reveal"/g) || []).length, 3);
     // CIS 順序：在咖啡 → 三點水 → 等等空間（約書旅併入等等空間）
     const order = ['atcafe', '3am', 'staysquare'].map(h => html.indexOf(`class="vl-brand__go" href="https://${h}.emoji.tw${pre}"`));

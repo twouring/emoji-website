@@ -6,9 +6,7 @@
 日系質感：大量留白、明體、細線、方角；配色照 CIS（紙、墨；黃只當底色、每屏至多一次；
 子品牌色只用在品牌標誌與色條，不和母品牌黃並置）。
 
-產出：public/{,en/,ja/}index.html 從 `<!-- HUB:START` 到最新消息區塊之前全部重寫
-（舊的活動場地／新創／FAQ 區塊一併移除），並改寫 <head> 的 title／description／OG／Twitter，
-JSON-LD 移除 Offer 與含價格的 FAQPage、加上四個子品牌 subOrganization。
+產出：public/{,en/,ja/}index.html 的 HUB:START 到 HUB:END、頁首 metadata 和 JSON-LD。
 改文案改這支再重跑，勿手改 HTML。公開頁只寫品牌不寫樓層（test-brand-copy 鎖定）。
 """
 import json, pathlib, re, sys
@@ -20,7 +18,7 @@ A = '/cis/brands/assets'
 # 子品牌固定順序（CIS）：在咖啡、三點水、等等空間、約書旅；start／end 為 0–32 時（27＝翌日 03:00）
 BRANDS = [
     dict(id='cafe', slug='at-cafe', host='atcafe.emoji.tw', no='01', color='#984C37', zh='在咖啡', latin='at cafe',
-         img='/assets/space/atcafe-interior-2.jpg', w=1500, h=1000, real=True, start=8, end=17),   # 店內實拍（12/2 使用者提供 IMG_3016：吧台＋座位），不標示意圖
+         img='/brand-sites/assets/atcafe/latte-1080.webp', w=1080, h=1350, real=True, start=9, end=18),
     dict(id='bar', slug='3am', host='3am.emoji.tw', no='02', color='#6B8FAB', zh='三點水', latin='3AM',
          img='/assets/space/1f-night.jpg', w=1400, h=867, start=18, end=27),
     dict(id='stay', slug='stay-square', host='staysquare.emoji.tw', no='03', color='#2B4064', zh='等等空間', latin='Stay Square',
@@ -36,11 +34,10 @@ T = {
   og_alt='言文字｜台北車站旁的人才聚落',
   ld_desc='言文字｜台灣人才聚落位於台北車站 Z10 出口斜對面，由在咖啡（at cafe）、三點水（3AM）與等等空間（Stay Square）組成；咖啡、深夜食堂、工作與閱讀各自經營、比鄰而居，並有社群活動與新創支援。',
   brand='<span class="keep">言文字｜台灣人才聚落</span> <span class="keep">Taiwan Talent Hub</span>',
-  tate='台北車站前　人才聚落',
+  reserve='立即預約', station='台北車站 Z10 出口斜對面', photo='在咖啡的吧台與靠牆座位',
   h1='生活，值得<span class="keep"><span class="swash">多寫一頁</span>。</span>',
-  lead='一杯咖啡、一場相遇、一段專注的時間。咖啡館、深夜食堂、工作與閱讀空間，各自獨立經營，聚在同一個街區。',
+  lead='一杯咖啡、一場相遇、一段專注的時間。<span>咖啡館、深夜食堂、工作與閱讀空間，</span>各自獨立經營，聚在同一個街區。',
   dir_label='聚落案內', dir_sub='Directory',
-  loc='台北市中正區重慶南路一段 11 號・台北車站 Z10 出口斜對面', access=('/access', '怎麼走'),
   note='在城市裡，留一點空白給生活。',
   roles={'cafe': '日式簡餐與工作咖啡', 'bar': '深夜食堂與餐酒館', 'stay': '工作、閱讀與公共區'},
   hours={'cafe': '09:00–18:00', 'bar': '18:00–翌日 03:00', 'stay': '24 小時'},
@@ -70,11 +67,10 @@ T = {
   og_alt='emoji — a talent hub by Taipei Main Station',
   ld_desc='emoji — Taiwan Talent Hub sits across from Exit Z10 of Taipei Main Station. It is a hub of three independently run brands — at cafe, 3AM and Stay Square — for coffee, late-night food, work and reading, with community events and startup support.',
   brand='emoji — Taiwan Talent Hub',
-  tate='',
+  reserve='Book now', station='Taipei Main Station · Exit Z10', photo='The counter and seats inside at cafe',
   h1='Make room for <span class="keep"><span class="swash">everyday stories</span>.</span>',
   lead='A coffee, a meeting, a stretch of focused time. A café, a late-night diner, and a work and reading space, each run on its own, gathered on one block.',
   dir_label='Directory', dir_sub='',
-  loc='No. 11, Sec. 1, Chongqing S. Rd · across from Exit Z10, Taipei Main Station', access=('/en/access', 'Directions'),
   note='Leave a little blank for living.',
   roles={'cafe': 'Japanese set meals & working coffee', 'bar': 'Late-night diner & bistro', 'stay': 'Work, reading and shared areas'},
   hours={'cafe': '09:00–18:00', 'bar': '18:00–03:00', 'stay': '24 hours'},
@@ -104,11 +100,10 @@ T = {
   og_alt='言文字｜台北駅そばの人材の集落',
   ld_desc='言文字｜台湾タレントハブは台北駅Z10出口の斜め向かいにある、在咖啡（at cafe）、三點水（3AM）、等等空間（Stay Square）の3ブランドからなる集落です。コーヒー、深夜食堂、仕事と読書をそれぞれが営み、コミュニティイベントやスタートアップ支援も行っています。',
   brand='言文字｜台湾タレントハブ',
-  tate='台北駅前　人材の集落',
+  reserve='予約する', station='台北駅 Z10 出口の斜め向かい', photo='在咖啡のカウンターとテーブル席',
   h1='生活には、<span class="keep">もう<span class="swash">一ページ</span>を。</span>',
   lead='一杯のコーヒー、ひとつの出会い、集中する時間。喫茶、深夜食堂、仕事と読書の空間。それぞれが独立して営み、ひとつの街区に集まっています。',
   dir_label='集落案内', dir_sub='Directory',
-  loc='台北市中正区重慶南路一段11号・台北駅Z10出口の斜め向かい', access=('/ja/access', '行き方'),
   note='街のなかに、暮らしの空白を残す。',
   roles={'cafe': '和定食とワーキングコーヒー', 'bar': '深夜食堂・ビストロ', 'stay': '仕事・読書・共用エリア'},
   hours={'cafe': '09:00〜18:00', 'bar': '18:00〜翌03:00', 'stay': '24時間'},
@@ -142,20 +137,19 @@ def brand_url(b, t):
 
 def directory(t):
     rows = ''.join(
-        f'<li><a href="#brand-{b["id"]}" style="--brand:{b["color"]}"><span class="vl-dir__no">{b["no"]}</span>'
-        f'<i aria-hidden="true"></i><b>{b["zh"]}<span lang="en">{b["latin"]}</span></b><small>{t["roles"][b["id"]]}</small></a></li>'
+        f'<li><a href="#brand-{b["id"]}"><span class="vl-dir__no">{b["no"]}</span>'
+        f'<b>{b["zh"]}<span lang="en">{b["latin"]}</span></b><small>{t["roles"][b["id"]]}</small>{ARROW}</a></li>'
         for b in BRANDS)
     sub = f'<span lang="en">{t["dir_sub"]}</span>' if t['dir_sub'] else ''
     return (f'<nav class="vl-dir" aria-label="{t["dir_label"]}"><p class="vl-dir__label">{t["dir_label"]}{sub}</p>'
             f'<ol>{rows}</ol></nav>')
 
 
-def card(b, t, lang, i):
-    load = 'decoding="async" fetchpriority="high"' if i == 0 else 'loading="lazy" decoding="async"'
+def card(b, t, lang):
     n = b['latin'] if lang == 'en' else b['zh']
     url = brand_url(b, t)
-    return (f'      <article class="vl-brand reveal" id="brand-{b["id"]}" style="--brand:{b["color"]}">\n'
-            f'        <a class="vl-brand__media" href="{url}" tabindex="-1" aria-hidden="true"><img src="{b["img"]}" alt="" width="{b["w"]}" height="{b["h"]}" {load}>{'' if b.get('real') else f'<span class="vl-brand__tag">{t["img_tag"]}</span>'}</a>\n'
+    return (f'      <article class="vl-brand reveal" id="brand-{b["id"]}">\n'
+            f'        <a class="vl-brand__media" href="{url}" tabindex="-1" aria-hidden="true"><img src="{b["img"]}" alt="" width="{b["w"]}" height="{b["h"]}" loading="lazy" decoding="async">{'' if b.get('real') else f'<span class="vl-brand__tag">{t["img_tag"]}</span>'}</a>\n'
             f'        <div class="vl-brand__body"><img class="vl-brand__logo" src="{A}/{b["slug"]}/preview/logo-01.webp" alt="{b["zh"]} {b["latin"]}" loading="lazy" decoding="async">'
             f'<p class="vl-brand__meta"><span class="vl-brand__no">{b["no"]}</span><span>{t["roles"][b["id"]]}</span></p>'
             f'<h3>{b["zh"]}<span lang="en">{b["latin"]}</span></h3><p class="vl-brand__copy">{t["copy"][b["id"]]}</p>'
@@ -178,24 +172,27 @@ def block(t, lang):
     steps = ''.join(f'<li><b>{a}</b><span>{b}</span></li>' for a, b in t['steps'])
     more = ''.join(f'<a class="vl-more__item" href="{h}">' + (f'<span class="vl-more__en" lang="en">{e}</span>' if e else '')
                    + f'<b>{a}</b><span>{d}</span>{ARROW}</a>' for h, a, e, d in t['more'])
-    cards = ''.join(card(b, t, lang, i) for i, b in enumerate(BRANDS))
-    tate = f'<p class="vl-tate" aria-hidden="true">{t["tate"]}</p>\n    ' if t['tate'] else ''
+    cards = ''.join(card(b, t, lang) for b in BRANDS)
     eye = lambda s: f'<span class="vl-eye">{s}</span>'
     return f'''<!-- HUB:START 由 tools/build-home-hub.py 產生，勿手改 -->
 <!-- ===== HERO：聚落 ===== -->
 <section class="vl-hero" id="top">
   <div class="wrap vl-hero__grid">
-    {tate}<div class="vl-hero__copy">
-      <div class="vl-hero__sheet">
-      <span class="cis-tape cis-tape--grid" aria-hidden="true"></span>
+    <div class="vl-hero__copy">
       <p class="vl-hero__brand">{t["brand"]}</p>
       <h1>{t["h1"]}</h1>
       <p class="vl-hero__lead">{t["lead"]}</p>
-      <p class="vl-hero__loc"><span>{t["loc"]}</span><a href="{t["access"][0]}">{t["access"][1]} →</a></p>
-      <img class="cis-stamp cis-stamp--seal" src="/cis/assets/moji/emoji-stamp.svg" alt="" width="96" height="96" aria-hidden="true">
+      <div class="vl-hero__actions">
+        <a class="btn btn--solid" href="{t["site"]}/reserve" data-cta="home-reserve">{t["reserve"]}{ARROW}</a>
+        <a class="vl-hero__loc" href="{t["site"]}/access"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>{t["station"]}</a>
       </div>
-      <p class="vl-hero__note">{t["note"]}</p>
     </div>
+    <figure class="vl-hero__photo">
+      <span class="cis-tape cis-tape--grid" aria-hidden="true"></span>
+      <img class="vl-hero__image" src="/assets/space/atcafe-interior-2.jpg" alt="{t["photo"]}" width="1500" height="1000" fetchpriority="high">
+      <figcaption>{t["note"]}</figcaption>
+      <img class="cis-stamp cis-stamp--seal" src="/cis/assets/moji/emoji-stamp.svg" alt="" width="96" height="96">
+    </figure>
     {directory(t)}
   </div>
 </section>
@@ -280,12 +277,8 @@ def main():
         s = p.read_text(encoding='utf-8')
         t = T[lang]
         a = s.index('<!-- HUB:START')
-        news = s.index('<section id="news"')
-        b = s.rindex('<!-- =====', a, news)          # 最新消息區塊的註解
-        cta = s.find('<!-- ===== CTA', a, news)        # en／ja 留有空的 CTA 註解
-        if cta != -1:
-            b = min(b, cta)
-        s = s[:a] + block(t, lang) + s[b:]
+        b = s.index('<!-- HUB:END -->', a) + len('<!-- HUB:END -->')
+        s = s[:a] + block(t, lang).rstrip() + s[b:]
         s = head_meta(s, t)
         s = json_ld(s, t)
         if '/hub.css' not in s:
