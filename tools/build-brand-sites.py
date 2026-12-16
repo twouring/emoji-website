@@ -257,11 +257,11 @@ ATC_SIZES = {'latte': (640, 1080, 1080, 640),
              'moji-wall-v2': (514, 804, 1000, 640), 'entrance': (514, 804, 1000, 640),
              'toast': _SQ, 'croissant': _SQ, 'vinyl-hero': (800, 1400, 1400, 800), 'vinyl-wall': (800, 1400, 1400, 800),
              'salmon': _SQ, 'fig': _SQ, 'onigiri': _SQ, 'soba': _SQ, 'yogurt': _SQ,
-             'set-salmon': _S45, 'set-fig': _S45, 'set-onigiri': _S45}
+             'set-salmon': _S45, 'set-fig': _S45}
 ATC_RATIO = {'latte': (1080, 1350),  'moji-wall-v2': (804, 1000),
              'entrance': (804, 1000), 'toast': (900, 900), 'croissant': (900, 900),
              'vinyl-hero': (1400, 1750), 'vinyl-wall': (1400, 1750), 'salmon': (900, 674), 'fig': (900, 674), 'onigiri': (900, 674), 'soba': (900, 674),
-             'yogurt': (900, 674), 'set-salmon': (854, 1066), 'set-fig': (854, 1066), 'set-onigiri': (854, 1066)}
+             'yogurt': (900, 674), 'set-salmon': (854, 1066), 'set-fig': (854, 1066)}
 ATC_OPEN, ATC_CLOSE = '09:00', '18:00'
 ATC_GEO = (25.046198, 121.51342)
 # 早午餐套餐（照片, 價格, 名稱 zh/en/ja, 內容 zh/en/ja）
@@ -274,10 +274,6 @@ ATC_SETS = [
      ('原味貝果，或換無花果半半奶油蜂蜜核桃貝果（+50）。趕時間的早上剛好。',
       'A plain bagel, or the fig, walnut & honey cream cheese bagel (+50). Right for a quick morning.',
       'プレーンベーグル、またはいちじく・くるみ・はちみつクリームチーズ（+50）。急ぐ朝にちょうどいい。')),
-    ('set-onigiri', 320, ('和風飯糰套餐', 'Japanese Onigiri Set', '和風おにぎりセット'),
-     ('鹽烤雞腿昆布飯糰（+20）。附沙拉與柴魚醬油冷豆腐。',
-      'Salt-grilled chicken & kombu onigiri (+20). With salad and chilled tofu.',
-      '塩焼きチキンと昆布のおにぎり（+20）。サラダと冷奴付き。')),
 ]
 # 單點早午餐（照片, 價格, 名稱）
 ATC_ALC = [
