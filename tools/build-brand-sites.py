@@ -44,6 +44,9 @@ BRANDS = {
 e = html.escape
 L = 'zh'  # 目前產生中的語系（build() 設定）
 CUR = ''  # 目前產生中的品牌 slug（包場表單用）
+# 各品牌對外信箱（KK 2026-12-17）；約書旅沒有專屬信箱，用母品牌 contact@
+EMAIL = {'at-cafe': 'contact+atcafe@emoji.tw', '3am': 'contact+3am@emoji.tw',
+         'stay-square': 'contact+staysquare@emoji.tw', 'rest-book': 'contact@emoji.tw'}
 SUB = ''  # 目前產生中的子頁（等等空間多頁站；其他站固定空字串）
 
 
@@ -186,7 +189,7 @@ def visit(hours_rows, slug):
   <div class="bs-visit">
     <div>
       <address>{e(ADDRESS[L])}<small>{e(small)}</small></address>
-      <dl>{rows}<div><dt>{t('電話', 'Phone', '電話')}</dt><dd><a href="{TEL_HREF}">{e(TEL_TEXT)}</a></dd></div><div><dt>Email</dt><dd><a href="mailto:us@emoji.tw">us@emoji.tw</a></dd></div>{ig_row}</dl>
+      <dl>{rows}<div><dt>{t('電話', 'Phone', '電話')}</dt><dd><a href="{TEL_HREF}">{e(TEL_TEXT)}</a></dd></div><div><dt>Email</dt><dd><a href="mailto:{EMAIL[slug]}">{EMAIL[slug]}</a></dd></div>{ig_row}</dl>
       <div class="bs-hero__actions"><a class="bs-btn bs-btn--line" href="{MAP}" target="_blank" rel="noopener">{t('Google 地圖', 'Google Maps', 'Google マップ')}</a><a class="bs-btn bs-btn--line" href="{www('/access')}">{t('交通與抵達方式', 'Directions', 'アクセス・行き方')}</a></div>
     </div>
     <iframe class="bs-map" src="https://www.google.com/maps?q=25.046198,121.51342&amp;hl={MAP_HL[L]}&amp;z=17&amp;output=embed" title="{e(b['zh'])} {e(b['en'])} {t('地圖位置', 'map location', '地図')}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
@@ -210,7 +213,7 @@ def footer_html(slug, dock):
     return f'''<footer class="bs-foot"><div class="wrap">
   <div class="bs-foot__grid">
     <div class="bs-foot__brand"><img src="/brand-sites/assets/{slug}-logo.webp" alt="{e(b['alt'][L])}" loading="lazy" decoding="async"></div>
-    <div><h4>{t('聯絡', 'Contact', 'お問い合わせ')}</h4><ul><li>{e(ADDRESS[L])}</li><li><a href="{TEL_HREF}">{e(TEL_TEXT)}</a></li><li><a href="mailto:us@emoji.tw">us@emoji.tw</a></li>{ig_li}</ul></div>
+    <div><h4>{t('聯絡', 'Contact', 'お問い合わせ')}</h4><ul><li>{e(ADDRESS[L])}</li><li><a href="{TEL_HREF}">{e(TEL_TEXT)}</a></li><li><a href="mailto:{EMAIL[slug]}">{EMAIL[slug]}</a></li>{ig_li}</ul></div>
     <div><h4>{t('更多', 'More', 'その他')}</h4><ul><li><a href="{www('')}">{t('言文字官網 emoji.tw', 'emoji.tw', '言文字公式サイト')}</a></li>{more_links}{'' if slug == 'rest-book' else f'<li><a href="{app_url()}">' + t('會員 App', 'Member app', '会員アプリ') + '</a></li>'}<li><a href="{www('/terms')}">{t('服務條款', 'Terms', '利用規約')}</a></li><li><a href="{www('/privacy')}">{t('隱私權政策', 'Privacy', 'プライバシー')}</a></li><li><a href="{www('/refund')}">{t('退費政策', 'Refunds', '返金ポリシー')}</a></li></ul></div>
   </div>
   <div class="bs-foot__bottom"><p class="bs-foot__legal">{legal}</p>{lang_switch(b['host'], ' bs-lang--foot')}</div>
@@ -335,7 +338,7 @@ def atc_jsonld(faqs, desc):
         'image': [root + 'brand-sites/assets/atcafe/vinyl-hero-1400.webp', root + 'brand-sites/assets/atcafe/set-salmon-854.webp',
                   root + 'brand-sites/assets/atcafe/entrance-1000.webp'],
         'logo': root + 'brand-sites/assets/at-cafe-logo.webp',
-        'telephone': TEL_HREF[4:], 'email': 'us@emoji.tw',
+        'telephone': TEL_HREF[4:], 'email': EMAIL['at-cafe'],
         'address': {'@type': 'PostalAddress', 'streetAddress': t('重慶南路一段 11 號', 'No. 11, Sec. 1, Chongqing S. Rd.', '重慶南路一段11号'),
                     'addressLocality': t('中正區', 'Zhongzheng Dist.', '中正区'), 'addressRegion': t('台北市', 'Taipei', '台北市'),
                     'postalCode': '100', 'addressCountry': 'TW'},
@@ -728,7 +731,7 @@ def sq_header(cta='membership'):
 
 def sq_footer():
     nav = ''.join(f'<li><a href="{sq_anchor(k)}">{e(x)}</a></li>' for k,x in sq_nav())
-    return f"""<footer class="sq-footer"><div class="sq-footer__in"><div><img src="/brand-sites/assets/stay-square-logo-h-white.webp" alt="Stay Square" loading="lazy"><p>{e(t('在台北車站旁，讓工作、相遇與下一段行程接得起來。','By Taipei Main Station, where work, meetings and the next thing connect.','台北駅のそばで、仕事と出会い、次の予定をつなぐ場所。'))}</p></div><nav><ul>{nav}</ul></nav><address><b>{e(t('來訪與洽詢','Visit & contact','アクセス・お問い合わせ'))}</b><span>{e(ADDRESS[L])}</span><a href="mailto:us@emoji.tw">us@emoji.tw</a><a href="{MAP}" target="_blank" rel="noopener">Google Maps</a></address></div><div class="sq-footer__legal"><p>© 2026 等等空間 Stay Square · {e(COMPANY[L])} · {parent_legal()}</p><nav class="lang-switch bs-lang sq-lang" aria-label="{t('語言','Language','言語を切り替え')}">{sq_langs()}</nav></div></footer>"""
+    return f"""<footer class="sq-footer"><div class="sq-footer__in"><div><img src="/brand-sites/assets/stay-square-logo-h-white.webp" alt="Stay Square" loading="lazy"><p>{e(t('在台北車站旁，讓工作、相遇與下一段行程接得起來。','By Taipei Main Station, where work, meetings and the next thing connect.','台北駅のそばで、仕事と出会い、次の予定をつなぐ場所。'))}</p></div><nav><ul>{nav}</ul></nav><address><b>{e(t('來訪與洽詢','Visit & contact','アクセス・お問い合わせ'))}</b><span>{e(ADDRESS[L])}</span><a href="mailto:{EMAIL['stay-square']}">{EMAIL['stay-square']}</a><a href="{MAP}" target="_blank" rel="noopener">Google Maps</a></address></div><div class="sq-footer__legal"><p>© 2026 等等空間 Stay Square · {e(COMPANY[L])} · {parent_legal()}</p><nav class="lang-switch bs-lang sq-lang" aria-label="{t('語言','Language','言語を切り替え')}">{sq_langs()}</nav></div></footer>"""
 
 def sq_scripts():
     return """<script src="/sso-client.js" defer></script>
@@ -773,7 +776,7 @@ def sq_venue():
     return body
 
 def sq_access():
-    body=sq_lead('access', 'Visit & contact',t('離台北車站\n再近一點。','A little closer to\nTaipei Main Station.','台北駅のすぐ、\nもう少し近くに。'),t('台北車站站前地下街 Z10 出口斜對面；捷運、台鐵、高鐵與客運轉乘都在步行範圍內。','Diagonally across from Exit Z10 of the Taipei Main Station underground mall; MRT, TRA, HSR and coach transfers are all within walking distance.','台北駅地下街 Z10 出口の斜め向かい。MRT、台鉄、高鉄、バスへの乗り換えも徒歩圏内です。'),True)+f"""<section class="sq-visit"><div><p class="sq-eyebrow">Find us</p><h2>{e(ADDRESS[L])}</h2><dl><div><dt>{e(t('捷運','MRT','MRT'))}</dt><dd>{e(t('循站內指標往站前地下街 Z 區，由 Z10 出口出站。','Follow signs in the station for the Z section of the underground mall and exit at Z10.','駅内の案内に従い、地下街 Z エリアの Z10 出口へ。'))}</dd></div><div><dt>{e(t('台鐵・高鐵','TRA · HSR','台鉄・高鉄'))}</dt><dd>{e(t('往站前地下街 Z 區，Z10 出口出站，步行約 3–5 分鐘。','Head for the Z section of the underground mall and exit at Z10, about a 3–5 minute walk.','地下街 Z エリアの Z10 出口へ。徒歩約3〜5分です。'))}</dd></div><div><dt>{e(t('公車・客運','Bus · coach','バス'))}</dt><dd>{e(t('重慶南路、忠孝西路沿線多線公車；國道客運可至台北轉運站。','Many routes run along Chongqing S. Rd. and Zhongxiao W. Rd.; intercity coaches arrive at Taipei Bus Station.','重慶南路・忠孝西路には多くのバス路線があります。'))}</dd></div></dl><div class="sq-btns"><a class="sq-btn" href="{MAP}" target="_blank" rel="noopener">Google Maps</a><a class="sq-btn sq-btn--line" href="mailto:us@emoji.tw">us@emoji.tw</a></div></div><img src="/brand-sites/assets/stay/real-table.webp" alt="" width="1086" height="1086" loading="lazy"></section>"""
+    body=sq_lead('access', 'Visit & contact',t('離台北車站\n再近一點。','A little closer to\nTaipei Main Station.','台北駅のすぐ、\nもう少し近くに。'),t('台北車站站前地下街 Z10 出口斜對面；捷運、台鐵、高鐵與客運轉乘都在步行範圍內。','Diagonally across from Exit Z10 of the Taipei Main Station underground mall; MRT, TRA, HSR and coach transfers are all within walking distance.','台北駅地下街 Z10 出口の斜め向かい。MRT、台鉄、高鉄、バスへの乗り換えも徒歩圏内です。'),True)+f"""<section class="sq-visit"><div><p class="sq-eyebrow">Find us</p><h2>{e(ADDRESS[L])}</h2><dl><div><dt>{e(t('捷運','MRT','MRT'))}</dt><dd>{e(t('循站內指標往站前地下街 Z 區，由 Z10 出口出站。','Follow signs in the station for the Z section of the underground mall and exit at Z10.','駅内の案内に従い、地下街 Z エリアの Z10 出口へ。'))}</dd></div><div><dt>{e(t('台鐵・高鐵','TRA · HSR','台鉄・高鉄'))}</dt><dd>{e(t('往站前地下街 Z 區，Z10 出口出站，步行約 3–5 分鐘。','Head for the Z section of the underground mall and exit at Z10, about a 3–5 minute walk.','地下街 Z エリアの Z10 出口へ。徒歩約3〜5分です。'))}</dd></div><div><dt>{e(t('公車・客運','Bus · coach','バス'))}</dt><dd>{e(t('重慶南路、忠孝西路沿線多線公車；國道客運可至台北轉運站。','Many routes run along Chongqing S. Rd. and Zhongxiao W. Rd.; intercity coaches arrive at Taipei Bus Station.','重慶南路・忠孝西路には多くのバス路線があります。'))}</dd></div></dl><div class="sq-btns"><a class="sq-btn" href="{MAP}" target="_blank" rel="noopener">Google Maps</a><a class="sq-btn sq-btn--line" href="mailto:{EMAIL['stay-square']}">{EMAIL['stay-square']}</a></div></div><img src="/brand-sites/assets/stay/real-table.webp" alt="" width="1086" height="1086" loading="lazy"></section>"""
     return body
 
 # 包場頁區域介紹（KK 11/29）：照片為實景或規劃示意，實際配置以現場為準；對外文字不寫樓層
@@ -1118,7 +1121,7 @@ def rb_img(key, alt, cls='', lazy=True):
 
 def page_book():
     s = 'rest-book'
-    contact = 'mailto:us@emoji.tw?subject=' + t('約書旅洽詢', 'Rest%20Book%20enquiry', '約書旅のお問い合わせ')
+    contact = f'mailto:{EMAIL[s]}?subject=' + t('約書旅洽詢', 'Rest%20Book%20enquiry', '約書旅のお問い合わせ')
     out = head(s, t('約書旅 Rest Book｜你在台北車站旁的貴賓室',
                     '約書旅 Rest Book | Your lounge by Taipei Main Station',
                     '約書旅 Rest Book｜台北駅のそばの、あなたのラウンジ'),
@@ -1309,7 +1312,7 @@ def page_book():
     <div><dt>{t('店名', 'Name', '店名')}</dt><dd>約書旅 Rest Book</dd></div>
     <div><dt>{t('所在', 'Address', '所在地')}</dt><dd>{e(ADDRESS[L])}</dd></div>
     <div><dt>{t('營業', 'Hours', '営業')}</dt><dd>{t('24 小時', '24 hours', '24時間')}</dd></div>
-    <div><dt>{t('來信', 'Email', 'メール')}</dt><dd><a href="{contact}">us@emoji.tw</a></dd></div>
+    <div><dt>{t('來信', 'Email', 'メール')}</dt><dd><a href="{contact}">{EMAIL[s]}</a></dd></div>
   </dl>
 </section>
 <p class="rb-credit">{e(credit)}</p>
@@ -1489,7 +1492,7 @@ def page_booking(slug):
             f'  <p class="bk-hero__lead">{e(lead)}</p>\n'
             f'  {bk_options(opts)}\n</div></section>\n{body}'
             f'<section class="bk-help" aria-label="{t("聯絡", "Contact", "お問い合わせ")}"><div class="wrap"><p>{t("預約有問題？", "Questions about a booking?", "ご予約についてのお問い合わせ")} '
-            f'<a href="{TEL_HREF}">{e(TEL_TEXT)}</a>・<a href="mailto:us@emoji.tw">us@emoji.tw</a>・<a href="{home}">{t("回", "Back to ", "")}{e(name)}{t("首頁", " home", " ホームへ")}</a></p></div></section>\n'
+            f'<a href="{TEL_HREF}">{e(TEL_TEXT)}</a>・<a href="mailto:{EMAIL[slug]}">{EMAIL[slug]}</a>・<a href="{home}">{t("回", "Back to ", "")}{e(name)}{t("首頁", " home", " ホームへ")}</a></p></div></section>\n'
             f'</main>\n')
     out += footer_html(slug, [(x[1], x[0]) for x in opts])
     if slug in HIRE:
@@ -1525,7 +1528,7 @@ def biz_ld(slug, html):
     node = {'@context': 'https://schema.org', '@type': types if len(types) > 1 else types[0], '@id': root + '#place',
             'name': f"{b['zh']} {b['en']}", 'alternateName': [b['zh'], b['en']], 'url': page_url(b['host'], L),
             'description': desc, 'image': root + img, 'logo': f"{root}brand-sites/assets/{slug}-logo.webp",
-            'telephone': TEL_HREF[4:], 'email': 'us@emoji.tw', 'hasMap': MAP, 'geo': GEO,
+            'telephone': TEL_HREF[4:], 'email': EMAIL[slug], 'hasMap': MAP, 'geo': GEO,
             'address': {'@type': 'PostalAddress', 'streetAddress': {'zh': '重慶南路一段 11 號', 'en': 'No. 11, Sec. 1, Chongqing S. Rd.', 'ja': '重慶南路一段11号'}[L],
                         'addressLocality': t('中正區', 'Zhongzheng Dist.', '中正区'), 'addressRegion': t('台北市', 'Taipei', '台北市'), 'postalCode': '100', 'addressCountry': 'TW'},
             'inLanguage': HTML_LANG[L],
@@ -1574,7 +1577,7 @@ def llms_txt(slug, pages):
              f"- 座標 Geo：25.046198, 121.51342｜Google Maps：{MAP}"]
     if HOURS_TXT[slug]:
         lines.append(f"- 營業時間 Hours：{HOURS_TXT[slug][0]}｜{HOURS_TXT[slug][1]}")
-    lines += [f"- 電話 Phone：{TEL_TEXT}｜Email：us@emoji.tw"]
+    lines += [f"- 電話 Phone：{TEL_TEXT}｜Email：{EMAIL[slug]}"]
     if b['ig']:
         lines.append(f"- Instagram：https://www.instagram.com/{b['ig']}")
     lines.append(f"- 線上預約 Book online：https://{b['host']}/book")

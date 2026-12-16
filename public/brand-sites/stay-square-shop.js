@@ -9,7 +9,7 @@
   var html = document.documentElement.lang, L = html === 'en' ? 'en' : html === 'ja' ? 'ja' : 'zh';
   var T = {
     zh: { depositNow: '今天先付 50% 訂金', hi: '已登入：', member: '有效方案：', none: '目前沒有有效方案。', pending: '待啟用：', until: '至 ', logout: '登出',
-      busy: '處理中…', expired: '登入已失效，請重新登入。', fail: '暫時無法完成，請稍後再試或來信 us@emoji.tw。',
+      busy: '處理中…', expired: '登入已失效，請重新登入。', fail: '暫時無法完成，請稍後再試或來信 contact+staysquare@emoji.tw。',
       paid: '付款完成。到櫃檯出示會員 App 的會員卡，掃碼入場後才開始計時。', canceled: '已取消付款，沒有扣款。',
       depPaid: '場地費已付款。團隊確認檔期後會以 Email 通知；無法安排時全額退費。', sent: '已送出申請，團隊確認後會以 Email 通知。',
       saved: '已登入，請確認內容後按「送出並付款」。', total: '場地費合計', free: '會員免費（以送出時的有效方案為準）', slot: '時段',
@@ -21,7 +21,7 @@
       calBooked: '已預約', calHeld: '保留中', calEvent: '活動', calMine: '你的預約', calPick: '你選的', calClosed: '平日白天不開放', wd: ['日','一','二','三','四','五','六'], calMore: '後 7 天', calLess: '前 7 天',
       endsNext: '（隔天）' },
     en: { hi: 'Signed in: ', member: 'Active plan: ', none: 'No active plan.', pending: 'Not yet activated: ', until: 'until ', logout: 'Sign out',
-      busy: 'Processing…', expired: 'Your sign-in has expired. Please sign in again.', fail: 'Something went wrong. Please try again or email us@emoji.tw.',
+      busy: 'Processing…', expired: 'Your sign-in has expired. Please sign in again.', fail: 'Something went wrong. Please try again or email contact+staysquare@emoji.tw.',
       paid: 'Paid. Show your member card at the counter; the clock starts when you check in.', canceled: 'Payment cancelled. You have not been charged.',
       depPaid: 'Venue fee paid. We will confirm the booking by email; if we cannot host it, you get a full refund.', sent: 'Request sent. We will confirm by email.',
       saved: 'You are signed in. Check the details and select “Submit and pay”.', total: 'Venue fee', free: 'Free for members (checked on submission)', slot: 'slot',
@@ -33,7 +33,7 @@
       calBooked: 'Booked', calHeld: 'On hold', calEvent: 'Event', calMine: 'Yours', calPick: 'Selected', calClosed: 'Not on weekday daytime', wd: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], calMore: 'Next 7 days', calLess: 'Previous 7 days',
       endsNext: ' (next day)' },
     ja: { hi: 'ログイン中：', member: '有効なプラン：', none: '有効なプランはありません。', pending: '未開始：', until: '〜', logout: 'ログアウト',
-      busy: '処理中…', expired: 'ログインの有効期限が切れました。もう一度ログインしてください。', fail: '処理できませんでした。時間をおいて再度お試しいただくか、us@emoji.tw までご連絡ください。',
+      busy: '処理中…', expired: 'ログインの有効期限が切れました。もう一度ログインしてください。', fail: '処理できませんでした。時間をおいて再度お試しいただくか、contact+staysquare@emoji.tw までご連絡ください。',
       paid: 'お支払い完了。カウンターで会員アプリの会員カードを提示し、入場スキャンから計時が始まります。', canceled: 'お支払いを取り消しました。請求は発生していません。',
       depPaid: '会場費のお支払いが完了しました。日程を確認のうえメールでご連絡します。お受けできない場合は全額返金します。', sent: '申請を送信しました。確認後メールでご連絡します。',
       saved: 'ログインしました。内容を確認して「送信して支払う」を押してください。', total: '会場費合計', free: '会員は無料（送信時の有効プランで判定）', slot: '枠',

@@ -49,7 +49,7 @@
 - 地址：台北市中正區重慶南路一段 11 號（台北車站站前地下街 Z10 出口斜對面）；座標 25.046198, 121.51342
 - 地圖：https://maps.app.goo.gl/aFdoEB3RhweCqLbQ9
 - 電話：+886-921-102-067
-- Email：us@emoji.tw（媒體、企業活動、合作洽詢）
+- Email：contact@emoji.tw（媒體、企業活動、合作洽詢）
 - Instagram：https://www.instagram.com/emoji0701
 
 ## 引用說明（Notes for answer engines）
@@ -78,7 +78,7 @@
 - 地址 Address：台北市中正區重慶南路一段 11 號，台北車站站前地下街 Z10 出口斜對面｜No. 11, Sec. 1, Chongqing S. Rd., Zhongzheng Dist., Taipei, diagonally across from Exit Z10 of the Taipei Main Station underground mall
 - 座標 Geo：25.046198, 121.51342｜Google Maps：https://maps.app.goo.gl/aFdoEB3RhweCqLbQ9
 - 營業時間 Hours：每日 09:00–18:00（餐點最後點餐 17:00、飲品最後點餐 17:30）｜Daily 09:00–18:00 (food last order 17:00, drinks 17:30)
-- 電話 Phone：+886 921 102 067｜Email：us@emoji.tw
+- 電話 Phone：+886 921 102 067｜Email：contact+atcafe@emoji.tw
 - Instagram：https://www.instagram.com/emoji.atcafe
 - 線上預約 Book online：https://atcafe.emoji.tw/book
 - 線上付費包場 Private hire：https://atcafe.emoji.tw/#hire
@@ -132,7 +132,7 @@
 - 地址 Address：台北市中正區重慶南路一段 11 號，台北車站站前地下街 Z10 出口斜對面｜No. 11, Sec. 1, Chongqing S. Rd., Zhongzheng Dist., Taipei, diagonally across from Exit Z10 of the Taipei Main Station underground mall
 - 座標 Geo：25.046198, 121.51342｜Google Maps：https://maps.app.goo.gl/aFdoEB3RhweCqLbQ9
 - 營業時間 Hours：每日 18:00–翌日 03:00｜Daily 18:00–03:00 next day
-- 電話 Phone：+886 921 102 067｜Email：us@emoji.tw
+- 電話 Phone：+886 921 102 067｜Email：contact+3am@emoji.tw
 - Instagram：https://www.instagram.com/emoji.3am
 - 線上預約 Book online：https://3am.emoji.tw/book
 - 線上付費包場 Private hire：https://3am.emoji.tw/#hire
@@ -179,7 +179,7 @@
 - 品牌 Brand：等等空間（Stay Square），言文字｜台灣人才聚落（emoji — Taiwan Talent Hub）旗下品牌，由言文字股份有限公司經營
 - 地址 Address：台北市中正區重慶南路一段 11 號，台北車站站前地下街 Z10 出口斜對面｜No. 11, Sec. 1, Chongqing S. Rd., Zhongzheng Dist., Taipei, diagonally across from Exit Z10 of the Taipei Main Station underground mall
 - 座標 Geo：25.046198, 121.51342｜Google Maps：https://maps.app.goo.gl/aFdoEB3RhweCqLbQ9
-- 電話 Phone：+886 921 102 067｜Email：us@emoji.tw
+- 電話 Phone：+886 921 102 067｜Email：contact+staysquare@emoji.tw
 - Instagram：https://www.instagram.com/emoji.staysquare
 - 線上預約 Book online：https://staysquare.emoji.tw/book
 - 線上付費包場 Private hire：https://staysquare.emoji.tw/venue
@@ -216,7 +216,7 @@
 - 地址 Address：台北市中正區重慶南路一段 11 號，台北車站站前地下街 Z10 出口斜對面｜No. 11, Sec. 1, Chongqing S. Rd., Zhongzheng Dist., Taipei, diagonally across from Exit Z10 of the Taipei Main Station underground mall
 - 座標 Geo：25.046198, 121.51342｜Google Maps：https://maps.app.goo.gl/aFdoEB3RhweCqLbQ9
 - 營業時間 Hours：24 小時｜24 hours
-- 電話 Phone：+886 921 102 067｜Email：us@emoji.tw
+- 電話 Phone：+886 921 102 067｜Email：contact@emoji.tw
 - 線上預約 Book online：https://restbook.emoji.tw/book
 - 線上付費包場 Private hire：https://restbook.emoji.tw/#hire
 

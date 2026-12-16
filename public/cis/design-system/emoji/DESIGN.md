@@ -33,7 +33,7 @@ colors:
 - Slogan, fixed: `讓你平常不會遇到的人，在台北車站旁相遇。` Keep 「你」, keep the word order, keep the final 。
 - Brand essence: `台北車站旁的人才聚落` / "The talent hub by Taipei Main Station" / 「台北駅そばのタレントハブ」.
 - Voice: yohaku. Short sentences, few adjectives, no exclamation marks. Bilingual pairs use `中文 · English` with a middle dot. Always 「余白」, never 「留白」 as the brand term. Taiwan Traditional Chinese only.
-- Contact on every carrier: `us@emoji.tw` · `https://www.emoji.tw` · IG `@emoji0701` · `+886 921 102 067` · 臺北市中正區重慶南路一段 11 號.
+- Contact on every carrier: `contact@emoji.tw` · `https://www.emoji.tw` · IG `@emoji0701` · `+886 921 102 067` · 臺北市中正區重慶南路一段 11 號.
 
 ## Colour
 

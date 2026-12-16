@@ -42,11 +42,11 @@
     {
       "name": "Business and press enquiries",
       "description": "企業活動、媒體與合作洽詢。",
-      "url": "mailto:us@emoji.tw"
+      "url": "mailto:contact@emoji.tw"
     }
   ],
   "contactPoint": {
-    "email": "us@emoji.tw",
+    "email": "contact@emoji.tw",
     "telephone": "+886-921-102-067",
     "availableLanguage": [
       "zh-Hant",

@@ -17,7 +17,7 @@ ADDR = {
     'en': 'No. 11, Sec. 1, Chongqing S. Rd., Zhongzheng Dist., Taipei',
     'ja': '台北市中正区重慶南路一段11号',
 }
-CONTACT = 'us@emoji.tw'
+CONTACT = 'contact@emoji.tw'
 
 L = {
  'zh': dict(lang='zh-Hant', locale='zh_TW', skip='跳至主要內容', eyebrow='法務資訊', updated='最後更新',

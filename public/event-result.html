@@ -68,7 +68,7 @@ function render(kind,{guest=false,reason=''}={}){
  el('er-note').hidden=!guest;el('er-note').textContent=COPY.guestNote;
  el('er-event').hidden=!slug;if(slug)el('er-event').innerHTML=COPY.event+'：<b></b>',el('er-event').querySelector('b').textContent=decodeURIComponent(slug).replace(/-/g,' ');
  const primary={failed:COPY.retry,canceled:COPY.resume,registered:token?COPY.ticket:COPY.back,paid:token?COPY.ticket:COPY.back}[kind]||COPY.back;
- el('er-actions').innerHTML=kind==='checking'?'':`<a class="ui-button" href="${eventUrl}">${primary}</a><a class="ui-button ui-button--secondary" href="${base}/events">${COPY.all}</a>${kind==='failed'?`<a class="ui-button ui-button--secondary" href="mailto:us@emoji.tw">${COPY.contact}</a>`:''}`;
+ el('er-actions').innerHTML=kind==='checking'?'':`<a class="ui-button" href="${eventUrl}">${primary}</a><a class="ui-button ui-button--secondary" href="${base}/events">${COPY.all}</a>${kind==='failed'?`<a class="ui-button ui-button--secondary" href="mailto:contact@emoji.tw">${COPY.contact}</a>`:''}`;
  document.body.dataset.eventResult=kind;try{(window.dataLayer=window.dataLayer||[]).push({event:'event_registration_result',result:kind,event_slug:slug,lang});}catch{}
 }
 async function verifyPaid(){

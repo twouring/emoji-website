@@ -3673,7 +3673,7 @@ async function fulfillApplicationDeposit(session) {
 }
 
 app.post('/api/event-applications/:id/deposit/checkout', auth, requireDb, wrap(async (req, res) => {
-  if (!stripe) return res.status(503).json({ error: '線上付款尚未開通，請來信 us@emoji.tw 安排場地費付款。' });
+  if (!stripe) return res.status(503).json({ error: '線上付款尚未開通，請來信 contact@emoji.tw 安排場地費付款。' });
   const a = (await q(`SELECT id,title,status,visibility,deposit_twd,deposit_paid_at,contact_email,zone,addons FROM event_applications WHERE id=$1 AND user_id=$2`, [req.params.id, req.auth.sub])).rows[0];
   if (!a) return res.status(404).json({ error: '找不到這筆申請。' });
   if (!a.deposit_twd || a.deposit_paid_at || a.status === 'rejected') return res.status(409).json({ error: '這筆申請目前不需要支付場地費。' });

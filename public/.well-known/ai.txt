@@ -14,5 +14,5 @@ service: https://www.emoji.tw/ai/service.json
 sitemap: https://www.emoji.tw/sitemap.xml
 feed: https://www.emoji.tw/feed.xml
 
-Contact: us@emoji.tw
+Contact: contact@emoji.tw
 Phone: +886-921-102-067

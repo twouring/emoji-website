@@ -706,10 +706,13 @@ def topbar(lang, urls, current):
             f'<nav class="nav" aria-label="{t["nav_label"]}">{nav}</nav>{lang_switch(lang, urls)}</div></header>')
 
 
-def footer(lang):
+EMAIL = {'at-cafe': 'contact+atcafe@emoji.tw', '3am': 'contact+3am@emoji.tw', 'stay-square': 'contact+staysquare@emoji.tw'}
+
+
+def footer(lang, slug=None):
     t = T[lang]
     return (f'<footer class="foot"><div class="wrap"><span>{MASTER[lang]} · {t["foot"]} {UPDATED}</span>'
-            f'<span><a href="{master_url(lang)}">{t["master_cis"]}</a> · <a href="{index_url(lang)}">{t["brands"]}</a> · us@emoji.tw</span></div></footer>')
+            f'<span><a href="{master_url(lang)}">{t["master_cis"]}</a> · <a href="{index_url(lang)}">{t["brands"]}</a> · {EMAIL.get(slug, 'contact@emoji.tw')}</span></div></footer>')
 
 
 def asset_card(lang, slug, kind, i, src, label, solid):
@@ -907,7 +910,7 @@ def brand_page(b, lang):
         p.append(
             f'<section class="sec" id="cases"><div class="wrap"><header class="sec__head"><span class="num">08</span><h2>{c["title"]}</h2>'
             f'<p>{c["p"]}</p></header><div class="rb-cases">{"".join(figs)}</div></div></section>')
-    p += ["</main>", footer(lang), "</body></html>"]
+    p += ["</main>", footer(lang, s), "</body></html>"]
     return "".join(p)
 
 

@@ -295,7 +295,7 @@ test('plan choices, venue enquiries and account limits are explicit in all local
     assert.ok(html.includes(availability));
     assert.ok(html.includes(application));
     assert.ok(html.includes(conditionalAccess));
-    assert.match(html, /mailto:us@emoji\.tw/);
+    assert.match(html, /mailto:contact@emoji\.tw/);
     assert.doesNotMatch(html, />[^<]*Active[^<]*</);
   }
 
@@ -315,7 +315,7 @@ test('events page carries the venue guide in all three languages and routes both
   for (const lang of ['zh', 'en', 'ja']) {
     const block = html.match(new RegExp('<div class="ev-lang" data-lang="' + lang + '"[\\s\\S]*?\\n</div>\\n'));
     assert.ok(block, `${lang} venue block`);
-    assert.match(block[0], /href="mailto:us@emoji\.tw\?subject=/, `${lang} business email`);
+    assert.match(block[0], /href="mailto:contact\+staysquare@emoji\.tw\?subject=/, `${lang} business email`);
     assert.match(block[0], /ev-facts/, `${lang} venue facts`);
     assert.match(block[0], /ev-notes/, `${lang} honest notes`);
   }
