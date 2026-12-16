@@ -307,7 +307,10 @@ document.querySelectorAll('.moji-run').forEach(m=>m.addEventListener('click',()=
 function typeIt(el){if(el.dataset.done)return;el.dataset.done=1;const t=el.dataset.type,tw=el.querySelector('.tw');if(RM){tw.textContent=t;return}let i=0;const iv=setInterval(()=>{tw.textContent=[...t].slice(0,++i).join('');if(i>=[...t].length)clearInterval(iv)},45)}
 /* reveal */
 if('IntersectionObserver' in window){
-  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');e.target.querySelectorAll('[data-type]').forEach(typeIt);if(e.target.dataset.type)typeIt(e.target);io.unobserve(e.target)}}),{threshold:.15});
+  /* threshold 0 + bottom rootMargin: entry depends on the block's top edge, not its height (06 web mock is ~6000px tall on phones,
+     so a ratio threshold could never be reached). Blocks already above the viewport (anchor jumps) are revealed too. */
+  const show=el=>{el.classList.add('in');el.querySelectorAll('[data-type]').forEach(typeIt);if(el.dataset.type)typeIt(el)};
+  const io=new IntersectionObserver(es=>es.forEach(e=>{const top=e.rootBounds?e.rootBounds.top:0;if(e.isIntersecting||e.boundingClientRect.bottom<top){show(e.target);io.unobserve(e.target)}}),{threshold:0,rootMargin:'0px 0px -10% 0px'});
   document.querySelectorAll('.rv,[data-type]').forEach(el=>io.observe(el));
   const links=[...document.querySelectorAll('#chapnav a')];
   const io2=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}}),{rootMargin:'-40% 0px -55% 0px'});
