@@ -10,7 +10,8 @@ const A = (o) => ({ id: 'ea_' + (o.zone || o.venue), visibility: 'private', stat
 test('品牌歸屬：zone 優先，1F 依開始時間', () => {
   assert.equal(buyoutVenue(A({ zone: 'CAFE', venue: '1F' })), 'CAFE');
   assert.equal(buyoutVenue(A({ zone: 'BAR', venue: '1F' })), 'BAR');
-  assert.equal(buyoutVenue(A({ zone: 'LOUNGE', venue: '2F' })), 'REST');
+  assert.equal(buyoutVenue(A({ zone: 'LOUNGE', venue: '2F' })), 'STAY');
+  assert.equal(buyoutVenue(A({ zone: null, venue: '2F' })), 'STAY');
   assert.equal(buyoutVenue(A({ zone: 'D', venue: '3F' })), 'STAY');
   assert.equal(buyoutVenue(A({ zone: null, venue: '1F', starts_at: '2026-11-27T11:00:00Z' })), 'BAR');
   assert.equal(buyoutVenue(A({ zone: null, venue: '1F' })), 'CAFE');
@@ -49,12 +50,13 @@ test('沒有申請單的活動依場地字串歸品牌', () => {
     { id: 'e_addr', title: '只有地址', location: '台北市中正區重慶南路一段 11 號', starts_at: '2026-12-20T11:00:00Z', status: '報名中' },
   ];
   assert.equal(eventVenueFromLocation(events[0].location), 'STAY');
-  assert.equal(eventVenueFromLocation(events[2].location), 'REST');
+  assert.equal(eventVenueFromLocation(events[2].location), 'STAY');
   const all = occupanciesFor(events, null);
   assert.deepEqual(all.map(b => b.id), ['e_nye', 'e_talk', 'e_lounge']);
   assert.equal(all[0].kind, 'event');
   assert.equal(all[0].start, '21:00');
-  assert.deepEqual(occupanciesFor(events, ['REST']).map(b => b.id), ['e_lounge']);
+  assert.deepEqual(occupanciesFor(events, ['STAY']).map(b => b.id), ['e_nye', 'e_talk', 'e_lounge']);
+  assert.deepEqual(occupanciesFor(events, ['REST']).map(b => b.id), []);
 });
 
 test('申請單與活動合併時以 id 去重', () => {
