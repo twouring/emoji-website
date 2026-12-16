@@ -197,7 +197,7 @@ test('接線：POS 多「排班」「打卡」分頁、後台餐飲工作區多�
   const pos = read('public/pos.html'), ops = read('public/pos-ops.js'), admin = read('public/admin.html'), server = read('server.js');
   assert.match(pos, /\{ id:'shifts',(?: icon:'users',)?\s+label:'排班', group:'settings'/); assert.match(pos, /\{ id:'clock',(?: icon:'clock',)?\s+label:'打卡' \}/);
   assert.match(pos, /else if \(TAB === 'shifts'\) loadShifts\(\);/); assert.match(pos, /else if \(TAB === 'clock'\) loadClock\(\);/);
-  assert.match(server, /\/\^\\\/\(atcafe\|3am\|staysquare\|restbook\)\(\\\/\|\$\)\/\.test\(req\.path\)\) return sendPosPage\(res\)/);
+  assert.match(server, /\/\^\\\/\(atcafe\|3am\|staysquare\)\(\\\/\|\$\)\/\.test\(req\.path\)\) return sendPosPage\(res\)/);
   assert.match(server, /FOOD_API = \/\^\\\/api\\\/admin\\\/\(orders\|tables\|content\|menu\|reservations\|sales\|analytics\|registers\|staff\|shifts\|attendance\|payment-methods\|pos-devices\|yan\|reservation-hours\|inventory\)/, '子帳號可用排班打卡 API');
   for (const fn of ['tabShifts', 'tabClock', 'loadShifts', 'loadClock']) assert.match(ops, new RegExp(`function ${fn}\\(`), fn);
   assert.match(ops, /api\('\/admin\/attendance\/punch',\{method:'POST',body:\{pin/);

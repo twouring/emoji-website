@@ -44,7 +44,7 @@ async function server(t, env = {}) {
 
 test('品牌 POS 網址回同一頁、noindex；舊 /pos、/pos/*、/pos.html 轉回 pos.emoji.tw 首頁；不再是 PWA', async t => {
   const get = await server(t);
-  for (const url of ['/atcafe', '/atcafe/soldout', '/3am/sales', '/staysquare', '/restbook/clock']) {
+  for (const url of ['/atcafe', '/atcafe/soldout', '/3am/sales', '/staysquare']) {
     const res = await get(url, { host: 'pos.emoji.tw' });
     assert.equal(res.status, 200, url);
     assert.equal(res.headers.get('x-robots-tag'), 'noindex', url);

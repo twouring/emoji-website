@@ -39,6 +39,6 @@ test('server：拿掉全域唯一索引；所有用識別碼查人的地方都�
   assert.match(server, /posStaff\.pinTaken\(s\.pin,s\.venues,others\)/);
 });
 test('POS 網址：沒有 /pos；四個品牌網址都回 POS 頁', () => {
-  assert.match(server, /\/\^\\\/\(atcafe\|3am\|staysquare\|restbook\)\(\\\/\|\$\)\/\.test\(req\.path\)\) return sendPosPage\(res\)/);
+  assert.match(server, /\/\^\\\/\(atcafe\|3am\|staysquare\)\(\\\/\|\$\)\/\.test\(req\.path\)\) return sendPosPage\(res\)/);
   assert.doesNotMatch(server, /app\.get\(\['\/pos', '\/pos\/\*'\], \(_req, res\) => sendPosPage/);
 });

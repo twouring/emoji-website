@@ -38,10 +38,12 @@ const T = require(path.join(root, 'lib/table-orders.js'));
 
 test('POS 子網域：/atcafe、/3am（含子分頁）回 POS 頁；www 的 /3am 仍是品牌頁', async t => {
   const get = await server(t);
-  for (const p of ['/', '/atcafe', '/atcafe/sales', '/atcafe/table/A3', '/3am', '/3am/analytics/customers', '/staysquare', '/restbook/sales']) {
+  for (const p of ['/', '/atcafe', '/atcafe/sales', '/atcafe/table/A3', '/3am', '/3am/analytics/customers', '/staysquare']) {
     const r = await get(p, { host: 'pos.emoji.tw' });
     assert.equal(r.status, 200, p); assert.match(r.body, /POS_URL_VENUE/, p);
   }
+  const rb = await get('/restbook/sales', { host: 'pos.emoji.tw' });
+  assert.equal(rb.status, 302); assert.equal(rb.headers.get('location'), '/staysquare/sales');
   for (const p of ['/pos', '/pos/sales', '/pos.html', '/admin']) { const r = await get(p, { host: 'pos.emoji.tw' }); assert.equal(r.status, 302, p); assert.equal(r.headers.get('location'), '/', p); }
   const w = await get('/3am', { host: 'www.emoji.tw' });
   assert.doesNotMatch(w.body || '', /POS_URL_VENUE/, 'www 的 /3am 不可變成 POS');
