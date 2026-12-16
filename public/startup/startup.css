@@ -1,6 +1,5 @@
 /* =========================================================================
    新創輔導（startup）— 版型主題：橋樑・可能形態
-   說明：本檔僅新增 stp- 前綴類別，不覆寫共享 styles.css 既有規則。
    色彩／字體／間距一律沿用共享 :root token（見 /fellow/styles.css）。
    全頁唯一黃擊：.stp-track .is-next 站點（或主要 CTA）。
    ========================================================================= */
@@ -8,6 +7,21 @@
 /* -------------------------------------------------------------------------
    Hero — 雙向橋
    ------------------------------------------------------------------------- */
+.hero h1{font:600 clamp(2rem,4.25vw,3.6rem)/1.32 var(--serif);text-wrap:balance}
+.hero h1 .nb{white-space:normal}
+.stp-hero-en:lang(en){display:none}
+@media(min-width:961px){
+  .hero .wrap{display:grid;grid-template-columns:1.25fr 1fr;column-gap:6%}
+  .hero .stp-hero-bridge{
+    grid-area:1 / 2 / 6;
+    align-self:center;gap:12px;
+    padding:clamp(200px,21vw,300px) 0 24px;
+    background:url("/cis/assets/moji/moji-meet.svg") center 20% / 76% auto no-repeat;
+    margin:0;
+    border-block:1px solid var(--line-faint);
+  }
+  .stp-hero-bridge .stp-hero-side{flex:0 1 auto;min-width:0;text-wrap:balance}
+}
 .stp-hero-bridge{
   display:flex;align-items:center;gap:22px;
   margin-top:clamp(40px,6vw,64px);
@@ -141,7 +155,6 @@
    RESPONSIVE — 手機轉直式（含 375px）
    ------------------------------------------------------------------------- */
 @media(max-width:760px){
-  .hero h1 .nb{white-space:normal}
   .stp-hero-bridge{flex-direction:column;align-items:stretch;gap:16px}
   .stp-hero-side.is-end{text-align:left;align-items:flex-start}
   .stp-hero-arrow{flex:0 0 auto;width:64px;height:1px;min-width:0;margin:18px auto;transform:rotate(90deg)}

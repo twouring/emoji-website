@@ -2,12 +2,12 @@
 .system-page { color: var(--ink); }
 
 .system-hero {
-  padding: clamp(72px, 12vw, 120px) 0 48px;
+  padding: clamp(36px, 5vw, 68px) 0 44px;
 }
 
 .system-hero h1 {
   margin-top: 18px;
-  font-size: clamp(2.4rem, 6vw, 4.7rem);
+  font-size: clamp(2.1rem, 4vw, 3.55rem);
   line-height: 1.2;
   text-wrap: balance;
 }
@@ -31,13 +31,13 @@
 
 .system-modes {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
 }
 
 .system-mode {
-  padding-left: 16px;
-  border-left: 1px solid var(--line);
+  padding-top: 18px;
+  border-top: 1px solid var(--ink);
 }
 
 .system-mode::before {
@@ -50,9 +50,8 @@
 }
 
 .system-mode:nth-child(1)::before { background-image: url('/cis/assets/moji/moji-coffee.svg'); }
-.system-mode:nth-child(2)::before { background-image: url('/cis/assets/moji/moji-remote.svg'); }
-.system-mode:nth-child(3)::before { background-image: url('/cis/assets/moji/moji-rest.svg'); }
-.system-mode:nth-child(4)::before { background-image: url('/cis/assets/moji/moji-meet.svg'); }
+.system-mode:nth-child(2)::before { background-image: url('/cis/assets/moji/moji-night.svg'); }
+.system-mode:nth-child(3)::before { background-image: url('/cis/assets/moji/moji-meet.svg'); }
 
 .system-mode h3 {
   margin: 0 0 8px;
@@ -125,11 +124,15 @@
   margin-top: 22px;
 }
 
-@media (max-width: 900px) {
-  .system-modes { grid-template-columns: 1fr 1fr; }
+@media (min-width: 901px) {
+  .system-hero .wrap { display: grid; grid-template-columns: 1fr 1fr; column-gap: 6%; }
+  .system-hero .lede { grid-area: 1 / 2 / 3; align-self: center; margin: 0; }
+  .system-mode { display: flex; flex-direction: column; }
+  .system-mode a { margin-top: auto; padding-top: 16px; }
 }
 
 @media (max-width: 760px) {
+  .system-modes { grid-template-columns: 1fr; }
   .membership-table,
   .membership-table tbody,
   .membership-table tr,
@@ -200,7 +203,6 @@
   .system-hero { padding: 36px 0 28px; }
   .system-hero .lede { margin-top: 16px; }
   .system-section { padding: 40px 0; }
-  .system-modes { grid-template-columns: 1fr; }
   .system-table {
     display: block;
     overflow-x: auto;

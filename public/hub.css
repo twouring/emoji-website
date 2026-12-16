@@ -9,8 +9,6 @@
 .vl-head p{margin:16px 0 0;color:var(--ink-soft);line-height:1.95;text-wrap:pretty}
 
 /* ===== 首頁：聚落手帳 ===== */
-.site-nav__inner{padding-inline:24px}
-.site-nav .btn{border-radius:99px;line-height:1.5;padding-inline:22px}
 #content,#brands,#news{scroll-margin-top:70px}
 .vl-hero{padding-top:clamp(44px,5vw,76px)}
 .vl-hero__grid{display:grid;grid-template-columns:minmax(0, .92fr) minmax(0,1.08fr);align-items:center;gap:clamp(40px,5vw,72px)}
@@ -134,8 +132,6 @@
   .vl-day small{grid-column:2;padding:0 0 10px;white-space:normal}
 }
 @media (max-width:760px){
-  .site-nav__inner{padding-inline:18px}
-  .site-nav .brand span:lang(en){font-family:var(--latin);font-weight:600;letter-spacing:.03em;text-wrap:balance}
   .vl-hero__grid{grid-template-columns:minmax(0,1fr)}
   .vl-hero{padding-top:32px}
   .vl-hero h1{font-size:clamp(2.8rem,12.5vw,4rem);margin-top:12px}
@@ -166,7 +162,6 @@
   .vl-day b span{display:block;margin-left:0}
 }
 @media (max-width:360px){
-  .site-nav .site-nav__lang-label{display:none}
   .vl-hero__brand{letter-spacing:.04em}
   .vl-hero__lead span{display:inline}
 }

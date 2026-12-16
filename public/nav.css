@@ -6,15 +6,17 @@
    下拉：桌機 hover/鍵盤 focus 顯示；觸控/窄螢幕改「點擊展開」(.open)，避免 hover 殘留。
    ========================================================================= */
 main{overflow-wrap:anywhere}
+main .btn{padding:10px 20px;min-height:44px;border-radius:99px;line-height:1.5}
+:where(main [id]){scroll-margin-top:84px}
 .nobr{display:inline-block}  /* CJK 詞組不在中間斷行 */
 @media(max-width:560px){.nobr{display:inline}}  /* 窄螢幕放行換行，否則深色數據列與 hero 會溢出 */
 
 header.site-nav{position:sticky;top:0;z-index:80;
-  background:rgba(251,250,246,.82);-webkit-backdrop-filter:saturate(140%) blur(14px);backdrop-filter:saturate(140%) blur(14px);
-  border-bottom:1px solid transparent;transition:border-color .3s ease,background .3s ease;
+  background:#FBFAF6;
+  border-bottom:1px solid #E4E0D6;transition:border-color .3s ease,background .3s ease;
   font-family:"Noto Sans TC",system-ui,-apple-system,sans-serif}
 header.site-nav.scrolled{border-bottom-color:rgba(27,26,23,.14);background:rgba(251,250,246,.96)}
-.site-nav__inner{max-width:1180px;margin:0 auto;padding:0 clamp(20px,4vw,40px);
+.site-nav__inner{max-width:1180px;margin:0 auto;padding:0 24px;
   display:flex;align-items:center;justify-content:space-between;height:70px;gap:20px}
 /* align-items 明設 flex-start：計畫頁的 fellow/styles.css 有 .brand{align-items:center} 會污染共用 nav，此處鎖定左對齊，兩套 stylesheet 下一致 */
 .site-nav .brand{display:flex;flex-direction:column;align-items:flex-start;line-height:1.1;gap:3px;text-decoration:none;color:#1B1A17;flex:0 0 auto}
@@ -74,7 +76,7 @@ header.site-nav.scrolled{border-bottom-color:rgba(27,26,23,.14);background:rgba(
 
 /* ── CTA 按鈕（墨底：黃色留給每頁唯一 highlight／主 CTA，避免同屏兩擊）── */
 .site-nav .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;
-  font-size:1rem;font-weight:500;letter-spacing:.02em;padding:9px 16px;border-radius:4px;text-decoration:none;
+  font-size:1rem;font-weight:500;letter-spacing:.02em;padding:9px 22px;border-radius:99px;line-height:1.5;text-decoration:none;
   background:#1B1A17;color:#FBFAF6;border:1px solid #1B1A17;transition:transform .15s ease,box-shadow .15s ease}
 .site-nav .btn:hover{transform:translateY(-1px)}
 .site-nav .btn[aria-current=page]{color:#FBFAF6;font-weight:500}
@@ -125,11 +127,18 @@ footer.site-foot .foot__col a:hover{color:#EDE9E0}
 footer.site-foot .foot__bot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;padding-top:28px;font-size:1rem;color:#B7B0A2}
 @media(max-width:1000px){footer.site-foot .foot__top{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){
-  footer.site-foot .foot__top{grid-template-columns:1fr;gap:32px}
+  .site-nav__inner,footer.site-foot .wrap{padding-inline:18px}
+  .site-nav .brand span:lang(en){font-family:"Cormorant Garamond",serif;font-weight:600;letter-spacing:.03em;text-wrap:balance}
+  footer.site-foot{padding-top:44px}
+  footer.site-foot .foot__top{grid-template-columns:1fr 1fr;gap:28px 18px;padding-bottom:24px}
+  footer.site-foot .foot__brand,footer.site-foot .foot__col:last-child{grid-column:1/-1}
+  footer.site-foot .foot__col h3{margin-bottom:8px}
+  footer.site-foot .foot__col{overflow-wrap:anywhere}
   footer.site-foot .foot__col a{display:flex;align-items:center;min-height:44px;padding:0;margin-bottom:0}
   footer.site-foot .foot__bot a{display:inline-flex;align-items:center;min-height:44px}
 }
 
+@media(max-width:360px){.site-nav .site-nav__lang-label{display:none}}
 @media print{header.site-nav,footer.site-foot{display:none}}
 
 /* ── 手機底部常駐列：訂位／菜單／導航（訂位頁、活動頁自有 CTA，由 nav.js 移除）── */
@@ -140,7 +149,7 @@ footer.site-foot .foot__bot{display:flex;justify-content:space-between;flex-wrap
     padding:6px 12px calc(6px + env(safe-area-inset-bottom));background:rgba(251,250,246,.97);border-top:1px solid #E4E0D6;
     font-family:"Noto Sans TC",system-ui,-apple-system,sans-serif;transform:translateY(110%);transition:transform .2s ease}
   .m-bar.show{transform:none}
-  .m-bar a{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid #E4E0D6;border-radius:4px;
+  .m-bar a{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid #E4E0D6;border-radius:99px;
     font-size:1rem;font-weight:500;color:#1B1A17;text-decoration:none;background:transparent}
   .m-bar a.m-bar__main{background:#1B1A17;color:#FBFAF6;border-color:#1B1A17;font-weight:700}
   body.has-m-bar footer.site-foot{padding-bottom:calc(96px + env(safe-area-inset-bottom))}

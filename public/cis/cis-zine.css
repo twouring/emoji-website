@@ -1,11 +1,10 @@
 /* ============================================================
    言文字 CIS — 和紙膠帶 × 獨立小誌拼貼
    母品牌公開頁專用。子品牌 CIS 不套用。
-   黃 #FFDE34 只給書籤緞帶（立即預約）與少量螢光底線。
+   黃 #FFDE34 只用於少量螢光底線。
    ============================================================ */
 
 body.cis-zine{
-  --zine-desk:#EFE6D2;
   --zine-sheet:#F7F1E4;
   --zine-sheet-2:#FFFBF2;
   --zine-kraft:#CDB892;
@@ -20,10 +19,9 @@ body.cis-zine{
     45% 100%, 37% 98.3%, 29% 99.7%, 21% 98.1%, 13% 99.6%, 6% 98.2%, 0.4% 99.2%, 0% 88%,
     1.4% 74%, 0% 61%, 1.2% 48%, 0% 36%, 1.3% 23%, 0% 12%
   );
-  background-color:var(--zine-desk);
-  background-image:
-    radial-gradient(circle at 1px 1px, rgba(27,26,23,.14) 1px, transparent 1.4px);
-  background-size:16px 16px;
+  background-color:var(--paper,#FBFAF6);
+  background-image:radial-gradient(circle at 1px 1px,rgba(80,64,40,.09) .8px,transparent 1px);
+  background-size:18px 18px;
   color:var(--zine-ink);
   overflow-x:clip;
 }
@@ -42,68 +40,6 @@ body.cis-zine footer{
   position:relative;
   z-index:2;
 }
-body.cis-zine{padding-right:64px}
-.cis-page.cis-zine .wrap{max-width:1120px}
-
-/* —— Emoji Yellow 書籤緞帶：本頁唯一黃物件 —— */
-.cis-ribbon{
-  position:fixed;
-  top:0;
-  right:18px;
-  z-index:90;
-  width:70px;
-  padding:20px 6px 36px;
-  background:#FFDE34;
-  color:#1B1A17;
-  text-align:center;
-  text-decoration:none;
-  overflow:hidden;
-  clip-path:polygon(0 0,100% 0,100% calc(100% - 22px),50% 100%,0 calc(100% - 22px));
-  box-shadow:3px 8px 0 rgba(27,26,23,.16);
-  transition:transform .2s cubic-bezier(.2,.7,.2,1);
-}
-.cis-ribbon:hover{transform:translateY(4px)}
-.cis-ribbon:focus-visible{outline:3px solid #1B1A17;outline-offset:3px}
-.cis-ribbon__kana{
-  display:block;
-  font-family:var(--sans);
-  font-size:1rem;
-  letter-spacing:0;
-  font-weight:500;
-  line-height:1.15;
-  margin-bottom:8px;
-}
-.cis-ribbon__main{
-  display:block;
-  font-family:var(--serif);
-  font-weight:700;
-  font-size:1.15rem;
-  letter-spacing:.18em;
-  writing-mode:vertical-rl;
-  margin:0 auto;
-  line-height:1.4;
-  height:6.8em;
-}
-.cis-ribbon__cal{
-  display:block;
-  width:16px;height:16px;
-  margin:12px auto 0;
-  border:1.5px solid #1B1A17;
-  position:relative;
-}
-.cis-ribbon__cal::before{
-  content:"";
-  position:absolute;
-  left:2px;right:2px;top:5px;
-  border-top:1.5px solid #1B1A17;
-}
-@media (max-width:720px){
-  body.cis-zine{padding-right:48px}
-  .cis-ribbon{width:52px;padding:16px 4px 30px;right:8px}
-  .cis-ribbon__kana{display:none}
-  .cis-ribbon__main{font-size:1.05rem;height:6.2em;letter-spacing:.12em}
-}
-
 /* —— Hero：撕紙稿 + 拼貼 —— */
 .cis-page.cis-zine .cis-hero{
   min-height:auto;
@@ -111,7 +47,7 @@ body.cis-zine{padding-right:64px}
   grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);
   gap:28px 36px;
   align-items:start;
-  padding:108px 0 48px;
+  padding:68px 0 48px;
   border-bottom:0;
   overflow:visible;
 }
@@ -143,6 +79,7 @@ body.cis-zine{padding-right:64px}
   max-width:28em;
 }
 .cis-page.cis-zine .cis-hero__meta{
+  padding-right:76px;
   letter-spacing:.08em;
   text-transform:none;
   color:var(--ink);
@@ -288,15 +225,15 @@ body.cis-zine{padding-right:64px}
 /* —— 目次：紙膠帶橫條，不要玻璃 —— */
 .cis-page.cis-zine .cis-toc{
   position:sticky;
-  top:64px;
+  top:71px;
   z-index:20;
   background:transparent;
   backdrop-filter:none;
   border-bottom:0;
 }
 .cis-page.cis-zine .cis-toc__inner{
-  background:rgba(247,241,228,.92);
-  box-shadow:0 3px 0 var(--zine-kraft);
+  background:var(--paper);
+  border-block:1px solid var(--line);
   padding:10px 8px;
   gap:2px;
 }
@@ -443,12 +380,11 @@ body.cis-zine{padding-right:64px}
 @media (max-width:900px){
   .cis-page.cis-zine .cis-hero{
     grid-template-columns:1fr;
-    padding:92px 0 36px;
+    padding:36px 0;
   }
   .cis-hero__sheet{padding:36px 24px 32px}
   .cis-hero__collage{margin:4px 0 0;padding:12px 4px 16px 0}
   .cis-polaroid--c{width:70%;margin-top:0}
-  .cis-page.cis-zine .cis-toc{top:56px}
 }
 @media (max-width:560px){
   .cis-hero__collage{grid-template-columns:1fr;max-width:280px}
@@ -456,40 +392,11 @@ body.cis-zine{padding-right:64px}
   .cis-polaroid--b{transform:rotate(4deg);margin-left:18px}
   .cis-polaroid--c{width:86%;margin-top:8px}
   .cis-stamp--seal{width:72px;height:72px}
+  .cis-page.cis-zine .cis-hero__meta{padding-right:56px}
   .cis-stamp--post{width:72px;height:72px;font-size:1rem;bottom:36px}
   .cis-page.cis-zine .cis-colo .wrap{padding:32px 20px}
 }
 
-@media (prefers-reduced-motion:reduce){
-  .cis-ribbon{transition:none}
-}
-
-/* —— 母品牌官網（首頁／關於／活動等）：同一套紙膠帶語彙 —— */
-body.cis-zine header.site-nav{
-  background:var(--zine-sheet);
-  -webkit-backdrop-filter:none;
-  backdrop-filter:none;
-}
-body.cis-zine header.site-nav.scrolled{
-  background:var(--zine-sheet-2);
-  border-bottom-color:var(--zine-kraft);
-}
-body.cis-zine .site-nav__menu{
-  background:var(--zine-sheet);
-  border:0;
-  border-radius:0;
-  box-shadow:6px 8px 0 rgba(90,70,40,.14);
-}
-
-/* 首頁已有導覽列及首屏預約按鈕，書籤不再占用右側欄寬。 */
-body.cis-zine:has(.vl-hero){
-  padding-right:0;
-  background-color:var(--paper);
-  background-image:radial-gradient(circle at 1px 1px,rgba(80,64,40,.09) .8px,transparent 1px);
-  background-size:18px 18px;
-}
-body.cis-zine:has(.vl-hero) .cis-ribbon{display:none}
-body.cis-zine:has(.vl-hero) header.site-nav{background:var(--paper);border-bottom-color:var(--line)}
 body.cis-zine .vl-brand__media{
   background:#FFFEFA;
   padding:10px 10px 20px;
@@ -531,24 +438,11 @@ body.cis-zine .vl-more__item+.vl-more__item{
   border-color:var(--zine-kraft);
 }
 body.cis-zine .vl-day li{border-bottom-color:var(--zine-kraft)}
-body.cis-zine .vl-more__grid{border:0}
-body.cis-zine .vl-more__item{
-  background:var(--zine-sheet);
-  filter:drop-shadow(6px 8px 0 rgba(90,70,40,.12));
-  clip-path:var(--torn);
-}
 body.cis-zine .vl-more__item:hover,
 body.cis-zine .vl-more__item:focus-visible{background:var(--zine-sheet-2)}
 body.cis-zine .vl-head p,
 body.cis-zine .vl-brand__copy{color:var(--ink)}
 
-body.cis-zine .about-hero .about-narrow{
-  background:var(--zine-sheet);
-  clip-path:var(--torn);
-  padding:40px 32px 36px;
-  filter:drop-shadow(10px 12px 0 var(--zine-kraft));
-  max-width:720px;
-}
 body.cis-zine .about-prose .pull{
   box-shadow:inset 0 -.4em 0 rgba(255,222,52,.55);
 }

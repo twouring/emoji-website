@@ -473,15 +473,15 @@ test('llms.txt：官網總覽列出四個品牌與各自 llms.txt；不再寫過
   for (const slug of ['at-cafe', '3am', 'stay-square', 'rest-book']) assert.ok(fs.existsSync(path.join(PUB, 'brand-sites', 'llms', slug + '.txt')), slug);
 });
 
-test('www layout applies zine skin and yellow reserve ribbon', () => {
+test('www layout applies zine skin with a single header booking action', () => {
   const raw = `<!doctype html><html><head></head><body>${MARKER_HEADER}<main></main>${MARKER_FOOTER}</body></html>`;
   const zh = composeLayout(raw, '/about');
   assert.match(zh, /cis-zine\.css/);
   assert.match(zh, /class="cis-zine"/);
-  assert.match(zh, /class="cis-ribbon"/);
-  assert.match(zh, /立即預約/);
+  assert.doesNotMatch(zh, /class="cis-ribbon"/);
+  assert.match(zh, /href="\/reserve" class="btn"/);
   const en = composeLayout(raw, '/en/about');
-  assert.match(en, /Book now/);
+  assert.match(en, /href="\/en\/reserve" class="btn"/);
   const skip = composeLayout(raw, '/3am');
   assert.doesNotMatch(skip, /cis-zine\.css/);
   assert.doesNotMatch(skip, /class="cis-ribbon"/);

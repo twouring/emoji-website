@@ -1,21 +1,20 @@
-/* about.css — 關於聚落長文單欄 */
+/* about.css — 關於聚落與政策頁 */
 .about-page {
   padding-bottom: clamp(64px, 10vw, 120px);
 }
 .about-hero {
-  padding: clamp(72px, 12vw, 120px) 0 clamp(40px, 6vw, 64px);
+  padding: clamp(36px, 5vw, 72px) 0;
 }
 .about-hero .eyebrow {
-  display: block;
   margin-bottom: 16px;
 }
 .about-hero h1 {
   font-family: var(--serif);
   font-weight: 700;
-  font-size: clamp(1.75rem, 4vw, 2.75rem);
+  font-size: clamp(2rem, 4.3vw, 3.6rem);
   line-height: 1.35;
   letter-spacing: 0.02em;
-  max-width: 18em;
+  text-wrap: balance;
 }
 .about-hero .lede {
   margin-top: 20px;
@@ -24,20 +23,54 @@
   font-size: 1.05rem;
 }
 .about-narrow {
-  max-width: 680px;
+  max-width: var(--max);
   margin: 0 auto;
-  padding: 0 clamp(20px, 4vw, 28px);
+  padding: 0 24px;
 }
-.about-block {
-  padding-top: clamp(40px, 7vw, 72px);
+.about-page:not(.legal-page) .about-hero .about-narrow::after {
+  content: "";
+  background: url("/brand-sites/assets/atcafe/moji-wall-v2-640.webp") center / cover;
+  aspect-ratio: 3/2;
+  border: 9px solid white;
+  box-shadow: 0 4px 14px rgba(90,70,40,.12);
+  transform: rotate(1.5deg);
+  grid-area: 1 / 2 / 4;
+}
+.about-block {padding: 0}
+.about-block .about-narrow {
+  border-top: 1px solid var(--line);
+  padding-block: clamp(24px,4vw,48px);
 }
 .about-block__label {
-  font-family: var(--sans);
-  font-size: 1rem;
-  letter-spacing: 0.14em;
-  text-transform: none;
-  color: var(--muted);
-  margin-bottom: 20px;
+  font-size: clamp(1.3rem,2.5vw,1.8rem);
+  margin-bottom: 18px;
+}
+@media (min-width: 761px) {
+  .about-page:not(.legal-page) .about-hero .about-narrow {
+    display: grid;
+    grid-template-columns: 1.12fr 1fr;
+    grid-template-rows: 1fr auto 1fr;
+    column-gap: 6%;
+  }
+  .about-hero .eyebrow {align-self: end}
+  .about-block .about-narrow, .legal-page .about-hero .about-narrow {
+    display: grid;
+    grid-template-columns: 29% 1fr;
+    column-gap: 6%;
+    align-items: start;
+  }
+  .about-block .about-narrow > :not(h2), .legal-page .lede {grid-column: 2}
+  .legal-page .lede {grid-row: 1/4; margin: 0; align-self: center}
+  .legal-meta + .legal-meta {grid-column: 2}
+  .legal-page .about-hero h1 {font-size: clamp(2rem,3.3vw,2.8rem)}
+}
+@media (max-width: 760px) {
+  .about-narrow {padding-inline: 18px}
+  .about-page:not(.legal-page) .about-hero .about-narrow::after {
+    display: block;
+    margin: 26px auto 0;
+    max-width: 460px;
+  }
 }
 .about-prose p {
   margin: 0 0 1.25em;
@@ -106,9 +139,10 @@
   text-underline-offset: 3px;
 }
 .about-cta {
-  margin-top: clamp(48px, 8vw, 80px);
+  margin-top: 20px;
   padding: 28px 24px;
-  background: var(--accent);
+  background: var(--paper-alt);
+  border-top: 2px solid var(--ink);
   color: var(--on-accent);
 }
 .about-cta p {
@@ -152,12 +186,11 @@
 .about-history dd { margin: 0; color: var(--ink-soft); font-size: 1.02rem; line-height: 1.9; }
 @media (max-width: 480px) { .about-history > div { grid-template-columns: 1fr; gap: 4px; } }
 
-/* 法務頁（privacy／terms／refund）沿用 about 單欄版面 */
+/* 法務頁（privacy／terms／refund）沿用 about 版面 */
 .legal-page .about-hero{padding-bottom:clamp(24px,4vw,40px)}
 .legal-meta{margin-top:12px;color:var(--muted);font-size:1rem}
-.legal-sec{padding-top:clamp(28px,5vw,44px)}
 .legal-h{font-family:var(--serif);font-size:1.2rem;font-weight:700;line-height:1.5;margin:0 0 12px;color:var(--ink)}
-.legal-prose ul{margin:0 0 1.25em;padding-left:1.3em;color:var(--ink-soft);font-size:1.02rem;line-height:1.95}
+.legal-prose ul{margin:0;padding-left:1.3em;color:var(--ink-soft);font-size:1.02rem;line-height:1.95}
 .legal-prose li{margin-bottom:.5em}
 .legal-prose a,.legal-others a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .legal-others{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:28px;font-size:1rem;color:var(--muted)}

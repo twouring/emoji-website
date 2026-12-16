@@ -1,0 +1,32 @@
+.reserve-hero{padding:clamp(32px,5vw,64px) 0 32px}
+.reserve-hero h1{font-size:clamp(2rem,4.4vw,3.5rem);line-height:1.3;text-wrap:balance}
+.reserve-scope{margin-top:14px;color:var(--ink-soft)}
+.reserve-hero+.wrap{padding-block:0 72px}
+.brand-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.brand-card{display:flex;flex-direction:column;border-block:1px solid var(--line);padding-block:16px 20px}
+.brand-card::before{content:"";aspect-ratio:4/3;background:center / cover;margin-bottom:16px}
+.brand-card[href^="https://atcafe."]::before{background-image:url("/brand-sites/assets/atcafe/latte-640.webp")}
+.brand-card[href^="https://3am."]::before{background-image:url("/brand-sites/assets/3am/table-720.webp")}
+.brand-card[href^="https://staysquare."]::before{background-image:url("/brand-sites/assets/stay/photo/meeting-800.webp")}
+.brand-card[href^="https://restbook."]::before{background-image:url("/assets/space/restbook-interior.jpg")}
+.brand-card h2{font-size:clamp(1.4rem,2.2vw,1.85rem);line-height:1.45}
+.brand-card .kicker{font:600 1.25rem/1.5 var(--latin);color:var(--muted)}
+.brand-card p{margin:6px 0 20px;color:var(--ink-soft)}
+.brand-card .go{margin-top:auto;display:flex;justify-content:space-between;align-items:center;font-weight:500}
+.brand-card .go::after{content:"↗";display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--paper)}
+.brand-card:is(:hover,:focus-visible) .go::after{background:var(--accent);color:var(--ink)}
+.brand-card:is(:hover,:focus-visible){border-color:var(--ink)}
+.reserve-more{margin-top:26px}
+.reserve-more a{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:960px){.brand-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){
+  .brand-grid{grid-template-columns:1fr;gap:0}
+  .brand-card{display:grid;grid-template-columns:31% 1fr;column-gap:16px;align-items:center;padding-block:16px;border-bottom:0}
+  .brand-card:last-child{border-bottom:1px solid var(--line)}
+  .brand-card::before{grid-column:1;grid-row:1/5;aspect-ratio:1;margin:0}
+  .brand-card>*{grid-column:2}
+  .brand-card .kicker{display:none}
+  .brand-card p{margin:4px 0;line-height:1.55}
+  .brand-card .go{justify-content:start;gap:8px}
+  .brand-card .go::after{width:auto;height:auto;background:none;color:inherit}
+}
