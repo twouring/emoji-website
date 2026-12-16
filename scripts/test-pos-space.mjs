@@ -80,8 +80,8 @@ test('入場單號、在場人數、今日統計', () => {
 
 test('菜單：等等空間方案（KK 11/15：4h 200、12h 500、超時 50、會員 0 元不限時），約書旅既有方案補時數', () => {
   const by = Object.fromEntries(S.STAY_ITEMS.map(it => [it.id, it]));
-  assert.equal(by.m_stay_space_entry_4_hours.price, 200); assert.equal(by.m_stay_space_entry_4_hours.space_minutes, 240);
-  assert.equal(by.m_stay_space_entry_12_hours.price, 500); assert.equal(by.m_stay_space_entry_12_hours.space_minutes, 720);
+  assert.equal(by.m_stay_space_entry_4_hours.price, 250); assert.equal(by.m_stay_space_entry_4_hours.space_minutes, 360);
+  assert.equal(by.m_stay_space_entry_12_hours.price, 400); assert.equal(by.m_stay_space_entry_12_hours.space_minutes, 720);
   assert.equal(by.m_stay_space_overtime_1_hour.price, 50); assert.equal(by.m_stay_space_overtime_1_hour.space_role, 'overtime');
   assert.equal(by.m_stay_space_member_entry.price, 0); assert.equal(by.m_stay_space_member_entry.space_minutes, 0);
   const items = [{ id: 'm_rest_space_quiet_room_4_hours', venue: 'REST', cat: 'QUIET', price: 750 }, { id: 'm_rest_space_quiet_room_overtime_1_hour', venue: 'REST', cat: 'QUIET', price: 150 }, { id: 'm_stay_space_entry_4_hours', venue: 'STAY', cat: 'SPACE', price: 180 }];

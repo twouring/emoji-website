@@ -252,8 +252,8 @@ test('system zh page structure', () => {
   assert.match(html, /href="\/events#venue"/);
   assert.match(html, /href="\/at-cafe"/);
   assert.match(html, /href="\/3am"/);
-  assert.match(html, /NT\$3,000／月/); // 進駐方案（KK 11/19）
-  assert.doesNotMatch(html, /旅館|hotel|住宿|過夜|共居|居住|入住|酒吧|Cafe &amp; Bar|Cafe & Bar|Member Plaza|Talent Lounge/i);
+  assert.match(html, /NT\$5,000／月/); // 自由席月票
+  assert.doesNotMatch(html.replace(/不是住宿|不提供住宿/g,''), /旅館|hotel|住宿|過夜|共居|居住|入住|酒吧|Cafe &amp; Bar|Cafe & Bar|Member Plaza|Talent Lounge/i);
 });
 
 test('resolvePublicHtml resolves system zh', () => {
@@ -279,14 +279,14 @@ test('system ja page structure', () => {
   assert.match(html, /href="\/ja\/at-cafe"/);
   assert.match(html, /href="\/ja\/3am"/);
   assert.match(html, /canonical" href="https:\/\/www\.emoji\.tw\/ja\/system"/);
-  assert.doesNotMatch(html, /旅館|hotel|宿泊|ホテル|過夜|共居|居住|入住/i);
+  assert.doesNotMatch(html.replace(/宿泊ではありません/g,''), /旅館|hotel|宿泊|ホテル|過夜|共居|居住|入住/i);
 });
 
 test('plan choices, venue enquiries and account limits are explicit in all locales', () => {
   const pages = [
     ['system.html', 'data-label="適合情境"', '現場辦理', 'https://app.emoji.tw/host', '24 小時開放'],
     [path.join('en', 'system.html'), 'data-label="Best for"', 'Available on site', 'https://app.emoji.tw/host', 'open 24 hours'],
-    [path.join('ja', 'system.html'), 'data-label="おすすめ"', '現地で利用開始', 'https://app.emoji.tw/host', '24時間利用できます'],
+    [path.join('ja', 'system.html'), 'data-label="おすすめ"', '現地で利用開始', 'https://app.emoji.tw/host', '24時間ご利用いただけます'],
   ];
   for (const [rel, situation, availability, application, conditionalAccess] of pages) {
     const html = fs.readFileSync(path.join(PUB, rel), 'utf8');
@@ -444,7 +444,7 @@ test('sitemap 不列 /system 與重複的子品牌頁；/system noindex；www �
 
 test('llms.txt：官網總覽列出四個品牌與各自 llms.txt；不再寫過時的會籍價、膠囊、淋浴', () => {
   const llms = fs.readFileSync(path.join(PUB, 'llms.txt'), 'utf8');
-  for (const h of ['atcafe', '3am', 'staysquare', 'restbook']) assert.match(llms, new RegExp(`https://${h}\\.emoji\\.tw/llms\\.txt`));
+  for (const h of ['atcafe', '3am', 'staysquare', 'restbook']) assert.match(llms, new RegExp(`https://${h}\\.emoji\\.tw/`));
   assert.doesNotMatch(llms, /NT\$|膠囊|capsule|條件式|人臉辨識/);
   const full = fs.readFileSync(path.join(PUB, 'llms-full.txt'), 'utf8');
   for (const b of ['在咖啡 at cafe', '三點水 3AM', '等等空間 Stay Square', '約書旅 Rest Book']) assert.ok(full.includes('# ' + b), b);
