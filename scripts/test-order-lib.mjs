@@ -77,7 +77,7 @@ test('12/7 在咖啡飲品固定甜度：美式、拿鐵以外的在咖啡飲品
   const M = { normalizeItem: x => x };   // optionGroups 只看 cat／zh／venue
   const g = (zh, cat, venue, lang = 'zh') => O.optionGroups(M.normalizeItem({ zh, cat, venue, price: 100 }), lang);
   const sugar = gs => gs.find(x => x.key === 'sugar');
-  for (const [zh, cat] of [['黑糖拿鐵', 'COFFEE'], ['柚子泡泡', 'SPARKLING'], ['在地台東紅烏龍（熱）', 'TEA'], ['抹茶牛乳', 'BEVERAGE'], ['宇治抹茶草莓牛乳', 'BEVERAGE'], ['可可牛乳', 'BEVERAGE'], ['戀愛的感覺', 'BEVERAGE'], ['黑糖牛乳', 'BEVERAGE']]) {
+  for (const [zh, cat] of [['黑糖拿鐵', 'COFFEE'], ['柚子泡泡', 'SPARKLING'], ['在地台東紅烏龍（熱）', 'TEA'], ['宇治抹茶牛乳', 'BEVERAGE'], ['宇治抹茶草莓牛乳', 'BEVERAGE'], ['可可牛乳', 'BEVERAGE'], ['戀愛的感覺', 'BEVERAGE'], ['黑糖牛乳', 'BEVERAGE']]) {
     const s = sugar(g(zh, cat, 'CAFE'));
     assert.ok(s, zh); assert.deepEqual(s.choices, ['固定甜度']); assert.equal(s.label, '糖度'); assert.equal(s.fixed, true);
   }
@@ -98,7 +98,7 @@ test('12/17 皇家鮮奶茶：糖度可選半糖／無糖（預設半糖），�
   assert.equal(gs().map(x => x.key).join('|'), 'temperature|ice|sugar');
   assert.equal(gs('en').find(x => x.key === 'sugar').choices.join('|'), 'Half sugar|No sugar');
   assert.equal(O.optionZh('Sweetness：No sugar'), '糖度：無糖');
-  assert.ok(O.optionGroups({ zh: '抹茶牛乳', cat: 'BEVERAGE', venue: 'CAFE', price: 220 }, 'zh').find(x => x.key === 'sugar').fixed);
+  assert.ok(O.optionGroups({ zh: '宇治抹茶牛乳', cat: 'BEVERAGE', venue: 'CAFE', price: 220 }, 'zh').find(x => x.key === 'sugar').fixed);
 });
 
 test('12/17 只有皇家鮮奶茶、紅烏龍牛乳可選半糖／無糖', () => {
