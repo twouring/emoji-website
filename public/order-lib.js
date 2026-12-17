@@ -387,7 +387,7 @@
   const OPT = {
     zh: {
       sugar: ['正常糖', '少糖', '半糖', '微糖', '無糖', '固定甜度'],
-      ice: ['正常冰', '少冰', '去冰（有小碎冰）'],
+      ice: ['正常冰', '少冰', '去冰（有小碎冰）', '固定冰量'],
       temp: ['冰', '熱'],
       rice: ['正常飯', '少飯', '飯多'],
       noodle: ['正常麵', '少麵', '麵多'],
@@ -395,7 +395,7 @@
     },
     en: {
       sugar: ['Regular', 'Less sugar', 'Half sugar', 'Light sugar', 'No sugar', 'Fixed sweetness'],
-      ice: ['Regular ice', 'Less ice', 'No ice (small crushed ice)'],
+      ice: ['Regular ice', 'Less ice', 'No ice (small crushed ice)', 'Fixed ice'],
       temp: ['Iced', 'Hot'],
       rice: ['Regular rice', 'Less rice', 'Extra rice'],
       noodle: ['Regular noodles', 'Less noodles', 'Extra noodles'],
@@ -403,7 +403,7 @@
     },
     ko: {
       sugar: ['보통', '적게', '반', '약간', '무설탕', '당도 고정'],
-      ice: ['보통 얼음', '얼음 적게', '얼음 없이 (잘게 부순 얼음 약간)'],
+      ice: ['보통 얼음', '얼음 적게', '얼음 없이 (잘게 부순 얼음 약간)', '얼음 고정'],
       temp: ['아이스', '핫'],
       rice: ['보통', '적게', '많이'],
       noodle: ['보통', '적게', '많이'],
@@ -411,7 +411,7 @@
     },
     ja: {
       sugar: ['通常', '少なめ', '半分', '微糖', '無糖', '甘さ固定'],
-      ice: ['通常', '少なめ', '氷なし（小さな砕氷あり）'],
+      ice: ['通常', '少なめ', '氷なし（小さな砕氷あり）', '氷の量固定'],
       temp: ['アイス', 'ホット'],
       rice: ['通常', '少なめ', '多め'],
       noodle: ['通常', '少なめ', '多め'],
@@ -420,7 +420,9 @@
   };
   const FIXED_SWEET_SKIP = new Set(['美式咖啡', '拿鐵咖啡']);
   // 12/17 在咖啡：可選甜度的飲品（值為 OPT.sugar 的索引，第一個為預設）＝半糖／無糖
-  const SWEET_CHOICE = { '皇家鮮奶茶': [2, 4], '紅烏龍牛乳': [2, 4] };
+  const SWEET_CHOICE = { '皇家鮮奶茶': [2, 4], '紅烏龍牛乳': [2, 4], '漂浮冰紅茶': [2, 4] };
+  // 12/17 在咖啡喫茶時光：漂浮飲固定冰量（只能冰、不可調冰塊），顯示「冰塊：固定冰量」
+  const FIXED_ICE = new Set(['漂浮海洋泡泡', '終極版戀愛的感覺', '漂浮冰紅茶']);
   function optionGroups(item, lang, ctx) {
     const l = lang === 'en' || lang === 'ja' || lang === 'ko' ? lang : 'zh';
     const labels = TEXT[l] || TEXT.zh;
@@ -451,7 +453,10 @@
     const ice = conditional => groups.push({ key: 'ice', label: labels.ice, choices: OPT[l].ice.slice(0, 2), ...(conditional ? { when: { key: 'temperature', value: OPT[l].temp[0] } } : {}) });
     const fixedHot = cat === 'TEA' && /（壺）|\(pot\)|熱水|hot water/.test(name);
     const fixedCold = cat === 'SPARKLING' || /西西里|柚子美式|氣泡|sparkling|romano|宇治抹茶草莓牛乳|strawberry milk|戀愛的感覺|that loving feeling/.test(name);
-    if ((cat === 'COFFEE' || cat === 'BEVERAGE' || cat === 'TEA') && !fixedHot && !fixedCold) {
+    const fixedIce = String(item?.venue || '').toUpperCase() === 'CAFE' && FIXED_ICE.has(String(item?.zh || '').trim());
+    if (fixedIce) {
+      groups.push({ key: 'ice', label: labels.ice, choices: OPT[l].ice.slice(3, 4), fixed: true });
+    } else if ((cat === 'COFFEE' || cat === 'BEVERAGE' || cat === 'TEA') && !fixedHot && !fixedCold) {
       temperature();
       ice(true);
     } else if ((cat === 'COFFEE' || cat === 'BEVERAGE' || cat === 'TEA' || cat === 'SPARKLING') && fixedCold) {

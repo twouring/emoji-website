@@ -437,7 +437,7 @@ function specParts(l){
   const parts=String(noteZh(l.note)).split(/[；;]/).map(s=>s.trim()).filter(Boolean).flatMap(s=>{
     const m=s.match(/^([^：:]{1,6})[：:](.+)$/);
     if(!m)return s.split(/[、,，]/).map(t=>t.trim()).filter(Boolean).map(text=>({text,kind:'custom',tone:'custom'})); // 常用備註膠囊以「、」連接，一顆一籤
-    const text=m[2].trim();if(text==='固定甜度')return [];   // 12/8：固定甜度只給客人看，出餐單／店內畫面不印
+    const text=m[2].trim();if(text==='固定甜度'||text==='固定冰量')return [];   // 12/8：固定甜度只給客人看，出餐單／店內畫面不印
     return [{text,label:m[1],kind:defaults[m[1]]===text?'default':'option',tone:specTone(m[1])}];
   });
   /* 有冰塊選項就不再列溫度「冰」：去冰／少冰已表示是冰飲，同印「冰」＋「去冰」現場會看錯（KK 11/7） */

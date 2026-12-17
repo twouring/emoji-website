@@ -114,3 +114,19 @@ test('12/17 只有皇家鮮奶茶、紅烏龍牛乳可選半糖／無糖', () =>
   assert.ok(!uji.some(x => x.key === 'sugar' && !x.fixed));
   assert.equal(O.optionGroups({ zh: '紅烏龍牛乳', cat: 'BEVERAGE', venue: 'BAR', price: 250 }, 'zh').find(x => x.key === 'sugar'), undefined);
 });
+
+test('12/17 喫茶時光漂浮飲：三款固定冰量、無溫度；漂浮冰紅茶可選半糖／無糖，其餘固定甜度', () => {
+  const g = (zh, cat) => O.optionGroups({ venue: 'CAFE', cat, zh }, 'zh');
+  for (const [zh, cat] of [['漂浮海洋泡泡', 'SPARKLING'], ['終極版戀愛的感覺', 'BEVERAGE'], ['漂浮冰紅茶', 'TEA']]) {
+    const gs = g(zh, cat);
+    assert.ok(!gs.some(x => x.key === 'temperature'), zh);
+    const ice = gs.find(x => x.key === 'ice');
+    assert.equal(ice.choices.join('|'), '固定冰量', zh);
+    assert.equal(ice.fixed, true, zh);
+  }
+  assert.equal(g('漂浮冰紅茶', 'TEA').find(x => x.key === 'sugar').choices.join('|'), '半糖|無糖');
+  assert.equal(g('漂浮海洋泡泡', 'SPARKLING').find(x => x.key === 'sugar').choices.join('|'), '固定甜度');
+  assert.equal(g('終極版戀愛的感覺', 'BEVERAGE').find(x => x.key === 'sugar').choices.join('|'), '固定甜度');
+  assert.equal(O.optionGroups({ venue: 'CAFE', cat: 'SPARKLING', zh: '海洋泡泡' }, 'zh').find(x => x.key === 'ice').choices.join('|'), '正常冰|少冰');
+  assert.equal(O.optionGroups({ venue: 'CAFE', cat: 'SPARKLING', zh: '漂浮海洋泡泡' }, 'en').find(x => x.key === 'ice').choices.join('|'), 'Fixed ice');
+});
