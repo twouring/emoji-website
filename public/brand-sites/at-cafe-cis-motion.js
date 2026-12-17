@@ -54,25 +54,8 @@
     headerNav.insertBefore(collabJump, headerNav.querySelector('a[href="#room"]') || headerNav.lastElementChild);
   }
 
-  /* 即時菜單若遺漏 DESSERT 分類，提供已公開之 Healing Forest 甜點回退群組；不進入 POS 或結帳資料流。 */
+  /* 分類按鈕必須由最終群組集合重建，否則非同步菜單不會出現在導覽。 */
   const menuRoot = document.querySelector('[data-menu]');
-  const menuVenue = menuRoot?.querySelector('.menu-venue') || menuRoot;
-  if (menuVenue && ![...menuVenue.querySelectorAll('.menu-group__zh')].some((heading) => /甜點|Dessert|デザート/.test(heading.textContent))) {
-    const lang = document.documentElement.lang || 'zh';
-    const items = lang.startsWith('en')
-      ? [['American-Style Soft Cookie', '美式軟餅乾', 'Classic American-style cookie — lightly crisp outside and moist within. Made with Président butter from France and Taiwanese brown sugar.', 'NT$70', '/assets/menu-soft-cookie-v2.webp'], ['Sea Salt Walnut Brownie', '海鹽核桃布朗尼', 'A rich, fudgy texture between a moist cake and ganache. Made with Valrhona cocoa powder, Président butter, roasted walnuts and sea salt.', 'NT$80', '/assets/menu-sea-salt-walnut-brownie-v2.webp']]
-      : lang.startsWith('ja')
-        ? [['美式ソフトクッキー', 'American-Style Soft Cookie', '外は軽くサクッと、中はしっとり。フランス産プレジデントバターと台湾産黒糖を使用。', 'NT$70', '/assets/menu-soft-cookie-v2.webp'], ['シーソルト・ウォルナッツブラウニー', 'Sea Salt Walnut Brownie', '濃厚なカカオと海塩、ローストくるみを合わせたしっとり濃厚なブラウニー。', 'NT$80', '/assets/menu-sea-salt-walnut-brownie-v2.webp']]
-        : [['美式軟餅乾', 'American-Style Soft Cookie', '外微酥、內濕潤。法國總統牌奶油與台灣在地黑糖製作。', 'NT$70', '/assets/menu-soft-cookie-v2.webp'], ['海鹽核桃布朗尼', 'Sea Salt Walnut Brownie', '法芙娜可可粉、法國總統牌奶油、烘焙核桃與海鹽製作的濃醇布朗尼。', 'NT$80', '/assets/menu-sea-salt-walnut-brownie-v2.webp']];
-    const labels = lang.startsWith('en') ? ['Dessert', 'HEALING FOREST'] : lang.startsWith('ja') ? ['デザート', 'HEALING FOREST'] : ['甜點', 'HEALING FOREST'];
-    const group = document.createElement('section');
-    group.className = 'menu-group atc-dessert-group atc-in';
-    group.id = 'menu-dessert';
-    group.innerHTML = `<div class="menu-group__head"><h3 class="menu-group__zh">${labels[0]}</h3><span class="menu-group__en">${labels[1]}</span></div><ul class="menu-list">${items.map(([name, en, note, price, image]) => `<li class="menu-item menu-item--img"><img class="menu-item__img" src="${image}" alt="${name}" loading="lazy"><div class="menu-item__names"><span class="menu-item__series">在咖啡 X Healing Forest</span><span class="menu-item__zh">${name}</span><span class="menu-item__en">${en}</span><div class="menu-item__note">${note}</div></div><div class="menu-item__price"><span class="now">${price}</span></div></li>`).join('')}</ul></section>`;
-    menuVenue.append(group);
-  }
-
-  /* 分類按鈕必須由最終群組集合重建，否則非同步菜單或回退群組不會出現在導覽。 */
   if (menuRoot) {
     const oldJump = menuRoot.parentElement?.querySelector('.bs-menu__jump');
     if (oldJump) oldJump.remove();
