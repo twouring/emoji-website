@@ -5,8 +5,9 @@
   const ITEM_VENUES = VENUES;
   // 順序＝前台分組順序（餐點在前、飲品在後，依 2026-10-07 定稿菜單）；ALCOHOL／FOOD／SNACK 保留給舊資料相容
   const CATS = [
-    'LUNCH', 'COMBO', 'SERIES',   // 商業午餐（12/9）：在咖啡 11:00–13:00 午餐價品項用 display_cat 放進來，排最前
+    'LUNCH', 'COMBO',   // 商業午餐（12/9）：在咖啡 11:00–13:00 午餐價品項用 display_cat 放進來，排最前
     'SALAD', 'BREAD', 'JAPANESE', 'TEATIME', 'DESSERT',   // 下午茶排在日式主食後面（12/2）
+    'SERIES',   // 12/17：在咖啡 X Healing Forest 排在甜甜蛋糕後面
     'COLD_APP', 'HOT_APP', 'FRIED', 'GRILL', 'MAIN', 'SOUP',
     'COFFEE', 'BEVERAGE', 'TEA', 'SPARKLING',
     'SAKE', 'LIQUEUR', 'WINE', 'BEER', 'BOTTLE', 'ALCOHOL',

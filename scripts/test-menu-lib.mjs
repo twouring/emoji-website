@@ -221,3 +221,21 @@ test('商業午餐分類（12/9）：LUNCH 排在最前，午餐價品項用 dis
   const html = M.renderMenuHtml(M.sortItems([reg, set, lunch]), 'zh');
   assert.ok(html.indexOf('>商業午餐<') > -1 && html.indexOf('>商業午餐<') < html.indexOf('>套餐<'));
 });
+
+test('12/17 在咖啡 X Healing Forest：SERIES 排在甜甜蛋糕後，兩道聯名甜點用 display_cat 放進來', () => {
+  assert.ok(M.CATS.indexOf('DESSERT') < M.CATS.indexOf('SERIES'));
+  assert.ok(M.CATS.indexOf('SERIES') < M.CATS.indexOf('COFFEE'));
+  assert.equal(M.CAT_LABEL.SERIES.zh, '在咖啡 X Healing Forest');
+  const cookie = M.normalizeItem({ venue: 'CAFE', cat: 'DESSERT', display_cat: 'SERIES', zh: '美式軟餅乾', price: 70 });
+  const brownie = M.normalizeItem({ venue: 'CAFE', cat: 'DESSERT', display_cat: 'SERIES', zh: '海鹽核桃布朗尼', price: 100 });
+  const cake = M.normalizeItem({ venue: 'CAFE', cat: 'DESSERT', zh: '巴斯克蛋糕', price: 100 });
+  assert.equal(M.shownCat(cookie), 'SERIES');
+  assert.equal(M.shownCat(brownie), 'SERIES');
+  assert.equal(M.shownCat(cake), 'DESSERT');
+  const html = M.renderMenuHtml(M.sortItems([cookie, brownie, cake]), 'zh');
+  assert.match(html, />甜甜蛋糕</);
+  assert.match(html, />在咖啡 X Healing Forest</);
+  assert.ok(html.indexOf('>甜甜蛋糕<') < html.indexOf('>在咖啡 X Healing Forest<'));
+  assert.match(html, /美式軟餅乾/);
+  assert.match(html, /海鹽核桃布朗尼/);
+});
