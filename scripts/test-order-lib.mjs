@@ -77,7 +77,7 @@ test('12/7 在咖啡飲品固定甜度：美式、拿鐵以外的在咖啡飲品
   const M = { normalizeItem: x => x };   // optionGroups 只看 cat／zh／venue
   const g = (zh, cat, venue, lang = 'zh') => O.optionGroups(M.normalizeItem({ zh, cat, venue, price: 100 }), lang);
   const sugar = gs => gs.find(x => x.key === 'sugar');
-  for (const [zh, cat] of [['黑糖拿鐵', 'COFFEE'], ['柚子泡泡', 'SPARKLING'], ['在地台東紅烏龍（熱）', 'TEA'], ['抹茶牛乳', 'BEVERAGE']]) {
+  for (const [zh, cat] of [['黑糖拿鐵', 'COFFEE'], ['柚子泡泡', 'SPARKLING'], ['在地台東紅烏龍（熱）', 'TEA'], ['抹茶牛乳', 'BEVERAGE'], ['宇治抹茶草莓牛乳', 'BEVERAGE'], ['可可牛乳', 'BEVERAGE'], ['戀愛的感覺', 'BEVERAGE'], ['黑糖牛乳', 'BEVERAGE']]) {
     const s = sugar(g(zh, cat, 'CAFE'));
     assert.ok(s, zh); assert.deepEqual(s.choices, ['固定甜度']); assert.equal(s.label, '糖度'); assert.equal(s.fixed, true);
   }
@@ -101,19 +101,16 @@ test('12/17 皇家鮮奶茶：糖度可選半糖／無糖（預設半糖），�
   assert.ok(O.optionGroups({ zh: '抹茶牛乳', cat: 'BEVERAGE', venue: 'CAFE', price: 220 }, 'zh').find(x => x.key === 'sugar').fixed);
 });
 
-test('12/17 可可牛乳、戀愛的感覺、宇治抹茶草莓牛乳、黑糖牛乳：糖度半糖／無糖', () => {
+test('12/17 只有皇家鮮奶茶、紅烏龍牛乳可選半糖／無糖', () => {
   const O = globalThis.OrderLib;
-  const ML = globalThis.MenuLib;
+  const s = O.optionGroups({ zh: '紅烏龍牛乳', cat: 'BEVERAGE', venue: 'CAFE', price: 250 }, 'zh').find(x => x.key === 'sugar');
+  assert.equal(s && s.choices.join('|'), '半糖|無糖'); assert.ok(!s.fixed);
   for (const zh of ['可可牛乳', '戀愛的感覺', '黑糖牛乳']) {
-    const s = O.optionGroups({ zh, cat: 'BEVERAGE', venue: 'CAFE', price: 200 }, 'zh').find(x => x.key === 'sugar');
-    assert.equal(s && s.choices.join('|'), '半糖|無糖', zh); assert.ok(!s.fixed, zh);
+    const f = O.optionGroups({ zh, cat: 'BEVERAGE', venue: 'CAFE', price: 200 }, 'zh').find(x => x.key === 'sugar');
+    assert.ok(f && f.fixed, zh + ' 維持固定甜度');
   }
-  // 宇治抹茶草莓牛乳 auto_options:false、只留冰塊自訂選項，仍要補上糖度
-  const uji = { zh: '宇治抹茶草莓牛乳', cat: 'BEVERAGE', venue: 'CAFE', price: 230, auto_options: false, options_text: '冰塊：正常冰、少冰' };
-  const item = ML && ML.normalizeItem ? ML.normalizeItem(uji) : uji;
-  const gs = O.optionGroups(item, 'zh');
-  assert.equal(gs.find(x => x.key === 'sugar').choices.join('|'), '半糖|無糖');
-  assert.ok(!gs.some(x => x.key === 'temperature'), '只能冰，不出現溫度');
-  // 三點水同名不受影響
-  assert.equal(O.optionGroups({ zh: '可可牛乳', cat: 'BEVERAGE', venue: 'BAR', price: 200 }, 'zh').find(x => x.key === 'sugar'), undefined);
+  // 只留冰塊的宇治抹茶草莓牛乳不加甜度選項
+  const uji = O.optionGroups({ zh: '宇治抹茶草莓牛乳', cat: 'BEVERAGE', venue: 'CAFE', price: 230, auto_options: false }, 'zh');
+  assert.ok(!uji.some(x => x.key === 'sugar' && !x.fixed));
+  assert.equal(O.optionGroups({ zh: '紅烏龍牛乳', cat: 'BEVERAGE', venue: 'BAR', price: 250 }, 'zh').find(x => x.key === 'sugar'), undefined);
 });

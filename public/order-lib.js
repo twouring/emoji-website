@@ -420,7 +420,7 @@
   };
   const FIXED_SWEET_SKIP = new Set(['美式咖啡', '拿鐵咖啡']);
   // 12/17 在咖啡：可選甜度的飲品（值為 OPT.sugar 的索引，第一個為預設）＝半糖／無糖
-  const SWEET_CHOICE = { '皇家鮮奶茶': [2, 4], '可可牛乳': [2, 4], '戀愛的感覺': [2, 4], '宇治抹茶草莓牛乳': [2, 4], '黑糖牛乳': [2, 4] };
+  const SWEET_CHOICE = { '皇家鮮奶茶': [2, 4], '紅烏龍牛乳': [2, 4] };
   function optionGroups(item, lang, ctx) {
     const l = lang === 'en' || lang === 'ja' || lang === 'ko' ? lang : 'zh';
     const labels = TEXT[l] || TEXT.zh;
