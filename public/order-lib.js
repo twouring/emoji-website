@@ -419,6 +419,8 @@
     },
   };
   const FIXED_SWEET_SKIP = new Set(['美式咖啡', '拿鐵咖啡']);
+  // 12/17 在咖啡：可選甜度的飲品（值為 OPT.sugar 的索引，第一個為預設）。皇家鮮奶茶＝半糖／無糖
+  const SWEET_CHOICE = { '皇家鮮奶茶': [2, 4] };
   function optionGroups(item, lang, ctx) {
     const l = lang === 'en' || lang === 'ja' || lang === 'ko' ? lang : 'zh';
     const labels = TEXT[l] || TEXT.zh;
@@ -450,7 +452,10 @@
       ice(false);
     }
     // 12/7 在咖啡：美式咖啡、拿鐵咖啡以外的飲品都標「糖度：固定甜度」（只有一個選項、不用選，點餐畫面與出餐單都看得到；不提供調整）
-    if (String(item?.venue || '').toUpperCase() === 'CAFE' && (cat === 'COFFEE' || cat === 'BEVERAGE' || cat === 'TEA' || cat === 'SPARKLING') && !FIXED_SWEET_SKIP.has(String(item?.zh || '').trim())) {
+    const sweetPick = SWEET_CHOICE[String(item?.zh || '').trim()];
+    if (String(item?.venue || '').toUpperCase() === 'CAFE' && sweetPick) {
+      groups.push({ key: 'sugar', label: labels.sugar, choices: sweetPick.map(i => OPT[l].sugar[i]) });
+    } else if (String(item?.venue || '').toUpperCase() === 'CAFE' && (cat === 'COFFEE' || cat === 'BEVERAGE' || cat === 'TEA' || cat === 'SPARKLING') && !FIXED_SWEET_SKIP.has(String(item?.zh || '').trim())) {
       groups.push({ key: 'sugar', label: labels.sugar, choices: OPT[l].sugar.slice(5, 6), fixed: true });
     }
     // 麵量、飯量只能正常／減量（KK 11/7：不能加量）；OPT.rice/noodle 第 3 個「飯多／麵多」只留給舊單據的 optionZh 翻譯。

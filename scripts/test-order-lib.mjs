@@ -89,3 +89,14 @@ test('12/7 在咖啡飲品固定甜度：美式、拿鐵以外的在咖啡飲品
   assert.equal(O.optionZh('Sweetness：Fixed sweetness'), '糖度：固定甜度');
   assert.equal(O.optionZh('甘さ：甘さ固定'), '糖度：固定甜度');
 });
+
+test('12/17 皇家鮮奶茶：糖度可選半糖／無糖（預設半糖），仍有冰熱，其他飲品維持固定甜度', () => {
+  const O = globalThis.OrderLib;
+  const gs = (lang = 'zh') => O.optionGroups({ zh: '皇家鮮奶茶', cat: 'BEVERAGE', venue: 'CAFE', price: 160 }, lang);
+  const s = gs().find(x => x.key === 'sugar');
+  assert.equal(s.choices.join('|'), '半糖|無糖'); assert.ok(!s.fixed);
+  assert.equal(gs().map(x => x.key).join('|'), 'temperature|ice|sugar');
+  assert.equal(gs('en').find(x => x.key === 'sugar').choices.join('|'), 'Half sugar|No sugar');
+  assert.equal(O.optionZh('Sweetness：No sugar'), '糖度：無糖');
+  assert.ok(O.optionGroups({ zh: '黑糖牛乳', cat: 'BEVERAGE', venue: 'CAFE', price: 180 }, 'zh').find(x => x.key === 'sugar').fixed);
+});
