@@ -240,12 +240,19 @@ test('12/17 在咖啡 X Healing Forest：SERIES 排在甜甜蛋糕後，兩道�
   assert.match(html, /海鹽核桃布朗尼/);
 });
 
-test('12/17 在咖啡「喫茶時光」：KISSA 排在泡泡飲後，品項用 display_cat 放進來', () => {
-  assert.ok(M.CATS.indexOf('SPARKLING') < M.CATS.indexOf('KISSA'));
-  assert.ok(M.CATS.indexOf('KISSA') < M.CATS.indexOf('SAKE'));
+test('12/17 在咖啡「喫茶時光」：KISSA 排在泡泡飲上面，品項用 display_cat 放進來', () => {
+  assert.ok(M.CATS.indexOf('TEA') < M.CATS.indexOf('KISSA'));
+  assert.ok(M.CATS.indexOf('KISSA') < M.CATS.indexOf('SPARKLING'));
   assert.equal(M.CAT_LABEL.KISSA.zh, '喫茶時光');
   for (const l of ['en', 'ja', 'ko']) assert.ok(M.CAT_LABEL.KISSA[l]);
   const ocean = M.normalizeItem({ venue: 'CAFE', cat: 'SPARKLING', display_cat: 'KISSA', zh: '海洋泡泡', price: 160 });
   assert.equal(M.shownCat(ocean), 'KISSA');
   assert.equal(M.catLabelOf('KISSA', 'CAFE').zh, '喫茶時光');
+  const html = M.renderMenuHtml(M.sortItems([
+    M.normalizeItem({ venue: 'CAFE', cat: 'SPARKLING', zh: '柚子泡泡', price: 160 }),
+    M.normalizeItem({ venue: 'CAFE', cat: 'BEVERAGE', display_cat: 'KISSA', zh: '漂浮冰紅茶', price: 180 }),
+  ]), 'zh');
+  assert.match(html, />喫茶時光</);
+  assert.match(html, />泡泡飲</);
+  assert.ok(html.indexOf('>喫茶時光<') < html.indexOf('>泡泡飲<'));
 });
