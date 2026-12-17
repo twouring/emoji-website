@@ -53,12 +53,14 @@
     BOOK: { zh: '書籍', en: 'Books', ja: '書籍', ko: '도서' },
     OTHER: { zh: '其他', en: 'Other', ja: 'その他', ko: '기타' },
   };
-  /* 店別專屬分類名（12/6）：在咖啡把「咖啡」叫「香香咖啡」、「氣泡飲」叫「泡泡飲」；三點水同代碼維持 CAT_LABEL 原名。
+  /* 店別專屬分類名（12/6）：在咖啡把「咖啡」叫「香香咖啡」、「氣泡飲」叫「泡泡飲」；
+   * 12/17：「甜點」叫「甜甜蛋糕」。其他店別同代碼維持 CAT_LABEL 原名。
    * 顯示分類標題一律走 catLabelOf(cat, venue)，沒有覆寫就回 CAT_LABEL。 */
   const CAT_LABEL_VENUE = {
     CAFE: {
       COFFEE: { zh: '香香咖啡', en: 'Fragrant Coffee', ja: '香りのコーヒー', ko: '향긋한 커피' },
       SPARKLING: { zh: '泡泡飲', en: 'Bubbly Drinks', ja: 'シュワシュワドリンク', ko: '뽀글뽀글 음료' },
+      DESSERT: { zh: '甜甜蛋糕', en: 'Sweet Cakes', ja: '甘いケーキ', ko: '달달한 케이크' },
     },
   };
   function catLabelOf(cat, venue) {

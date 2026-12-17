@@ -190,17 +190,21 @@ test('combo contents follow page language on en/ja menus (zh stays zh)', () => {
 test('12/6 店別分類名：在咖啡 咖啡→香香咖啡、氣泡飲→泡泡飲；三點水維持原名', () => {
   assert.equal(M.catLabelOf('COFFEE', 'CAFE').zh, '香香咖啡');
   assert.equal(M.catLabelOf('SPARKLING', 'CAFE').zh, '泡泡飲');
+  assert.equal(M.catLabelOf('DESSERT', 'CAFE').zh, '甜甜蛋糕');
   assert.equal(M.catLabelOf('SPARKLING', 'BAR').zh, '氣泡飲');
   assert.equal(M.catLabelOf('COFFEE', 'BAR').zh, '咖啡');
+  assert.equal(M.catLabelOf('DESSERT', 'BAR').zh, '甜點');
   assert.equal(M.catLabelOf('COFFEE').zh, '咖啡');
+  assert.equal(M.catLabelOf('DESSERT').zh, '甜點');
   assert.equal(M.catLabelOf('TEA', 'CAFE').zh, '台灣茶');
   for (const L of ['en', 'ja', 'ko']) {
-    assert.ok(M.catLabelOf('COFFEE', 'CAFE')[L] && M.catLabelOf('SPARKLING', 'CAFE')[L], L);
+    assert.ok(M.catLabelOf('COFFEE', 'CAFE')[L] && M.catLabelOf('SPARKLING', 'CAFE')[L] && M.catLabelOf('DESSERT', 'CAFE')[L], L);
   }
-  const cafe = M.renderMenuHtml(M.sortItems([M.normalizeItem({ venue: 'CAFE', cat: 'SPARKLING', zh: '柚子氣泡', price: 160 }), M.normalizeItem({ venue: 'CAFE', cat: 'COFFEE', zh: '美式咖啡', price: 150 })]), 'zh');
-  assert.match(cafe, />泡泡飲</); assert.match(cafe, />香香咖啡</);
-  const bar = M.renderMenuHtml(M.sortItems([M.normalizeItem({ venue: 'BAR', cat: 'SPARKLING', zh: '柚子氣泡', price: 160 })]), 'zh');
+  const cafe = M.renderMenuHtml(M.sortItems([M.normalizeItem({ venue: 'CAFE', cat: 'SPARKLING', zh: '柚子氣泡', price: 160 }), M.normalizeItem({ venue: 'CAFE', cat: 'COFFEE', zh: '美式咖啡', price: 150 }), M.normalizeItem({ venue: 'CAFE', cat: 'DESSERT', zh: '巴斯克蛋糕', price: 100 })]), 'zh');
+  assert.match(cafe, />泡泡飲</); assert.match(cafe, />香香咖啡</); assert.match(cafe, />甜甜蛋糕</);
+  const bar = M.renderMenuHtml(M.sortItems([M.normalizeItem({ venue: 'BAR', cat: 'SPARKLING', zh: '柚子氣泡', price: 160 }), M.normalizeItem({ venue: 'BAR', cat: 'DESSERT', zh: '可麗露', price: 80 })]), 'zh');
   assert.match(bar, />氣泡飲</); assert.doesNotMatch(bar, /泡泡飲/);
+  assert.match(bar, />甜點</); assert.doesNotMatch(bar, /甜甜蛋糕/);
 });
 
 test('商業午餐分類（12/9）：LUNCH 排在最前，午餐價品項用 display_cat 放進來，計價分類不變', () => {
