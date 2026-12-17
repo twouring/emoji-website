@@ -8401,7 +8401,8 @@ app.get('/api/admin/sales',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   const ctState=(await q('SELECT error,failed_at,ok_at FROM ctbc_sync_state WHERE id=1').catch(()=>({rows:[]}))).rows[0]||{};
   const ct=ctbc.reconcile(orders,ctTxs,{venues,registers});
   const methodLabels=Object.fromEntries((await paymentMethodsList()).map(m=>[m.code,m.label]));
-  res.json({...tableOrders.salesSummary(orders,{venues,now:from}),day,csv:tableOrders.salesCsvRows(orders,{venues,methodLabels}),linepay:{...lp,configured:linepay.configured(),synced_at:last,sync_error:syncState.error||null,sync_failed_at:syncState.failed_at||null,csv:linepay.csvRows(lp.rows)},ctbc:{...ct,configured:ctbc.configured(),synced_at:ctState.ok_at||ctLast||null,sync_error:ctState.error||null,sync_failed_at:ctState.failed_at||null,csv:ctbc.csvRows(ct.rows)}});
+  let names={};try{const menuAll=tableOrders.menuIndex(await contentValue('menu'),undefined,{all:true});names=Object.fromEntries([...menuAll.values()].filter(i=>i.id&&i.zh).map(i=>[i.id,i.zh]));}catch(e){}
+  res.json({...tableOrders.salesSummary(orders,{venues,now:from,names}),day,csv:tableOrders.salesCsvRows(orders,{venues,methodLabels,names}),linepay:{...lp,configured:linepay.configured(),synced_at:last,sync_error:syncState.error||null,sync_failed_at:syncState.failed_at||null,csv:linepay.csvRows(lp.rows)},ctbc:{...ct,configured:ctbc.configured(),synced_at:ctState.ok_at||ctLast||null,sync_error:ctState.error||null,sync_failed_at:ctState.failed_at||null,csv:ctbc.csvRows(ct.rows)}});
 }));
 /* 銷量／客群分析（POS「銷量」「客群」分頁）：跨營業日區間，最多 93 天；作廢不計。新客＝該會員第一張成立單落在這個區間 */
 app.get('/api/admin/analytics',auth,adminOnly,requireDb,wrap(async(req,res)=>{

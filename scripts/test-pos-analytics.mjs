@@ -87,3 +87,13 @@ test('analytics shows current menu name for renamed item id so past sales stay o
   assert.equal(it.zh, '無花果半半奶油蜂蜜核桃貝果');
   assert.equal(it.qty, 2);
 });
+
+test('日結熱銷與 CSV 改名後同一 id 顯示現名', () => {
+  const order = { id: 'r2', paid_at: new Date('2026-10-16T04:00:00Z'), status: 'paid', table_no: 'A1', amount: 220, payer: { method: 'cash' }, items: [{ item_id: 'm_gtrjyv1o', zh: '抹茶牛乳', venue: 'CAFE', qty: 1, price: 220, cat: 'BEVERAGE' }] };
+  const names = { m_gtrjyv1o: '宇治抹茶牛乳' };
+  const s = T.salesSummary([order], { now: new Date('2026-10-16T04:00:00Z'), names });
+  assert.equal(s.items.find(x => x.zh === '宇治抹茶牛乳').qty, 1);
+  assert.ok(!s.items.some(x => x.zh === '抹茶牛乳'));
+  const csv = T.salesCsvRows([order], { names });
+  assert.equal(csv[1][3], '宇治抹茶牛乳');
+});
