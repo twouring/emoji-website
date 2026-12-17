@@ -10,6 +10,7 @@
     'SERIES',   // 12/17：在咖啡 X Healing Forest 排在甜甜蛋糕後面
     'COLD_APP', 'HOT_APP', 'FRIED', 'GRILL', 'MAIN', 'SOUP',
     'COFFEE', 'BEVERAGE', 'TEA', 'SPARKLING',
+    'KISSA',   // 12/17：在咖啡「喫茶時光」，漂浮飲等用 display_cat 放進來，排在泡泡飲後
     'SAKE', 'LIQUEUR', 'WINE', 'BEER', 'BOTTLE', 'ALCOHOL',
     'FOOD', 'SNACK', 'SHOP', 'LOUNGE', 'QUIET', 'SPACE', 'BOOK', 'OTHER',
   ];
@@ -24,6 +25,7 @@
     LUNCH: { zh: '商業午餐', en: 'Business Lunch', ja: 'ビジネスランチ', ko: '비즈니스 런치' },
     COMBO: { zh: '套餐', en: 'Set', ja: 'セット', ko: '세트' },
     SERIES: { zh: '在咖啡 X Healing Forest', en: 'at cafe X Healing Forest', ja: '在咖啡 X Healing Forest', ko: 'at cafe X Healing Forest' },
+    KISSA: { zh: '喫茶時光', en: 'Kissa Time', ja: '喫茶タイム', ko: '킷사 타임' },   // 12/17 在咖啡新分類
     TEATIME: { zh: '下午茶', en: 'Afternoon Tea', ja: 'アフタヌーンティー', ko: '애프터눈 티' },   // 12/2 在咖啡新分類：甜點與和風蜂蜜乳酪厚吐司用 display_cat 放進來
     COFFEE: { zh: '咖啡', en: 'Coffee', ja: 'コーヒー', ko: '커피' },
     TEA: { zh: '台灣茶', en: 'Taiwan Tea', ja: '台湾茶', ko: '대만차' },

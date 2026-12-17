@@ -239,3 +239,13 @@ test('12/17 在咖啡 X Healing Forest：SERIES 排在甜甜蛋糕後，兩道�
   assert.match(html, /美式軟餅乾/);
   assert.match(html, /海鹽核桃布朗尼/);
 });
+
+test('12/17 在咖啡「喫茶時光」：KISSA 排在泡泡飲後，品項用 display_cat 放進來', () => {
+  assert.ok(M.CATS.indexOf('SPARKLING') < M.CATS.indexOf('KISSA'));
+  assert.ok(M.CATS.indexOf('KISSA') < M.CATS.indexOf('SAKE'));
+  assert.equal(M.CAT_LABEL.KISSA.zh, '喫茶時光');
+  for (const l of ['en', 'ja', 'ko']) assert.ok(M.CAT_LABEL.KISSA[l]);
+  const ocean = M.normalizeItem({ venue: 'CAFE', cat: 'SPARKLING', display_cat: 'KISSA', zh: '海洋泡泡', price: 160 });
+  assert.equal(M.shownCat(ocean), 'KISSA');
+  assert.equal(M.catLabelOf('KISSA', 'CAFE').zh, '喫茶時光');
+});
