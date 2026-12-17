@@ -419,8 +419,8 @@
     },
   };
   const FIXED_SWEET_SKIP = new Set(['美式咖啡', '拿鐵咖啡']);
-  // 12/17 在咖啡：可選甜度的飲品（值為 OPT.sugar 的索引，第一個為預設）。皇家鮮奶茶＝半糖／無糖
-  const SWEET_CHOICE = { '皇家鮮奶茶': [2, 4] };
+  // 12/17 在咖啡：可選甜度的飲品（值為 OPT.sugar 的索引，第一個為預設）＝半糖／無糖
+  const SWEET_CHOICE = { '皇家鮮奶茶': [2, 4], '可可牛乳': [2, 4], '戀愛的感覺': [2, 4], '宇治抹茶草莓牛乳': [2, 4], '黑糖牛乳': [2, 4] };
   function optionGroups(item, lang, ctx) {
     const l = lang === 'en' || lang === 'ja' || lang === 'ko' ? lang : 'zh';
     const labels = TEXT[l] || TEXT.zh;
@@ -435,7 +435,13 @@
         if (!choices.length) return null;
         return { key: 'x' + i, label: g.label, choices: choices.map(ML.optionChoiceText), custom: true };
       }).filter(Boolean);
-    if (item && item.auto_options === false) return custom();
+    const sweetPickEarly = SWEET_CHOICE[String(item?.zh || '').trim()];
+    if (item && item.auto_options === false) {
+      const own = custom();
+      // 12/17：只留自訂選項的飲品（例：宇治抹茶草莓牛乳只能冰）若在 SWEET_CHOICE，仍補上半糖／無糖
+      if (String(item?.venue || '').toUpperCase() === 'CAFE' && sweetPickEarly) own.push({ key: 'sugar', label: labels.sugar, choices: sweetPickEarly.map(i => OPT[l].sugar[i]) });
+      return own;
+    }
     const title = [item?.zh, item?.en].filter(Boolean).join(' ').toLowerCase();
     const name = [title, item?.note].filter(Boolean).join(' ').toLowerCase();
     const groups = [];

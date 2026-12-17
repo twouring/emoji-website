@@ -181,8 +181,8 @@
 
   /* 套餐內容：[{key,label,choices:[{zh,add}]}]；choices 以菜單品名（zh）對應同店品項，add＝該選項加價。
    * 例：[{key:'main',label:'主餐',choices:[{zh:'原味貝果',add:0}]},{key:'drink',label:'飲品',choices:[{zh:'美式咖啡',add:0}]}] */
-  /* 套餐每欄最多幾個選項（12→16，12/2：在咖啡套餐飲品加宇治抹茶草莓牛乳後為 13 款） */
-  const COMBO_CHOICES_MAX = 16;
+  /* 套餐每欄最多幾個選項（12→16，12/2：加宇治抹茶草莓牛乳；16→20，12/17：加皇家鮮奶茶） */
+  const COMBO_CHOICES_MAX = 20;
   function normalizeCombo(raw) {
     if (!Array.isArray(raw)) return [];
     return raw.slice(0, 6).map((s, i) => {
