@@ -1529,11 +1529,9 @@ async function printTableQr(table,url,info={}){
   const ok=await starSend({canvas:out});toast(ok?'桌號 QR 已送出列印':'桌號 QR 列印失敗');return ok;
 }
 // 開桌後自動出 QR：在 Star webPRNT Browser 裡直接印；不在（電腦／一般瀏覽器）就開面板顯示，可拿平板給客人掃或再按列印
-/* 開桌就印這一場的單次 QR；在咖啡貼了桌上固定 QR 的桌（MenuLib.CAFE_FIXED_QR_TABLES，12/18）不印，F1 等其他桌照印 */
-function cafeTableHasFixedQr(table){return SCOPE==='CAFE'&&typeof MenuLib!=='undefined'&&!!MenuLib.cafeFixedQrTable&&MenuLib.cafeFixedQrTable(table);}
+/* 所有品牌一律動態 QR（KK 11/5）：開桌就印這一場的單次 QR，在咖啡桌上固定 QR 已停用 */
 async function printOpenedQr(table,url,info={}){
   if(!url)return false;
-  if(cafeTableHasFixedQr(table))return false;
   if(canPrint()){try{if(await printTableQr(table,url,info))return true;}catch(e){toast('桌號 QR 列印失敗：'+e.message);}}
   await openOneTableQr(table);return false;
 }
@@ -1647,7 +1645,7 @@ async function openManyTables(empty,reload){
     if(!opened.length)return;
     toast(`已開桌 ${opened.map(o=>o.table).join('、')}`);
     POS_TABLE='';await reload();
-    for(const o of opened.filter(o=>!cafeTableHasFixedQr(o.table))){if(!canPrint()){await openOneTableQr(o.table);break;}await printTableQr(o.table,o.qr_url,o);}   // 沒接 mPOP 時只顯示第一桌，其餘到各桌按 QR 補
+    for(const o of opened){if(!canPrint()){await openOneTableQr(o.table);break;}await printTableQr(o.table,o.qr_url,o);}   // 沒接 mPOP 時只顯示第一桌，其餘到各桌按 QR 補
   });
 }
 /* 桌號獨立網址（KK 11/2）：/pos/table/<桌號>；只在 /pos 生效（/admin 共用本檔，不動網址）。

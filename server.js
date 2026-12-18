@@ -7045,7 +7045,6 @@ app.get('/api/orders/pause',requireDb,wrap(async(req,res)=>{res.set('Cache-Contr
 const QR_RETIRED='這個 QR 已停用，請向服務人員索取本桌點餐 QR。 / This QR is no longer valid. Please ask our staff for your table QR.';
 // 所有品牌一律動態 QR（KK 11/5）：在咖啡桌上固定 QR（t/k，11/3 起）停用，與三點水同樣由外場開桌印單次 QR
 app.get('/api/orders/table',requireDb,wrap(async(req,res)=>{
-  if(req.query.t&&!req.query.s)return cafeTableQr(req,res);
   const id=tableOrders.verifySession(req.query.s,req.query.k,SECRET);if(!id)return res.status(403).json({error:req.query.t?QR_RETIRED:'QR 無效，請向服務人員索取本桌點餐 QR。'});
   const s=await loadSession(id);if(!s)return res.status(404).json({error:'找不到這桌的點餐，請洽服務人員。'});
   res.set('Cache-Control','no-store');res.json(publicSession(s,String(req.query.g||'')));
@@ -7062,18 +7061,6 @@ app.post('/api/orders/party',rateLimit({max:20}),requireDb,wrap(async(req,res)=>
   await q("UPDATE table_sessions SET party_votes=$2,updated_at=now() WHERE id=$1 AND status='open' AND (party_votes->>'__pos') IS NULL",[s.id,JSON.stringify(votes)]);
   res.json({ok:true});
 }));
-/* 在咖啡桌上固定 QR（12/18）：t=桌號、k=HMAC('table:'+桌號)，只限 MenuLib.CAFE_FIXED_QR_TABLES（F1 不在內）。
-   不能自己開桌：店員要先在 POS 以在咖啡開這桌，掃碼才併進這一場；沒開桌／這桌是別的品牌開的回 409。回這一場＋本場簽章 k */
-const CAFE_TABLE_NOT_OPEN='這桌還沒開桌，請洽服務人員。 / This table is not open yet. Please ask our staff.';
-async function cafeTableQr(req,res){
-  const table=tableOrders.verifyTable(req.query.t,req.query.k,SECRET);
-  if(!table||!tableOrders.MenuLib.cafeFixedQrTable(table))return res.status(403).json({error:QR_RETIRED});
-  const rows=(await q("SELECT id,table_no,venue,items,created_at FROM table_sessions WHERE table_no=$1 AND status='open' ORDER BY created_at DESC",[table])).rows;
-  const open=rows.find(r=>sessionVenueOf(r)==='CAFE');
-  if(!open)return res.status(409).json({error:CAFE_TABLE_NOT_OPEN});
-  const s=await loadSession(open.id);if(!s)return res.status(409).json({error:CAFE_TABLE_NOT_OPEN});
-  res.set('Cache-Control','no-store');res.json({...publicSession(s,String(req.query.g||'')),k:tableOrders.sessionKey(open.id,SECRET),fixed:true});
-}
 app.get('/api/orders/:id',requireDb,wrap(async(req,res)=>{const s=await loadSession(req.params.id);if(!s)return res.status(404).json({error:'找不到這桌的點餐。'});res.json(publicSession(s,String(req.query.g||'')));}));
 // 即時同步（SSE）：連上先推一份目前狀態，之後同桌任何異動（別人加點、送單、出餐、櫃檯收款）即刻推新狀態；斷線瀏覽器自動重連
 const liveHub=tableLive.createHub({load:async id=>{const s=await loadSession(id);return s?guest=>publicSession(s,guest):null;},log:console.warn});
@@ -9609,9 +9596,6 @@ app.get('/api/admin/orders/space/members',auth,adminOnly,requireDb,wrap(async(re
 app.get('/api/admin/tables/qr',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   const tables=[...new Set(String(req.query.tables||'').split(',').map(t=>t.trim().toUpperCase()).filter(Boolean))].slice(0,100);
   const bad=tables.find(t=>!tableOrders.TABLE_RE.test(t));if(bad)return res.status(400).json({error:`桌號「${bad}」只能用英數字與 -，最長 8 字。`});
-  // ?fixed=1：在咖啡桌上固定 QR（12/18，貼桌上、不綁場次；只給 CAFE_FIXED_QR_TABLES 內的桌）
-  if(req.query.fixed==='1'){const no=tables.find(t=>!tableOrders.MenuLib.cafeFixedQrTable(t));if(no)return res.status(400).json({error:`${no} 不是在咖啡固定 QR 桌。`});
-    return res.json({tables:tables.map(t=>({table:t,fixed:true,url:tableOrders.tableUrl(tableOrders.orderBase('CAFE'),t,SECRET)}))});}
   const qv=pinVenue(req,req.query.venue)||null,open=new Map();
   for(const t of tables){const r=pickVenueSession((await q("SELECT id,table_no,venue,items,created_at,party_votes FROM table_sessions WHERE status='open' AND table_no=$1 ORDER BY created_at DESC",[t])).rows,qv);if(r)open.set(t,r);}
   const closed=tables.filter(t=>!open.has(t));if(closed.length)return res.status(409).json({error:`${closed.join('、')} 尚未開桌，請先開桌再印 QR。`});

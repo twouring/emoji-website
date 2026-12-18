@@ -176,7 +176,7 @@ sso.emoji.tw 專用（非 /api），參數 `redirect=<網址>`、選填 `prompt=
 ### GET /api/orders/table
 掃帳本夾裡的本桌點餐 QR 進入（2026-10-26 起為單次 QR）：query `s`（場次 id）、`k`（簽章，`HMAC(APP_SECRET,'session:'+s)` 前 16 碼）。QR 只在外場於 POS 開桌（`POST /api/admin/orders/sessions`）時產生，綁這一場；回這一場 `{ id, table, status, items[], orders[], total_unpaid }`，已結帳清桌的場 `status:'closed'`（前端顯示感謝頁，不能再加點）。三點水時段客人端**不能自己開桌**。簽章錯誤 403、場次不存在 404。
 
-**在咖啡桌上固定 QR（2026-12-18 起）**：query 改帶 `t`（桌號）、`k`（`HMAC(APP_SECRET,'table:'+t)` 前 16 碼），不帶 `s`。只限 `MenuLib.CAFE_FIXED_QR_TABLES`（A1–A3、A5–A8、B1、B2、C1–C6；F1 不在內，維持開桌印單次 QR），其他桌號或簽章錯 403。客人不能自己開桌：店員須先在 POS 以在咖啡開這桌，掃碼才併入這一場，回這一場＋`k`（本場簽章）＋`fixed:true`；這桌沒開或不是在咖啡開的回 409。
+**在咖啡桌邊固定 QR（2026-11-03 起）**：query 改帶 `t`（桌號）、`k`（`HMAC(APP_SECRET,'table:'+t)` 前 16 碼），不帶 `s`。只在在咖啡點餐時段（`MenuLib.orderWindow().venue==='CAFE'`，08:00–16:30）可用，其他時段 403。這桌有開著的場就併入；沒有、或上一組已全部結清出餐就開新的一場（客人自開的場 30 分鐘沒點東西，`GET /api/admin/orders` 會收掉）；4 小時沒動靜但仍有未付回 409。回應同上，另帶 `k`（本場簽章）與 `fixed:true`，之後點歌、呼叫、回饋、會員、兌換一律用 `s=id`＋這個 `k`。
 
 ### POST /api/orders/party
 客人自開的桌（在咖啡桌邊固定 QR，沒有開桌人員）填來客人數，KK 11/3。body `{ s, k, adults, kids }`（大人 ≥1、小孩 0–5，總數 ≤20）。`GET /api/orders/table` 回 `need_party:true` 時前端先出人數畫面；POS 開的桌或已填過回 `{ ok, already:true }` 不覆寫，之後改人數走 POS。簽章錯 403、桌已結束 409。
@@ -1032,7 +1032,7 @@ POS 庫存（`/pos/inventory`）。query `venue=`。回 `{ items[], recipes{菜�
 刪除訂位（含已取消的，讓畫面不再雜亂）。軟刪除（`deleted_at`），`GET /api/admin/reservations` 一律過濾掉，保留紀錄供日後查帳；無法復原畫面（資料庫仍有紀錄）。品牌子帳號只能刪自己店別時段的訂位（404）。回 `{ ok }`。
 
 ### GET /api/admin/tables/qr
-補印本桌點餐 QR。query `tables=A1,A2`（最多 100 桌，英數字與 -，8 字內）。只給開著的桌，回 `{ tables: [{ table, session_id, url }] }`，`url` 綁該桌目前這一場（結帳清桌後失效）；有桌尚未開桌回 409。加 `fixed=1` 回在咖啡桌上固定 QR `{ tables: [{ table, fixed:true, url }] }`（`url`＝`https://atcafe.emoji.tw/order?t=&k=`，不綁場次；只收 `CAFE_FIXED_QR_TABLES` 內的桌，其他 400）。
+補印本桌點餐 QR。query `tables=A1,A2`（最多 100 桌，英數字與 -，8 字內）。只給開著的桌，回 `{ tables: [{ table, session_id, url }] }`，`url` 綁該桌目前這一場（結帳清桌後失效）；有桌尚未開桌回 409。加 `fixed=1` 改回在咖啡桌邊固定 QR `{ tables: [{ table, fixed:true, url }] }`（`url`＝`/order?t=&k=`，不綁場次、不需開桌）。
 
 ### POST /api/admin/content
 寫入網站內容（key-value，含菜單 `menu` 與空間文案）。body：`{ key, value }`。
