@@ -11,7 +11,7 @@ const {autoActivateAt}=require('../lib/entitlements');
 const source=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
 const front=fs.readFileSync(new URL('../public/pos-space.js',import.meta.url),'utf8');
 
-function harness({inAt=null,prepaid=true,entActivated=null,purchased=new Date(),existingRefunds=[],invoiceFail=false,refundRec=null,venue='STAY',brands=null}={}){
+function harness({inAt=null,prepaid=true,entActivated=null,purchased=new Date(),existingRefunds=[],invoiceFail=false,refundRec=null,venue='STAY',brands=null,registers=[]}={}){
  const st={s:{id:'ts_1234567890abcdef',table_no:'E12',status:'open',venue,space:{prepaid,in_at:inAt,member_name:'李家穎'},items:[]},
   o:{id:'to_1234567890abcdef',session_id:'ts_1234567890abcdef',table_no:'E12',amount:200,status:'done',paid_at:new Date().toISOString(),invoice:{status:'issued',number:'HV32728906'},payer:{method:'stripe',stripe_session:'cs_live_x',payment_intent:'pi_x',...(refundRec?{online_refund:refundRec}:{})}},
   ent:venue==='STAY'?{id:'en_1',plan:'day_4h',purchased_at:purchased,activated_at:entActivated,starts_at:null,ends_at:null}:null,
@@ -20,7 +20,9 @@ function harness({inAt=null,prepaid=true,entActivated=null,purchased=new Date(),
  const client={async query(s,p=[]){st.sql.push(s);
   if(s.startsWith('SELECT * FROM table_sessions'))return {rows:[structuredClone(st.s)]};
   if(s.startsWith('SELECT * FROM table_orders'))return {rows:st.o.status==='void'?[]:[structuredClone(st.o)]};
+  if(s.includes('FROM pos_registers'))return {rows:structuredClone(registers)};
   if(s.startsWith('SELECT')&&s.includes('FROM entitlements'))return {rows:st.ent?[{...st.ent}]:[]};
+  if(s.includes("UPDATE table_orders SET payer=COALESCE"))st.o.payer={...st.o.payer,...JSON.parse(p[1])};
   if(s.includes("SET status='void'")){st.o.status='void';st.o.invoice=JSON.parse(p[3]);st.o.payer=JSON.parse(p[4]);}
   if(s.includes("UPDATE table_sessions SET status='closed'"))st.s.status='closed';
   if(s.startsWith('DELETE FROM entitlements')){st.deleted=p[0];}
@@ -36,6 +38,11 @@ function harness({inAt=null,prepaid=true,entActivated=null,purchased=new Date(),
  return {st,call};
 }
 
+test('空間退單與關帳共鎖帳本，已關帳時不退款',async()=>{
+ const h=harness({registers:[{id:'reg',closed_at:new Date().toISOString()}]});const r=await h.call();
+ assert.equal(r.code,409);assert.match(r.body.error,/人工處理/);assert.equal(h.st.created.length,0);
+ assert.ok(h.st.sql.some(s=>s.includes('FROM pos_registers')&&s.includes('FOR UPDATE')));
+});
 test('等等空間未啟用會籍：Stripe 全額退、作廢發票、沖點、作廢單、收掉入場單、刪會籍',async()=>{
  const h=harness();const r=await h.call();
  assert.equal(r.code,200,JSON.stringify(r.body));
@@ -73,7 +80,7 @@ test('擋下：已入場、非線上預付、會籍已啟用、購買滿 7 天�
 test('退款成功但發票作廢失敗：先存退款紀錄；重按不再退款，補完帳務',async()=>{
  const h=harness({invoiceFail:true});const r=await h.call();
  assert.equal(r.code,502);assert.match(r.body.error,/已退款/);assert.equal(h.st.o.status,'done');
- const saved=JSON.parse(h.st.later.at(-1).p[1]).online_refund;assert.equal(saved.amount,200);
+ const saved=h.st.o.payer.online_refund;assert.equal(saved.amount,200);assert.ok(h.st.sql.includes('COMMIT'));
  const h2=harness({refundRec:saved});const r2=await h2.call();
  assert.equal(r2.code,200);assert.equal(h2.st.created.length,0);assert.equal(h2.st.o.status,'void');
 });

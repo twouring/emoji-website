@@ -64,6 +64,16 @@ test('已退款但發票作廢失敗：先存退款紀錄，重按作廢不會�
  const h2=harness(h.o);r=await h2.voidAll();
  assert.equal(r.code,200);assert.equal(h2.o.status,'void');assert.equal(h2.refunds.length,0,'第二次不再退款');assert.equal(r.body.online_refund.refund_id,'re_1');
 });
+test('跨營業日真實線上付款阻擋退款並提示人工處理',async()=>{
+ for(const o of [stripeOrder(),tappayOrder()]){
+  o.paid_at='2020-01-01T12:00:00Z';const h=harness(o);const r=await h.voidAll();
+  assert.equal(r.code,409);assert.match(r.body.error,/人工處理/);assert.equal(h.refunds.length+h.tapCalls.length,0);assert.equal(h.o.status,'paid');
+ }
+});
+test('跨營業日現金可依未關帳帳本作廢',async()=>{
+ const h=harness(base({paid_at:'2020-01-01T12:00:00Z',payer:{method:'cash'}}));const r=await h.voidAll();
+ assert.equal(r.code,200,JSON.stringify(r.body));assert.equal(h.o.status,'void');assert.equal(h.refunds.length+h.tapCalls.length,0);
+});
 test('現金單作廢：不碰任何金流',async()=>{
  const h=harness(base({payer:{method:'cash'}}));const r=await h.voidAll();
  assert.equal(r.code,200);assert.equal(h.refunds.length+h.tapCalls.length,0);assert.equal(r.body.online_refund,null);

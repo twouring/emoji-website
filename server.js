@@ -7836,6 +7836,8 @@ app.post('/api/admin/orders/:id/void',auth,adminOnly,requireDb,wrap(async(req,re
   if(!ledgerVenue||!o.paid_at)return res.status(409).json({error:'無法判定原帳本，不能作廢。'});
   const ledgerRows=(await client.query('SELECT id,venue,opened_at,closed_at FROM pos_registers WHERE venue=$1 AND opened_at<=$2 AND (closed_at IS NULL OR closed_at>$2) ORDER BY opened_at FOR UPDATE',[ledgerVenue,o.paid_at])).rows;
   if(!tableOrders.voidLedgerEligible(o,ledgerRows))return res.status(409).json({error:'原帳本已關帳或無法判定，不能作廢。'});
+  // 新開放的跨營業日路徑不觸發真實線上退款；既有同日退款維持原行為。
+  if(tableOrders.MenuLib.businessDay(o.paid_at)!==tableOrders.MenuLib.businessDay()&&(o.tappay?.rec_trade_id||(o.payer?.method==='stripe'&&(!o.payer.stripe_manual||o.payer.payment_intent||o.payer.stripe_session))))return res.status(409).json({error:'跨營業日線上付款無法自動作廢退款，請聯絡言文字管理員人工處理與對帳。'});
   // Keep the session lock until COMMIT/ROLLBACK so prepare cannot freeze the bill
   // after this check but before irreversible invoice search/invalidation calls.
   if((await client.query("SELECT id FROM linepay_payments WHERE session_id=$1 AND state NOT IN ('failed','cancelled','settled')",[o.session_id])).rows.length)return res.status(423).json({error:'LINE Pay 原交易待確認，請查詢原交易，勿變更帳單或作廢。'});
@@ -9583,14 +9585,17 @@ app.post('/api/admin/orders/sessions/:id/space/refund',auth,adminOnly,requireDb,
     const o=s&&(await client.query("SELECT * FROM table_orders WHERE session_id=$1 AND status<>'void' ORDER BY paid_at LIMIT 1 FOR UPDATE",[s.id])).rows[0];
     const ent=o?.payer?.stripe_session?rowToEnt((await client.query(`SELECT ${SEL_ENT} FROM entitlements WHERE source='stripe' AND source_id=$1 FOR UPDATE`,[o.payer.stripe_session])).rows[0]):null;
     let chk;try{chk=spaceRefund.check(s,o,ent,{autoActivateAt});}catch(e){return spaceErr(res,e.status||400,e.message);}
+    // 有原帳本時與關帳共用列鎖，避免關帳快照後才退單；歷史無帳本維持既有流程。
+    const ledgers=(await client.query('SELECT id,closed_at FROM pos_registers WHERE venue=$1 AND opened_at<=$2 AND (closed_at IS NULL OR closed_at>$2) ORDER BY opened_at FOR UPDATE',[s.venue,o.paid_at])).rows;
+    if(ledgers.length>1||ledgers.some(r=>r.closed_at))return spaceErr(res,409,'原帳本已關帳或無法判定，請聯絡言文字管理員人工處理與對帳。');
     let rec=o.payer?.online_refund||null;
     if(!rec){const out=await spaceRefund.stripeRefundRemaining(stripe,chk.intent,chk.amount,o.id).catch(e=>e);
       if(out instanceof Error)return spaceErr(res,out.status||502,out.message);
       rec={provider:'stripe',ref:chk.intent,refund_id:out.refund_id,amount:out.amount,status:out.status,existing:!!out.existing,at:new Date().toISOString(),by:actorOf(req.auth)||''};}
-    const keep=async(code,msg)=>{await client.query('ROLLBACK').catch(()=>{});committed=true;await q("UPDATE table_orders SET payer=COALESCE(payer,'{}'::jsonb)||$2::jsonb WHERE id=$1",[o.id,JSON.stringify({online_refund:rec})]);return spaceErr(res,code,msg+'（已退款，請再按一次退單完成帳務）');};
+    const keep=async(code,msg)=>{await client.query("UPDATE table_orders SET payer=COALESCE(payer,'{}'::jsonb)||$2::jsonb WHERE id=$1",[o.id,JSON.stringify({online_refund:rec})]);await client.query('COMMIT');committed=true;return spaceErr(res,code,msg+'（已退款，請再按一次退單完成帳務）');};
     let invoice=o.invoice||{};
-    if(invoice.status==='issued'){const cfg=invoiceCfg(o);if(!cfg)return keep(503,noInvoiceCfg(o));
-      try{if(!invoice.number)invoice=await ezpayInvoice.searchInvoice(cfg,o,invoice);if(invoice.status==='issued')invoice=await ezpayInvoice.invalidInvoice(cfg,o,invoice,reason);}catch(e){return keep(e.status||502,e.message);}}
+    if(invoice.status==='issued'){const cfg=invoiceCfg(o);if(!cfg)return await keep(503,noInvoiceCfg(o));
+      try{if(!invoice.number)invoice=await ezpayInvoice.searchInvoice(cfg,o,invoice);if(invoice.status==='issued')invoice=await ezpayInvoice.invalidInvoice(cfg,o,invoice,reason);}catch(e){return await keep(e.status||502,e.message);}}
     await reverseYanForOrder(client,o.id);
     await reverseWalletForOrder(client,o.id);
     await client.query("UPDATE table_orders SET status='void',void_reason=$2,voided_by=$3,voided_at=now(),invoice=$4,payer=$5 WHERE id=$1",[o.id,reason,actorOf(req.auth)||'',JSON.stringify(invoice),JSON.stringify({...o.payer,online_refund:rec})]);
@@ -9599,7 +9604,7 @@ app.post('/api/admin/orders/sessions/:id/space/refund',auth,adminOnly,requireDb,
     await client.query('COMMIT');committed=true;
     req.posLogDetail=`${s.table_no} ${s.space.member_name||''} 線上預付退單 NT$${chk.amount}${ent?`（收回會籍 ${ent.plan}）`:''}：${reason}`;
     res.json({ok:true,table:s.table_no,amount:chk.amount,online_refund:rec,entitlement_removed:ent?ent.id:null,invoice_status:invoice.status||null});
-  }catch(e){if(!committed)await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
+  }finally{if(!committed)await client.query('ROLLBACK').catch(()=>{});client.release();}
 }));
 /* 等等空間會員（KK 11/17）：App 線上購買／現場開通的會籍，POS 看得到誰買了什麼、狀態、在不在場（電話遮罩） */
 app.get('/api/admin/orders/space/members',auth,adminOnly,requireDb,wrap(async(req,res)=>{
