@@ -7227,7 +7227,7 @@ app.get('/api/admin/orders',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   const venues=tableOrders.visibleVenues(req.auth.brands,String(req.query.venue||''));
   const orders=(await q(all?"SELECT * FROM table_orders WHERE paid_at>now()-interval '1 day' ORDER BY paid_at DESC":"SELECT * FROM table_orders WHERE status IN ('paid','ready') ORDER BY paid_at")).rows.filter(o=>tableOrders.orderOwnedByVenues(o,venues)).map(o=>({...o,push:undefined,push_count:o.push.length,stations:tableOrders.splitByStation(o)}));
   const ledgerRows=orders.length?(await q('SELECT venue,opened_at,closed_at FROM pos_registers WHERE opened_at <= $1',[new Date(Math.max(...orders.map(o=>+new Date(o.paid_at))))])).rows:[];
-  for(const o of orders)o.can_void=tableOrders.voidLedgerEligible(o,ledgerRows);
+  for(const o of orders)o.can_void=tableOrders.voidLedgerEligible(o,ledgerRows,{display:true});
   // 桌況：每桌未付品項明細（櫃檯結帳用）＋ 狀態（空桌／點餐中／準備中／可取餐）
   const live=(await q("SELECT id,session_id,status FROM table_orders WHERE status IN ('paid','ready')")).rows;
   let rows=(await q("SELECT id,table_no,venue,space,items,created_at,updated_at,opened_by_staff_name,handling_staff_id,handling_staff_name,pay_requests,pickup_at,pickup_note,pickup_placed_at,party_votes,members,notices FROM table_sessions WHERE status='open' ORDER BY table_no")).rows;
@@ -8466,7 +8466,7 @@ app.get('/api/admin/orders/history',auth,adminOnly,requireDb,wrap(async(req,res)
     .filter(o=>!needle||String(o.table_no).toUpperCase().includes(needle)||String(o.amount)===needle||String(o.invoice?.number||'').toUpperCase().includes(needle)||o.id.toUpperCase().endsWith(needle))
     .map(o=>({...o,paid_at:new Date(o.paid_at).toISOString(),stations:tableOrders.splitByStation(o)}));
   const ledgerRows=orders.length?(await q('SELECT venue,opened_at,closed_at FROM pos_registers WHERE opened_at <= $1',[to])).rows:[];
-  for(const o of orders)o.can_void=tableOrders.voidLedgerEligible(o,ledgerRows);
+  for(const o of orders)o.can_void=tableOrders.voidLedgerEligible(o,ledgerRows,{display:true});
   /* 查單補入會員用（KK 11/5）：附上這桌登入過的會員，店員直接點選 */
   const sids=[...new Set(orders.map(o=>o.session_id).filter(Boolean))];
   const srows=sids.length?(await q('SELECT id,members,status FROM table_sessions WHERE id=ANY($1)',[sids])).rows:[];

@@ -9,6 +9,14 @@ test('報表首品牌與有效品項品牌不同時，不得取得作廢帳本',
   assert.equal(voidLedgerEligible({...order,items:[{venue:'CAFE',credit_of:'old'},{venue:'BAR'}]},[ledger]),false);
 });
 test('跨過凌晨三點仍可作廢未關帳的原帳本訂單',()=>assert.equal(voidLedgerEligible(order,[ledger]),true));
+test('跨日未退款的線上交易不可顯示作廢按鈕，現金與已退款保留',()=>{
+  const old={...order,paid_at:'2020-01-01T12:00:00Z'};
+  const reg={...ledger,opened_at:'2019-12-31T12:00:00Z'};
+  assert.equal(voidLedgerEligible({...old,payer:{method:'cash'}},[reg],{display:true}),true);
+  assert.equal(voidLedgerEligible({...old,payer:{method:'stripe',payment_intent:'pi_test'}},[reg],{display:true}),false);
+  assert.equal(voidLedgerEligible({...old,tappay:{rec_trade_id:'test'}},[reg],{display:true}),false);
+  assert.equal(voidLedgerEligible({...old,payer:{method:'stripe',payment_intent:'pi_test',online_refund:{status:'succeeded'}}},[reg],{display:true}),true);
+});
 test('計入帳本的品項有品牌不明時阻擋，預收抵扣不影響判斷',()=>{
   for(const item of [{}, {venue:null}, {venue:''}, null])
     assert.equal(voidLedgerEligible({...order,items:[{venue:'BAR'},item]},[ledger]),false);
