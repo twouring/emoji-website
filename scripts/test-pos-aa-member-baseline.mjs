@@ -139,7 +139,7 @@ test('前端：前 N−1 人送出的 body 不帶任何會員欄位；會員、�
   const body = ops.slice(i, ops.indexOf('const unserved=', i));
   const prepayBody = body.match(/body:\{prepay:aa\.each[^\n]*?operator_id:OPERATOR\?\.id\}/)[0];
   for (const k of ['member', 'member_id', 'member_phone', 'redeem_lines', 'source', 'discount']) assert.ok(!new RegExp('\\b' + k + '\\b').test(prepayBody), `預收 body 不含 ${k}`);
-  const finBody = ops.slice(ops.indexOf("body:{method,payments,source:POS_SOURCE"), ops.indexOf("body:{method,payments,source:POS_SOURCE") + 400);
+  const finBody = ops.slice(ops.indexOf("body:{method:total>0?method:undefined,wallet_amount:wallet.amount,payments,source:POS_SOURCE"), ops.indexOf("body:{method:total>0?method:undefined,wallet_amount:wallet.amount,payments,source:POS_SOURCE") + 400);
   assert.match(finBody, /member:POS_MEMBER,member_id,member_phone,member_token:POS_YAN\.member_token\|\|undefined,redeem_lines:/, '最後一人（及一般結帳）才帶會員');
   assert.match(ops, /\$\{aa&&!aa\.last\?'':`<div class="pos-blk pos-blk--source/, '來源調查只在最後一人出現');
 });

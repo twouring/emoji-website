@@ -100,12 +100,12 @@ test('會員 App 檢視：只露型別、金額、時間；原因只在手動入
 test('錢包是折抵而非付款方式，歷史資料仍可讀取', () => {
   const items = [{ line: 'a1', item_id: 'x', venue: 'CAFE', cat: 'COFFEE', zh: '拿鐵', price: 100, qty: 3 }];
   const menu = new Map();
-  const whole = T.posCheckout(items, { wallet_deduction: 300 }, menu, []);
+  const whole = T.posCheckout(items, { wallet_amount: 300 }, menu, []);
   assert.equal(whole.payer.method, 'none'); assert.equal(T.walletPaid(whole.payer, whole.amount), 300);
-  const mixed = T.posCheckout(items, { wallet_deduction:120, method:'cash', received:200 }, menu, []);
+  const mixed = T.posCheckout(items, { wallet_amount:120, method:'cash', received:200 }, menu, []);
   assert.equal(T.cashPaid(mixed.payer, 300), 180); assert.equal(mixed.payer.change, 20);
   assert.throws(() => T.posCheckout(items, { method:'wallet' }, menu, []), /付款方式/);
-  assert.throws(() => T.posCheckout(items, { method:'cash', prepay:100, wallet_deduction:10 }, menu, []), /預收.*錢包/);
+  assert.throws(() => T.posCheckout(items, { method:'cash', prepay:100, wallet_amount:10 }, menu, []), /預收.*錢包/);
   assert.equal(T.walletPaid({method:'wallet'}, 300), 300);
   assert.throws(() => T.changePayMethod({ status:'paid', paid_at:new Date().toISOString(), amount:300, payer:whole.payer }, 'cash'), /錢包/);
   assert.deepEqual(R.accountsOf({ cash:50, wallet:200, linepay:2 }), {linepay:2, ctbc:0, transfer:0});
@@ -140,7 +140,7 @@ test('server 接線：錢包帳本表、路由、結帳扣款、作廢退回、l
   assert.match(server, /order_total:s\.sales\.collected==null\?undefined:s\.sales\.collected-\(s\.summary\.online_prepaid\?\.amount\|\|0\)-\(s\.summary\.wallet_paid\|\|0\)/);
   assert.equal(describe('POST', '/yan/wallet'), '錢包入金／調整');
   for (const h of ['### GET /api/me/wallet', '### GET /api/admin/yan/members/:id/wallet', '### POST /api/admin/yan/wallet']) assert.ok(api.includes(h), h);
-  assert.match(api, /wallet\?: 金額|method: cash\|card\|linepay\|transfer\|wallet/);
+  assert.match(api, /wallet_amount\?: 非負整數/);
 });
 
 test('POS 前端：掃卡後顯示錢包、付款方式多「會員錢包」、作廢顯示退回錢包；會員頁入金／調整', () => {

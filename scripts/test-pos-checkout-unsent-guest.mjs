@@ -38,7 +38,7 @@ test('伺服器：草稿不擋結清與清桌（KK 11/21）',()=>{
 });
 
 test('checkoutLines 宣告在 paintPos 函式層級：區塊外的「只結這組」「結帳需求」點擊讀得到（KK 11/29 只結這組沒反應）', () => {
-  assert.match(ops, /let panel='',picked=\[\][^\n]*,checkoutLines=\[\];/);
+  assert.match(ops, /let panel='',picked=\[\][^\n]*,checkoutLines=\[\](?:,[^;\n]+)?;/);
   assert.doesNotMatch(ops, /const checkoutLines=/);
 });
 
