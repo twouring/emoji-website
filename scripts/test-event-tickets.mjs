@@ -23,6 +23,18 @@ test('ticket types persist attendees per unit and reject invalid group-size mult
  assert.throws(()=>normalizeTickets([{...basic,attendees_per_unit:0}]),/每組入場人數/);
  assert.throws(()=>normalizeTickets([{...basic,attendees_per_unit:1.5}]),/每組入場人數/);
 });
+test('per-ticket fixed coupons discount every admitted seat',()=>{
+ const c=normalizeCoupons([{code:'kol',type:'fixed',value:50,max_uses:0,active:true,per_ticket:true},{code:'ONCE',type:'fixed',value:50,max_uses:0,active:true},{code:'PCT',type:'percent',value:10,max_uses:0,active:true,per_ticket:true}]);
+ assert.equal(c[0].per_ticket,true);assert.equal(c[1].per_ticket,false);assert.equal(c[2].per_ticket,false);
+ assert.equal(discountPrice(c,'KOL',300,Date.now(),1).price,250);
+ assert.equal(discountPrice(c,'KOL',600,Date.now(),2).price,500);
+ const group=discountPrice(c,'KOL',1000,Date.now(),3);assert.equal(group.price,850);assert.equal(group.coupon.discount_twd,150);assert.equal(group.coupon.seats,3);
+ assert.equal(discountPrice(c,'KOL',100,Date.now(),5).price,0);
+ assert.equal(discountPrice(c,'ONCE',1000,Date.now(),3).price,950);
+ assert.equal(discountPrice(c,'PCT',1000,Date.now(),3).price,900);
+ assert.equal(discountPrice(c,'KOL',300).price,250);
+ assert.throws(()=>normalizeCoupons([{code:'BAD',type:'fixed',value:50,max_uses:0,active:true,per_ticket:'yes'}]),/每張折抵/);
+});
 test('tax is added after discounts with an auditable TWD breakdown',()=>{
  const tax=normalizeTax({enabled:true,name:'營業稅',rate_bps:500}),price=discountPrice(normalizeCoupons([{code:'SAVE',type:'fixed',value:100,max_uses:0,active:true}]),'SAVE',1000).price,out=taxPrice(tax,price);
  assert.deepEqual(out,{price:945,tax:{name:'營業稅',rate_bps:500,taxable_twd:900,tax_twd:45,total_twd:945}});

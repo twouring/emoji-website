@@ -1538,7 +1538,7 @@ Twilio 訊息狀態 callback。以 `X-Twilio-Signature` 驗證請求，將 accep
 ### GET /api/admin/events/:id/coupons
 ### POST /api/admin/events/:id/coupons
 
-活動管理者查看／儲存 coupons 陣列（最多 100）：code、type（percent／fixed）、value、max_uses（0 不限）、active、expires_at。
+活動管理者查看／儲存 coupons 陣列（最多 100）：code、type（percent／fixed）、value、max_uses（0 不限）、active、expires_at、per_ticket（選填布林，僅 fixed 有效）。per_ticket=true 時固定折抵按入場人數計：折抵＝value ×（張數 × 票種每組入場人數），例如每張折 50，三人同行票一組折 150；折後最低 0。預設 false＝整筆訂單折一次。
 
 ### POST /api/events/:id/quote
 
