@@ -256,12 +256,12 @@ def story(hid, zh_t, en_t, ja_t, paras):
 ATC = '/brand-sites/assets/atcafe/'
 _SQ = (560, 900, 900, 560)
 _S45 = (540, 854, 854, 540)  # 2026-11-17 手機優先：套餐改 4:5 直式（影棚 054／037／068／047 重裁）
-ATC_SIZES = {'latte': (640, 1080, 1080, 640), 
+ATC_SIZES = {'float-photo-1218': (640, 1080, 1080, 640), 'latte': (640, 1080, 1080, 640), 
              'moji-wall-v2': (514, 804, 1000, 640), 'entrance': (514, 804, 1000, 640),
              'toast': _SQ, 'croissant': _SQ, 'vinyl-hero': (800, 1400, 1400, 800), 'vinyl-wall': (800, 1400, 1400, 800),
              'salmon': _SQ, 'fig': _SQ, 'onigiri': _SQ, 'soba': _SQ, 'yogurt': _SQ,
              'set-salmon': _S45, 'set-fig': _S45}
-ATC_RATIO = {'latte': (1080, 1350),  'moji-wall-v2': (804, 1000),
+ATC_RATIO = {'float-photo-1218': (1080, 1350), 'latte': (1080, 1350),  'moji-wall-v2': (804, 1000),
              'entrance': (804, 1000), 'toast': (900, 900), 'croissant': (900, 900),
              'vinyl-hero': (1400, 1750), 'vinyl-wall': (1400, 1750), 'salmon': (900, 674), 'fig': (900, 674), 'onigiri': (900, 674), 'soba': (900, 674),
              'yogurt': (900, 674), 'set-salmon': (854, 1066), 'set-fig': (854, 1066)}
@@ -448,9 +448,9 @@ def page_cafe():
                     'Every cup starts with espresso. Commuters grab theirs from the takeaway window.',
                     'どの一杯もエスプレッソから。急ぐ朝はテイクアウト窓口で。')
     # 2026-11-21：咖啡區照片換為 IMG_2773（冰冷萃咖啡）。
-    pour_alt = t('一杯泡沫綿密、分層明顯的冰冷萃咖啡，擺在咖啡廳的木質桌面上', 'An iced cold brew with a thick, layered foam on a café wooden table', 'カフェの木のテーブルに置かれた、きめ細かな泡のアイスコールドブリュー')
+    pour_alt = t('杯上有冰淇淋和紅櫻桃的冰飲', 'An iced drink topped with ice cream and a red cherry', 'アイスクリームと赤いチェリーをのせた冷たいドリンク')
     out += f'''<section class="atc-coffee" id="coffee" aria-labelledby="coffee-h"><div class="wrap atc-coffee__grid">
-  <figure class="atc-coffee__photo">{atc_img('latte', pour_alt, '(max-width: 760px) 100vw, 40vw')}</figure>
+  <figure class="atc-coffee__photo">{atc_img('float-photo-1218', pour_alt, '(max-width: 760px) 100vw, 40vw')}</figure>
   <div class="atc-coffee__say">
     {sec_h2('coffee-h', '咖啡', 'Coffee', 'コーヒー')}
     <p class="atc-coffee__lede">{e(coffee_lede)}</p>
