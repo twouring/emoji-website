@@ -48,3 +48,16 @@ test('optionAddonUsages 列出用到該食材的加購品項', () => {
   const u = M.optionAddonUsages([plate], '美式炒蛋');
   assert.ok(u.some(x => x.zh === '在咖啡輕鬆自選盤' && x.choice === '美式炒蛋'));
 });
+
+test('定食加購白飯對到估清庫存名「白飯」', () => {
+  const set = M.normalizeItem({
+    id: 'm_set', venue: 'CAFE', cat: 'JAPANESE', zh: '日式醬燒雞腿排定食', price: 340, published: true, auto_options: false,
+    options: M.optionsFromText('加購：不加、白飯+20'),
+  });
+  assert.equal(M.optionChoiceOff('白飯', new Set(['白飯'])), true);
+  assert.equal(M.optionChoiceOff('不加', new Set(['白飯'])), false);
+  const u = M.optionAddonUsages([set], '白飯');
+  assert.ok(u.some(x => x.zh === '日式醬燒雞腿排定食' && x.choice === '白飯' && x.label === '加購'));
+  const g = O.optionGroups(set, 'zh', { offNames: new Set(['白飯']) });
+  assert.deepEqual(g.find(x => x.label === '加購').choices, ['不加']);
+});
