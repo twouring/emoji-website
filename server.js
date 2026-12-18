@@ -7832,12 +7832,13 @@ app.post('/api/admin/orders/:id/void',auth,adminOnly,requireDb,wrap(async(req,re
   const o=(await client.query('SELECT id,session_id,table_no,items,amount,status,payer,paid_at,tappay,invoice FROM table_orders WHERE id=$1 FOR UPDATE',[req.params.id])).rows[0];
   if(!o||!tableOrders.orderOwnedByVenues(o,venues))return res.status(404).json({error:'找不到這筆出餐單。'});
   if(o.session_id!==ref.session_id)return res.status(409).json({error:'這筆訂單已換桌，請重新整理後再作廢。'});
-  const ledgerVenue=(Array.isArray(o.items)?o.items:[]).find(l=>l&&l.venue)?.venue;
+  const ledgerVenue=tableOrders.voidLedgerVenue(o);
   if(!ledgerVenue||!o.paid_at)return res.status(409).json({error:'無法判定原帳本，不能作廢。'});
   const ledgerRows=(await client.query('SELECT id,venue,opened_at,closed_at FROM pos_registers WHERE venue=$1 AND opened_at<=$2 AND (closed_at IS NULL OR closed_at>$2) ORDER BY opened_at FOR UPDATE',[ledgerVenue,o.paid_at])).rows;
   if(!tableOrders.voidLedgerEligible(o,ledgerRows))return res.status(409).json({error:'原帳本已關帳或無法判定，不能作廢。'});
   // 新開放的跨營業日路徑不觸發真實線上退款；既有同日退款維持原行為。
-  if(tableOrders.MenuLib.businessDay(o.paid_at)!==tableOrders.MenuLib.businessDay()&&(o.tappay?.rec_trade_id||(o.payer?.method==='stripe'&&(!o.payer.stripe_manual||o.payer.payment_intent||o.payer.stripe_session))))return res.status(409).json({error:'跨營業日線上付款無法自動作廢退款，請聯絡言文字管理員人工處理與對帳。'});
+  if(o.payer?.online_refund&&o.payer.online_refund.status!=='succeeded'&&!(o.payer.online_refund.provider==='tappay'&&(!o.payer.online_refund.status||o.payer.online_refund.status==='submitted')))return res.status(409).json({error:'退款狀態尚未確認成功，請聯絡言文字管理員查核，勿重複退款。'});
+  if(!o.payer?.online_refund&&tableOrders.MenuLib.businessDay(o.paid_at)!==tableOrders.MenuLib.businessDay()&&(o.tappay?.rec_trade_id||(o.payer?.method==='stripe'&&(!o.payer.stripe_manual||o.payer.payment_intent||o.payer.stripe_session))))return res.status(409).json({error:'跨營業日線上付款無法自動作廢退款，請聯絡言文字管理員人工處理與對帳。'});
   // Keep the session lock until COMMIT/ROLLBACK so prepare cannot freeze the bill
   // after this check but before irreversible invoice search/invalidation calls.
   if((await client.query("SELECT id FROM linepay_payments WHERE session_id=$1 AND state NOT IN ('failed','cancelled','settled')",[o.session_id])).rows.length)return res.status(423).json({error:'LINE Pay 原交易待確認，請查詢原交易，勿變更帳單或作廢。'});
@@ -7851,7 +7852,8 @@ app.post('/api/admin/orders/:id/void',auth,adminOnly,requireDb,wrap(async(req,re
   // 線上刷卡自動退款（KK 11/17）：TapPay／Stripe 先全額退，成功才繼續作廢；之後任何一步失敗都先把退款紀錄存下來，重試不會重複退
   let onlineRefundRec=null;
   try{onlineRefundRec=await onlineRefund.refundOrder(o,{tappay:tableOrders.tappayConfig(),stripe,by:actorOf(req.auth)||''});}catch(e){return res.status(e.status||502).json({error:e.message});}
-  const keepRefund=async(code,error)=>{if(onlineRefundRec){await client.query("UPDATE table_orders SET payer=COALESCE(payer,'{}'::jsonb)||$2::jsonb WHERE id=$1",[o.id,JSON.stringify({online_refund:onlineRefundRec})]);await client.query('COMMIT');committed=true;error+='（已退款，請重新按作廢完成帳務）';}return res.status(code).json({error,online_refund:onlineRefundRec||undefined});};
+  const keepRefund=async(code,error,confirmed=true)=>{if(onlineRefundRec){await client.query("UPDATE table_orders SET payer=COALESCE(payer,'{}'::jsonb)||$2::jsonb WHERE id=$1",[o.id,JSON.stringify({online_refund:onlineRefundRec})]);await client.query('COMMIT');committed=true;error+=confirmed?'（已退款，請重新按作廢完成帳務）':'（請查核退款狀態，勿重複退款）';}return res.status(code).json({error,online_refund:onlineRefundRec||undefined});};
+  if(onlineRefundRec&&onlineRefundRec.provider==='stripe'&&onlineRefundRec.status!=='succeeded')return await keepRefund(409,'退款尚未確認成功，訂單未作廢。',false);
   let nextInvoice=o.invoice||{};
   if(nextInvoice.status==='issued'){
     const cfg=invoiceCfg(o);
@@ -8680,7 +8682,7 @@ app.post('/api/admin/registers/:id/close',auth,adminOnly,requireDb,wrap(async(re
   if(r.closed_at)return res.status(409).json({error:'這本帳已經關過了。'});
   // 退款已成功但發票等後續步驟失敗時，保留開帳以便重試作廢；與作廢共用帳本列鎖。
   const pendingRefunds=(await client.query("SELECT id,items FROM table_orders WHERE status<>'void' AND payer->'online_refund' IS NOT NULL AND paid_at >= $1",[r.opened_at])).rows;
-  if(pendingRefunds.some(o=>(Array.isArray(o.items)?o.items:[]).find(l=>l&&l.venue)?.venue===r.venue))return res.status(409).json({error:'有訂單已退款但尚未完成作廢，請先完成作廢再關帳。'});
+  if(pendingRefunds.some(o=>{const venue=tableOrders.voidLedgerVenue(o);return !venue||venue===r.venue;}))return res.status(409).json({error:'有訂單已退款但尚未完成作廢，請先完成作廢再關帳。'});
   const openTables=await openTablesBlockingClose(r.venue,client);
   if(openTables.length)return res.status(409).json({error:`還有 ${openTables.length} 桌沒清（${openTables.join('、')}），請先結帳清桌再關帳。`,open_tables:openTables});
   const s=await registerSummary(r,client);

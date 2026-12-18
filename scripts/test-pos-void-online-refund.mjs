@@ -13,9 +13,9 @@ const base=extra=>({id:'to_1234567890abcdef',session_id:'ts_1234567890abcdef',ta
 const stripeOrder=()=>base({payer:{method:'stripe',online:true,card_qr:true,stripe_session:'cs_1',payment_intent:'pi_1'}});
 const tappayOrder=()=>base({tappay:{rec_trade_id:'D2026111700001'},payer:{name:'客人'}});
 
-function harness(o,{stripeFail=false,tappayFail=false,invoiceFail=false}={}){
+function harness(o,{stripeFail=false,tappayFail=false,invoiceFail=false,stripeStatus='succeeded'}={}){
  const routes=new Map(),sql=[],refunds=[],tapCalls=[];
- const stripe={refunds:{create:async(body,opt)=>{if(stripeFail)throw Error('card_declined');refunds.push({body,opt});return {id:'re_'+refunds.length,amount:body.amount??o.amount*100,status:'succeeded'};}}};
+ const stripe={refunds:{create:async(body,opt)=>{if(stripeFail)throw Error('card_declined');refunds.push({body,opt});return {id:'re_'+refunds.length,amount:body.amount??o.amount*100,status:stripeStatus};}}};
  const fetcher=async(url,init)=>{tapCalls.push({url,body:JSON.parse(init.body)});return {ok:true,json:async()=>tappayFail?{status:88,msg:'refund fail'}:{status:0,refund_id:'TR1',refund_amount:JSON.parse(init.body).amount??o.amount}};};
  const lib={...onlineRefund,refundOrder:(ord,opt)=>onlineRefund.refundOrder(ord,{...opt,fetcher}),refundPart:(ord,a,k,opt)=>onlineRefund.refundPart(ord,a,k,{...opt,fetcher})};
  const client={async query(s,p=[]){sql.push({s,p});
@@ -43,12 +43,12 @@ test('Stripe（櫃檯線上刷卡 QR）作廢：先全額退款、再作廢，�
  assert.equal(h.refunds[0].opt.idempotencyKey,'pos-void-'+h.o.id);
  assert.equal(r.body.online_refund.provider,'stripe');assert.equal(r.body.online_refund.amount,300);assert.equal(h.o.payer.online_refund.refund_id,'re_1');
 });
-test('TapPay（桌邊線上刷卡）作廢：打 TapPay Refund API 全額退',async()=>{
+test('同營業日 TapPay 退款成功後維持既有作廢流程',async()=>{
  const h=harness(tappayOrder());const r=await h.voidAll();
  assert.equal(r.code,200,JSON.stringify(r.body));assert.equal(h.o.status,'void');
  assert.equal(h.tapCalls.length,1);assert.match(h.tapCalls[0].url,/sandbox\.tappaysdk\.com\/tpc\/transaction\/refund$/);
  assert.equal(h.tapCalls[0].body.rec_trade_id,'D2026111700001');assert.equal(h.tapCalls[0].body.amount,undefined);assert.match(h.tapCalls[0].body.bank_refund_id,/^[A-Za-z0-9]{1,20}$/);
- assert.equal(h.o.payer.online_refund.provider,'tappay');
+ assert.equal(h.o.payer.online_refund.provider,'tappay');assert.equal(h.o.payer.online_refund.status,'submitted');
 });
 test('退款失敗：不作廢、回錯誤，帳不動',async()=>{
  for(const [o,opt] of [[stripeOrder(),{stripeFail:true}],[tappayOrder(),{tappayFail:true}]]){
@@ -73,6 +73,23 @@ test('跨營業日真實線上付款阻擋退款並提示人工處理',async()=>
 test('跨營業日現金可依未關帳帳本作廢',async()=>{
  const h=harness(base({paid_at:'2020-01-01T12:00:00Z',payer:{method:'cash'}}));const r=await h.voidAll();
  assert.equal(r.code,200,JSON.stringify(r.body));assert.equal(h.o.status,'void');assert.equal(h.refunds.length+h.tapCalls.length,0);
+});
+test('跨營業日已確認成功的退款可重試作廢，不再退款',async()=>{
+ const o=stripeOrder();o.paid_at='2020-01-01T12:00:00Z';o.payer.online_refund={provider:'stripe',status:'succeeded',amount:300,refund_id:'re_1'};
+ const h=harness(o),r=await h.voidAll();assert.equal(r.code,200,JSON.stringify(r.body));assert.equal(h.refunds.length,0);
+});
+test('跨日已退款的 TapPay 舊紀錄重試作廢不再退款',async()=>{
+ for(const status of [undefined,'submitted']){
+  const o=tappayOrder();o.paid_at='2020-01-01T12:00:00Z';o.payer.online_refund={provider:'tappay',status,amount:300,refund_id:'TR1'};
+  const h=harness(o),r=await h.voidAll();assert.equal(r.code,200,JSON.stringify(r.body));assert.equal(h.tapCalls.length,0);assert.equal(r.body.online_refund.refund_id,'TR1');
+ }
+});
+test('Stripe 尚未確認成功的退款不得作廢',async()=>{
+ for(const status of ['pending','failed',undefined]){
+  const o=stripeOrder();o.payer.online_refund={provider:'stripe',status,amount:300};
+  const h=harness(o),r=await h.voidAll();assert.equal(r.code,409);assert.equal(o.status,'paid');assert.equal(h.refunds.length,0);
+ }
+ const h=harness(stripeOrder(),{stripeStatus:'pending'}),r=await h.voidAll();assert.equal(r.code,409);assert.equal(h.o.status,'paid');assert.equal(h.o.payer.online_refund.status,'pending');assert.equal(h.refunds.length,1);
 });
 test('現金單作廢：不碰任何金流',async()=>{
  const h=harness(base({payer:{method:'cash'}}));const r=await h.voidAll();
