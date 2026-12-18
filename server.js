@@ -6321,7 +6321,11 @@ app.get('/api/admin/yan/members/:id/wallet', auth, adminOnly, requireDb, wrap(as
 app.post('/api/admin/yan/wallet', rateLimit({ max: 30 }), auth, adminOnly, requireDb, superOrManagerPin, wrap(async (req, res) => {
   const userId = String(req.body?.user_id || '').trim().slice(0, 64), kind = req.body?.kind === 'adjust' ? 'adjust' : 'topup';
   const card = typeof req.body?.member_token === 'string' && req.body.member_token.length < 4096 ? verifyAccessToken(req.body.member_token, process.env.ACCESS_QR_SECRET || SECRET) : null;
-  if (!req.auth.agent && (!card || card.plan !== 'yan-card' || card.sub !== userId)) return res.status(400).json({ error: '請重新掃描這位會員的有效會員卡。' });
+  const validCard = card && card.plan === 'yan-card' && card.sub === userId;
+  if (!validCard && !req.auth.agent && req.auth.super !== true) return res.status(400).json({ error: '請重新掃描這位會員的有效會員卡。' });
+  if (!validCard && kind !== 'topup') return res.status(400).json({ error: '免會員卡僅可入金，不可調整。' });
+  const requestKey = !validCard ? String(req.body?.request_key || '') : '';
+  if (!validCard && !/^[A-Za-z0-9_-]{8,100}$/.test(requestKey)) return res.status(400).json({ error: '免會員卡入帳須提供 8–100 字的 request_key。' });
   const operator = req.managerPin ? { id: req.managerPin.id, name: req.managerPin.name } : await resolveOperator(req, req.body?.operator_id);
   const client = await pool.connect();
   try {
@@ -6333,6 +6337,16 @@ app.post('/api/admin/yan/wallet', rateLimit({ max: 30 }), auth, adminOnly, requi
     let r;
     try { r = (kind === 'adjust' ? wallet.applyAdjust : wallet.applyTopup)(before, { userId, amount: req.body?.amount, reason: req.body?.reason, operator, actor: actorOf(req.auth) || '' }); }
     catch (e) { await client.query('ROLLBACK'); return res.status(e.status || 400).json({ error: e.message }); }
+    if (requestKey) {
+      const ref = 'request_' + crypto.createHash('sha256').update(JSON.stringify([userId, requestKey])).digest('hex');
+      const existing = before.find(row => row.ref_type === 'manual' && row.ref_id === ref);
+      if (existing) {
+        await client.query('ROLLBACK');
+        if (existing.kind !== kind || Number(existing.delta) !== r.delta || existing.reason !== r.rec.reason || existing.operator_id !== r.rec.operator_id) return res.status(409).json({ error: 'request_key 已使用且內容不一致。' });
+        return res.json({ ok: true, duplicate: true, kind, delta: existing.delta, balance: wallet.balance(before), operator });
+      }
+      r.rec.ref_id = ref;
+    }
     await persistWalletDiff(client, before, r.rows);
     await client.query('COMMIT');
     req.posLogDetail = { member_id: userId, kind, amount: r.delta, reason: r.rec.reason, by: operator?.name || '' };
