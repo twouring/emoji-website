@@ -415,7 +415,7 @@ function updateInvoiceFields(host){
 /* 收款帳戶：現金／刷卡／LINE Pay／轉帳內建在 PAY_LABEL；言文字管理員在系統設定另外新增的自訂收款帳戶放在 DATA.payment_methods（見 docs/API.md GET /api/state）*/
 const payMethodLabel=code=>PAY_LABEL[code]||(DATA?.payment_methods||[]).find(m=>m.code===code)?.label||code;
 // 信用卡＝中信行動刷卡（代碼 ctbc，2026-10-29 起取代舊代碼 taishin）；歷史單據的 card／taishin 標籤仍顯示「信用卡」，見 payMethodLabel
-const payMethodsActive=()=>{const list=(DATA?.payment_methods||[]).filter(m=>m.active);return list.length?list:[['cash','現金'],['linepay','LINE Pay'],['transfer','轉帳'],['ctbc','信用卡'],['other','其他']].map(([code,label])=>({code,label,builtin:true}));};
+const payMethodsActive=()=>{const list=(DATA?.payment_methods||[]).filter(m=>m.active&&m.code!=='wallet');   /* 會員錢包是結帳折抵，不是付款方式（KK 12/18） */return list.length?list:[['cash','現金'],['linepay','LINE Pay'],['transfer','轉帳'],['ctbc','信用卡'],['other','其他']].map(([code,label])=>({code,label,builtin:true}));};
 /* 會員錢包（現金點數，KK 12/10）：掃會員卡／桌邊登入驗證過身分、錢包有餘額時，結帳付款方式才多一顆「會員錢包」（1 點＝NT$1，可與現金／刷卡混合）；只報手機不列。預收（平均分攤前幾人）不列 */
 function payMethodsForBill(){return payMethodsActive().filter(pm=>pm.code!=='wallet');}
 function walletDiscount(total,yan,prepay=false){const available=yan.id&&!prepay?Math.max(0,Math.floor(Number(yan.wallet)||0)):0;const amount=yan.walletUse?Math.min(available,Math.max(0,Math.floor(total))):0;return {available,amount,due:Math.max(0,total-amount)};}

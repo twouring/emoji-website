@@ -20,6 +20,9 @@ test('選取狀態會隨帳單變動重新計算，金額為整數',()=>{
 test('介面獨立折抵並以新契約送出',()=>{
   assert.match(src,/function payMethodsForBill\(\)\{return payMethodsActive\(\)\.filter\(pm=>pm.code!=='wallet'\)/);
   assert.match(src,/id="pos-wallet-use"/);
+  assert.match(src,/filter\(m=>m\.active&&m\.code!=='wallet'\)/);
+  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
+  assert.match(server,/code!=='stripe'&&code!=='wallet'&&!posRegister\.LEGACY_CARD/);
   assert.match(src,/wallet_amount:wallet.amount/);
   assert.match(src,/method:total>0\?method:undefined/);
   assert.match(src,/picked.length&&\(total===0\|\|POS_METHOD\)/);

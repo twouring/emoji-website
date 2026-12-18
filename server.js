@@ -8707,7 +8707,7 @@ const MERGED_PAY_LABEL={ctbc:'信用卡'};
 /* groups：posPaymentMethods.groupsOf(venues)；null＝全部組（言文字管理員／標籤查詢）。內建付款方式不分組 */
 /* venues：POS 目前品牌；LINE Pay／信用卡只在該品牌法人有商店時列出（KK 11/11）。不給＝全部（報表標籤用） */
 async function paymentMethodsList(groups=null,venues=null){
-  const builtin=Object.entries(tableOrders.PAY_METHODS).filter(([code])=>code!=='tappay'&&code!=='stripe'&&!posRegister.LEGACY_CARD.includes(code)&&(!venues||venues.some(v=>posPaymentMethods.builtinEnabled(code,v)))).map(([code,label])=>({code,label:MERGED_PAY_LABEL[code]||label,active:true,builtin:true}));
+  const builtin=Object.entries(tableOrders.PAY_METHODS).filter(([code])=>code!=='tappay'&&code!=='stripe'&&code!=='wallet'&&!posRegister.LEGACY_CARD.includes(code)&&(!venues||venues.some(v=>posPaymentMethods.builtinEnabled(code,v)))).map(([code,label])=>({code,label:MERGED_PAY_LABEL[code]||label,active:true,builtin:true}));
   const custom=(await q('SELECT code,label,active,pm_group AS "group" FROM pos_payment_methods ORDER BY created_at')).rows.filter(r=>!groups||groups.includes(r.group)).map(r=>({...r,builtin:false}));
   return [...builtin,...custom];
 }
