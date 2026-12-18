@@ -26,6 +26,7 @@ function fixture({state=null,prepay=false,number='AB12345678',invoiceGate,quoteG
   if(['BEGIN','COMMIT','ROLLBACK'].includes(sql)){if(sql!=='BEGIN')unlock(client);return {rows:[]};}
   if(sql.includes('FROM table_sessions')){if(sql.includes('FOR UPDATE'))await lock('session',client);return {rows:[structuredClone(session)]};}
   if(sql.includes('FROM table_orders')){if(sql.includes('FOR UPDATE'))await lock('order',client);return {rows:[structuredClone(order)]};}
+  if(sql.includes('FROM pos_registers'))return {rows:[{venue:'CAFE',opened_at:'2020-01-01T00:00:00Z',closed_at:null}]};
   if(sql.includes('FROM linepay_payments'))return {rows:structuredClone(attempts.filter(a=>!['failed','cancelled','settled'].includes(a.state)))};
   if(sql.startsWith('INSERT INTO linepay_payments')){const a={id:p[0],session_id:p[1],amount:p[2],snapshot:JSON.parse(p[3]),state:'prepared',mode:p[5]};attempts.push(a);return {rows:[structuredClone(a)]};}
   if(sql.startsWith('UPDATE table_orders')){order.status='void';order.invoice=JSON.parse(p[3]);return {rows:[]};}

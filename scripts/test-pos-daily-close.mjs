@@ -72,6 +72,7 @@ test('real close handler rejects stale or invalid bodies without writing and fre
  const fixture={sales:{amount:640},moves:[],summary:{...summary,reconciliation_accounts:opts.accounts,account_labels:{custom_wallet:'錢包'}}};
  const ctx=vm.createContext({app:{post:(...args)=>{handler=args.at(-1);}},auth:0,adminOnly:0,requireDb:0,wrap:fn=>fn,
   loadOpenRegister:async()=>({id:'reg',venue:'CAFE',day:'2026-10-17',opening_cash:1000}),registerSummary:async()=>fixture,openTablesBlockingClose:async()=>openTables,
+  regDay:x=>x,pool:{connect:async()=>({query:async(sql,params)=>{if(sql.includes('SELECT * FROM pos_registers'))return {rows:[{id:'reg',venue:'CAFE',day:'2026-10-17',opening_cash:1000}]};if(sql.startsWith('UPDATE')){writes.push({sql,params});return {rowCount:1};}return {rows:[]};},release(){}})},
   posRegister:R,actorOf:()=> 'test-operator',resolveOperator:async()=>({id:'op',name:'test-operator'}),q:async(sql,params)=>{writes.push({sql,params});return {rowCount:1};}});
  vm.runInContext(route,ctx);
  const call=async payload=>{let status=200,result;const res={status(n){status=n;return this;},json(v){result=v;return this;}};await handler({body:payload,auth:{}},res);return {status,result};};

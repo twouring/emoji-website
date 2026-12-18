@@ -7226,6 +7226,8 @@ app.get('/api/admin/orders',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   // 品牌後台用 ?venue= 只看單一店別；子帳號不得超出自己的品牌（判斷集中在 lib/table-orders.js，可單測）
   const venues=tableOrders.visibleVenues(req.auth.brands,String(req.query.venue||''));
   const orders=(await q(all?"SELECT * FROM table_orders WHERE paid_at>now()-interval '1 day' ORDER BY paid_at DESC":"SELECT * FROM table_orders WHERE status IN ('paid','ready') ORDER BY paid_at")).rows.filter(o=>tableOrders.orderOwnedByVenues(o,venues)).map(o=>({...o,push:undefined,push_count:o.push.length,stations:tableOrders.splitByStation(o)}));
+  const ledgerRows=orders.length?(await q('SELECT venue,opened_at,closed_at FROM pos_registers WHERE opened_at <= $1',[new Date(Math.max(...orders.map(o=>+new Date(o.paid_at))))])).rows:[];
+  for(const o of orders)o.can_void=tableOrders.voidLedgerEligible(o,ledgerRows);
   // 桌況：每桌未付品項明細（櫃檯結帳用）＋ 狀態（空桌／點餐中／準備中／可取餐）
   const live=(await q("SELECT id,session_id,status FROM table_orders WHERE status IN ('paid','ready')")).rows;
   let rows=(await q("SELECT id,table_no,venue,space,items,created_at,updated_at,opened_by_staff_name,handling_staff_id,handling_staff_name,pay_requests,pickup_at,pickup_note,pickup_placed_at,party_votes,members,notices FROM table_sessions WHERE status='open' ORDER BY table_no")).rows;
@@ -7830,6 +7832,10 @@ app.post('/api/admin/orders/:id/void',auth,adminOnly,requireDb,wrap(async(req,re
   const o=(await client.query('SELECT id,session_id,table_no,items,amount,status,payer,paid_at,tappay,invoice FROM table_orders WHERE id=$1 FOR UPDATE',[req.params.id])).rows[0];
   if(!o||!tableOrders.orderOwnedByVenues(o,venues))return res.status(404).json({error:'找不到這筆出餐單。'});
   if(o.session_id!==ref.session_id)return res.status(409).json({error:'這筆訂單已換桌，請重新整理後再作廢。'});
+  const ledgerVenue=(Array.isArray(o.items)?o.items:[]).find(l=>l&&l.venue)?.venue;
+  if(!ledgerVenue||!o.paid_at)return res.status(409).json({error:'無法判定原帳本，不能作廢。'});
+  const ledgerRows=(await client.query('SELECT id,venue,opened_at,closed_at FROM pos_registers WHERE venue=$1 AND opened_at<=$2 AND (closed_at IS NULL OR closed_at>$2) ORDER BY opened_at FOR UPDATE',[ledgerVenue,o.paid_at])).rows;
+  if(!tableOrders.voidLedgerEligible(o,ledgerRows))return res.status(409).json({error:'原帳本已關帳或無法判定，不能作廢。'});
   // Keep the session lock until COMMIT/ROLLBACK so prepare cannot freeze the bill
   // after this check but before irreversible invoice search/invalidation calls.
   if((await client.query("SELECT id FROM linepay_payments WHERE session_id=$1 AND state NOT IN ('failed','cancelled','settled')",[o.session_id])).rows.length)return res.status(423).json({error:'LINE Pay 原交易待確認，請查詢原交易，勿變更帳單或作廢。'});
@@ -7843,7 +7849,7 @@ app.post('/api/admin/orders/:id/void',auth,adminOnly,requireDb,wrap(async(req,re
   // 線上刷卡自動退款（KK 11/17）：TapPay／Stripe 先全額退，成功才繼續作廢；之後任何一步失敗都先把退款紀錄存下來，重試不會重複退
   let onlineRefundRec=null;
   try{onlineRefundRec=await onlineRefund.refundOrder(o,{tappay:tableOrders.tappayConfig(),stripe,by:actorOf(req.auth)||''});}catch(e){return res.status(e.status||502).json({error:e.message});}
-  const keepRefund=async(code,error)=>{if(onlineRefundRec){await client.query('ROLLBACK').catch(()=>{});committed=true;await client.query("UPDATE table_orders SET payer=COALESCE(payer,'{}'::jsonb)||$2::jsonb WHERE id=$1",[o.id,JSON.stringify({online_refund:onlineRefundRec})]);error+='（已退款，請重新按作廢完成帳務）';}return res.status(code).json({error,online_refund:onlineRefundRec||undefined});};
+  const keepRefund=async(code,error)=>{if(onlineRefundRec){await client.query("UPDATE table_orders SET payer=COALESCE(payer,'{}'::jsonb)||$2::jsonb WHERE id=$1",[o.id,JSON.stringify({online_refund:onlineRefundRec})]);await client.query('COMMIT');committed=true;error+='（已退款，請重新按作廢完成帳務）';}return res.status(code).json({error,online_refund:onlineRefundRec||undefined});};
   let nextInvoice=o.invoice||{};
   if(nextInvoice.status==='issued'){
     const cfg=invoiceCfg(o);
@@ -8444,6 +8450,8 @@ app.get('/api/admin/orders/history',auth,adminOnly,requireDb,wrap(async(req,res)
     .filter(o=>tableOrders.orderOwnedByVenues(o,venues))
     .filter(o=>!needle||String(o.table_no).toUpperCase().includes(needle)||String(o.amount)===needle||String(o.invoice?.number||'').toUpperCase().includes(needle)||o.id.toUpperCase().endsWith(needle))
     .map(o=>({...o,paid_at:new Date(o.paid_at).toISOString(),stations:tableOrders.splitByStation(o)}));
+  const ledgerRows=orders.length?(await q('SELECT venue,opened_at,closed_at FROM pos_registers WHERE opened_at <= $1',[to])).rows:[];
+  for(const o of orders)o.can_void=tableOrders.voidLedgerEligible(o,ledgerRows);
   /* 查單補入會員用（KK 11/5）：附上這桌登入過的會員，店員直接點選 */
   const sids=[...new Set(orders.map(o=>o.session_id).filter(Boolean))];
   const srows=sids.length?(await q('SELECT id,members,status FROM table_sessions WHERE id=ANY($1)',[sids])).rows:[];
@@ -8661,7 +8669,11 @@ app.post('/api/admin/registers/:id/count',auth,adminOnly,requireDb,wrap(async(re
 }));
 /* 關帳：body { counted_cash? | denominations?{面額:張數}, keep_cash?, note? }；差額非 0 要 note；回關帳單 report */
 app.post('/api/admin/registers/:id/close',auth,adminOnly,requireDb,wrap(async(req,res)=>{
-  const r=await loadOpenRegister(req,res);if(!r)return;
+  const initial=await loadOpenRegister(req,res);if(!initial)return;
+  const client=await pool.connect();let committed=false;
+  try{
+  await client.query('BEGIN');
+  const r=regDay((await client.query('SELECT * FROM pos_registers WHERE id=$1 FOR UPDATE',[initial.id])).rows[0]);
   if(r.closed_at)return res.status(409).json({error:'這本帳已經關過了。'});
   const openTables=await openTablesBlockingClose(r.venue);
   if(openTables.length)return res.status(409).json({error:`還有 ${openTables.length} 桌沒清（${openTables.join('、')}），請先結帳清桌再關帳。`,open_tables:openTables});
@@ -8673,9 +8685,11 @@ app.post('/api/admin/registers/:id/close',auth,adminOnly,requireDb,wrap(async(re
   if(!operator)return res.status(400).json({error:'關帳須輸入員工 PIN，請先選擇有效的操作人員。'});
   const closedBy=operator.name,closedAt=new Date().toISOString();
   const report=posRegister.registerReport({...r,closed_at:closedAt,closed_by:closedBy,...c,note:c.note},s.summary,s.sales,s.moves);
-  const u=await q('UPDATE pos_registers SET closed_by=$2,closed_at=$3,counted_cash=$4,expected_cash=$5,diff=$6,keep_cash=$7,take_cash=$8,denominations=$9,close_note=$10,report=$11 WHERE id=$1 AND closed_at IS NULL',[r.id,closedBy,closedAt,c.counted_cash,c.expected_cash,c.diff,c.keep_cash,c.take_cash,c.denominations?JSON.stringify(c.denominations):null,c.note,JSON.stringify(report)]);
+  const u=await client.query('UPDATE pos_registers SET closed_by=$2,closed_at=$3,counted_cash=$4,expected_cash=$5,diff=$6,keep_cash=$7,take_cash=$8,denominations=$9,close_note=$10,report=$11 WHERE id=$1 AND closed_at IS NULL',[r.id,closedBy,closedAt,c.counted_cash,c.expected_cash,c.diff,c.keep_cash,c.take_cash,c.denominations?JSON.stringify(c.denominations):null,c.note,JSON.stringify(report)]);
   if(!u.rowCount)return res.status(409).json({error:'這本帳已經關過了。'});
+  await client.query('COMMIT');committed=true;
   res.json({ok:true,id:r.id,...c,report});
+  }finally{if(!committed)await client.query('ROLLBACK').catch(()=>{});client.release();}
 }));
 /* 重開（補單）：言文字管理員，或帶店長識別碼（X-Manager-Pin，KK 12/1 授權店長）；關帳紀錄保留，另開一本新帳接著記 */
 app.post('/api/admin/registers/:id/reopen',rateLimit({max:20}),auth,adminOnly,requireDb,superOrManagerPin,wrap(async(req,res)=>{

@@ -89,12 +89,12 @@ test('櫃檯代客加菜：by 固定「櫃檯」、guest 固定；逐項作廢�
   assert.throws(() => T.voidLine(items, 'nope', 'x'), e => e.status === 404);
 });
 
-test('作廢出餐單：限當個營業日、不可重複；線上刷卡不擋（路由自動退款）', () => {
+test('作廢出餐單：日期不限制、不可重複；帳本資格由路由確認', () => {
   const o = { id: 'to_1', status: 'paid', paid_at: new Date().toISOString(), tappay: {}, items: [] };
   assert.equal(T.voidOrder(o, ' 打錯單 '), '打錯單');
   assert.throws(() => T.voidOrder(o, ''), /原因/);
   assert.throws(() => T.voidOrder({ ...o, status: 'void' }, 'x'), e => e.status === 409);
-  assert.throws(() => T.voidOrder({ ...o, paid_at: '2020-01-01T00:00:00Z' }, 'x'), /當個營業日/);
+  assert.equal(T.voidOrder({ ...o, paid_at: '2020-01-01T00:00:00Z' }, 'x'), 'x');
   assert.equal(T.voidOrder({ ...o, tappay: { rec_trade_id: 'R1' } }, 'x'), 'x'); // 線上刷卡不再擋，路由自動退款（KK 11/17）
   assert.throws(() => T.voidOrder(null, 'x'), e => e.status === 404);
 });

@@ -22,6 +22,7 @@ function harness(o,{stripeFail=false,tappayFail=false,invoiceFail=false}={}){
   if(s.includes('FROM table_orders')&&s.startsWith('SELECT session_id'))return {rows:[{session_id:o.session_id}]};
   if(s.includes('FROM table_orders'))return {rows:[structuredClone(o)]};
   if(s.includes('FROM table_sessions'))return {rows:[{id:o.session_id,items:o.items.map(l=>({...l,order_id:o.id})),status:'closed',table_no:o.table_no}]};
+  if(s.includes('FROM pos_registers'))return {rows:[{venue:o.items[0].venue,opened_at:'2020-01-01T00:00:00Z',closed_at:null}]};
   if(s.includes('FROM linepay_payments'))return {rows:[]};
   if(s.includes("SET status='void'")){o.status='void';o.payer=JSON.parse(p[4]);}
   if(s.includes('UPDATE table_orders SET items')){o.items=JSON.parse(p[1]);o.amount=p[2];o.payer=JSON.parse(p[3]);}

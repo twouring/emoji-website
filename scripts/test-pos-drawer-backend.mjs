@@ -12,6 +12,7 @@ function harness(o=order(),options={}){
  async function query(sql,p=[]){
   queries.push(sql);
   if(options.failAudit&&sql.includes('INSERT INTO pos_drawer_events'))throw Error('audit unavailable');
+  if(sql.includes('FROM pos_registers'))return {rows:[{venue:'CAFE',opened_at:'2020-01-01T00:00:00Z',closed_at:null}]};
   if(sql.includes('FROM table_orders'))return {rows:o?[structuredClone(o)]:[]};
   if(sql.includes('INSERT INTO pos_drawer_events')){if(events.has(p[1]))return {rows:[]};const row={id:p[0],params:p};events.set(p[1],row);return {rows:[row]};}
   if(sql.includes('FROM pos_drawer_events'))return {rows:events.has(p[0])?[events.get(p[0])]:[]};
