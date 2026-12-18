@@ -45,10 +45,17 @@ test('posAudioWake：suspended／interrupted 時呼叫 resume', () => {
   const wake = js.slice(js.indexOf('function posAudioWake('), js.indexOf('function posAudioBadge('));
   let resumed = 0;
   const ctx = { state: 'interrupted', resume() { resumed++; return { then(a) { a(); } }; } };
-  const run = new Function('posAudio', 'posAudioBadge', wake + ';return posAudioWake();');
+  const run = new Function('posAudio', 'posAudioBadge', 'function posAudioKeep(){};' + wake + ';return posAudioWake();');
   assert.equal(run(() => ctx, () => {}), ctx);
   assert.equal(resumed, 1);
   ctx.state = 'running';
   run(() => ctx, () => {});
   assert.equal(resumed, 1, 'running 時不重複 resume');
+});
+
+test('出單聲音保活：無聲 loop、出單機每 2 秒喚醒、中斷就重建', () => {
+  assert.match(js, /s\.loop=true/);
+  assert.match(js, /POS_AUDIO_KEEP/);
+  assert.match(js, /setInterval\(\(\)=>\{try\{if\(typeof isStation==='function'&&isStation\(\)\)posAudioWake/);
+  assert.match(js, /POS_AUDIO\.state==='closed'\|\|POS_AUDIO\.state==='interrupted'/);
 });

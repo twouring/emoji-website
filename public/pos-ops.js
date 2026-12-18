@@ -1134,13 +1134,28 @@ function startKitchenPrinting(){
   },0);
 }
 // 收到新單：跳出置中提示（點一下關閉，8 秒後自動消失）並響三聲；iPad 需先點過畫面才允許出聲，所以第一次點擊時先解鎖音訊
-let POS_AUDIO=null;
+let POS_AUDIO=null,POS_AUDIO_KEEP=null,POS_AUDIO_TIMER=null;
 const POS_SOUND_PREF='pos-sound-enabled';
 function posSoundEnabled(){try{return localStorage.getItem(POS_SOUND_PREF)!=='off';}catch(e){return true;}}
-function posAudio(){try{if(!posSoundEnabled())return null;if(!POS_AUDIO)POS_AUDIO=new (window.AudioContext||window.webkitAudioContext)();if(POS_AUDIO.state==='suspended'||POS_AUDIO.state==='interrupted')POS_AUDIO.resume();return POS_AUDIO;}catch(e){return null;}}
-/* 出單聲音預設常駐開啟。iPad 切到背景、鎖屏或重新回到 POS 時會暫停 AudioContext，
-   因此每次互動／回到前景都重新喚醒；右下角固定顯示狀態，不會在恢復後消失。 */
-function posAudioWake(){const c=posAudio();if(c&&c.state!=='running'&&c.resume){try{const p=c.resume();if(p&&p.then)p.then(posAudioBadge,posAudioBadge);}catch(e){}}posAudioBadge();return c;}
+function posAudioKeep(c){
+  if(!c||c.state!=='running'){POS_AUDIO_KEEP=null;return;}
+  if(POS_AUDIO_KEEP)return;
+  try{
+    const n=Math.max(1,c.sampleRate||44100),b=c.createBuffer(1,n,n),s=c.createBufferSource(),g=c.createGain();
+    s.buffer=b;s.loop=true;g.gain.value=0.00001;s.connect(g);g.connect(c.destination);s.start();
+    s.onended=()=>{if(POS_AUDIO_KEEP===s)POS_AUDIO_KEEP=null;};
+    POS_AUDIO_KEEP=s;
+  }catch(e){POS_AUDIO_KEEP=null;}
+}
+function posAudio(){try{try{if(typeof navigator!=='undefined'&&navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
+  if(!posSoundEnabled())return null;
+  if(POS_AUDIO&&(POS_AUDIO.state==='closed'||POS_AUDIO.state==='interrupted')){POS_AUDIO_KEEP=null;try{if(POS_AUDIO.close)POS_AUDIO.close();}catch(e){}POS_AUDIO=null;}
+  if(!POS_AUDIO)POS_AUDIO=new (window.AudioContext||window.webkitAudioContext)();
+  if(POS_AUDIO.state==='suspended'||POS_AUDIO.state==='interrupted')POS_AUDIO.resume();
+  posAudioKeep(POS_AUDIO);return POS_AUDIO;}catch(e){return null;}}
+/* 出單聲音預設常駐開啟。iPad 切到背景、鎖屏或靜置後會暫停 AudioContext，
+   因此用無聲 loop 保活，並在每次互動／回到前景／出單機輪詢時重新喚醒。 */
+function posAudioWake(){const c=posAudio();if(c&&c.state!=='running'&&c.resume){try{const p=c.resume();if(p&&p.then)p.then(()=>{posAudioKeep(c);posAudioBadge();},posAudioBadge);}catch(e){}}else if(c)posAudioKeep(c);posAudioBadge();return c;}
 function posAudioBadge(){if(typeof document==='undefined'||!document.body||!document.getElementById)return;if(typeof isStation==='function'&&!isStation())return;const c=POS_AUDIO,running=!!c&&c.state==='running';let el=document.getElementById('pos-sound-status');
   if(!el){el=document.createElement('button');el.type='button';el.id='pos-sound-status';el.style.cssText='position:fixed;right:16px;bottom:16px;z-index:99998;border:0;border-radius:999px;padding:12px 18px;font-size:16px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.25)';el.onclick=()=>{try{localStorage.setItem(POS_SOUND_PREF,'on');}catch(e){}const c2=posAudio();const done=()=>{posAudioBadge();if(POS_AUDIO&&POS_AUDIO.state==='running')newTicketChime();};try{const p=c2&&c2.resume&&c2.resume();if(p&&p.then)p.then(done,done);else done();}catch(e){done();}};document.body.appendChild(el);}
   el.textContent=running?'🔊 出單聲音：開啟（點一下測試）':'🔇 出單聲音待開啟，點一下恢復';el.style.background=running?'#176b3a':'#111';el.style.color='#fff';}
@@ -1148,6 +1163,7 @@ if(typeof document!=='undefined'&&document.addEventListener){
   document.addEventListener('pointerdown',()=>{posAudioWake();},{capture:true});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(posAudioWake,300);});
   if(typeof window!=='undefined'&&window.addEventListener){window.addEventListener('pageshow',()=>setTimeout(posAudioWake,300));window.addEventListener('focus',()=>setTimeout(posAudioWake,300));}
+  if(POS_AUDIO_TIMER==null)POS_AUDIO_TIMER=setInterval(()=>{try{if(typeof isStation==='function'&&isStation())posAudioWake();}catch(e){}},2000);
 }
 /* 新單提示音（KK 11/2：越大聲越好）：方波滿刻度（數位最大音量）、2–3kHz（人耳最敏感、iPad 喇叭最響）、三組各三聲約 2.6 秒；iOS 17+ 設 playback 讓靜音鍵不擋 */
 try{if(typeof navigator!=='undefined'&&navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
