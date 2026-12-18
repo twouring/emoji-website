@@ -15,7 +15,8 @@ const tappayOrder=()=>base({tappay:{rec_trade_id:'D2026111700001'},payer:{name:'
 
 function harness(o,{stripeFail=false,tappayFail=false,invoiceFail=false,stripeStatus='succeeded'}={}){
  const routes=new Map(),sql=[],refunds=[],tapCalls=[];
- const stripe={refunds:{create:async(body,opt)=>{if(stripeFail)throw Error('card_declined');refunds.push({body,opt});return {id:'re_'+refunds.length,amount:body.amount??o.amount*100,status:stripeStatus};}}};
+ let retrieved=null;
+ const stripe={refunds:{retrieve:async()=>retrieved,create:async(body,opt)=>{if(stripeFail)throw Error('card_declined');refunds.push({body,opt});return {id:'re_'+refunds.length,amount:body.amount??o.amount*100,status:stripeStatus};}}};
  const fetcher=async(url,init)=>{tapCalls.push({url,body:JSON.parse(init.body)});return {ok:true,json:async()=>tappayFail?{status:88,msg:'refund fail'}:{status:0,refund_id:'TR1',refund_amount:JSON.parse(init.body).amount??o.amount}};};
  const lib={...onlineRefund,refundOrder:(ord,opt)=>onlineRefund.refundOrder(ord,{...opt,fetcher}),refundPart:(ord,a,k,opt)=>onlineRefund.refundPart(ord,a,k,{...opt,fetcher})};
  const client={async query(s,p=[]){sql.push({s,p});
@@ -33,7 +34,7 @@ function harness(o,{stripeFail=false,tappayFail=false,invoiceFail=false,stripeSt
   ezpayInvoice:{config:()=>({}),searchInvoice:async(c,x,i)=>i,invalidInvoice:async(c,x,i)=>{if(invoiceFail)throw Object.assign(Error('ezPay 暫停'),{status:502});return {...i,status:'void'};}}};
  for(const route of ['/api/admin/orders/:id/void','/api/admin/orders/:id/items/:line/void']){const st=source.indexOf(`app.post('${route}'`);vm.runInNewContext(source.slice(st,source.indexOf('\n}));',st)+6),ctx);}
  const call=async(route,params,body={reason:'客人取消'})=>{const res={code:200,status(n){this.code=n;return this;},json(b){this.body=b;return this;}};await routes.get(route)({params,body,auth:{brands:null}},res);return res;};
- return {o,sql,refunds,tapCalls,voidAll:()=>call('/api/admin/orders/:id/void',{id:o.id}),voidLine:line=>call('/api/admin/orders/:id/items/:line/void',{id:o.id,line})};
+ return {o,sql,refunds,tapCalls,setRetrieved:r=>{retrieved=r;},voidAll:()=>call('/api/admin/orders/:id/void',{id:o.id}),voidLine:line=>call('/api/admin/orders/:id/items/:line/void',{id:o.id,line})};
 }
 
 test('Stripe（櫃檯線上刷卡 QR）作廢：先全額退款、再作廢，退款紀錄寫進 payer',async()=>{
@@ -90,6 +91,18 @@ test('Stripe 尚未確認成功的退款不得作廢',async()=>{
   const h=harness(o),r=await h.voidAll();assert.equal(r.code,409);assert.equal(o.status,'paid');assert.equal(h.refunds.length,0);
  }
  const h=harness(stripeOrder(),{stripeStatus:'pending'}),r=await h.voidAll();assert.equal(r.code,409);assert.equal(h.o.status,'paid');assert.equal(h.o.payer.online_refund.status,'pending');assert.equal(h.refunds.length,1);
+});
+test('Stripe 待確認退款以供應商唯讀查詢成功後繼續作廢，不再次退款',async()=>{
+ const o=stripeOrder();o.payer.online_refund={provider:'stripe',status:'pending',amount:300,refund_id:'re_1',ref:'pi_1'};
+ const h=harness(o);h.setRetrieved({id:'re_1',status:'succeeded',amount:30000,currency:'twd',payment_intent:'pi_1'});
+ const r=await h.voidAll();assert.equal(r.code,200,JSON.stringify(r.body));assert.equal(h.refunds.length,0);assert.equal(h.o.payer.online_refund.status,'succeeded');
+});
+test('Stripe 查詢結果未完成、資料不符或查詢失敗都不重複退款',async()=>{
+ const valid={id:'re_1',status:'succeeded',amount:30000,currency:'twd',payment_intent:'pi_1'};
+ for(const found of [null,{...valid,status:'pending'},{...valid,status:'failed'},{...valid,id:'re_other'},{...valid,amount:29900},{...valid,currency:'usd'},{...valid,payment_intent:'pi_other'}]){
+  const o=stripeOrder();o.payer.online_refund={provider:'stripe',status:'pending',amount:300,refund_id:'re_1'};
+  const h=harness(o);h.setRetrieved(found);const r=await h.voidAll();assert.equal(r.code,409);assert.equal(h.refunds.length,0);assert.equal(o.status,'paid');
+ }
 });
 test('現金單作廢：不碰任何金流',async()=>{
  const h=harness(base({payer:{method:'cash'}}));const r=await h.voidAll();

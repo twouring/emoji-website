@@ -5,6 +5,9 @@ const require=createRequire(import.meta.url);
 const { voidLedgerEligible }=require('../lib/table-orders');
 const order={status:'paid',paid_at:'2026-12-19T18:50:00Z',items:[{venue:'BAR'}]};
 const ledger={venue:'BAR',opened_at:'2026-12-19T12:00:00Z',closed_at:null};
+test('報表首品牌與有效品項品牌不同時，不得取得作廢帳本',()=>{
+  assert.equal(voidLedgerEligible({...order,items:[{venue:'CAFE',credit_of:'old'},{venue:'BAR'}]},[ledger]),false);
+});
 test('跨過凌晨三點仍可作廢未關帳的原帳本訂單',()=>assert.equal(voidLedgerEligible(order,[ledger]),true));
 test('計入帳本的品項有品牌不明時阻擋，預收抵扣不影響判斷',()=>{
   for(const item of [{}, {venue:null}, {venue:''}, null])

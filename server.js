@@ -7837,7 +7837,18 @@ app.post('/api/admin/orders/:id/void',auth,adminOnly,requireDb,wrap(async(req,re
   const ledgerRows=(await client.query('SELECT id,venue,opened_at,closed_at FROM pos_registers WHERE venue=$1 AND opened_at<=$2 AND (closed_at IS NULL OR closed_at>$2) ORDER BY opened_at FOR UPDATE',[ledgerVenue,o.paid_at])).rows;
   if(!tableOrders.voidLedgerEligible(o,ledgerRows))return res.status(409).json({error:'原帳本已關帳或無法判定，不能作廢。'});
   // 新開放的跨營業日路徑不觸發真實線上退款；既有同日退款維持原行為。
-  if(o.payer?.online_refund&&o.payer.online_refund.status!=='succeeded'&&!(o.payer.online_refund.provider==='tappay'&&(!o.payer.online_refund.status||o.payer.online_refund.status==='submitted')))return res.status(409).json({error:'退款狀態尚未確認成功，請聯絡言文字管理員查核，勿重複退款。'});
+  let recoveredRefund=null;
+  if(o.payer?.online_refund&&o.payer.online_refund.status!=='succeeded'&&!(o.payer.online_refund.provider==='tappay'&&(!o.payer.online_refund.status||o.payer.online_refund.status==='submitted'))){
+    const prior=o.payer.online_refund;
+    if(prior.provider==='stripe'&&prior.refund_id&&stripe&&o.payer.payment_intent){
+      try{const found=await stripe.refunds.retrieve(prior.refund_id);const intent=typeof found?.payment_intent==='string'?found.payment_intent:found?.payment_intent?.id;
+        if(found?.id===prior.refund_id&&found.status==='succeeded'&&found.currency==='twd'&&intent===o.payer.payment_intent&&Number.isInteger(found.amount)&&found.amount===Number(prior.amount)*100&&Number(prior.amount)===Number(o.amount)){
+          recoveredRefund={...prior,status:'succeeded'};o.payer={...o.payer,online_refund:recoveredRefund};
+        }
+      }catch(_e){} /* 查詢失敗或結果不一致皆保守阻擋，絕不重送退款 */
+    }
+    if(!recoveredRefund)return res.status(409).json({error:'退款狀態尚未確認成功，請聯絡言文字管理員查核，勿重複退款。'});
+  }
   if(!o.payer?.online_refund&&tableOrders.MenuLib.businessDay(o.paid_at)!==tableOrders.MenuLib.businessDay()&&(o.tappay?.rec_trade_id||(o.payer?.method==='stripe'&&(!o.payer.stripe_manual||o.payer.payment_intent||o.payer.stripe_session))))return res.status(409).json({error:'跨營業日線上付款無法自動作廢退款，請聯絡言文字管理員人工處理與對帳。'});
   // Keep the session lock until COMMIT/ROLLBACK so prepare cannot freeze the bill
   // after this check but before irreversible invoice search/invalidation calls.
@@ -7850,8 +7861,8 @@ app.post('/api/admin/orders/:id/void',auth,adminOnly,requireDb,wrap(async(req,re
   if(wantReopen){const busy=(await client.query("SELECT id FROM table_sessions WHERE table_no=$1 AND status='open' AND id<>$2 LIMIT 1",[s.table_no||o.table_no,s.id])).rows[0];
     if(busy)return res.status(409).json({error:`${o.table_no} 已經開了新的一桌，品項無法回到桌上；請改選「只作廢」，再到那桌加點。`});}
   // 線上刷卡自動退款（KK 11/17）：TapPay／Stripe 先全額退，成功才繼續作廢；之後任何一步失敗都先把退款紀錄存下來，重試不會重複退
-  let onlineRefundRec=null;
-  try{onlineRefundRec=await onlineRefund.refundOrder(o,{tappay:tableOrders.tappayConfig(),stripe,by:actorOf(req.auth)||''});}catch(e){return res.status(e.status||502).json({error:e.message});}
+  let onlineRefundRec=recoveredRefund;
+  try{if(!onlineRefundRec)onlineRefundRec=await onlineRefund.refundOrder(o,{tappay:tableOrders.tappayConfig(),stripe,by:actorOf(req.auth)||''});}catch(e){return res.status(e.status||502).json({error:e.message});}
   const keepRefund=async(code,error,confirmed=true)=>{if(onlineRefundRec){await client.query("UPDATE table_orders SET payer=COALESCE(payer,'{}'::jsonb)||$2::jsonb WHERE id=$1",[o.id,JSON.stringify({online_refund:onlineRefundRec})]);await client.query('COMMIT');committed=true;error+=confirmed?'（已退款，請重新按作廢完成帳務）':'（請查核退款狀態，勿重複退款）';}return res.status(code).json({error,online_refund:onlineRefundRec||undefined});};
   if(onlineRefundRec&&onlineRefundRec.provider==='stripe'&&onlineRefundRec.status!=='succeeded')return await keepRefund(409,'退款尚未確認成功，訂單未作廢。',false);
   let nextInvoice=o.invoice||{};
