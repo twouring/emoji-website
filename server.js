@@ -7853,10 +7853,10 @@ app.post('/api/admin/orders/:id/void',auth,adminOnly,requireDb,wrap(async(req,re
   let nextInvoice=o.invoice||{};
   if(nextInvoice.status==='issued'){
     const cfg=invoiceCfg(o);
-    if(!cfg)return keepRefund(503,noInvoiceCfg(o).replace('。','，無法同步作廢已開立發票的訂單。'));
+    if(!cfg)return await keepRefund(503,noInvoiceCfg(o).replace('。','，無法同步作廢已開立發票的訂單。'));
     // 已開立但沒記到號碼：先向 ezPay 查回號碼，再作廢
-    if(!nextInvoice.number){try{nextInvoice=await ezpayInvoice.searchInvoice(cfg,o,nextInvoice);}catch(e){return keepRefund(e.status||502,e.message);}}
-    if(nextInvoice.status==='issued'){try{nextInvoice=await ezpayInvoice.invalidInvoice(cfg,o,nextInvoice,reason);}catch(e){return keepRefund(e.status||502,e.message);}}
+    if(!nextInvoice.number){try{nextInvoice=await ezpayInvoice.searchInvoice(cfg,o,nextInvoice);}catch(e){return await keepRefund(e.status||502,e.message);}}
+    if(nextInvoice.status==='issued'){try{nextInvoice=await ezpayInvoice.invalidInvoice(cfg,o,nextInvoice,reason);}catch(e){return await keepRefund(e.status||502,e.message);}}
   }
   // 作廢＝這張單不計營收；品項退回未結帳（可重新結或清桌作廢），避免「作廢後想改付款方式」要重點一次
   const method=o.payer?.method||null;
@@ -8675,6 +8675,9 @@ app.post('/api/admin/registers/:id/close',auth,adminOnly,requireDb,wrap(async(re
   await client.query('BEGIN');
   const r=regDay((await client.query('SELECT * FROM pos_registers WHERE id=$1 FOR UPDATE',[initial.id])).rows[0]);
   if(r.closed_at)return res.status(409).json({error:'這本帳已經關過了。'});
+  // 退款已成功但發票等後續步驟失敗時，保留開帳以便重試作廢；與作廢共用帳本列鎖。
+  const pendingRefunds=(await client.query("SELECT id,items FROM table_orders WHERE status<>'void' AND payer->'online_refund' IS NOT NULL AND paid_at >= $1",[r.opened_at])).rows;
+  if(pendingRefunds.some(o=>(Array.isArray(o.items)?o.items:[]).find(l=>l&&l.venue)?.venue===r.venue))return res.status(409).json({error:'有訂單已退款但尚未完成作廢，請先完成作廢再關帳。'});
   const openTables=await openTablesBlockingClose(r.venue);
   if(openTables.length)return res.status(409).json({error:`還有 ${openTables.length} 桌沒清（${openTables.join('、')}），請先結帳清桌再關帳。`,open_tables:openTables});
   const s=await registerSummary(r);
