@@ -97,19 +97,18 @@ test('會員 App 檢視：只露型別、金額、時間；原因只在手動入
   assert.ok(!('actor' in v.entries[1]) && !('operator_id' in v.entries[1]));
 });
 
-test('table-orders：wallet 是付款方式（全額或混合），walletPaid 只算錢包；預收不可用錢包；更正付款方式不可改成／改掉錢包', () => {
+test('錢包是折抵而非付款方式，歷史資料仍可讀取', () => {
   const items = [{ line: 'a1', item_id: 'x', venue: 'CAFE', cat: 'COFFEE', zh: '拿鐵', price: 100, qty: 3 }];
   const menu = new Map();
-  assert.equal(T.PAY_METHODS.wallet, '會員錢包');
-  const whole = T.posCheckout(items, { method: 'wallet' }, menu, []);
-  assert.equal(whole.payer.method, 'wallet'); assert.equal(T.walletPaid(whole.payer, whole.amount), 300);
-  const mixed = T.posCheckout(items, { payments: [{ method: 'wallet', amount: 120 }, { method: 'cash', amount: 180 }], received: 200 }, menu, []);
-  assert.equal(mixed.payer.method, 'mixed'); assert.equal(T.walletPaid(mixed.payer, 300), 120); assert.equal(T.cashPaid(mixed.payer, 300), 180); assert.equal(mixed.payer.change, 20);
-  assert.equal(T.walletPaid({ method: 'cash' }, 300), 0);
-  assert.throws(() => T.posCheckout(items, { method: 'wallet', prepay: 100 }, menu, []), /預收.*錢包|錢包.*預收/);
-  assert.throws(() => T.changePayMethod({ status: 'paid', paid_at: new Date().toISOString(), amount: 300, payer: { method: 'cash' } }, 'wallet'), /錢包/);
-  assert.throws(() => T.changePayMethod({ status: 'paid', paid_at: new Date().toISOString(), amount: 300, payer: { method: 'wallet' } }, 'cash'), /錢包/);
-  assert.deepEqual(R.accountsOf({ cash: 50, wallet: 200, linepay: 2 }), { linepay: 2, ctbc: 0, transfer: 0 }, '錢包不是店員經手的帳戶');
+  const whole = T.posCheckout(items, { wallet_deduction: 300 }, menu, []);
+  assert.equal(whole.payer.method, 'none'); assert.equal(T.walletPaid(whole.payer, whole.amount), 300);
+  const mixed = T.posCheckout(items, { wallet_deduction:120, method:'cash', received:200 }, menu, []);
+  assert.equal(T.cashPaid(mixed.payer, 300), 180); assert.equal(mixed.payer.change, 20);
+  assert.throws(() => T.posCheckout(items, { method:'wallet' }, menu, []), /付款方式/);
+  assert.throws(() => T.posCheckout(items, { method:'cash', prepay:100, wallet_deduction:10 }, menu, []), /預收.*錢包/);
+  assert.equal(T.walletPaid({method:'wallet'}, 300), 300);
+  assert.throws(() => T.changePayMethod({ status:'paid', paid_at:new Date().toISOString(), amount:300, payer:whole.payer }, 'cash'), /錢包/);
+  assert.deepEqual(R.accountsOf({ cash:50, wallet:200, linepay:2 }), {linepay:2, ctbc:0, transfer:0});
 });
 
 test('server 接線：錢包帳本表、路由、結帳扣款、作廢退回、lookup 回餘額、文件、操作紀錄', () => {
