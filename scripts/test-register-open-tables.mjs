@@ -24,7 +24,7 @@ test('blockingTables：內用、外帶擋；未送單預約取餐、未付款 Ap
 test('關帳路由：還有桌沒清回 409，且在寫入前檢查', () => {
   const start = server.indexOf("app.post('/api/admin/registers/:id/close'");
   const close = server.slice(start, server.indexOf("app.post('/api/admin/registers/:id/reopen'"));
-  const check = close.indexOf('openTablesBlockingClose(r.venue)');   // 只看自己品牌的桌（KK 11/4）
+  const check = close.indexOf('openTablesBlockingClose(r.venue,client)');   // 只看自己品牌的桌（KK 11/4）
   assert.ok(check > 0, '關帳要查開著的桌');
   assert.ok(check < close.indexOf('UPDATE pos_registers'), '檢查要在寫入前');
   assert.match(close, /status\(409\)[^;]*open_tables/);

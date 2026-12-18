@@ -28,7 +28,7 @@ test('posCheckout：有給 operator 就記進 payer.operator_id/operator_name；
 test('接線：/api/admin/staff/verify 端點存在且限流、開桌與結帳都接 operator_id、table_sessions 有 opened_by 欄位', () => {
   const server = read('server.js'), ops = read('public/pos-ops.js'), pos = read('public/pos.html'), docs = read('docs/API.md');
   assert.match(server, /app\.post\('\/api\/admin\/staff\/verify',rateLimit\(\{max:12\}\),auth,adminOnly,requireDb/, '認人端點要跟打卡一樣限流防猜碼');
-  assert.match(server, /async function resolveOperator\(req, id\)/, '要有共用的 operator 解析函式');
+  assert.match(server, /async function resolveOperator\(req, id, client\)/, '要有共用的 operator 解析函式');
   assert.match(server, /ALTER TABLE table_sessions ADD COLUMN IF NOT EXISTS opened_by_staff_id TEXT, ADD COLUMN IF NOT EXISTS opened_by_staff_name TEXT/);
   assert.match(server, /INSERT INTO table_sessions\(id,table_no,opened_by_staff_id,opened_by_staff_name,party_votes(,venue)?\)/, '開桌要存操作人員');
   assert.match(server, /tableOrders\.posCheckout\(s\.items,\{\.\.\.req\.body,member:memberActive,staff:actorOf\(req\.auth\)\|\|'',operator\},menuAll,await activePaymentCodes\(posPaymentMethods\.groupsOf\(venues\|\|posRegister\.sessionVenues\(s\)\)\),\{table:s\.table_no,sentOnly:true\}\)/, '結帳要把 operator 與啟用中的收款帳戶代碼傳進 posCheckout');

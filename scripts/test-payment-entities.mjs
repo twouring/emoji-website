@@ -43,7 +43,7 @@ test('POS 付款方式：LINE Pay／信用卡只在該法人有商店時列出�
   assert.equal(P.builtinEnabled('linepay', 'STAY', env), false);
   assert.equal(P.builtinEnabled('ctbc', 'REST', env), false);
   assert.equal(P.builtinEnabled('cash', 'REST', env), true);
-  assert.match(server, /async function paymentMethodsList\(groups=null,venues=null\)/);
+  assert.match(server, /async function paymentMethodsList\(groups=null,venues=null,client\)/);
   assert.match(server, /payment_methods:await paymentMethodsList\(posPaymentMethods\.groupsOf\(posScope\(req\)\),posScope\(req\)\)/);
 });
 

@@ -8471,15 +8471,16 @@ async function registersOpenMap(client,day){
 }
 const dayParam=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''))?String(v):tableOrders.MenuLib.businessDay();
 const dayRange=day=>{const from=new Date(day+'T03:00:00+08:00');return [from,new Date(+from+86400e3)];};
-async function registerSummary(reg){
+async function registerSummary(reg,client){
+  const query=client?client.query.bind(client):q;
   const regDayStr=reg.day instanceof Date?reg.day.toISOString().slice(0,10):String(reg.day).slice(0,10),[from]=dayRange(regDayStr);
-  const orders=await ordersOfRegister(reg,'id,table_no,items,amount,payer,tappay,invoice,status,paid_at');   /* 每一本帳只算自己的開帳～關帳期間 */
+  const orders=await ordersOfRegister(reg,'id,table_no,items,amount,payer,tappay,invoice,status,paid_at',client);   /* 每一本帳只算自己的開帳～關帳期間 */
   const sales=tableOrders.salesSummary(orders,{venues:[reg.venue],now:from});
-  const tipMoves=await tipPayoutCashMoves();
-  const moves=(await q('SELECT id,type,amount,reason,staff,receipt_photo,drawer,created_at FROM pos_cash_moves WHERE register_id=$1 ORDER BY created_at',[reg.id])).rows.map(m=>tipMoves.has(m.id)?{...m,locked:'tip'}:m);   /* 打賞支付產生的支出不可在日結改／刪（要對得上打賞帳） */
-  const counts=(await q('SELECT id,counted_cash,expected_cash,diff,denominations,note,counted_by,created_at FROM pos_register_counts WHERE register_id=$1 ORDER BY created_at DESC',[reg.id])).rows;
+  const tipMoves=await tipPayoutCashMoves(client);
+  const moves=(await query('SELECT id,type,amount,reason,staff,receipt_photo,drawer,created_at FROM pos_cash_moves WHERE register_id=$1 ORDER BY created_at',[reg.id])).rows.map(m=>tipMoves.has(m.id)?{...m,locked:'tip'}:m);   /* 打賞支付產生的支出不可在日結改／刪（要對得上打賞帳） */
+  const counts=(await query('SELECT id,counted_cash,expected_cash,diff,denominations,note,counted_by,created_at FROM pos_register_counts WHERE register_id=$1 ORDER BY created_at DESC',[reg.id])).rows;
   const summary=posRegister.expectedCash({opening_cash:reg.opening_cash,cash_sales:sales.by_method.cash||0,moves,split:posRegister.pettySplit(regDayStr)});   /* KK 11/17：臨時收支走零用金袋，不算錢櫃 */
-  const methods=await paymentMethodsList(posPaymentMethods.groupsOf([reg.venue]),[reg.venue]),accounts=posRegister.accountsOf(sales.by_method),labels={};
+  const methods=await paymentMethodsList(posPaymentMethods.groupsOf([reg.venue]),[reg.venue],client),accounts=posRegister.accountsOf(sales.by_method),labels={};
   for(const m of methods){labels[m.code]=m.label;if(m.active&&m.code!=='cash'&&!posRegister.LEGACY_CARD.includes(m.code))accounts[m.code]??=0;}
   labels.stripe='Stripe 線上刷卡';   // 會員 App 商店線上付款，對 Stripe 後台實收
   /* 線上預付（KK 11/18）：官網／App 付款（payer.online、非櫃檯刷卡 QR）不是店員經手的錢，從店員核對帳戶拿掉，由總部對 Stripe 後台；
@@ -8489,10 +8490,10 @@ async function registerSummary(reg){
   if(onlineAmt){accounts.stripe=(accounts.stripe||0)-onlineAmt;if(accounts.stripe<=0)delete accounts.stripe;labels.stripe='Stripe 櫃檯刷卡';}
   summary.online_prepaid={amount:onlineAmt,count:onlineOrders.length,list:onlineOrders.map(o=>({table_no:o.table_no,amount:Number(o.amount)||0,paid_at:o.paid_at,name:o.payer?.name||'',invoice:o.invoice?.number||''}))};
   const dFrom=new Date(reg.opened_at),dTo=reg.closed_at?new Date(reg.closed_at):new Date();   /* 依帳本開帳～關帳（跨日沒關的帳也不漏） */
-  summary.prepaid_checkins=(await q(`SELECT s.table_no,s.space,s.items,(SELECT max(o.paid_at) FROM table_orders o WHERE o.session_id=s.id AND o.status<>'void') AS paid_at FROM table_sessions s
+  summary.prepaid_checkins=(await query(`SELECT s.table_no,s.space,s.items,(SELECT max(o.paid_at) FROM table_orders o WHERE o.session_id=s.id AND o.status<>'void') AS paid_at FROM table_sessions s
     WHERE s.venue=$1 AND s.space->>'online'='true' AND s.space->>'in_at' IS NOT NULL AND (s.space->>'in_at')::timestamptz>=$2 AND (s.space->>'in_at')::timestamptz<$3 ORDER BY s.space->>'in_at'`,[reg.venue,dFrom,dTo])).rows
     .map(r=>({table_no:r.table_no,member:r.space?.member_name||'',in_at:r.space?.in_at,paid_at:r.paid_at,plan:posSpace.planLines(r.items).map(l=>l.zh).join('、'),amount:posSpace.planLines(r.items).reduce((a,l)=>a+(Number(l.price)||0)*(Number(l.qty)||0),0),earlier:!!r.paid_at&&tableOrders.MenuLib.businessDay(r.paid_at)<regDayStr}));
-  summary.prepaid_waiting=posRegister.prepaidWaiting((await q(`SELECT s.table_no,s.space,s.items,(SELECT max(o.paid_at) FROM table_orders o WHERE o.session_id=s.id AND o.status<>'void') AS paid_at FROM table_sessions s
+  summary.prepaid_waiting=posRegister.prepaidWaiting((await query(`SELECT s.table_no,s.space,s.items,(SELECT max(o.paid_at) FROM table_orders o WHERE o.session_id=s.id AND o.status<>'void') AS paid_at FROM table_sessions s
     WHERE s.status='open' AND s.venue=$1 AND s.space->>'prepaid'='true' AND s.space->>'in_at' IS NULL`,[reg.venue])).rows);
   summary.wallet_paid=sales.by_method.wallet||0;   /* 會員錢包折抵（KK 12/10）：營收照算、另列給店員看；不是店員經手的錢，不進帳戶核對、不算收款總額 */
   summary.reconciliation_accounts=accounts;summary.account_labels=labels;
@@ -8502,9 +8503,9 @@ const regDay=r=>({...r,day:r.day instanceof Date?r.day.toISOString().slice(0,10)
 /* 日期認列依開帳日（KK 11/5）：結帳時間落在同品牌某本帳的開帳～關帳（還沒關＝到現在）之間，就算那本帳的營業日；不在任何帳內才照 03:00 換日 */
 function orderLedgerVenue(o){const it=(Array.isArray(o.items)?o.items:[]).find(l=>l&&l.venue);return it?it.venue:'';}
 /* 帳本小結與關帳必須按個別帳本切分，而不是只按營業日；同日交班後的新帳不可重算前一班。 */
-async function ordersOfRegister(reg,cols){
+async function ordersOfRegister(reg,cols,client){
   const from=new Date(reg.opened_at),to=reg.closed_at?new Date(reg.closed_at):new Date();
-  const rows=(await q(`SELECT ${cols} FROM table_orders WHERE paid_at>=$1 AND paid_at<$2 ORDER BY paid_at`,[from,to])).rows;
+  const rows=(await (client||{query:q}).query(`SELECT ${cols} FROM table_orders WHERE paid_at>=$1 AND paid_at<$2 ORDER BY paid_at`,[from,to])).rows;
   const venue=reg.venue;return rows.filter(o=>orderLedgerVenue(o)===venue);
 }
 async function ordersOfDay(day,cols){
@@ -8573,8 +8574,8 @@ app.post('/api/admin/registers/open',auth,adminOnly,requireDb,wrap(async(req,res
   }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
 }));
 /* 關帳前要清桌（KK 11/4）：回這個品牌還沒清的桌號（規則在 posRegister.blockingTables；另一品牌的桌不擋） */
-async function openTablesBlockingClose(venue){
-  return posRegister.blockingTables((await q("SELECT table_no,venue,items,pickup_at,pickup_placed_at,shop_at,created_at,space FROM table_sessions WHERE status='open'")).rows,venue);
+async function openTablesBlockingClose(venue,client){
+  return posRegister.blockingTables((await (client||{query:q}).query("SELECT table_no,venue,items,pickup_at,pickup_placed_at,shop_at,created_at,space FROM table_sessions WHERE status='open'")).rows,venue);
 }
 async function loadOpenRegister(req,res){
   if(!ORDER_ID_RE.test(String(req.params.id||'')))return res.status(404).json({error:'找不到這本帳。'})&&null;
@@ -8678,13 +8679,13 @@ app.post('/api/admin/registers/:id/close',auth,adminOnly,requireDb,wrap(async(re
   // 退款已成功但發票等後續步驟失敗時，保留開帳以便重試作廢；與作廢共用帳本列鎖。
   const pendingRefunds=(await client.query("SELECT id,items FROM table_orders WHERE status<>'void' AND payer->'online_refund' IS NOT NULL AND paid_at >= $1",[r.opened_at])).rows;
   if(pendingRefunds.some(o=>(Array.isArray(o.items)?o.items:[]).find(l=>l&&l.venue)?.venue===r.venue))return res.status(409).json({error:'有訂單已退款但尚未完成作廢，請先完成作廢再關帳。'});
-  const openTables=await openTablesBlockingClose(r.venue);
+  const openTables=await openTablesBlockingClose(r.venue,client);
   if(openTables.length)return res.status(409).json({error:`還有 ${openTables.length} 桌沒清（${openTables.join('、')}），請先結帳清桌再關帳。`,open_tables:openTables});
-  const s=await registerSummary(r);
+  const s=await registerSummary(r,client);
   const version=JSON.stringify([s.summary.expected,s.summary.opening_cash,s.summary.cash_in,s.summary.cash_out,s.sales.amount,s.summary.reconciliation_accounts]);
   if(req.body?.reconciliation_version!==version)return res.status(409).json({error:'營收或帳戶已變更，請重新載入日結並逐項確認。'});
   let c;try{c=posRegister.closeRegister(req.body,s.summary,{accounts:s.summary.reconciliation_accounts,labels:s.summary.account_labels,order_total:s.sales.collected==null?undefined:s.sales.collected-(s.summary.online_prepaid?.amount||0)-(s.summary.wallet_paid||0)});/* 收款總額（營收＋打賞代收）扣掉線上預付與錢包折抵，帳戶實收才對得起來 */}catch(e){return res.status(e.status||400).json({error:e.message});}
-  const operator=await resolveOperator(req,req.body?.operator_id);
+  const operator=await resolveOperator(req,req.body?.operator_id,client);
   if(!operator)return res.status(400).json({error:'關帳須輸入員工 PIN，請先選擇有效的操作人員。'});
   const closedBy=operator.name,closedAt=new Date().toISOString();
   const report=posRegister.registerReport({...r,closed_at:closedAt,closed_by:closedBy,...c,note:c.note},s.summary,s.sales,s.moves);
@@ -8712,9 +8713,9 @@ app.post('/api/admin/registers/:id/reopen',rateLimit({max:20}),auth,adminOnly,re
 const MERGED_PAY_LABEL={ctbc:'信用卡'};
 /* groups：posPaymentMethods.groupsOf(venues)；null＝全部組（言文字管理員／標籤查詢）。內建付款方式不分組 */
 /* venues：POS 目前品牌；LINE Pay／信用卡只在該品牌法人有商店時列出（KK 11/11）。不給＝全部（報表標籤用） */
-async function paymentMethodsList(groups=null,venues=null){
+async function paymentMethodsList(groups=null,venues=null,client){
   const builtin=Object.entries(tableOrders.PAY_METHODS).filter(([code])=>code!=='tappay'&&code!=='stripe'&&code!=='wallet'&&!posRegister.LEGACY_CARD.includes(code)&&(!venues||venues.some(v=>posPaymentMethods.builtinEnabled(code,v)))).map(([code,label])=>({code,label:MERGED_PAY_LABEL[code]||label,active:true,builtin:true}));
-  const custom=(await q('SELECT code,label,active,pm_group AS "group" FROM pos_payment_methods ORDER BY created_at')).rows.filter(r=>!groups||groups.includes(r.group)).map(r=>({...r,builtin:false}));
+  const custom=(await (client||{query:q}).query('SELECT code,label,active,pm_group AS "group" FROM pos_payment_methods ORDER BY created_at')).rows.filter(r=>!groups||groups.includes(r.group)).map(r=>({...r,builtin:false}));
   return [...builtin,...custom];
 }
 async function activePaymentCodes(groups=null){
@@ -8816,10 +8817,10 @@ const dayOffRow=r=>({id:r.id,staff_id:r.staff_id,name:r.name,day:r.day instanceo
 const staffingRow=r=>({venue:r.venue,start:r.start_time,end:r.end_time,headcount:Number(r.headcount)||0});
 async function loadStaffing(venues){const rows=(await q('SELECT venue,start_time,end_time,headcount FROM pos_staffing ORDER BY venue,start_time')).rows.map(staffingRow);const list=rows.length?rows:posStaff.DEFAULT_STAFFING;return list.filter(s=>!venues||venues.includes(s.venue));}
 /* 操作人員：body 給的 staff_id 存在、在職、子帳號看得到才算數；查不到就當沒給（不擋原動作，只是少了歸屬） */
-async function resolveOperator(req, id) {
+async function resolveOperator(req, id, client) {
   if (!id) return null;
   const venues = tableOrders.visibleVenues(req.auth.brands);
-  const staff = staffRow((await q(`SELECT ${STAFF_SEL} FROM pos_staff WHERE id=$1 AND active`, [String(id)])).rows[0]);
+  const staff = staffRow((await (client||{query:q}).query(`SELECT ${STAFF_SEL} FROM pos_staff WHERE id=$1 AND active`, [String(id)])).rows[0]);
   if (!staff || !posStaff.staffVisible(staff, venues)) return null;
   return { id: staff.id, name: staff.name };
 }
