@@ -120,7 +120,7 @@ test('會員價：emo 空白＝九折；有填用 emo；現場輸入金額不打
 test('POS：掃會員條碼套會員價、手機只累點', () => {
   const ops = read('public/pos-ops.js'), srv = read('server.js');
   assert.match(ops, /pos-yan-scan/);
-  assert.match(ops, /body:\{token\}/);
+  assert.match(ops, /body:\{token(,session_id:cur\.id)?\}/);
   assert.match(ops, /member_id/);
   assert.match(srv, /member_id/);
   // 手機查會員不再自動打開會員價

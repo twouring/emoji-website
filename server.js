@@ -6305,7 +6305,7 @@ app.post('/api/admin/yan/lookup', auth, adminOnly, requireDb, wrap(async (req, r
   const carrier = verified ? ezpayInvoice.lastCarrier((await q(`SELECT invoice FROM table_orders WHERE user_id=$1 AND invoice->>'mode' IN ('mobile','citizen') AND COALESCE(invoice->>'carrier_num','')<>'' ORDER BY paid_at DESC LIMIT 1`, [user.id])).rows[0]?.invoice) : null;
   // 身分標籤只在驗證過身分時回（只報手機不能拿到員工／股東折扣）
   // 錢包餘額只對驗證過身分的回（只報手機不能拿到別人的錢包）；null＝未驗證，POS 不顯示也不列「會員錢包」付款方式
-  const member_ticket = token ? signToken({ sub: user.id }, { purpose: 'pos-member' }) : undefined;
+  const member_ticket = token ? signToken({ sub: user.id, sid: String(req.body?.session_id || '').slice(0, 64) }, { purpose: 'pos-member' }) : undefined;
   res.json({ tag: verified ? memberTags.tagOf(user.member_tag) : null, member_ticket, ok: true, member: { id: user.id, name: user.name, phone: user.phone_e164 || user.phone || '' }, balance: yan.balance(rows), active, verified, created: !!user.created, carrier, wallet: verified ? wallet.balance(await walletRowsFor({ query: (...a) => q(...a) }, user.id)) : null });
 }));
 /* 會員錢包（KK 12/10）：POS 會員分頁看餘額與流水；入金／調整要店長識別碼（超管／ADMIN_API_KEY 免），每次掃該會員的卡確認身分、填原因 */
@@ -7648,7 +7648,7 @@ app.post('/api/admin/orders/sessions/:id/checkout',auth,adminOnly,requireDb,wrap
     if((await client.query('SELECT value FROM site_content WHERE key=$1',['card_qr:'+s.id])).rows.length){await client.query('ROLLBACK');return res.status(423).json({error:'這桌有線上刷卡 QR 等客人付款中，請先在「線上刷卡」取消 QR，再改用其他方式收款。'});}
     let memberUser=null;
     const memberTicket=String(req.body?.member_ticket||'').trim(),cardTok=memberTicket?'':String(req.body?.member_token||'').trim(),phoneRaw=String(req.body?.member_phone||'').trim(),memberIdRaw=String(req.body?.member_id||'').trim().slice(0,64);
-    if(memberTicket){const t=verifyToken(memberTicket,{purpose:'pos-member'});if(!t||typeof t.sub!=='string'){await client.query('ROLLBACK');return res.status(400).json({error:'會員驗證已逾時，請重新掃會員卡。'});}memberUser=(await client.query('SELECT id,name,phone,phone_e164,member_tag FROM users WHERE id=$1',[t.sub])).rows[0];if(!memberUser){await client.query('ROLLBACK');return res.status(404).json({error:'找不到這位會員。'});}}
+    if(memberTicket){const t=verifyToken(memberTicket,{purpose:'pos-member'});if(!t||typeof t.sub!=='string'||(t.sid&&t.sid!==s.id)){await client.query('ROLLBACK');return res.status(400).json({error:'會員驗證無效，請重新掃會員卡。'});}memberUser=(await client.query('SELECT id,name,phone,phone_e164,member_tag FROM users WHERE id=$1',[t.sub])).rows[0];if(!memberUser){await client.query('ROLLBACK');return res.status(404).json({error:'找不到這位會員。'});}}
     else if(cardTok){const p=verifyAccessToken(cardTok,process.env.ACCESS_QR_SECRET||SECRET);if(!p||p.plan!=='yan-card'){await client.query('ROLLBACK');return res.status(400).json({error:'會員卡無效或過期。'});}memberUser=(await client.query('SELECT id,name,phone,phone_e164,member_tag FROM users WHERE id=$1',[p.sub])).rows[0];if(!memberUser){await client.query('ROLLBACK');return res.status(404).json({error:'找不到這位會員。'});}}
     else if(memberIdRaw){memberUser=(await client.query('SELECT id,name,phone,phone_e164,member_tag FROM users WHERE id=$1',[memberIdRaw])).rows[0];if(!memberUser){await client.query('ROLLBACK');return res.status(404).json({error:'找不到這位會員。'});}}
     else if(phoneRaw){try{memberUser=await findOrCreateMemberByPhone(client,phoneRaw,req.body?.name);}catch(e){await client.query('ROLLBACK');return res.status(e.status||400).json({error:e.message});}}
