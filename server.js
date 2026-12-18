@@ -7872,7 +7872,7 @@ app.post('/api/admin/orders/:id/void',auth,adminOnly,requireDb,wrap(async(req,re
   const event_key=cash_refund>0?`refund:${o.id}`:undefined;
   const payer={...o.payer,...(event_key?{drawer_refunds:{...o.payer?.drawer_refunds,[event_key]:cash_refund}}:{}),...(onlineRefundRec?{online_refund:onlineRefundRec}:{})};
     await reverseYanForOrder(client,o.id);
-    await reverseWalletForOrder(client,o.id);   // 會員錢包（KK 12/10）：退回這張單還留在錢包的實扣，冪等
+    const wallet_refund=await reverseWalletForOrder(client,o.id);   // 僅回報本次實際退回的金額，已退品項不重複計算
     await client.query("UPDATE table_orders SET status='void',void_reason=$2,voided_by=$3,voided_at=now(),invoice=$4,payer=$5 WHERE id=$1",[o.id,reason,actorOf(req.auth)||'',JSON.stringify(nextInvoice),JSON.stringify(payer)]);
     // 退回未結帳：會員價還原為原價；贈送（comp_reason）維持贈送
     // 部分付款（預收）單作廢：這張單的「部分付款」行與桌上的「已預收」抵扣行一起拿掉，不退回未結帳
@@ -7883,7 +7883,7 @@ app.post('/api/admin/orders/:id/void',auth,adminOnly,requireDb,wrap(async(req,re
     }
     else if(s&&s.status==='open')await client.query('UPDATE table_sessions SET items=$2,updated_at=now() WHERE id=$1',[s.id,backItems]);
     await client.query('COMMIT');committed=true;
-  res.json({ok:true,reason,method,cash_refund,wallet_refund:tableOrders.walletPaid(o.payer,o.amount)||undefined,event_key,online_refund:onlineRefundRec||o.payer?.online_refund||null,reopened,returned:!!(s&&!o.payer?.prepay&&(reopened||s.status==='open')),table_no:o.table_no});
+  res.json({ok:true,reason,method,cash_refund,wallet_refund:wallet_refund||undefined,event_key,online_refund:onlineRefundRec||o.payer?.online_refund||null,reopened,returned:!!(s&&!o.payer?.prepay&&(reopened||s.status==='open')),table_no:o.table_no});
   }finally{if(!committed)await client.query('ROLLBACK').catch(()=>{});client.release();}
 }));
 /* 取消已結帳單裡的單一品項（做不出來／客人退菜），不必作廢整張單：單價歸零、從單上金額扣除這項小計 */

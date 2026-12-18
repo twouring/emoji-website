@@ -54,6 +54,11 @@ test('結帳折抵：扣款冪等、餘額不足 400、整單作廢全退一次�
   r = W.applyRefund(rows, { orderId: 'to_a', line: 'l2', amount: 300 }); rows = r.rows; assert.equal(r.delta, 250);
   assert.equal(W.spentOn(rows, 'to_a'), 0); assert.equal(W.balance(rows), 1000);
   const v = W.applyVoidSpend(rows, { orderId: 'to_a' }); assert.equal(v.delta, 0, '已全部退回就不再退');
+  // 先部分退款，再作廢：回傳與流水皆只能退回剩餘金額
+  rows = W.applySpend(rows, { userId: 'u1', orderId: 'to_partial', amount: 300 }).rows;
+  rows = W.applyRefund(rows, { orderId: 'to_partial', line: 'l1', amount: 120 }).rows;
+  const remaining = W.applyVoidSpend(rows, { orderId: 'to_partial' });
+  assert.equal(remaining.delta, 180); assert.equal(W.balance(remaining.rows), 1000); rows = remaining.rows;
   // 另一張單整張作廢
   rows = W.applySpend(rows, { userId: 'u1', orderId: 'to_c', amount: 250 }).rows;
   const v2 = W.applyVoidSpend(rows, { orderId: 'to_c' }); rows = v2.rows;
@@ -121,7 +126,8 @@ test('server 接線：錢包帳本表、路由、結帳扣款、作廢退回、l
   assert.match(co, /applyWalletForCheckout\(client,\{user:memberUser,orderId,amount:walletAmt/);
   assert.match(co, /wallet:walletOut\|\|undefined/);
   const vo = server.slice(server.indexOf("app.post('/api/admin/orders/:id/void'"), server.indexOf("app.post('/api/admin/orders/:id/member'"));
-  assert.match(vo, /await reverseYanForOrder\(client,o\.id\);\s*await reverseWalletForOrder\(client,o\.id\);/);
+  assert.match(vo, /await reverseYanForOrder\(client,o\.id\);\s*const wallet_refund=await reverseWalletForOrder\(client,o\.id\);/);
+  assert.match(vo, /wallet_refund:wallet_refund\|\|undefined/, '作廢回傳本次實際退回金額，而非原付款金額');
   assert.match(vo, /cashOriginal-cashRefunded/, '整單作廢不可重退已取消品項的現金');
   const lv = server.slice(server.indexOf("app.post('/api/admin/orders/:id/items/:line/void'"), server.indexOf('/* 估清（今日售完）'));
   assert.match(lv, /refundWalletForLine\(client,o,String\(req\.params\.line\),allocation\?allocation\.wallet:refund\)/);
