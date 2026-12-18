@@ -56,6 +56,10 @@ test('掃碼點餐以圖片優先商品卡與細項面板收集規格', () => {
   assert.match(html, /@media \(max-width:320px\)/);
 });
 
+test('在咖啡掃碼點餐不顯示其他需求自由備註', () => {
+  assert.match(html, /if\(VENUE!=='CAFE'\)html\+='<label class="opt note-field"/);
+});
+
 test('餐點詳情＝獨立頁面：全螢幕、只捲中間內容、「上一步」固定底部；開頁 pushState 讓手機返回手勢回菜單並保留捲動位置', () => {
   assert.match(html, /#item-detail\{background:var\(--paper\);align-items:stretch\}/, '不是半透明底部彈窗，是整頁');
   assert.match(html, /#item-detail \.in\{display:flex;flex-direction:column;[^}]*overflow:hidden;max-height:none;height:100%;border-radius:0/);

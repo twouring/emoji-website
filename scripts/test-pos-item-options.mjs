@@ -26,6 +26,9 @@ test('加點：有選項的品項先跳面板（數量＋每組必選＋其他�
   assert.match(ops, /const syncGroups=\(\)=>\{const active=.*OrderLib\.activeOptionGroups/, '選熱飲時即時隱藏冰塊組');
   assert.match(ops, /const active=groups\.filter\(g=>!g\.when\|\|picks\[g\.when\.key\]===g\.when\.value\)/, '送出備註前再次排除不適用規格');
   assert.match(ops, /id="pos-opt-note" maxlength="80"/, '其他需求 80 字，與桌邊點餐相同');
+  assert.ok(ops.includes("SCOPE==='CAFE'?'':`<label class=\"pos-opt-group\">"), '在咖啡加點畫面不顯示其他需求');
+  assert.ok(ops.includes("SCOPE==='CAFE'?'':`<button class=\"btn btn--ghost btn-sm\" data-note-edit="), '在咖啡品項沒有備註鍵');
+  assert.ok(ops.includes("const extra=SCOPE==='CAFE'?'':String(ta&&ta.value||'')"), '在咖啡送出時不帶自由備註');
   assert.match(ops, /o\.qty=Math\.max\(1,Math\.min\(20,o\.qty\+Number\(b\.dataset\.oq\)\)\)/, '數量 1–20，與 addLine 一致');
   assert.match(ops, /#pos-opt-cancel'\)\.onclick=\(\)=>\{ POS_OPT=null; paintPos\(\); \};/, '取消只回菜單，不送單');
   assert.match(ops, /const body=\{item_id:o\.it\.id,qty:o\.qty,note\};[^\n]*done\(body\)/, '送出沿用既有 POST …/items body');
