@@ -7836,7 +7836,7 @@ app.post('/api/admin/orders/:id/void',auth,adminOnly,requireDb,wrap(async(req,re
   if(!ledgerVenue||!o.paid_at)return res.status(409).json({error:'無法判定原帳本，不能作廢。'});
   const ledgerRows=(await client.query('SELECT id,venue,opened_at,closed_at FROM pos_registers WHERE venue=$1 AND opened_at<=$2 AND (closed_at IS NULL OR closed_at>$2) ORDER BY opened_at FOR UPDATE',[ledgerVenue,o.paid_at])).rows;
   if(!tableOrders.voidLedgerEligible(o,ledgerRows))return res.status(409).json({error:'原帳本已關帳或無法判定，不能作廢。'});
-  // 新開放的跨營業日路徑不觸發真實線上退款；既有同日退款維持原行為。
+  // KK 12/19：原帳本沒關就能作廢，不分營業日與付款方式；線上付款一樣先退款、成功才作廢（下方 onlineRefund.refundOrder）
   let recoveredRefund=null;
   if(o.payer?.online_refund&&o.payer.online_refund.status!=='succeeded'&&!(o.payer.online_refund.provider==='tappay'&&(!o.payer.online_refund.status||o.payer.online_refund.status==='submitted'))){
     const prior=o.payer.online_refund;
@@ -7849,7 +7849,6 @@ app.post('/api/admin/orders/:id/void',auth,adminOnly,requireDb,wrap(async(req,re
     }
     if(!recoveredRefund)return res.status(409).json({error:'退款狀態尚未確認成功，請聯絡言文字管理員查核，勿重複退款。'});
   }
-  if(!o.payer?.online_refund&&tableOrders.MenuLib.businessDay(o.paid_at)!==tableOrders.MenuLib.businessDay()&&(o.tappay?.rec_trade_id||(o.payer?.method==='stripe'&&(!o.payer.stripe_manual||o.payer.payment_intent||o.payer.stripe_session))))return res.status(409).json({error:'跨營業日線上付款無法自動作廢退款，請聯絡言文字管理員人工處理與對帳。'});
   // Keep the session lock until COMMIT/ROLLBACK so prepare cannot freeze the bill
   // after this check but before irreversible invoice search/invalidation calls.
   if((await client.query("SELECT id FROM linepay_payments WHERE session_id=$1 AND state NOT IN ('failed','cancelled','settled')",[o.session_id])).rows.length)return res.status(423).json({error:'LINE Pay 原交易待確認，請查詢原交易，勿變更帳單或作廢。'});

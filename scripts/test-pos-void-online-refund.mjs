@@ -13,7 +13,7 @@ const base=extra=>({id:'to_1234567890abcdef',session_id:'ts_1234567890abcdef',ta
 const stripeOrder=()=>base({payer:{method:'stripe',online:true,card_qr:true,stripe_session:'cs_1',payment_intent:'pi_1'}});
 const tappayOrder=()=>base({tappay:{rec_trade_id:'D2026111700001'},payer:{name:'客人'}});
 
-function harness(o,{stripeFail=false,tappayFail=false,invoiceFail=false,stripeStatus='succeeded'}={}){
+function harness(o,{stripeFail=false,tappayFail=false,invoiceFail=false,stripeStatus='succeeded',ledgerClosed=false}={}){
  const routes=new Map(),sql=[],refunds=[],tapCalls=[];
  let retrieved=null;
  const stripe={refunds:{retrieve:async()=>retrieved,create:async(body,opt)=>{if(stripeFail)throw Error('card_declined');refunds.push({body,opt});return {id:'re_'+refunds.length,amount:body.amount??o.amount*100,status:stripeStatus};}}};
@@ -23,7 +23,7 @@ function harness(o,{stripeFail=false,tappayFail=false,invoiceFail=false,stripeSt
   if(s.includes('FROM table_orders')&&s.startsWith('SELECT session_id'))return {rows:[{session_id:o.session_id}]};
   if(s.includes('FROM table_orders'))return {rows:[structuredClone(o)]};
   if(s.includes('FROM table_sessions'))return {rows:[{id:o.session_id,items:o.items.map(l=>({...l,order_id:o.id})),status:'closed',table_no:o.table_no}]};
-  if(s.includes('FROM pos_registers'))return {rows:[{venue:o.items[0].venue,opened_at:'2020-01-01T00:00:00Z',closed_at:null}]};
+  if(s.includes('FROM pos_registers'))return {rows:[{venue:o.items[0].venue,opened_at:'2020-01-01T00:00:00Z',closed_at:ledgerClosed?'2099-01-01T00:00:00Z':null}]};
   if(s.includes('FROM linepay_payments'))return {rows:[]};
   if(s.includes("SET status='void'")){o.status='void';o.payer=JSON.parse(p[4]);}
   if(s.includes('UPDATE table_orders SET items')){o.items=JSON.parse(p[1]);o.amount=p[2];o.payer=JSON.parse(p[3]);}
@@ -65,10 +65,16 @@ test('已退款但發票作廢失敗：先存退款紀錄，重按作廢不會�
  const h2=harness(h.o);r=await h2.voidAll();
  assert.equal(r.code,200);assert.equal(h2.o.status,'void');assert.equal(h2.refunds.length,0,'第二次不再退款');assert.equal(r.body.online_refund.refund_id,'re_1');
 });
-test('跨營業日真實線上付款阻擋退款並提示人工處理',async()=>{
+test('跨營業日但原帳本未關：線上付款照樣先退款再作廢（KK 12/19）',async()=>{
  for(const o of [stripeOrder(),tappayOrder()]){
   o.paid_at='2020-01-01T12:00:00Z';const h=harness(o);const r=await h.voidAll();
-  assert.equal(r.code,409);assert.match(r.body.error,/人工處理/);assert.equal(h.refunds.length+h.tapCalls.length,0);assert.equal(h.o.status,'paid');
+  assert.equal(r.code,200,JSON.stringify(r.body));assert.equal(h.refunds.length+h.tapCalls.length,1,'退一次');assert.equal(h.o.status,'void');assert.ok(h.o.payer.online_refund);
+ }
+});
+test('原帳本已關帳：任何付款方式都不可作廢，也不會打金流',async()=>{
+ for(const o of [stripeOrder(),tappayOrder(),base({payer:{method:'cash'}})]){
+  const h=harness(o,{ledgerClosed:true});const r=await h.voidAll();
+  assert.equal(r.code,409);assert.match(r.body.error,/已關帳/);assert.equal(h.refunds.length+h.tapCalls.length,0);assert.equal(h.o.status,'paid');
  }
 });
 test('跨營業日現金可依未關帳帳本作廢',async()=>{
