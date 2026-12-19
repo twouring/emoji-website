@@ -4246,6 +4246,7 @@ app.post('/api/admin/events/:id/details',auth,requireDb,eventEditor,wrap(async(r
  if(!['minimal','gradient','dots','grid','confetti','emoji','seasonal','polaroid'].includes(theme)||!['light','dark'].includes(appearance)||!/^#[0-9a-fA-F]{6}$/.test(accent))return res.status(400).json({error:'主題或色彩格式不正確。'});
  if(b.show_guest_list!==undefined&&typeof b.show_guest_list!=='boolean')return res.status(400).json({error:'來賓名單開關格式錯誤。'});
  Object.assign(details,{theme,appearance,accent,show_guest_list:b.show_guest_list===true});
+ if(b.hide_attendance!==undefined){if(typeof b.hide_attendance!=='boolean')return res.status(400).json({error:'隱藏報名人數開關格式錯誤。'});details.hide_attendance=b.hide_attendance;}// 只在有帶欄位時改，其他後台存檔不會洗掉
 
  for(const key of ['cover_url','online_url']){
   const value=String(b[key]||'').trim();if(value.length>2000)return res.status(400).json({error:'網址過長。'});
