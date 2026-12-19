@@ -52,7 +52,7 @@ test('接線：claim API、欄位、查詢、POS 日結、操作紀錄', () => {
   assert.match(s, /if\(rule\.needReason&&!reason\)throw Object\.assign\(Error\(rule\.error\),\{status:400\}\)/, '別店／重疊時段要原因');
   assert.match(read('lib/linepay.js'), /改歸本店要填原因/, '別店開帳時段要原因');
   assert.match(s, /claim_reason=\$4/);
-  assert.equal((s.match(/,claim_venue,claim_reason,entity FROM (linepay|ctbc)_transactions/g) || []).length, 4, '日結與彈窗查詢都要帶 claim_venue＋entity');
+  assert.equal((s.match(/,claim_venue,claim_reason,entity( FROM (linepay|ctbc)_transactions|',day,day\))/g) || []).length, 4, '日結與彈窗查詢都要帶 claim_venue＋entity（日結改走 txsOfDays 依開帳日，KK 12/19）');
   assert.match(s, /if\(entities\.txEntity\(t\)!==entities\.entityOf\(venue\)\)throw/, '不同法人的交易不能認領');
   const p = read('public/pos-ops.js');
   assert.match(p, /營業時間外收款/); assert.match(p, /data-pay-claim/); assert.match(p, /\/admin\/sales\/\$\{gw\}\/claim/);

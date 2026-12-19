@@ -18,7 +18,9 @@ test('混合付款改單一', () => {
 test('擋：相同、作廢、跨營業日、預收、線上刷卡、非法方式', () => {
   assert.throws(() => changePayMethod(base(), 'cash'), /沒有變更/);
   assert.throws(() => changePayMethod({ ...base(), status: 'void' }, 'card'), /已作廢/);
-  assert.throws(() => changePayMethod({ ...base(), paid_at: new Date(Date.now() - 3 * 864e5) }, 'card'), /當個營業日/);
+  assert.throws(() => changePayMethod({ ...base(), paid_at: new Date(Date.now() - 3 * 864e5) }, 'card'), /原帳本已關帳/);
+  assert.throws(() => changePayMethod(base(), 'card', { editable: false }), /原帳本已關帳/);   // 營業日依開帳日（KK 12/19）
+  assert.equal(changePayMethod({ ...base(), paid_at: new Date(Date.now() - 3 * 864e5) }, 'card', { editable: true }).method, 'card');   // 跨 03:00 但原帳本沒關＝可改
   assert.throws(() => changePayMethod({ ...base(), payer: { method: 'cash', prepay: true } }, 'card'), /預收/);
   assert.throws(() => changePayMethod({ ...base(), tappay: { rec_trade_id: 'x' } }, 'card'), /線上刷卡/);
   assert.throws(() => changePayMethod(base(), 'bogus'), /付款方式/);

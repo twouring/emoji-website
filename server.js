@@ -7949,7 +7949,8 @@ app.post('/api/admin/orders/:id/pay-method',auth,adminOnly,requireDb,wrap(async(
     await client.query('BEGIN');
     const o=(await client.query('SELECT id,items,amount,status,payer,paid_at,tappay FROM table_orders WHERE id=$1 FOR UPDATE',[req.params.id])).rows[0];
     if(!o||!tableOrders.orderOwnedByVenues(o,venues))return res.status(404).json({error:'找不到這筆出餐單。'});
-    let payer;try{payer=tableOrders.changePayMethod(o,req.body?.method,{extraCodes:await activePaymentCodes(posPaymentMethods.groupsOf(venues||posRegister.sessionVenues({items:o.items,created_at:o.paid_at}))),by:actorOf(req.auth)||'',operator});}catch(e){return res.status(e.status||400).json({error:e.message});}
+    const pregs=(await client.query('SELECT venue,day,opened_at,closed_at FROM pos_registers WHERE opened_at<=$1 AND (closed_at IS NULL OR closed_at>$1)',[o.paid_at])).rows.map(regDay);
+    let payer;try{payer=tableOrders.changePayMethod(o,req.body?.method,{editable:posRegister.orderEditable(o,pregs),extraCodes:await activePaymentCodes(posPaymentMethods.groupsOf(venues||posRegister.sessionVenues({items:o.items,created_at:o.paid_at}))),by:actorOf(req.auth)||'',operator});}catch(e){return res.status(e.status||400).json({error:e.message});}
     await client.query('UPDATE table_orders SET payer=$2 WHERE id=$1',[o.id,JSON.stringify(payer)]);
     await client.query('COMMIT');committed=true;
     res.json({ok:true,payer});
@@ -7963,7 +7964,8 @@ app.post('/api/admin/orders/:id/items/:line/void',auth,adminOnly,requireDb,wrap(
   await client.query('BEGIN');
   const o=(await client.query('SELECT id,items,amount,status,payer,paid_at,tappay,invoice FROM table_orders WHERE id=$1 FOR UPDATE',[req.params.id])).rows[0];
   if(!o||!tableOrders.orderOwnedByVenues(o,venues))return res.status(404).json({error:'找不到這筆出餐單。'});
-  let out;try{out=tableOrders.voidOrderLine(o,String(req.params.line),req.body?.reason);}catch(e){return res.status(e.status||400).json({error:e.message});}
+  const lregs=(await client.query('SELECT venue,day,opened_at,closed_at FROM pos_registers WHERE opened_at<=$1 AND (closed_at IS NULL OR closed_at>$1)',[o.paid_at])).rows.map(regDay);
+  let out;try{out=tableOrders.voidOrderLine(o,String(req.params.line),req.body?.reason,Date.now(),{editable:posRegister.orderEditable(o,lregs)});}catch(e){return res.status(e.status||400).json({error:e.message});}
   const refund=Math.max(0,Number(o.amount)-out.amount),method=o.payer?.method||null;
   const walletMix=tableOrders.walletPaid(o.payer,o.amount)>0;
   let allocation=null;try{if(walletMix)allocation=tableOrders.allocateWalletRefund(o.payer,refund);}catch(e){return res.status(e.status||400).json({error:e.message});}
@@ -8377,17 +8379,16 @@ app.get('/api/admin/exec',auth,adminOnly,requireDb,wrap(async(req,res)=>{
     const st=(await q(`SELECT error,ok_at FROM ${stateTable} WHERE id=1`).catch(()=>({rows:[]}))).rows[0]||{};
     const last=(await q(`SELECT max(synced_at) AS at FROM ${table}`)).rows[0].at;
     const days={};
-    for(const d of [yday,day]){
-      const [a,b]=[new Date(d+'T03:00:00+08:00'),new Date(Date.parse(d+'T03:00:00+08:00')+864e5)];
-      const orders=(await q('SELECT id,items,amount,payer,tappay,status,paid_at FROM table_orders WHERE paid_at>=$1 AND paid_at<$2',[a,b])).rows;
+    for(const d of [yday,day]){   /* 訂單與實收都依開帳日（KK 12/19） */
+      const orders=await ordersOfDay(d,'id,items,amount,payer,tappay,status,paid_at');
       const regs=(await q('SELECT venue,opened_at,closed_at FROM pos_registers WHERE day=$1 ORDER BY opened_at',[d])).rows;
-      const txs=(await q(`SELECT * FROM ${table} WHERE paid_at>=$1 AND paid_at<$2`,[a,b])).rows;
+      const txs=await txsOfDays(table,'*',d,d);
       const r=lib.reconcile(orders,txs,{venues:null,registers:regs});days[d]={diff:r.diff,by_venue:r.by_venue};
     }
     return {configured:entities.ENTITIES.some(en=>lib.configured(process.env,en)),sync_error:st.error||null,synced_at:st.ok_at||last||null,days};
   };
   await Promise.all([
-    grab('營收',async()=>{src.orders=(await q('SELECT id,items,amount,payer,tappay,status,paid_at FROM table_orders WHERE paid_at>=$1',[from])).rows;}),
+    grab('營收',async()=>{const regs=await ledgerRegisters(new Date(+from-LEDGER_PAD),new Date(now+60e3));src.ledger_registers=regs;src.orders=(await q('SELECT id,items,amount,payer,tappay,status,paid_at FROM table_orders WHERE paid_at>=$1',[new Date(+from-LEDGER_PAD)])).rows.map(o=>({...o,ledger_day:posRegister.orderLedgerDay(o,regs)}));}),   /* 營收依開帳日（KK 12/19） */
     grab('帳本',async()=>{src.registers=(await q('SELECT id,day,venue,opened_at,closed_at,expected_cash,counted_cash,diff,close_note FROM pos_registers WHERE day>=$1 OR closed_at IS NULL ORDER BY opened_at',[yday])).rows;}),
     grab('LINE Pay 對帳',async()=>{(src.recon||={}).linepay=await reconDays('linepay_transactions','linepay_sync_state',linepay);}),
     grab('中信對帳',async()=>{(src.recon||={}).ctbc=await reconDays('ctbc_transactions','ctbc_sync_state',ctbc);}),
@@ -8421,51 +8422,53 @@ app.get('/api/admin/exec',auth,adminOnly,requireDb,wrap(async(req,res)=>{
 /* 日結報表：依營業日（凌晨 03:00 前算前一天）彙總營收、付款方式、品項銷量、時段；CSV 由前端組 */
 app.get('/api/admin/sales',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   const venues=tableOrders.visibleVenues(req.auth.brands,String(req.query.venue||''));
-  const day=/^\d{4}-\d{2}-\d{2}$/.test(String(req.query.day||''))?String(req.query.day):tableOrders.MenuLib.businessDay();
-  // 營業日 = 台北 03:00 起算 24 小時
-  const from=new Date(day+'T03:00:00+08:00'),to=new Date(+from+86400e3);
+  const day=/^\d{4}-\d{2}-\d{2}$/.test(String(req.query.day||''))?String(req.query.day):await currentLedgerDay(venues);   /* 預設＝該品牌開著的帳本日（KK 12/19） */
   const orders=await ordersOfDay(day,'id,session_id,table_no,items,amount,payer,tappay,invoice,status,paid_at,void_reason,voided_by,(SELECT s.created_at FROM table_sessions s WHERE s.id=table_orders.session_id) AS opened_at');   /* opened_at：時段看開桌時間（後結帳，KK 11/15） */   /* 依開帳日認列（KK 11/5） */
   // LINE Pay 對帳：同一營業日 LINE Pay 後台實收 vs POS 登記為 LINE Pay 的單；LINE Pay 後台不分店別，依當天開關帳時間把每筆實收歸到在咖啡／三點水
   const registers=(await q('SELECT venue,opened_at,closed_at FROM pos_registers WHERE day=$1 ORDER BY opened_at',[day])).rows;
-  const txs=(await q('SELECT id,type,amount,paid_at,method,provider,origin_id,order_no,card_last4,confirm_no,claim_venue,claim_reason,entity FROM linepay_transactions WHERE paid_at>=$1 AND paid_at<$2 ORDER BY paid_at',[from,to])).rows;
+  const txs=await txsOfDays('linepay_transactions','id,type,amount,paid_at,method,provider,origin_id,order_no,card_last4,confirm_no,claim_venue,claim_reason,entity',day,day);   /* 實收也依開帳日，與訂單同口徑（KK 12/19） */
   const last=(await q('SELECT max(synced_at) AS at FROM linepay_transactions')).rows[0].at;
   const syncState=(await q('SELECT error,failed_at FROM linepay_sync_state WHERE id=1').catch(()=>({rows:[]}))).rows[0]||{};
   const lp=linepay.reconcile(orders,txs,{venues,registers});
   // 中信行動刷卡對帳：中信商店管理平台實收（每 15 分鐘＋每日 04:40 同步）vs POS 登記為信用卡（ctbc，含歷史 taishin／card）的單
-  const ctTxs=(await q('SELECT id,type,amount,paid_at,card_no,card_last4,auth_code,biz,progress,settle,settle_date,pay_date,terminal_id,device_user,note,claim_venue,claim_reason,entity FROM ctbc_transactions WHERE paid_at>=$1 AND paid_at<$2 ORDER BY paid_at',[from,to])).rows;
+  const ctTxs=await txsOfDays('ctbc_transactions','id,type,amount,paid_at,card_no,card_last4,auth_code,biz,progress,settle,settle_date,pay_date,terminal_id,device_user,note,claim_venue,claim_reason,entity',day,day);
   const ctLast=(await q('SELECT max(synced_at) AS at FROM ctbc_transactions')).rows[0].at;
   const ctState=(await q('SELECT error,failed_at,ok_at FROM ctbc_sync_state WHERE id=1').catch(()=>({rows:[]}))).rows[0]||{};
   const ct=ctbc.reconcile(orders,ctTxs,{venues,registers});
   const methodLabels=Object.fromEntries((await paymentMethodsList()).map(m=>[m.code,m.label]));
   let names={};try{const menuAll=tableOrders.menuIndex(await contentValue('menu'),undefined,{all:true});names=Object.fromEntries([...menuAll.values()].filter(i=>i.id&&i.zh).map(i=>[i.id,i.zh]));}catch(e){}
+  const from=new Date(day+'T03:00:00+08:00');
   res.json({...tableOrders.salesSummary(orders,{venues,now:from,names}),day,csv:tableOrders.salesCsvRows(orders,{venues,methodLabels,names}),linepay:{...lp,configured:linepay.configured(),synced_at:last,sync_error:syncState.error||null,sync_failed_at:syncState.failed_at||null,csv:linepay.csvRows(lp.rows)},ctbc:{...ct,configured:ctbc.configured(),synced_at:ctState.ok_at||ctLast||null,sync_error:ctState.error||null,sync_failed_at:ctState.failed_at||null,csv:ctbc.csvRows(ct.rows)}});
 }));
 /* 銷量／客群分析（POS「銷量」「客群」分頁）：跨營業日區間，最多 93 天；作廢不計。新客＝該會員第一張成立單落在這個區間 */
 app.get('/api/admin/analytics',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   const venues=tableOrders.visibleVenues(req.auth.brands,String(req.query.venue||''));
-  let range;try{range=tableOrders.analyticsRange(req.query);}catch(e){if(e.status===400)return res.status(400).json({error:e.message});throw e;}
-  const {from,to,start,end}=range;
-  const orders=(await q(`SELECT id,session_id,table_no,items,amount,payer,tappay,status,paid_at,(SELECT s.created_at FROM table_sessions s WHERE s.id=table_orders.session_id) AS opened_at FROM table_orders WHERE status<>'void' AND paid_at>=$1 AND paid_at<$2 ORDER BY paid_at`,[start,end])).rows;
+  let range;try{range=tableOrders.analyticsRange(req.query,Date.now(),req.query.to===undefined?await currentLedgerDay(venues):null);}catch(e){if(e.status===400)return res.status(400).json({error:e.message});throw e;}
+  const {from,to}=range,w=ledgerWindow(from,to),start=w.padFrom,end=w.padTo,aregs=await ledgerRegisters(start,end);   /* 營業日依開帳日（KK 12/19） */
+  const orders=(await q(`SELECT id,session_id,table_no,items,amount,payer,tappay,status,paid_at,(SELECT s.created_at FROM table_sessions s WHERE s.id=table_orders.session_id) AS opened_at FROM table_orders WHERE status<>'void' AND paid_at>=$1 AND paid_at<$2 ORDER BY paid_at`,[start,end])).rows.map(o=>({...o,ledger_day:posRegister.orderLedgerDay(o,aregs)}));
   const first=(await q(`SELECT payer->>'member_id' AS mid,min(paid_at) AS at FROM table_orders WHERE status<>'void' AND payer->>'member_id' IS NOT NULL GROUP BY 1`)).rows;
   const firstPaid=Object.fromEntries(first.map(r=>[r.mid,new Date(r.at).toISOString()]));
   // 來客受眾：開桌場次的人數／小孩／外國人（POS 開桌時選）
   const sess=(await q(`SELECT id,table_no,party_votes,created_at FROM table_sessions WHERE created_at>=$1 AND created_at<$2 AND party_votes ? '__pos'`,[start,end])).rows;
   let names={};try{const menuAll=tableOrders.menuIndex(await contentValue('menu'),undefined,{all:true});names=Object.fromEntries([...menuAll.values()].filter(i=>i.id&&i.zh).map(i=>[i.id,i.zh]));}catch(e){}
-  res.json({...tableOrders.analyticsSummary(orders,{venues,from,to,firstPaid,names}),visitors:tableOrders.visitorSummary(sess,{venues,from,to}),foreign:tableOrders.foreignSummary(sess,orders,{venues,from,to})});
+  const sessDay=s=>posRegister.ledgerDay(s.created_at,aregs);   /* 開桌依開帳日 */
+  res.json({...tableOrders.analyticsSummary(orders,{venues,from,to,firstPaid,names}),visitors:tableOrders.visitorSummary(sess,{venues,from,to,dayOf:sessDay}),foreign:tableOrders.foreignSummary(sess,orders,{venues,from,to,dayOf:sessDay})});
 }));
 /* 查單：某營業日的全部單（含作廢），可用桌號／金額／發票號碼搜尋；給櫃檯重印收據明細、補開發票、作廢 */
 app.get('/api/admin/orders/history',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   const venues=tableOrders.visibleVenues(req.auth.brands,String(req.query.venue||''));
-  const day=/^\d{4}-\d{2}-\d{2}$/.test(String(req.query.day||''))?String(req.query.day):tableOrders.MenuLib.businessDay();
-  const from=new Date(day+'T03:00:00+08:00'),to=new Date(+from+86400e3);
+  const day=/^\d{4}-\d{2}-\d{2}$/.test(String(req.query.day||''))?String(req.query.day):await currentLedgerDay(venues);
   const needle=tableOrders.cleanText(req.query.q,40).toUpperCase();
   const cols='id,session_id,table_no,items,amount,payer,tappay,invoice,status,paid_at,ready_at,done_at,void_reason,voided_by,user_id';
-  const orders=(await q(`SELECT ${cols} FROM table_orders WHERE paid_at>=$1 AND paid_at<$2 ORDER BY paid_at DESC`,[from,to])).rows   /* 查單依付款時間的營業日（03:00 換日），與帳本無關（KK 11/17） */
+  /* 查單依開帳日認列，與日結同口徑（KK 12/19 取代 11/17 的 03:00 換日） */
+  const w=ledgerWindow(day),hregs=await ledgerRegisters(w.padFrom,w.padTo);
+  const orders=(await q(`SELECT ${cols} FROM table_orders WHERE paid_at>=$1 AND paid_at<$2 ORDER BY paid_at DESC`,[w.padFrom,w.padTo])).rows
+    .filter(o=>posRegister.orderLedgerDay(o,hregs)===day)
     .filter(o=>tableOrders.orderOwnedByVenues(o,venues))
     .filter(o=>!needle||String(o.table_no).toUpperCase().includes(needle)||String(o.amount)===needle||String(o.invoice?.number||'').toUpperCase().includes(needle)||o.id.toUpperCase().endsWith(needle))
     .map(o=>({...o,paid_at:new Date(o.paid_at).toISOString(),stations:tableOrders.splitByStation(o)}));
-  const ledgerRows=orders.length?(await q('SELECT venue,opened_at,closed_at FROM pos_registers WHERE opened_at <= $1',[to])).rows:[];
-  for(const o of orders)o.can_void=tableOrders.voidLedgerEligible(o,ledgerRows,{display:true});
+  const ledgerRows=orders.length?(await q('SELECT venue,day,opened_at,closed_at FROM pos_registers WHERE opened_at <= $1',[w.padTo])).rows.map(regDay):[];
+  for(const o of orders){o.can_void=tableOrders.voidLedgerEligible(o,ledgerRows,{display:true});o.can_edit=posRegister.orderEditable(o,ledgerRows);}   /* 改付款方式：原帳本還開著（KK 12/19） */
   /* 查單補入會員用（KK 11/5）：附上這桌登入過的會員，店員直接點選 */
   const sids=[...new Set(orders.map(o=>o.session_id).filter(Boolean))];
   const srows=sids.length?(await q('SELECT id,members,status FROM table_sessions WHERE id=ANY($1)',[sids])).rows:[];
@@ -8522,24 +8525,33 @@ async function ordersOfRegister(reg,cols,client){
   const rows=(await (client||{query:q}).query(`SELECT ${cols} FROM table_orders WHERE paid_at>=$1 AND paid_at<$2 ORDER BY paid_at`,[from,to])).rows;
   const venue=reg.venue;return rows.filter(o=>orderLedgerVenue(o)===venue);
 }
+/* 營業日一律依開帳日（KK 12/19）：規則只在 posRegister.ledgerDay，這裡只負責撈資料。撈的時間窗前後各多 2 天，再依開帳日過濾 */
+const LEDGER_PAD=2*86400e3;
+const ledgerWindow=(fromDay,toDay=fromDay)=>{const from=new Date(fromDay+'T03:00:00+08:00'),to=new Date(Date.parse(toDay+'T03:00:00+08:00')+86400e3);return {from,to,padFrom:new Date(+from-LEDGER_PAD),padTo:new Date(+to+LEDGER_PAD)};};
+async function ledgerRegisters(padFrom,padTo,client){
+  return (await (client||{query:q}).query('SELECT id,venue,day,opened_at,closed_at FROM pos_registers WHERE opened_at<$2 AND (closed_at IS NULL OR closed_at>$1)',[padFrom,padTo])).rows.map(regDay);
+}
+/* 品牌目前的營業日（品牌 POS 預設日期）：該品牌還開著的帳本日；全品牌頁或沒開帳才用 03:00 */
+async function currentLedgerDay(venues){
+  const now=Date.now(),regs=await ledgerRegisters(new Date(now-LEDGER_PAD),new Date(now+60e3));
+  return posRegister.currentLedgerDay(regs,venues,now);
+}
 async function ordersOfDay(day,cols){
-  const from=new Date(day+'T03:00:00+08:00'),to=new Date(+from+86400e3),pad=2*86400e3;
-  const regs=(await q('SELECT venue,day,opened_at,closed_at FROM pos_registers WHERE opened_at<$2 AND (closed_at IS NULL OR closed_at>$1)',[new Date(+from-pad),new Date(+to+pad)])).rows.map(regDay);
-  const rows=(await q(`SELECT ${cols} FROM table_orders WHERE paid_at>=$1 AND paid_at<$2 ORDER BY paid_at`,[new Date(+from-pad),new Date(+to+pad)])).rows;
-  return rows.filter(o=>{const t=+new Date(o.paid_at),v=orderLedgerVenue(o);
-    const bd=tableOrders.MenuLib.businessDay(t),floor=dayMinus1(bd);
-    const r=regs.filter(r=>r.venue===v&&+new Date(r.opened_at)<=t&&(!r.closed_at||t<+new Date(r.closed_at))&&r.day>=floor&&r.day<=bd).sort((a,b)=>+new Date(b.opened_at)-+new Date(a.opened_at))[0];
-    return (r?r.day:tableOrders.MenuLib.businessDay(t))===day;});
+  const w=ledgerWindow(day),regs=await ledgerRegisters(w.padFrom,w.padTo);
+  const rows=(await q(`SELECT ${cols} FROM table_orders WHERE paid_at>=$1 AND paid_at<$2 ORDER BY paid_at`,[w.padFrom,w.padTo])).rows;
+  return rows.map(o=>({...o,ledger_day:posRegister.orderLedgerDay(o,regs)})).filter(o=>o.ledger_day===day);   /* 帶 ledger_day：CSV 營業日欄與報表同口徑 */
+}
+/* 收單交易（LINE Pay／中信）依開帳日：交易歸屬法人的帳本 */
+async function txsOfDays(table,cols,fromDay,toDay){
+  const w=ledgerWindow(fromDay,toDay),regs=await ledgerRegisters(w.padFrom,w.padTo);
+  const rows=(await q(`SELECT ${cols} FROM ${table} WHERE paid_at>=$1 AND paid_at<$2 ORDER BY paid_at`,[w.padFrom,w.padTo])).rows;
+  return rows.map(t=>({...t,ledger_day:linepay.txDay(t,regs)})).filter(t=>t.ledger_day>=fromDay&&t.ledger_day<=toDay);
 }
 /* 跨區間版 ordersOfDay：每張單算出開帳日認列的 ledger_day（規則同 ordersOfDay），只留落在 fromDay～toDay 的單 */
 async function ordersOfLedgerRange(fromDay,toDay,cols){
-  const from=new Date(fromDay+'T03:00:00+08:00'),to=new Date(Date.parse(toDay+'T03:00:00+08:00')+86400e3),pad=2*86400e3;
-  const regs=(await q('SELECT venue,day,opened_at,closed_at FROM pos_registers WHERE opened_at<$2 AND (closed_at IS NULL OR closed_at>$1)',[new Date(+from-pad),new Date(+to+pad)])).rows.map(regDay);
-  const rows=(await q(`SELECT ${cols} FROM table_orders WHERE paid_at>=$1 AND paid_at<$2 ORDER BY paid_at`,[new Date(+from-pad),new Date(+to+pad)])).rows;
-  const out=[];for(const o of rows){const t=+new Date(o.paid_at),v=orderLedgerVenue(o);
-    const bd=tableOrders.MenuLib.businessDay(t),floor=dayMinus1(bd);
-    const r=regs.filter(r=>r.venue===v&&+new Date(r.opened_at)<=t&&(!r.closed_at||t<+new Date(r.closed_at))&&r.day>=floor&&r.day<=bd).sort((a,b)=>+new Date(b.opened_at)-+new Date(a.opened_at))[0];
-    const ld=r?r.day:bd;if(ld>=fromDay&&ld<=toDay)out.push({...o,ledger_day:ld});}
+  const w=ledgerWindow(fromDay,toDay),regs=await ledgerRegisters(w.padFrom,w.padTo);
+  const rows=(await q(`SELECT ${cols} FROM table_orders WHERE paid_at>=$1 AND paid_at<$2 ORDER BY paid_at`,[w.padFrom,w.padTo])).rows;
+  const out=[];for(const o of rows){const ld=posRegister.orderLedgerDay(o,regs);if(ld>=fromDay&&ld<=toDay)out.push({...o,ledger_day:ld});}
   return out;
 }
 /* 會計對帳報表（admin「會計對帳」，KK 11/15）：區間（最多 93 天）依法人→品牌→營業日彙總營收、稅額、收款方式、發票、現金短溢、LINE Pay／中信差額；只給言文字管理員（不在 FOOD_API，品牌子帳號由 brandDenied 擋） */
@@ -8547,8 +8559,8 @@ app.get('/api/admin/accounting',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   let r;try{r=accountingReport.range(req.query);}catch(e){if(e.status===400)return res.status(400).json({error:e.message});throw e;}
   const orders=await ordersOfLedgerRange(r.from,r.to,'id,session_id,table_no,items,amount,payer,tappay,invoice,status,paid_at,void_reason');
   const registers=(await q('SELECT id,day,venue,opened_at,closed_at,diff,counted_cash,expected_cash FROM pos_registers WHERE day>=$1 AND day<=$2 ORDER BY opened_at',[r.from,r.to])).rows;
-  const linepayTxs=(await q('SELECT id,type,amount,paid_at,method,provider,origin_id,order_no,card_last4,confirm_no,claim_venue,entity FROM linepay_transactions WHERE paid_at>=$1 AND paid_at<$2 ORDER BY paid_at',[r.start,r.end])).rows;
-  const ctbcTxs=(await q('SELECT id,type,amount,paid_at,card_no,card_last4,auth_code,biz,progress,settle,settle_date,pay_date,terminal_id,device_user,note,claim_venue,entity FROM ctbc_transactions WHERE paid_at>=$1 AND paid_at<$2 ORDER BY paid_at',[r.start,r.end])).rows;
+  const linepayTxs=await txsOfDays('linepay_transactions','id,type,amount,paid_at,method,provider,origin_id,order_no,card_last4,confirm_no,claim_venue,entity',r.from,r.to);   /* 實收依開帳日（KK 12/19） */
+  const ctbcTxs=await txsOfDays('ctbc_transactions','id,type,amount,paid_at,card_no,card_last4,auth_code,biz,progress,settle,settle_date,pay_date,terminal_id,device_user,note,claim_venue,entity',r.from,r.to);
   const methodLabels=Object.fromEntries((await paymentMethodsList()).map(m=>[m.code,m.label]));
   res.set('Cache-Control','no-store');
   res.json(accountingReport.build({...r,orders,registers,linepayTxs,ctbcTxs,methodLabels}));
@@ -8556,8 +8568,8 @@ app.get('/api/admin/accounting',auth,adminOnly,requireDb,wrap(async(req,res)=>{
 /* 列出某營業日兩品牌的帳本狀態（沒開＝null）＋每本的即時小結 */
 app.get('/api/admin/registers',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   const venues=tableOrders.visibleVenues(req.auth.brands,String(req.query.venue||''));
-  const day=dayParam(req.query.day);
-  const today=day===tableOrders.MenuLib.businessDay();   /* 看帳不看時間（KK 11/5）：看今天時，前一個營業日還沒關的帳也列進來，當成目前的帳 */
+  const day=/^\d{4}-\d{2}-\d{2}$/.test(String(req.query.day||''))?String(req.query.day):await currentLedgerDay(venues);   /* 預設＝開著的帳本日（KK 12/19） */
+  const today=day===tableOrders.MenuLib.businessDay()||day===await currentLedgerDay(venues);   /* 看帳不看時間（KK 11/5）：看今天時，前一個營業日還沒關的帳也列進來，當成目前的帳 */
   const rows=(await q('SELECT * FROM pos_registers WHERE day=$1 OR ($2 AND closed_at IS NULL) ORDER BY opened_at',[day,today])).rows.map(regDay).filter(r=>!venues||venues.includes(r.venue));
   const openSess=rows.some(r=>!r.closed_at)?(await q("SELECT id,table_no,venue,items,pickup_at,pickup_placed_at,shop_at,created_at FROM table_sessions WHERE status='open'")).rows:[];   /* 當班未結帳（KK 11/7） */
   const out=[];for(const r of rows){const s=await registerSummary(r);const pending=r.closed_at?null:posRegister.pendingRevenue(openSess,r.venue,{serviceCharge:tableOrders.MenuLib.serviceCharge});out.push({...r,pending,...s.summary,cash_sales:s.summary.cash_sales,moves:s.moves,counts:s.counts,last_count:s.counts[0]||null,sales:{orders:s.sales.orders,amount:s.sales.amount,collected:s.sales.collected,tip_amount:s.sales.tip_amount,by_method:s.sales.by_method,voided:s.sales.voided,void_amount:s.sales.void_amount},report:r.closed_at?r.report:s.report});}
@@ -8580,7 +8592,7 @@ app.post('/api/admin/registers/open',auth,adminOnly,requireDb,wrap(async(req,res
   try{await client.query('BEGIN');await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`,['register:'+day+':'+venue]);
     await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`,['register-open:'+venue]);
     const open=(await client.query('SELECT id,venue,opened_by FROM pos_registers WHERE venue=$1 AND closed_at IS NULL ORDER BY opened_at LIMIT 1',[venue])).rows[0];   /* 還有沒關的帳（不論哪天開的）就不能再開一本 */
-    const handover=(await client.query('SELECT id,venue,keep_cash FROM pos_registers WHERE day=$1 AND venue=$2 AND closed_at IS NOT NULL ORDER BY closed_at DESC LIMIT 1',[day,venue])).rows[0]||null;
+    const handover=(await client.query('SELECT id,venue,keep_cash FROM pos_registers WHERE venue=$1 AND closed_at IS NOT NULL ORDER BY closed_at DESC LIMIT 1',[venue])).rows[0]||null;   /* 承接同品牌上一本關帳，不限營業日（KK 12/19） */
     let row;try{row=posRegister.openRegister(req.body,{venue,open,handover});}catch(e){await client.query('ROLLBACK');return res.status(e.status||400).json({error:e.message});}
     const id=uid('rg_');
     await client.query('INSERT INTO pos_registers(id,day,venue,opening_cash,opening_denominations,note,opened_by) VALUES($1,$2,$3,$4,$5,$6,$7)',[id,day,venue,row.opening_cash,row.denominations?JSON.stringify(row.denominations):null,row.note,actorOf(req.auth)||'']);
@@ -9105,8 +9117,7 @@ app.get('/api/admin/orders/linepay-alerts',auth,adminOnly,requireDb,wrap(async(r
   /* alerts＝最近 lookback 分鐘同步進來（判斷要不要跳）；recent＝最近 hrs 小時（預設 8）的交易，新到舊、最多 50 筆，給彈窗輪播看前幾筆（KK 11/5） */
   const all=(await q("SELECT id,type,amount,paid_at,method,provider,origin_id,order_no,card_last4,confirm_no,synced_at,claim_venue,claim_reason,entity FROM linepay_transactions WHERE paid_at>=now()-interval '1 day' AND (synced_at>=now()-($1::int*interval '1 minute') OR paid_at>=now()-($2::int*interval '1 hour')) ORDER BY paid_at",[mins,hrs])).rows;
   const txs=all.filter(t=>Date.now()-new Date(t.synced_at)<=mins*60e3),since=Date.now()-hrs*3600e3;
-  const days=[...new Set(all.map(t=>tableOrders.MenuLib.businessDay(t.paid_at)))];
-  const regs=days.length?(await q('SELECT day::text AS day,venue,opened_at,closed_at FROM pos_registers WHERE day::text=ANY($1::text[]) ORDER BY opened_at',[days])).rows:[];
+  const regs=all.length?(await q("SELECT day::text AS day,venue,opened_at,closed_at FROM pos_registers WHERE closed_at IS NULL OR closed_at>now()-interval '3 days' ORDER BY opened_at")).rows:[];   /* 店別依開帳日的帳本（KK 12/19） */
   res.json({alerts:linepay.alertRows(txs,regs,venues),recent:linepay.alertRows(all.filter(t=>new Date(t.paid_at)>=since),regs,venues).reverse().slice(0,50),synced_at:(await q('SELECT ok_at FROM linepay_sync_state WHERE id=1').catch(()=>({rows:[]}))).rows[0]?.ok_at||null});
 }));
 app.post('/api/admin/sales/linepay/sync',auth,adminOnly,requireDb,wrap(async(req,res)=>{
@@ -9185,8 +9196,8 @@ const payClaim=gw=>wrap(async(req,res)=>{
       return {t,venue:null};
     }
     if(t.claim_venue&&t.claim_venue!==venue)throw Object.assign(Error(`這筆已歸到${linepay.VENUE_LABEL[t.claim_venue]||t.claim_venue}，請該店先撤回。`),{status:409});
-    const day=tableOrders.MenuLib.businessDay(t.paid_at);
-    const regs=(await c.query('SELECT venue,opened_at,closed_at FROM pos_registers WHERE day=$1',[day])).rows;
+    const pt=+new Date(t.paid_at);   /* 不以 03:00 切帳本：取交易前後 2 天內的帳本，歸屬依開帳～關帳時間（KK 12/19） */
+    const regs=(await c.query('SELECT venue,opened_at,closed_at FROM pos_registers WHERE opened_at<$2 AND (closed_at IS NULL OR closed_at>$1)',[new Date(pt-LEDGER_PAD),new Date(pt+LEDGER_PAD)])).rows;
     /* 交易當下別店開著帳（KK 11/15：別店已開帳才發現是本店的）也可以改歸本店，但要填原因；
      * 兩店帳時段重疊（2026-11-15 t_2d0e8cde）歸屬不確定，任一開著帳的店都可認領，要填原因；只有本店開著的時段本來就算本店（409） */
     const rule=linepay.claimRule(t.paid_at,regs,venue);
@@ -9239,8 +9250,7 @@ app.get('/api/admin/orders/ctbc-alerts',auth,adminOnly,requireDb,wrap(async(req,
   /* alerts＝最近 lookback 分鐘同步進來（判斷要不要跳）；recent＝最近 hrs 小時（預設 8）的交易，新到舊、最多 50 筆，給彈窗輪播看前幾筆（KK 11/5） */
   const all=(await q("SELECT id,type,amount,paid_at,card_last4,auth_code,progress,terminal_id,device_user,note,synced_at,claim_venue,claim_reason,entity FROM ctbc_transactions WHERE paid_at>=now()-interval '1 day' AND (synced_at>=now()-($1::int*interval '1 minute') OR paid_at>=now()-($2::int*interval '1 hour')) ORDER BY paid_at",[mins,hrs])).rows;
   const txs=all.filter(t=>Date.now()-new Date(t.synced_at)<=mins*60e3),since=Date.now()-hrs*3600e3;
-  const days=[...new Set(all.map(t=>tableOrders.MenuLib.businessDay(t.paid_at)))];
-  const regs=days.length?(await q('SELECT day::text AS day,venue,opened_at,closed_at FROM pos_registers WHERE day::text=ANY($1::text[]) ORDER BY opened_at',[days])).rows:[];
+  const regs=all.length?(await q("SELECT day::text AS day,venue,opened_at,closed_at FROM pos_registers WHERE closed_at IS NULL OR closed_at>now()-interval '3 days' ORDER BY opened_at")).rows:[];   /* 店別依開帳日的帳本（KK 12/19） */
   res.json({alerts:ctbc.alertRows(txs,regs,venues),recent:ctbc.alertRows(all.filter(t=>new Date(t.paid_at)>=since),regs,venues).reverse().slice(0,50),synced_at:(await q('SELECT ok_at FROM ctbc_sync_state WHERE id=1').catch(()=>({rows:[]}))).rows[0]?.ok_at||null});
 }));
 /* 訂位：依日期列出（餐飲子帳號只看自己時段的）、改狀態（確認／婉拒會寄信給留 Email 的客人）、排桌與店內備註 */
@@ -10256,7 +10266,9 @@ app.post('/api/admin/orders/tips/:id/reject',auth,adminOnly,requireDb,tipDecideR
 // POS：設定＋統計（from／to 營業日，預設近 7 天）
 app.get('/api/admin/orders/tips',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   res.set('Cache-Control','no-store');
-  let r;try{r=tableOrders.analyticsRange(req.query);}catch(e){return res.status(e.status||400).json({error:e.message});}
+  const tv0=posScope(req);
+  let r;try{r=tableOrders.analyticsRange(req.query,Date.now(),req.query.to===undefined?await currentLedgerDay(tv0):null);}catch(e){return res.status(e.status||400).json({error:e.message});}
+  const tw=ledgerWindow(r.from,r.to),tregs=await ledgerRegisters(tw.padFrom,tw.padTo);r.start=tw.padFrom;r.end=tw.padTo;   /* 期間依開帳日（KK 12/19） */
   const sql=`SELECT id,table_no,items,status,paid_at FROM table_orders WHERE status<>'void' AND items @> '[{"cat":"TIP"}]'::jsonb`;
   /* 品牌 POS（KK 11/5）：統計只算自己品牌的打賞行（line.venue）、支付只算自己品牌登記的（payout.venue，舊資料沒記＝三點水） */
   const tv=posScope(req),lineOk=l=>!tv||!tips.isTip(l)||tv.includes(l.venue||'BAR'),own=o=>({...o,items:(o.items||[]).filter(lineOk)});
@@ -10266,7 +10278,7 @@ app.get('/api/admin/orders/tips',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   const pending=(await q(`SELECT table_no,items FROM table_sessions WHERE status='open' AND items @> '[{"cat":"TIP"}]'::jsonb`)).rows
     .reduce((a,s)=>a+s.items.filter(l=>tips.isTip(l)&&lineOk(l)&&!l.order_id&&!l.cancelled).reduce((x,l)=>x+(Number(l.price)||0)*(Number(l.qty)||1),0),0);
   res.json({settings:await tipSettings(tv&&tv.length===1?tv[0]:''),sounds:tips.SOUNDS,pay_methods:tips.PAY_METHODS,pending_unpaid_bills:pending,
-    ...tips.summarize({orders,payouts,allOrders:all,allPayouts:payouts,businessDay:tableOrders.MenuLib.businessDay,from:r.from,to:r.to})});
+    ...tips.summarize({orders,payouts,allOrders:all,allPayouts:payouts,businessDay:at=>posRegister.ledgerDay(at,tregs,tv0),from:r.from,to:r.to})});
 }));
 app.post('/api/admin/orders/tips/settings',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   const tv=pinVenue(req,req.body?.venue||req.query.venue),key=tv?'tip_settings:'+tv:'tip_settings',base=tv?await tipSettings(tv):null;   /* 各品牌一份（KK 11/5） */
