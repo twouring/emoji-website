@@ -260,11 +260,11 @@ ATC_SIZES = {'float-photo-1218': (640, 1080, 1080, 640), 'latte': (640, 1080, 10
              'moji-wall-v2': (514, 804, 1000, 640), 'entrance': (514, 804, 1000, 640),
              'toast': _SQ, 'croissant': _SQ, 'vinyl-hero': (800, 1400, 1400, 800), 'vinyl-wall': (800, 1400, 1400, 800),
              'salmon': _SQ, 'fig': _SQ, 'onigiri': _SQ, 'soba': _SQ, 'yogurt': _SQ,
-             'set-salmon': _S45, 'set-fig': _S45}
+             'set-salmon': _S45, 'set-fig': _S45, 'lunch-chicken': _S45, 'lunch-sukiyaki': _S45}
 ATC_RATIO = {'float-photo-1218': (1080, 1350), 'latte': (1080, 1350),  'moji-wall-v2': (804, 1000),
              'entrance': (804, 1000), 'toast': (900, 900), 'croissant': (900, 900),
              'vinyl-hero': (1400, 1750), 'vinyl-wall': (1400, 1750), 'salmon': (900, 674), 'fig': (900, 674), 'onigiri': (900, 674), 'soba': (900, 674),
-             'yogurt': (900, 674), 'set-salmon': (854, 1066), 'set-fig': (854, 1066)}
+             'yogurt': (900, 674), 'set-salmon': (854, 1066), 'set-fig': (854, 1066), 'lunch-chicken': (854, 1068), 'lunch-sukiyaki': (854, 1068)}
 ATC_OPEN, ATC_CLOSE = '09:00', '18:00'
 ATC_GEO = (25.046198, 121.51342)
 # 早午餐套餐（照片, 價格, 名稱 zh/en/ja, 內容 zh/en/ja）
@@ -284,6 +284,17 @@ ATC_ALC = [
     ('croissant', 320, ('明太子美式炒蛋可頌', 'Mentaiko Scrambled Egg Croissant', '明太子スクランブルエッグのクロワッサン')),
     ('toast', 300, ('奶油松露野菇炒蛋開放式三明治', 'Truffle Mushroom & Egg Open Sandwich', 'トリュフバターきのこ玉子のオープンサンド')),
     # 柚子胡椒雞腿貝果已下架，單點卡片拿掉
+]
+# 商業午餐（12/20 起取代品牌站「早午餐」區塊；照片＝POS 品項照，價格＝POS 商業午餐版，11:00–13:00 以外為單點價）
+ATC_LUNCH = [
+    ('lunch-chicken', 320, 340, ('日式醬燒雞腿排定食', 'Japanese Teriyaki Chicken Thigh Set', '和風照り焼きチキン定食'),
+     ('甜口雞腿排醃製入味、烘烤脆皮，附白飯、味噌湯與日式小菜。',
+      'Sweet teriyaki chicken thigh, marinated and roasted until crisp; with rice, miso soup and a Japanese side.',
+      '甘口の鶏ももステーキを下味をつけてカリッと焼き上げ、ご飯・味噌汁・小鉢付き。')),
+    ('lunch-sukiyaki', 240, 260, ('壽喜燒洋蔥豬肉片定食', 'Sukiyaki Pork with Onions Set', 'すき焼き風 豚肉と玉ねぎ定食'),
+     ('壽喜燒風味洋蔥豬肉片，附白飯、沙拉、日式小菜與味噌湯。',
+      'Sukiyaki-style pork slices with onions; with rice, salad, a Japanese side and miso soup.',
+      'すき焼き風の豚肉と玉ねぎ。ご飯・サラダ・小鉢・味噌汁付き。')),
 ]
 # 咖啡（價格, 名稱, 一句話）
 ATC_COFFEE = [
@@ -373,7 +384,7 @@ def page_cafe():
     out = head(s, t('在咖啡 at cafe｜台北車站早午餐與咖啡・Z10 出口斜對面',
                     'at cafe | Brunch & coffee by Taipei Main Station (Exit Z10)',
                     '在咖啡 at cafe｜台北駅のブランチとコーヒー・Z10 出口の斜め向かい'), desc, ld_override=atc_jsonld(faqs, desc))
-    out += header(s, [(t('早午餐', 'Brunch', 'ブランチ'), '#brunch'), (t('咖啡', 'Coffee', 'コーヒー'), '#coffee'), (t('空間', 'The room', '店内'), '#room'),
+    out += header(s, [(t('商業午餐', 'Lunch', 'ランチ'), '#brunch'), (t('咖啡', 'Coffee', 'コーヒー'), '#coffee'), (t('空間', 'The room', '店内'), '#room'),
                       (t('菜單', 'Menu', 'メニュー'), '#menu'), (t('怎麼來', 'Visit', 'アクセス'), '#visit'), (book, reserve)])
 
     lede = t('早上九點開門。<span class="nb">一份早午餐、一杯咖啡，</span><span class="nb">坐下來慢慢吃，或拿了就走。</span>',
@@ -393,7 +404,7 @@ def page_cafe():
     <h1>在咖啡 <span class="en" lang="en">at cafe</span></h1></div>
     <p class="atc-hero__lede">{lede}</p>
     <ul class="atc-hero__facts">{hf}</ul>
-    <div class="atc-hero__actions"><a class="bs-btn" href="#brunch">{t('看早午餐', 'See brunch', 'ブランチを見る')}</a><a class="bs-btn bs-btn--line" href="{reserve}">{book}</a></div>
+    <div class="atc-hero__actions"><a class="bs-btn" href="#brunch">{t('看商業午餐', 'See lunch', 'ランチを見る')}</a><a class="bs-btn bs-btn--line" href="{reserve}">{book}</a></div>
   </div>
   <div class="atc-hero__media">
     <figure class="atc-hero__main"><picture>{atc_img('vinyl-wall', brunch_alt, '(max-width: 760px) 100vw, 50vw', eager=True)}</picture></figure>
@@ -419,25 +430,23 @@ def page_cafe():
 </div></section>
 '''
 
-    # —— 早午餐：三個套餐卡＋單點 ——
+    # —— 商業午餐（12/20 起取代原「早午餐」區塊；錨點沿用 #brunch，舊連結不壞） ——
     set_sizes = '(max-width: 640px) 82vw, (max-width: 1100px) 50vw, 25vw'
     cards = ''.join(
         f'<article class="atc-set"><figure>{atc_img(img, t(*name), set_sizes)}<span class="atc-set__tag" aria-hidden="true">NT${price}</span></figure>'
         f'<div class="atc-set__body"><h3>{e(t(*name))}</h3><p class="atc-set__price">NT${price}</p><p>{e(t(*body))}</p></div></article>'
-        for img, price, name, body in ATC_SETS)
-    alc = ''.join(
-        f'<li><figure>{atc_img(img, t(*name), "(max-width: 640px) 64vw, (max-width: 900px) 50vw, 25vw")}</figure><b>{e(t(*name))}</b><span>NT${price}</span></li>'
-        for img, price, name in ATC_ALC)
-    brunch_lede = t('平日早上，一份貝果套餐配美式剛好；週末就留給慢享早午餐。每個套餐都含一杯飲品。',
-                    'On weekdays a bagel set and an Americano are just right; keep the weekend for the Slow Brunch Set. Every set comes with a drink.',
-                    '平日の朝はベーグルセットとアメリカーノ、週末はスローブランチを。どのセットもドリンク付きです。')
-    drink_note = t('套餐飲品：美式、柚子／莓果／鳳梨氣泡，或換拿鐵（+30）。', 'Set drinks: Americano or yuzu / berry / pineapple sparkling; latte +30.', 'セットのドリンク：アメリカーノ、柚子／ベリー／パイナップルのスパークリング、ラテは +30。')
+        for img, price, _solo, name, body in ATC_LUNCH)
+    lunch_lede = t('每天 11:00–13:00 供應商業午餐，兩款日式定食都附白飯、味噌湯與小菜；白飯可加購。',
+                   'Business lunch is served daily 11:00–13:00. Both Japanese set meals come with rice, miso soup and a side; extra rice available.',
+                   '毎日 11:00–13:00 はビジネスランチ。和風定食2種はご飯・味噌汁・小鉢付き、ご飯の追加もできます。')
+    solo = '、'.join(f'{t(*name)} NT${sp}' for _img, _p, sp, name, _b in ATC_LUNCH)
+    solo_en = ', '.join(f'{name[1]} NT${sp}' for _img, _p, sp, name, _b in ATC_LUNCH)
+    solo_ja = '、'.join(f'{name[2]} NT${sp}' for _img, _p, sp, name, _b in ATC_LUNCH)
+    lunch_note = t(f'商業午餐時段以外為單點價：{solo}。', f'Outside lunch hours: {solo_en}.', f'ランチタイム以外の単品価格：{solo_ja}。')
     out += f'''<section class="bs-alt atc-brunch" id="brunch" aria-labelledby="brunch-h"><div class="wrap">
-  <div class="atc-brunch__head">{sec_h2('brunch-h', '早午餐', 'Brunch', 'ブランチ')}<p>{e(brunch_lede)}</p></div>
+  <div class="atc-brunch__head">{sec_h2('brunch-h', '商業午餐', 'Business Lunch', 'ビジネスランチ')}<p>{e(lunch_lede)}</p></div>
   <div class="atc-sets">{cards}</div>
-  <p class="atc-note">{e(drink_note)}</p>
-  <h3 class="atc-sub">{t('單點', 'À la carte', '単品')}</h3>
-  <ul class="atc-alc">{alc}</ul>
+  <p class="atc-note">{e(lunch_note)}</p>
   <p class="atc-note">{t('價格含稅，以下方菜單與現場為準；照片為實拍，擺盤以現場為準。', 'Prices include tax; the menu below and in store prevail. Real photos; plating may vary.', '税込。下のメニューと店頭が最新です。写真は実物、盛り付けは異なる場合があります。')}</p>
 </div></section>
 '''
@@ -509,7 +518,7 @@ def page_cafe():
     out += visit([(t('營業時間', 'Hours', '営業時間'), t(f'每日 {ATC_OPEN}–{ATC_CLOSE}', f'Daily {ATC_OPEN}–{ATC_CLOSE}', f'毎日 {ATC_OPEN}–{ATC_CLOSE}')),
                   (t('最後點餐', 'Last orders', 'ラストオーダー'), t('餐點 17:00／飲品 17:30', 'Food 17:00 / drinks 17:30', 'フード17:00／ドリンク17:30'))], s)
     out += '</main>\n'
-    out += footer_html(s, [(t('早午餐', 'Brunch', 'ブランチ'), '#brunch'), (book, reserve)])
+    out += footer_html(s, [(t('商業午餐', 'Lunch', 'ランチ'), '#brunch'), (book, reserve)])
     # 捲動淡入：IntersectionObserver（不用 scroll 事件）；未支援或減少動態時直接顯示
     out = out.replace('</body>', '''<script>(function(){var d=document.createElement("dialog"),lang=document.documentElement.lang,close=lang==="ja"?"閉じる":lang==="en"?"Close":"關閉",caption=lang==="ja"?"写真を閉じる":lang==="en"?"Close photo":"關閉照片",last;d.className="atc-lightbox";d.innerHTML='<figure class="atc-lightbox__frame"><img alt=""><button class="atc-lightbox__close" type="button" aria-label="'+close+'">×</button><figcaption class="atc-lightbox__caption"></figcaption></figure>';var img=d.querySelector("img"),cap=d.querySelector("figcaption");document.body.appendChild(d);function open(el){last=el;var pic=el.parentNode.tagName==="PICTURE"&&el.parentNode.querySelector("source"),ss=pic&&matchMedia(pic.media).matches?pic.getAttribute("srcset"):el.getAttribute("srcset");var sources=(ss||"").split(",");img.src=sources.length?sources[sources.length-1].trim().split(/\\s+/)[0]:(el.currentSrc||el.src);img.alt=el.alt;cap.textContent=el.alt;d.showModal()}function closeDialog(){d.close();if(last)last.focus()}document.addEventListener("click",function(e){var el=e.target.closest("img[data-atc-photo]");if(el)open(el)});document.addEventListener("keydown",function(e){var el=e.target.closest("img[data-atc-photo]");if(el&&(e.key==="Enter"||e.key===" ")){e.preventDefault();open(el)}});d.querySelector("button").addEventListener("click",closeDialog);d.addEventListener("click",function(e){if(e.target===d)closeDialog()});d.addEventListener("close",function(){if(last)last.focus()})})()</script>
 <script>(function(){var r=document.querySelectorAll(".reveal");if(!("IntersectionObserver" in window)||matchMedia("(prefers-reduced-motion: reduce)").matches){r.forEach(function(x){x.classList.add("is-in")});return}var o=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add("is-in");o.unobserve(x.target)}})},{rootMargin:"0px 0px -8% 0px",threshold:.12});r.forEach(function(x){o.observe(x)})})()</script>
