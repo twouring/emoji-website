@@ -118,4 +118,8 @@ test('在咖啡出餐單：原味貝果單點與套餐內都印附贈草莓醬',
  assert.ok(boxes({table_no:'A1',items:[{zh:'原味貝果',qty:1,cat:'BREAD',venue:'CAFE'}]}).includes('附贈草莓醬'));
  assert.ok(boxes({table_no:'A1',items:[{zh:'晨光貝果套餐',qty:1,cat:'COMBO',venue:'CAFE',parts:[{slot:'貝果',zh:'原味貝果',cat:'BREAD'},{slot:'飲品',zh:'美式咖啡',cat:'COFFEE'}]}]}).includes('附贈草莓醬'));
  assert.ok(!boxes({table_no:'A1',items:[{zh:'無花果核桃蜂蜜奶油貝果',qty:1,cat:'BREAD',venue:'CAFE'}]}).includes('附贈草莓醬'));
+ // 12/20 燻鮭魚三明治附蒔蘿醬：單點與慢享早午餐套餐內都印，其他三明治不印
+ assert.ok(boxes({table_no:'A1',items:[{zh:'燻鮭魚蒔蘿奶油開放式三明治',qty:1,cat:'BREAD',venue:'CAFE'}]}).includes('附蒔蘿醬'));
+ assert.ok(boxes({table_no:'A1',items:[{zh:'慢享早午餐套餐',qty:1,cat:'COMBO',venue:'CAFE',parts:[{slot:'主餐',zh:'燻鮭魚蒔蘿奶油開放式三明治',cat:'BREAD'},{slot:'飲品',zh:'美式咖啡',cat:'COFFEE'}]}]}).includes('附蒔蘿醬'));
+ assert.ok(!boxes({table_no:'A1',items:[{zh:'奶油松露野菇炒蛋開放式三明治',qty:1,cat:'BREAD',venue:'CAFE'}]}).includes('附蒔蘿醬'));
 });

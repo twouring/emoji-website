@@ -926,9 +926,10 @@ function cafeOptLines(parts){
   }
   return [...(std.length?[std.join('／')]:[]),...[...grp].map(([k,v])=>k+'：'+v.join('、'))];
 }
-/* 固定附贈不在選項裡、說明也不印：出餐單要另外標，現場才不會漏（12/12 原味貝果附草莓醬） */
+/* 固定附贈不在選項裡、說明也不印：出餐單要另外標，現場才不會漏（12/12 原味貝果附草莓醬；12/20 燻鮭魚三明治附蒔蘿醬） */
+const CAFE_GIFT_LINES={'原味貝果':['附贈草莓醬'],'燻鮭魚蒔蘿奶油開放式三明治':['附蒔蘿醬']};
 function cafeGiftLines(zh){
-  return zh==='原味貝果'?['附贈草莓醬']:[];
+  return (CAFE_GIFT_LINES[zh]||[]).slice();
 }
 function kitchenTicketSpec(o,kind,total=1){
   const takeout=isTakeoutNo(o.table_no),K=TICKET_KIND[kind];
