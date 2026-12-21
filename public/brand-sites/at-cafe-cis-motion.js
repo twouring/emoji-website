@@ -9,12 +9,12 @@
   if (dayList && !dayList.querySelector('p b')) {
     const lang = document.documentElement.lang || 'zh';
     const entries = lang.startsWith('en')
-      ? [['●', 'First latte', 'Commuters grab it from the takeaway window and go.'], ['◆', 'Weekend brunch', 'A smoked salmon open sandwich and an Americano.'], ['▰', 'Settle in for a bit', 'Someone opens a laptop, orders an onigiri set and stays awhile.'], ['■', 'Drinks last order', 'We close at 18:00.']]
+      ? [['●', 'First latte', 'Commuters grab it from the takeaway window and go.'], ['◆', 'Weekend brunch', 'A smoked salmon open sandwich and an Americano.'], ['▰', 'Settle in for a bit', 'Someone opens a laptop, orders an onigiri set and stays awhile.'], ['■', 'Drinks last order', 'We close at 17:30.']]
       : lang.startsWith('ja')
-        ? [['●', '最初のラテ', '急ぐ人はテイクアウト窓口で受け取って、そのまま駅へ。'], ['◆', '週末のブランチ', 'スモークサーモンのオープンサンドとアメリカーノ。'], ['▰', '少しだけ滞在', 'ノートパソコンを開いた人が、おにぎりセットを注文。'], ['■', 'ドリンクのラストオーダー', '18:00閉店。']]
+        ? [['●', '最初のラテ', '急ぐ人はテイクアウト窓口で受け取って、そのまま駅へ。'], ['◆', '週末のブランチ', 'スモークサーモンのオープンサンドとアメリカーノ。'], ['▰', '少しだけ滞在', 'ノートパソコンを開いた人が、おにぎりセットを注文。'], ['■', 'ドリンクのラストオーダー', '17:30閉店。']]
         : lang.startsWith('ko')
-          ? [['●', '첫 번째 라테', '서둘러 기차를 타러 가는 사람들이 포장 창구에서 커피를 받아 갑니다.'], ['◆', '주말 브런치 시간', '훈제 연어 오픈 샌드위치와 아메리카노 한 잔.'], ['▰', '잠깐 쉬어 가기', '노트북을 열고 주먹밥 세트를 주문합니다.'], ['■', '음료 주문 마감', '18:00에 문을 닫습니다.']]
-          : [['●', '第一杯拿鐵', '趕車的人從外帶窗口拿了就走。'], ['◆', '週末的早午餐時間', '燻鮭魚開放式三明治和一杯美式。'], ['▰', '坐下來一下', '有人打開筆電，點了一份飯糰套餐，說只待一下。'], ['■', '飲品最後點餐', '18:00 打烊。']];
+          ? [['●', '첫 번째 라테', '서둘러 기차를 타러 가는 사람들이 포장 창구에서 커피를 받아 갑니다.'], ['◆', '주말 브런치 시간', '훈제 연어 오픈 샌드위치와 아메리카노 한 잔.'], ['▰', '잠깐 쉬어 가기', '노트북을 열고 주먹밥 세트를 주문합니다.'], ['■', '음료 주문 마감', '17:30에 문을 닫습니다.']]
+          : [['●', '第一杯拿鐵', '趕車的人從外帶窗口拿了就走。'], ['◆', '週末的早午餐時間', '燻鮭魚開放式三明治和一杯美式。'], ['▰', '坐下來一下', '有人打開筆電，點了一份飯糰套餐，說只待一下。'], ['■', '飲品最後點餐', '17:30 打烊。']];
     [...dayList.children].forEach((item, index) => {
       const entry = entries[index];
       if (!entry) return;
@@ -305,12 +305,12 @@
     marquee.className = 'atc-marquee';
     marquee.setAttribute('aria-label', document.documentElement.lang === 'ja' ? '在咖啡の案内' : document.documentElement.lang === 'en' ? 'at cafe information' : document.documentElement.lang.startsWith('ko') ? '在咖啡 안내' : '在咖啡資訊');
     const copy = document.documentElement.lang === 'ja'
-      ? '台北駅 Z10出口の斜め向かい　・　09:00–18:00　・　フード 17:00 L.O.　・　ドリンク 17:30 L.O.　・　予約・貸切はオンラインで'
+      ? '台北駅 Z10出口の斜め向かい　・　09:00–17:30　・　フード 17:00 L.O.　・　ドリンク 17:30 L.O.　・　予約・貸切はオンラインで'
       : document.documentElement.lang === 'en'
-        ? 'OPPOSITE TAIPEI MAIN STATION Z10 EXIT　・　09:00–18:00　・　FOOD LAST ORDER 17:00　・　DRINKS LAST ORDER 17:30　・　BOOK A TABLE OR PRIVATE HIRE ONLINE'
+        ? 'OPPOSITE TAIPEI MAIN STATION Z10 EXIT　・　09:00–17:30　・　FOOD LAST ORDER 17:00　・　DRINKS LAST ORDER 17:30　・　BOOK A TABLE OR PRIVATE HIRE ONLINE'
         : document.documentElement.lang.startsWith('ko')
-          ? '타이베이역 Z10 출구 대각선 맞은편　・　09:00–18:00　・　음식 주문 마감 17:00　・　음료 주문 마감 17:30　・　온라인 좌석 예약 및 대관'
-          : '台北車站 Z10 出口斜對面　・　09:00–18:00　・　餐點最後點餐 17:00　・　飲品最後點餐 17:30　・　線上訂位與包場';
+          ? '타이베이역 Z10 출구 대각선 맞은편　・　09:00–17:30　・　음식 주문 마감 17:00　・　음료 주문 마감 17:30　・　온라인 좌석 예약 및 대관'
+          : '台北車站 Z10 出口斜對面　・　09:00–17:30　・　餐點最後點餐 17:00　・　飲品最後點餐 17:30　・　線上訂位與包場';
     const track = document.createElement('div');
     track.className = 'atc-marquee__track';
     [copy, copy].forEach((text) => {

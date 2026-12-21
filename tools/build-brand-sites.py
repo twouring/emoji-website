@@ -294,7 +294,7 @@ ATC_RATIO = {'float-photo-1218': (1080, 1350), 'latte': (1080, 1350),  'moji-wal
              'entrance': (804, 1000), 'toast': (900, 900), 'croissant': (900, 900),
              'vinyl-hero': (1400, 1750), 'vinyl-wall': (1400, 1750), 'salmon': (900, 674), 'fig': (900, 674), 'onigiri': (900, 674), 'soba': (900, 674),
              'yogurt': (900, 674), 'set-salmon': (854, 1066), 'set-fig': (854, 1066), 'lunch-chicken': (854, 1068), 'lunch-sukiyaki': (854, 1068)}
-ATC_OPEN, ATC_CLOSE = '09:00', '18:00'
+ATC_OPEN, ATC_CLOSE = '09:00', '17:30'
 ATC_GEO = (25.046198, 121.51342)
 # 早午餐套餐（照片, 價格, 名稱 zh/en/ja, 內容 zh/en/ja）
 ATC_SETS = [
@@ -502,7 +502,7 @@ def page_cafe():
     day = [('09:00', t('第一杯拿鐵。趕車的人從外帶窗口拿了就走。', 'The first latte. Commuters grab it from the takeaway window and go.', '最初のラテ。急ぐ人はテイクアウト窓口で受け取って、そのまま駅へ。')),
            ('10:30', t('週末的早午餐時間。燻鮭魚開放式三明治和一杯美式。', 'Weekend brunch time: a smoked salmon open sandwich and an Americano.', '週末のブランチタイム。スモークサーモンのオープンサンドとアメリカーノ。')),
            ('13:00', t('有人打開筆電，點了一份飯糰套餐，說只待一下。', 'Someone opens a laptop, orders an onigiri set and says it’s just for a bit.', 'ノートパソコンを開いた人が、おにぎりセットを注文。「少しだけ」と言って。')),
-           ('17:30', t('飲品最後點餐。18:00 打烊。', 'Drinks last order. We close at 18:00.', 'ドリンクのラストオーダー。18:00閉店。'))]
+           ('17:30', t('飲品最後點餐。17:30 打烊。', 'Drinks last order. We close at 17:30.', 'ドリンクのラストオーダー。17:30閉店。'))]
     steps = ''.join(f'<li><time>{h}</time><p>{e(x)}</p></li>' for h, x in day)
     out += f'''<section class="bs-alt atc-day" id="day" aria-labelledby="day-h"><div class="wrap">
   {sec_h2('day-h', '在咖啡的一天', 'A day here', '在咖啡の一日')}
@@ -1545,12 +1545,12 @@ def page_booking(slug):
 GEO = {'@type': 'GeoCoordinates', 'latitude': 25.046198, 'longitude': 121.51342}
 DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 BIZ = {  # schema 類型、營業時間（opens, closes；closes 小於 opens 表示跨夜）、og 圖
-    'at-cafe': (['CafeOrCoffeeShop'], ('09:00', '18:00'), 'brand-sites/assets/atcafe/latte-1080.webp'),
+    'at-cafe': (['CafeOrCoffeeShop'], ('09:00', '17:30'), 'brand-sites/assets/atcafe/latte-1080.webp'),
     '3am': (['BarOrPub', 'Restaurant'], ('18:00', '03:00'), 'brand-sites/assets/3am/spread-1440.webp'),
     'stay-square': (['LocalBusiness'], None, 'brand-sites/assets/stay-square-avatar.webp'),
     'rest-book': (['BookStore'], ('00:00', '23:59'), 'brand-sites/assets/rest-book-avatar.webp'),
 }
-HOURS_TXT = {'at-cafe': ('每日 09:00–18:00（餐點最後點餐 17:00、飲品最後點餐 17:30）', 'Daily 09:00–18:00 (food last order 17:00, drinks 17:30)'),
+HOURS_TXT = {'at-cafe': ('每日 09:00–17:30（餐點最後點餐 17:00、飲品最後點餐 17:30）', 'Daily 09:00–17:30 (food last order 17:00, drinks 17:30)'),
              '3am': ('每日 18:00–翌日 03:00', 'Daily 18:00–03:00 next day'),
              'stay-square': None,
              'rest-book': ('24 小時', '24 hours')}
