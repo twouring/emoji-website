@@ -340,6 +340,7 @@ test('在咖啡官網六分類獨立於 POS、依上架狀態與原價顯示，�
     ['c','BREAD','TEATIME','原味貝果',80], ['d','COMBO','','晨光貝果套餐',200],
     ['e','DESSERT','SERIES','美式軟餅乾',75], ['f','TEA','KISSA','漂浮冰紅茶',220],
     ['g','COFFEE','','拿鐵咖啡',180], ['h','DESSERT','','已下架品',150],
+    ['i','BEVERAGE','','牛乳',180], ['j','TEA','','紅茶',180], ['k','SPARKLING','','泡泡',180],
   ].map(([id,cat,display_cat,zh,price]) => ({id,cat,display_cat,zh,price,venue:'CAFE',published:id !== 'h'}));
   const original = JSON.stringify(items);
   const html = R.renderSpace('<html><head></head><body><div data-menu="CAFE"></div></body></html>', {content:{menu:JSON.stringify({items})}}, 'zh', 'at-cafe');
@@ -352,9 +353,11 @@ test('在咖啡官網六分類獨立於 POS、依上架狀態與原價顯示，�
   assert.match(sections[4], /在咖啡 X Healing Forest/);
   assert.match(sections[5], /喫茶時光/);
   assert.match(sections[5], /香香咖啡/);
+  const subheads = [...sections[5].matchAll(/<h4[^>]*>([^<]+)<\/h4>/g)].map(m => m[1]);
+  assert.deepEqual(subheads, ['香香咖啡', '在地台灣茶', '哞哞鮮乳', '喫茶時光', '泡泡飲']);
   assert.doesNotMatch(html, /已下架品/);
   const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   assert.deepEqual(schema.hasMenu.hasMenuSection.map(x => x.name), titles);
-  assert.equal(schema.hasMenu.hasMenuSection.reduce((n,x) => n+x.hasMenuItem.length,0), 7);
+  assert.equal(schema.hasMenu.hasMenuSection.reduce((n,x) => n+x.hasMenuItem.length,0), 10);
   assert.equal(JSON.stringify(items), original);
 });
