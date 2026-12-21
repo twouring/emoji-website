@@ -18,7 +18,7 @@ A = '/cis/brands/assets'
 # 子品牌固定順序（CIS）：在咖啡、三點水、等等空間、約書旅；start／end 為 0–33 時（27＝翌日 03:00）
 BRANDS = [
     dict(id='cafe', slug='at-cafe', host='atcafe.emoji.tw', no='01', color='#984C37', zh='在咖啡', latin='at cafe',
-         img='/brand-sites/assets/atcafe/latte-1080.webp', w=1080, h=1350, real=True, start=9, end=18),
+         img='/brand-sites/assets/atcafe/latte-1080.webp', w=1080, h=1350, real=True, start=9, end=17.5),
     dict(id='bar', slug='3am', host='3am.emoji.tw', no='02', color='#6B8FAB', zh='三點水', latin='3AM',
          img='/assets/space/1f-night.jpg', w=1400, h=867, start=18, end=27),
     dict(id='stay', slug='stay-square', host='staysquare.emoji.tw', no='03', color='#2B4064', zh='等等空間', latin='Stay Square',
@@ -40,7 +40,7 @@ T = {
   dir_label='聚落案內', dir_sub='Directory',
   note='在城市裡，留一點空白給生活。',
   roles={'cafe': '日式簡餐與工作咖啡', 'bar': '深夜食堂與餐酒館', 'stay': '工作、閱讀與公共區'},
-  hours={'cafe': '09:00–18:00', 'bar': '18:00–翌日 03:00', 'stay': '24 小時'},
+  hours={'cafe': '09:00–17:30', 'bar': '18:00–翌日 03:00', 'stay': '24 小時'},
   copy={'cafe': '早晨的手沖，午間的日式定食。約人碰面、等車的空檔，都從一杯咖啡開始。',
         'bar': '醒著，就來。入夜後的熱食與一杯酒，陪晚歸的人到凌晨三點。',
         'stay': '工作、閱讀、交誼與個人席。專心做事、等車空檔、和夥伴開會、辦一場講座。'},
@@ -73,7 +73,7 @@ T = {
   dir_label='Directory', dir_sub='',
   note='Leave a little blank for living.',
   roles={'cafe': 'Japanese set meals & working coffee', 'bar': 'Late-night diner & bistro', 'stay': 'Work, reading and shared areas'},
-  hours={'cafe': '09:00–18:00', 'bar': '18:00–03:00', 'stay': '24 hours'},
+  hours={'cafe': '09:00–17:30', 'bar': '18:00–03:00', 'stay': '24 hours'},
   copy={'cafe': 'Pour-over in the morning, a Japanese set meal at noon. Meetings and the wait for a train both start with a cup of coffee.',
         'bar': 'Awake? Come in. Hot food and a drink after dark, for night owls until 3 a.m.',
         'stay': 'Work, reading, lounge areas and a personal seat. Focused work, a transfer gap, meetings and talks.'},
@@ -106,7 +106,7 @@ T = {
   dir_label='集落案内', dir_sub='Directory',
   note='街のなかに、暮らしの空白を残す。',
   roles={'cafe': '和定食とワーキングコーヒー', 'bar': '深夜食堂・ビストロ', 'stay': '仕事・読書・共用エリア'},
-  hours={'cafe': '09:00〜18:00', 'bar': '18:00〜翌03:00', 'stay': '24時間'},
+  hours={'cafe': '09:00〜17:30', 'bar': '18:00〜翌03:00', 'stay': '24時間'},
   copy={'cafe': '朝はハンドドリップ、昼は和の定食。打ち合わせも、電車までの待ち時間も、一杯のコーヒーから。',
         'bar': '起きているなら、どうぞ。夜の温かいごはんと一杯を、深夜3時まで。',
         'stay': '仕事、読書、交流、個人席。集中作業にも、乗り換えの空き時間にも、打ち合わせにも、講座にも。'},
@@ -251,6 +251,11 @@ def head_meta(s, t):
     return s
 
 
+def time_of_day(hour):
+    minutes = round(hour * 60) % (24 * 60)
+    return f"{minutes // 60:02d}:{minutes % 60:02d}"
+
+
 def json_ld(s, t):
     m = re.search(r'(<script type="application/ld\+json">)(.*?)(</script>)', s, flags=re.S)
     data = json.loads(m.group(2))
@@ -267,7 +272,7 @@ def json_ld(s, t):
         for hours in node.get('openingHoursSpecification', []):
             if hours.get('name') == '在咖啡（at cafe）':
                 cafe = BRANDS[0]
-                hours.update(opens=f"{cafe['start']:02d}:00", closes=f"{cafe['end']:02d}:00")
+                hours.update(opens=time_of_day(cafe['start']), closes=time_of_day(cafe['end']))
         if 'dateModified' in node:
             node['dateModified'] = '2026-12-17'
         graph.append(node)

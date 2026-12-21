@@ -354,8 +354,8 @@ test('三語頁面、搜尋引擎與公開摘要的在咖啡時間一致', () =>
     const home = read('index.html');
     const graph = JSON.parse(home.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
     const cafe = graph.flatMap(n => n.openingHoursSpecification || []).find(h => h.name.includes('at cafe'));
-    assert.deepEqual([cafe.opens, cafe.closes], ['09:00', '18:00']);
-    assert.match(home, /09:00[–〜]18:00/);
+    assert.deepEqual([cafe.opens, cafe.closes], ['09:00', '17:30']);
+    assert.match(home, /09:00[–〜]17:30/);
     for (const page of ['access', 'at-cafe', 'space', 'system', 'cis/index']) {
       assert.match(read(page + '.html'), /09:00–18:00/, pre + '/' + page);
     }
