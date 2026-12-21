@@ -74,8 +74,10 @@ test('分區場地費＝場地說明 2026-11 版（每時段 3 小時，Sam 12/2
 test('12/21 前送出的等等空間申請仍以 2 小時換算時段數（舊單對帳）', () => {
   const old = { zone: 'A', starts_at: '2026-12-20T06:00:00Z', ends_at: '2026-12-20T10:00:00Z', created_at: '2026-12-19T10:00:00+08:00' };
   assert.equal(zoneSlots(old), 2, '舊單 4 小時＝2 時段');
-  assert.equal(zoneSlots({ ...old, ends_at: '2026-12-20T12:00:00Z', created_at: '2026-12-22T09:00:00+08:00' }), 2, '新單 6 小時＝2 時段');
+  assert.equal(zoneSlots({ ...old, ends_at: '2026-12-20T12:00:00Z', created_at: '2026-12-23T09:00:00+08:00' }), 2, '新單 6 小時＝2 時段');
   assert.equal(zoneSlots({ zone: 'A', starts_at: '2099-06-20T06:00:00Z', ends_at: '2099-06-20T09:00:00Z' }), 1, '送件當下（無 created_at）用 3 小時');
+  assert.equal(zoneSlots({ zone: 'A', starts_at: '2026-12-21T06:00:00Z', ends_at: '2026-12-21T10:00:00Z', created_at: '2026-12-23T09:00:00+08:00' }), 2, '4 小時只可能是舊版 2 小時×2');
+  assert.equal(zoneSlots({ zone: 'A', starts_at: '2026-12-21T06:00:00Z', ends_at: '2026-12-21T09:00:00Z', created_at: '2026-12-19T09:00:00+08:00' }), 1, '3 小時只可能是新版');
 });
 
 test('分區包場申請：整點、3 小時倍數、人數上限、只限 3F 包場', () => {
