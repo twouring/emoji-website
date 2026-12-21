@@ -6,7 +6,7 @@
 識別依 cis.emoji.tw/brands；菜單（data-menu）與空間文案（data-md／data-image）由 lib/public-render.renderSpace 依語系伺服器端填入。
 英日文案以 www.emoji.tw 的 /en、/ja 子品牌頁與 cis.emoji.tw 的詞彙為準（Hub rate／ハブ価格、late-night diner & bistro…）。
 改內容改這支再重跑：python3 tools/build-brand-sites.py"""
-import html, pathlib, re, sys
+import html, pathlib, re, sys, json
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import stay_book_cis  # noqa: E402
 
@@ -21,18 +21,18 @@ WWW = 'https://www.emoji.tw'
 APP = 'https://app.emoji.tw/'
 MAP = 'https://maps.app.goo.gl/aFdoEB3RhweCqLbQ9'
 LANGS = ['zh', 'en', 'ja']
-HTML_LANG = {'zh': 'zh-Hant', 'en': 'en', 'ja': 'ja'}
-OG_LOCALE = {'zh': 'zh_TW', 'en': 'en_US', 'ja': 'ja_JP'}
-PARENT = {'zh': '言文字｜台灣人才聚落', 'en': 'emoji — Taiwan Talent Hub', 'ja': '言文字｜台湾タレントハブ'}
-COMPANY = {'zh': '言文字股份有限公司 統一編號 93537055', 'en': 'emoji Co., Ltd. · Tax ID 93537055', 'ja': '言文字股份有限公司 統一番号 93537055'}
-ADDRESS = {'zh': '台北市中正區重慶南路一段 11 號', 'en': 'No. 11, Sec. 1, Chongqing S. Rd., Zhongzheng Dist., Taipei', 'ja': '台北市中正区重慶南路一段11号'}
-MAP_HL = {'zh': 'zh-TW', 'en': 'en', 'ja': 'ja'}
-LANG_NAME = {'zh': '中文', 'en': 'English', 'ja': '日本語'}
-LANG_SHORT = {'zh': '中', 'en': 'EN', 'ja': '日'}  # 手機頁首空間不足時顯示（KK 12/1 加 emoji.tw 連結後）
+HTML_LANG = {'zh': 'zh-Hant', 'en': 'en', 'ja': 'ja', 'ko': 'ko'}
+OG_LOCALE = {'zh': 'zh_TW', 'en': 'en_US', 'ja': 'ja_JP', 'ko': 'ko_KR'}
+PARENT = {'zh': '言文字｜台灣人才聚落', 'en': 'emoji — Taiwan Talent Hub', 'ja': '言文字｜台湾タレントハブ', 'ko': '言文字｜대만 인재 허브'}
+COMPANY = {'zh': '言文字股份有限公司 統一編號 93537055', 'en': 'emoji Co., Ltd. · Tax ID 93537055', 'ja': '言文字股份有限公司 統一番号 93537055', 'ko': '言文字股份有限公司 통일번호 93537055'}
+ADDRESS = {'zh': '台北市中正區重慶南路一段 11 號', 'en': 'No. 11, Sec. 1, Chongqing S. Rd., Zhongzheng Dist., Taipei', 'ja': '台北市中正区重慶南路一段11号', 'ko': '타이베이시 중정구 충칭남로 1단 11번지'}
+MAP_HL = {'zh': 'zh-TW', 'en': 'en', 'ja': 'ja', 'ko': 'ko'}
+LANG_NAME = {'zh': '中文', 'en': 'English', 'ja': '日本語', 'ko': '한국어'}
+LANG_SHORT = {'zh': '中', 'en': 'EN', 'ja': '日', 'ko': '한'}  # 手機頁首空間不足時顯示（KK 12/1 加 emoji.tw 連結後）
 
 BRANDS = {
     'at-cafe': dict(host='atcafe.emoji.tw', zh='在咖啡', en='at cafe', color='#984C37', ig='emoji.atcafe',
-                    alt={'zh': '在咖啡 at cafe 標誌', 'en': 'at cafe logo', 'ja': '在咖啡 at cafe ロゴ'}, venue='CAFE', schema='CafeOrCoffeeShop'),
+                    alt={'zh': '在咖啡 at cafe 標誌', 'en': 'at cafe logo', 'ja': '在咖啡 at cafe ロゴ', 'ko': '在咖啡 at cafe 로고'}, venue='CAFE', schema='CafeOrCoffeeShop'),
     '3am': dict(host='3am.emoji.tw', zh='三點水', en='3AM', color='#6B8FAB', ig='emoji.3am',
                 alt={'zh': '三點水 3AM', 'en': '3AM', 'ja': '三點水 3AM'}, venue='BAR', schema='BarOrPub'),
     'stay-square': dict(host='staysquare.emoji.tw', zh='等等空間', en='Stay Square', color='#2B4064', ig='emoji.staysquare',
@@ -50,13 +50,42 @@ EMAIL = {'at-cafe': 'contact+atcafe@emoji.tw', '3am': 'contact+3am@emoji.tw',
 SUB = ''  # 目前產生中的子頁（等等空間多頁站；其他站固定空字串）
 
 
+KO_HOME = json.loads((ROOT / 'tools/cafe-ko-home.json').read_text(encoding='utf-8'))
+KO_SHARED = json.loads((ROOT / 'tools/cafe-ko-shared.json').read_text(encoding='utf-8'))
+KO_MISSING = set()
+
 def t(zh, en, ja):
-    return {'zh': zh, 'en': en, 'ja': ja}[L]
+    if L != 'ko':
+        return {'zh': zh, 'en': en, 'ja': ja}[L]
+    if isinstance(zh, list):
+        return [t(z, v, j) for z, v, j in zip(zh, en, ja)]
+    dictionary = (KO_HOME | KO_SHARED) if SUB else (KO_SHARED | KO_HOME)
+    if zh.startswith('放大查看：'):
+        return dictionary['放大查看：{alt}'].format(alt=zh.removeprefix('放大查看：'))
+    if zh.startswith('商業午餐時段以外為單點價：'):
+        return dictionary['商業午餐時段以外為單點價：{solo}。'].format(solo=zh.removeprefix('商業午餐時段以外為單點價：').removesuffix('。'))
+    for key, val in dictionary.items():
+        if not val and key != '回':
+            continue
+        # Placeholders in the supplied dictionaries refer to generator values.
+        values = {'ATC_OPEN': ATC_OPEN, 'ATC_CLOSE': ATC_CLOSE}
+        try:
+            expanded = key.format(**values)
+        except KeyError:
+            continue
+        if zh == expanded:
+            return val.format(**values)
+    if zh == en and not re.search(r'[\u3400-\u9fff]', zh):
+        return zh
+    KO_MISSING.add(str(zh))
+    return en
+
 
 
 def www(path):
     """官網連結依語系加前綴（/reserve → /en/reserve）。"""
-    return WWW + ('' if L == 'zh' else '/' + L) + path
+    lang = 'en' if L == 'ko' else L  # 官網未提供完整韓文頁
+    return WWW + ('' if lang == 'zh' else '/' + lang) + path
 
 
 def parent_link(cls='bs-parent'):
@@ -81,7 +110,7 @@ def page_url(host, lang, sub=None):
 def lang_switch(host, cls=''):
     links = ''.join(
         f'<a href="{page_url(host, l)}" hreflang="{HTML_LANG[l]}" lang="{HTML_LANG[l]}"{" aria-current=\"page\"" if l == L else ""} aria-label="{LANG_NAME[l]}"><span class="bs-lang__full">{LANG_NAME[l]}</span><span class="bs-lang__short" aria-hidden="true">{LANG_SHORT[l]}</span></a>'
-        for l in LANGS)
+        for l in (LANGS + ['ko'] if CUR == 'at-cafe' else LANGS))
     return f'<nav class="lang-switch bs-lang{cls}" aria-label="{t("語言", "Language", "言語を切り替え")}">{links}</nav>'
 
 
@@ -128,7 +157,7 @@ def head(slug, title, desc, ld_override=None):
         ld = ld_override
     hire_css = '\n<link rel="stylesheet" href="/brand-sites/hire.css">' if slug in HIRE else ''
     hire_attr = ' data-sq-lazy' if slug in HIRE else ''
-    alts = ''.join(f'<link rel="alternate" hreflang="{HTML_LANG[l]}" href="{page_url(b["host"], l)}">\n' for l in LANGS)
+    alts = ''.join(f'<link rel="alternate" hreflang="{HTML_LANG[l]}" href="{page_url(b["host"], l)}">\n' for l in (LANGS + ['ko'] if slug == 'at-cafe' else LANGS))
     icons = ('<link rel="icon" href="/brand-sites/assets/3am/cis/favicon-32.png" type="image/png">\n<link rel="apple-touch-icon" href="/brand-sites/assets/3am/cis/favicon-180.png">' if slug == '3am' else
              f'<link rel="icon" href="/brand-sites/assets/{slug}-avatar.webp" type="image/webp">\n<link rel="apple-touch-icon" href="/brand-sites/assets/{slug}-avatar.webp">')
     alts += f'<link rel="alternate" hreflang="x-default" href="{page_url(b["host"], "zh")}">\n'
@@ -1538,7 +1567,7 @@ def biz_ld(slug, html):
             'name': f"{b['zh']} {b['en']}", 'alternateName': [b['zh'], b['en']], 'url': page_url(b['host'], L),
             'description': desc, 'image': root + img, 'logo': f"{root}brand-sites/assets/{slug}-logo.webp",
             'telephone': TEL_HREF[4:], 'email': EMAIL[slug], 'hasMap': MAP, 'geo': GEO,
-            'address': {'@type': 'PostalAddress', 'streetAddress': {'zh': '重慶南路一段 11 號', 'en': 'No. 11, Sec. 1, Chongqing S. Rd.', 'ja': '重慶南路一段11号'}[L],
+            'address': {'@type': 'PostalAddress', 'streetAddress': {'zh': '重慶南路一段 11 號', 'en': 'No. 11, Sec. 1, Chongqing S. Rd.', 'ja': '重慶南路一段11号', 'ko': '충칭남로 1단 11번지'}[L],
                         'addressLocality': t('中正區', 'Zhongzheng Dist.', '中正区'), 'addressRegion': t('台北市', 'Taipei', '台北市'), 'postalCode': '100', 'addressCountry': 'TW'},
             'inLanguage': HTML_LANG[L],
             'parentOrganization': {'@type': 'Organization', '@id': WWW + '/#org', 'name': PARENT[L], 'url': WWW + '/'}}
@@ -1639,6 +1668,17 @@ def build():
             pages['stay-square'][L].append((page_url(BRANDS['stay-square']['host'], L), page))
             print('wrote', d / f'stay-square-{SUB}.html')
         SUB = ''
+    # Korean is deliberately limited to the cafe; other brands remain unchanged.
+    L, CUR = 'ko', 'at-cafe'
+    d = OUT / 'ko'
+    d.mkdir(parents=True, exist_ok=True)
+    for SUB, fn, filename in (('', page_cafe, 'at-cafe.html'), (BOOK_SUB, lambda: page_booking('at-cafe'), 'at-cafe-book.html')):
+        page = with_seo('at-cafe', fn())
+        (d / filename).write_text(page, encoding='utf-8')
+        print('wrote', d / filename)
+    if KO_MISSING:
+        raise ValueError('Korean translations missing:\n - ' + '\n - '.join(sorted(KO_MISSING)))
+    SUB, L = '', 'zh'
     llms_dir = OUT / 'llms'
     llms_dir.mkdir(exist_ok=True)
     for slug in BRANDS:
