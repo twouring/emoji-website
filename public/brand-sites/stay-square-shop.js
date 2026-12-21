@@ -145,8 +145,33 @@
   }
   function buy(plan, btn, entryAt, mattress) {
     if (!token) return openLogin({ kind: 'plan', plan: plan, entry_at: entryAt || null, mattress: mattress || false });
+    var ads = window.OpenAIAdsConsent, ref = ads && ads.readOppref();
+    if (!ref || !['day_4h','day_12h','assigned_6h','assigned_12h','opening_unlimited'].includes(plan) ||
+        typeof HTMLDialogElement === 'undefined') return checkout(plan, btn, entryAt, mattress);
+    var copy = {
+      zh: ['日票付款', '選填。我同意付款成功後將金額、幣別、付款時間、品牌頁、去重碼與廣告點擊識別碼提供給 OpenAI 衡量廣告成效。不含姓名、聯絡方式或訂單編號。點擊識別碼加密暫存，最長有效 24 小時。不勾選也能購買。', '取消', '繼續付款'],
+      en: ['Day pass payment', 'Optional. I agree to share the amount, currency, payment time, brand page, deduplication ID and ad click reference with OpenAI after payment for ad measurement. No name, contact details or order number. The click reference is encrypted and valid for up to 24 hours. You can pay without opting in.', 'Cancel', 'Continue to payment'],
+      ja: ['一日券のお支払い', '任意です。決済後、広告効果測定のため金額、通貨、決済時刻、ブランドページ、重複排除 ID と広告クリック参照を OpenAI に送信することに同意します。氏名、連絡先、注文番号は含みません。クリック参照は暗号化し、最長24時間有効です。未選択でも購入できます。', 'キャンセル', '支払いへ']
+    }[L];
+    var dlg = document.createElement('dialog');
+    dlg.setAttribute('aria-label', copy[0]);
+    dlg.style.maxWidth = 'min(90vw,26rem)';
+    dlg.innerHTML = '<form method="dialog"><strong></strong><p><label><input type="checkbox" autocomplete="off"> <span></span></label></p><button value="cancel"></button> <button value="pay"></button></form>';
+    $$('strong, span, button', dlg).forEach(function (el, i) { el.textContent = copy[i]; });
+    dlg.addEventListener('close', function () {
+      var allowed = $('input', dlg).checked && ref === ads.readOppref();
+      dlg.remove();
+      if (dlg.returnValue !== 'pay') return;
+      ads.clear();
+      checkout(plan, btn, entryAt, mattress, allowed ? ref : null);
+    });
+    document.body.appendChild(dlg);
+    dlg.showModal();
+  }
+  function checkout(plan, btn, entryAt, mattress, ref) {
     if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
     var body = { plan: plan, return_host: location.hostname, lang: L };
+    if (ref) { body.openai_ads_consent = true; body.openai_ads_oppref = ref; }
     if (entryAt) body.entry_at = entryAt;
     if (mattress) body.mattress = true;
     if (window.EmojiTrack) EmojiTrack.checkout({ brand: 'STAY', kind: 'plan', item: plan, value: assignedAmt(plan, entryAt ? new Date(entryAt) : new Date()) + (mattress ? 500 : 0) });

@@ -103,6 +103,8 @@ curl -H "Authorization: Bearer $ADMIN_API_KEY" https://www.emoji.tw/api/state
 ## 公開端點（免認證）
 
 ### GET /pixel.js
+三品牌的 ChatGPT 付費廣告落地頁另記錄 Google Maps 連結點擊，僅送至官網的 `POST /api/attribution/map`。與 Meta 設定無關。
+
 Meta Pixel 載入腳本（KK 12/7）。`META_PIXEL_ID` 有設時回 `fbq('init',…)`＋`PageView`，沒設回空殼；官網訂位頁與四個子品牌站固定引用。訂位成功時前端送 `Schedule`（帶 `event_id`），`POST /api/reservations` 伺服器端以 Conversions API 送同一個 `event_id`（需 `META_CAPI_TOKEN`，只送 SHA-256 雜湊後的 Email／手機），Meta 自動去重。
 
 ### POST /api/auth/admin/password
@@ -1001,8 +1003,13 @@ POS 庫存（`/pos/inventory`）。query `venue=`。回 `{ items[], recipes{菜�
 ### GET /api/admin/reservations
 訂位列表。query `from=YYYY-MM-DD`（預設台北今天）、`days`（1–60，預設 7）、`venue=`。回 `{ reservations[], buyouts[], from, days, pending, labels }`；`buyouts[]`＝同期間占用該品牌的包場與活動（每筆 `{ id, kind: buyout|event, venue, date, start, end, zone, place, title, org, contact, phone, email, attendees, requirements, status: approved|pending, paid, fee }`）。`kind=buyout`＝品牌站線上付費包場 `event_applications`（只含已通過或已付款待審的私人場）；`kind=event`＝公開已通過的場地申請，以及沒有申請單、依 `location` 歸到 CAFE／BAR／STAY 的活動（二樓／三樓／等等空間／Stay Square／約書旅／交誼廳／共享空間→STAY，在咖啡→CAFE，三點水→BAR；對不上場地字串的略過）。`venue` 依包場區域或活動場地歸品牌、03:00 前算前一營業日。品牌 POS 只看自己品牌的，唯讀（審核在 admin 活動申請）；每筆附 `venue`（08:00–16:59 歸 CAFE，其餘 BAR）與 `internal_note`（內部備註），品牌子帳號只看自己時段的。狀態：`new` 待確認、`confirmed` 已確認、`arrived` 已到、`no_show` 未到、`cancelled` 已取消。
 
+### POST /api/attribution/map
+三品牌官網上的 Google Maps 點擊。限同站來源、首次來源為 ChatGPT 付費廣告的訪客。無請求內容，回 204。僅按台北日期、品牌、活動累計點擊，不保存點擊者資料，不代表完成導航或到店。
+
 ### GET /api/agent/reservation-attribution
 廣告歸因唯讀統計（KK 12/7，給廣告日報排程）。認證：`Authorization: Bearer <ATTRIBUTION_API_KEY>`（唯讀金鑰，只開這支）或 `ADMIN_API_KEY`；其他一律 401。query `from`、`to`（`YYYY-MM-DD`，以訂位**送出時間**（台北）篩選，預設近 30 天）。回 `{ from, to, total, by_source[], visits[] }`：`by_source[]` 每筆 `{ source, medium, campaign, venue: CAFE|BAR, bookings, guests, arrived, no_show, cancelled }`，來源取自訂位 `source` 欄開頭的 `src:<source>|<medium>|<campaign>`（首次來源 cookie），沒有的歸 `direct`；`visits[]`＝同期間 `utm_hits` 帶 UTM 到訪數 `{ source, medium, campaign, hits }`。不回姓名、電話、Email。 另回 `bookings[]`（KK 12/8，四品牌全部預約，來自 `booking_attribution` 表）：每筆 `{ kind: table|hire|plan|lounge, brand: CAFE|BAR|STAY|REST|EMOJI, source, medium, campaign, bookings, paid, value_twd }`；`table`＝訂位（官網、品牌站 /book、App）、`hire`＝包場申請、`plan`＝等等空間方案結帳、`lounge`＝約書旅入場結帳，`paid`／`value_twd` 為已付款筆數與實收金額。
+
+另回 `chatgpt.maps[]`（brand、campaign、map_clicks，按點擊日期）與 `chatgpt.day_passes[]`（campaign、day_passes_paid、paid_twd、day_passes_used，按建立結帳日期）。日票限定首次來源 chatgpt／paid、已付款且仍有有效權益與未作廢訂單的單次票。櫃檯入場時間與會員卡掃碼合併計算，每張票至多一次。餐飲請查 `by_source[].arrived`，單位為訂位筆數。這些內部來源統計與廣告平台歸因期間不同，不可相加。
 
 ### POST /api/admin/reservations
 櫃檯登記訂位（電話／現場）。body 同 `POST /api/reservations`（`date`、`time`、`party_size`、`name`、`phone`、`email?`、`note?`）另可帶 `table_no?`、`internal_note?`（內部備註，200 字內，如招待、股東；只給店內看，不寄給客人、不回會員 App）；與客人自助訂位同一套時段與驗證，但 `email` 可留空、當天 30 分鐘內的時段也可登（客人剛打來說馬上到）。`lang` 固定 `zh`、`source` 固定 `pos`，狀態直接 `confirmed`，記 `handled_by`。有留 Email 才寄確認信。品牌子帳號只能登記自己店別時段（403）。回 `{ ok, id, request_id, venue, mailed }`（201）。
@@ -1231,6 +1238,8 @@ App 付款回跳確認。body `{ session_id }`；與 webhook（`checkout.session
 子品牌站（staysquare.emoji.tw）登入後的會員摘要。回 `{ name, email, active, plans: [{ plan, ends_at }], pending: [{ plan, ends_at }], promo_open }`；不含點數、活動與個資以外欄位。未登入 401，agent 金鑰 403。
 
 ### POST /api/me/plans/checkout
+等等空間單次票可自願勾選廣告衡量。僅同站、正式付款流程接受 `openai_ads_consent: true` 與原始 `openai_ads_oppref`。伺服器加密暫存點擊參照，有效 24 小時。每分鐘檢查付款、票券及未作廢訂單，成功送出後清除，逾期清除。失敗時隔五分鐘沿用同一去重碼及付款時間。金額以 TWD 最小單位傳給 OpenAI，不傳會員、聯絡資料、訂單、地圖或入場資訊。
+
 線上購買一般會籍。body：`{ plan: "day_4h" | "day_12h" | "month" | "quarter" | "year" | "year_promo", lang?, return_host? }`；`return_host` 為已知子品牌網域且在 `WEB_ORIGINS` 內（目前 `staysquare.emoji.tw`）時，付款完成／取消改回該站 `/{lang}?plan_paid=1&s=…`（`?plan_canceled=1`），回 `{ url }`（Stripe Checkout）。牌價：200／500／4,000／10,000／35,000；`year_promo`（開幕優惠，年會員價、會籍 18 個月）35,000，至 2026-12-31 止，逾期回 410。付款完成後導回會員 App `https://app.emoji.tw/?plan_paid=1&s=<session>`（取消：`?plan_canceled=1`），由 webhook 或 `/api/me/plans/verify` 建立 entitlement（`source: "stripe"`，以 session id 去重）**並寫入 POS 訂單**（`table_orders.payer.method=stripe`）：單日 4h／12h 再開等等空間「線上已付」入場單，月／季／年只入查單。會籍於首次進場啟用，7 天未進場自動起算。未設 Stripe 回 503。
 
 ### POST /api/me/plans/verify
