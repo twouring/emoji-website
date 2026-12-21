@@ -421,8 +421,16 @@ html,body{overflow-x:hidden}
 .ss-plan h4{font-size:1.25rem;font-weight:700;margin:0}
 .ss-plan--dark .ss-note{color:rgba(255,255,255,.82)}
 
-/* 方案：登入提示移到方案卡之後 */
-.ss-member--foot{margin:28px 0 0}
+/* 方案：登入提示置於方案卡之前，黃底粗框強調 */
+.ss-member--top{background:#FFDE34;border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);border-radius:16px;padding:20px 24px;margin:0 0 32px;gap:16px 24px}
+.ss-member--top p{font-size:18px;line-height:1.55;color:var(--ink)}
+.ss-member--top b{font-weight:900}
+.ss-member--top [data-sq-out]:first-child{flex:1 1 28em}
+.ss-member--top [data-sq-out]:first-child p::before{content:"";display:inline-block;width:.75em;height:.75em;margin-right:.45em;border-radius:3px;background:var(--ink);vertical-align:.05em}
+.ss-member--top .ss-btn--primary{min-height:52px;padding:0 28px;font-size:18px;background:var(--ink);border-color:var(--ink);color:#fff}
+.ss-member--top .ss-btn--primary:hover{background:var(--navy);border-color:var(--navy)}
+.ss-member--top .ss-btn--outline{border-color:var(--ink);color:var(--ink);background:#fff}
+@media (max-width:700px){.ss-member--top{padding:18px;box-shadow:4px 4px 0 var(--ink)}.ss-member--top .ss-member__acts,.ss-member--top .ss-btn--primary{width:100%}.ss-member--top .ss-btn--primary{justify-content:center}}
 
 /* 場地照片頁 /photos */
 .ss-photos__hero{padding:56px var(--pad) 32px}
