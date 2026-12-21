@@ -556,11 +556,12 @@
   const COMBO_SLOT = {
     en: { 主餐: 'Main', 飲品: 'Drink', 貝果: 'Bagel', 飯糰: 'Onigiri', 甜點: 'Dessert', 麵: 'Noodles' },
     ja: { 主餐: 'メイン', 飲品: 'ドリンク', 貝果: 'ベーグル', 飯糰: 'おにぎり', 甜點: 'デザート', 麵: '麺' },
+    ko: { 主餐: '메인', 飲品: '음료', 貝果: '베이글', 飯糰: '주먹밥', 甜點: '디저트', 麵: '면' },
   };
   const comboSlotLabel = (zh, lang) => (COMBO_SLOT[lang] && COMBO_SLOT[lang][zh]) || zh;
   function comboChoiceName(c, lang, items) {
-    if (isNoneChoice(c)) return lang === 'en' ? 'None' : lang === 'ja' ? 'なし' : NONE_CHOICE;
-    if (lang !== 'en' && lang !== 'ja') return c.zh;
+    if (isNoneChoice(c)) return lang === 'en' ? 'None' : lang === 'ja' ? 'なし' : lang === 'ko' ? '선택 안 함' : NONE_CHOICE;
+    if (lang !== 'en' && lang !== 'ja' && lang !== 'ko') return c.zh;
     const m = (items || []).find(x => (c.id && x.id === c.id) || x.zh === c.zh);
     return (m && m[lang]) || (lang === 'ja' && m && m.en) || c.zh;
   }
@@ -587,9 +588,9 @@
       (item.image ? '<img class="menu-item__img" src="' + esc(accelImage(item.image, 440)) + '" alt="' + esc(item.zh) + '" loading="lazy" decoding="async">' : '') +
       '<div class="menu-item__names">' +
       (item.series ? '<span class="menu-item__series">' + esc(item.series) + '</span>' : '') +
-      '<span class="menu-item__zh">' + esc(lang === 'en' && item.en ? item.en : lang === 'ja' && item.ja ? item.ja : item.zh) + '</span>' +
-      (lang === 'en' ? (item.en ? '<span class="menu-item__en">' + esc(item.zh) + '</span>' : '') : lang === 'ja' ? (item.ja ? '<span class="menu-item__en">' + esc(item.zh) + '</span>' : '') : (item.en ? '<span class="menu-item__en">' + esc(item.en) + '</span>' : '')) +
-      (function (n) { return n ? '<div class="menu-item__note">' + esc(n) + '</div>' : ''; })(lang === 'ja' && item.note_ja ? item.note_ja : lang === 'en' && item.note_en ? item.note_en : item.note) +
+      '<span class="menu-item__zh">' + esc((lang !== 'zh' && item[lang]) || item.zh) + '</span>' +
+      (lang !== 'zh' ? (item[lang] ? '<span class="menu-item__en">' + esc(item.zh) + '</span>' : '') : (item.en ? '<span class="menu-item__en">' + esc(item.en) + '</span>' : '')) +
+      (function (n) { return n ? '<div class="menu-item__note">' + esc(n) + '</div>' : ''; })((lang !== 'zh' && item['note_' + lang]) || item.note) +
       (item.cat === 'COMBO' && item.combo && item.combo.length ? '<div class="menu-item__note">' + item.combo.map(function (s) { return esc(comboSlotLabel(s.label, lang) + (lang === 'en' ? ': ' : '：') + s.choices.map(function (c) { var n = comboChoiceName(c, lang, ctxItems); return n + (c.add ? (lang === 'en' ? ' (+' + c.add + ')' : '（+' + c.add + '）') : ''); }).join(' / ')); }).join('<br>') + '</div>' : '') +
       '</div><div class="menu-item__price">' + priceHtml + '</div></li>';
   }
@@ -609,8 +610,8 @@
     if (!items || !items.length) return '<p class="menu-empty">' + esc(emptyText || '') + '</p>';
     let html = groupBy(items, 'venue').map(([venue, list]) => {
       const label = VENUE_LABEL[venue] || { zh: venue, en: '' };
-      const title = lang === 'en' ? label.en : label.zh;
-      const sub = lang === 'en' ? label.zh : label.en;
+      const title = lang === 'en' || lang === 'ko' ? (label[lang] || label.zh) : label.zh;
+      const sub = lang === 'en' || lang === 'ko' ? label.zh : label.en;
       return '<section class="menu-venue" id="menu-' + venue.toLowerCase() + '"><h2 class="menu-venue__title">' +
         esc(title) + '<span class="menu-venue__sub">' + esc(sub) + '</span></h2>' +
         groupBy(list.map(it => ({ ...it, _shown: shownCat(it) })), '_shown').map(([cat, l]) => renderGroup(cat, l, lang)).join('') + '</section>';
@@ -628,6 +629,7 @@
         zh: cafeServiceActive() ? '在咖啡內用：平日每人低消一杯飲料；週六日每人低消 NT$300；平日不限時、假日限時 2 小時；另加 10% 服務費（外帶不收）。' : '在咖啡內用：平日每人低消一杯飲料；週六日每人低消 NT$300。平日不限時、假日限時 2 小時。外帶不適用。',
         en: cafeServiceActive() ? 'For dine-in at cafe: one drink per person on weekdays; NT$300 minimum spend per person on Saturday and Sunday; no time limit on weekdays, 2 hours on Sat–Sun; plus a 10% service charge (not for takeaway).' : 'For dine-in at cafe: one drink per person on weekdays; NT$300 minimum spend per person on Saturday and Sunday. No time limit on weekdays; 2 hours on Sat–Sun. Not applicable to takeaway.',
         ja: cafeServiceActive() ? '在咖啡の店内利用は、平日お一人様1ドリンク、土日はお一人様 NT$300 の最低利用額。平日は時間制限なし、土日は2時間。サービス料 10% を別途頂戴します（お持ち帰りは除く）。' : '在咖啡の店内利用は、平日お一人様1ドリンク、土日はお一人様 NT$300 の最低利用額。平日は時間制限なし、土日は2時間。テイクアウトは対象外です。',
+        ko: cafeServiceActive() ? '매장 이용 시 평일에는 1인 1음료, 토·일요일에는 1인 최소 NT$300 주문이 필요합니다. 평일에는 시간제한이 없으며 주말에는 2시간으로 제한됩니다. 서비스 요금 10%가 추가됩니다 (포장 제외).' : '매장 이용 시 평일에는 1인 1음료, 토·일요일에는 1인 최소 NT$300 주문이 필요합니다. 평일에는 시간제한이 없으며 주말에는 2시간으로 제한됩니다. 포장에는 적용되지 않습니다.',
       };
       html += '<p class="menu-notice">' + esc(pick(C, lang)) + '</p>';
     }
