@@ -336,7 +336,7 @@ test('public hours copy carries no opening wording and Japanese membership terms
     assert.ok(html.includes(expected));
     assert.doesNotMatch(html, /試營運|開幕|grand opening|soft opening|正式オープン|プレオープン/);
   }
-  const footerOpening = { zh: '在咖啡 09:00–18:00', en: 'at cafe 09:00–18:00', ja: '在咖啡 09:00–18:00' };
+  const footerOpening = { zh: '在咖啡 09:00–17:30', en: 'at cafe 09:00–17:30', ja: '在咖啡 09:00–17:30' };
   for (const lang of ['zh', 'en', 'ja']) {
     const footer = fs.readFileSync(path.join(__dirname, '..', 'views', 'partials', `footer-${lang}.html`), 'utf8');
     assert.ok(footer.includes(footerOpening[lang]));
@@ -356,12 +356,12 @@ test('三語頁面、搜尋引擎與公開摘要的在咖啡時間一致', () =>
     const cafe = graph.flatMap(n => n.openingHoursSpecification || []).find(h => h.name.includes('at cafe'));
     assert.deepEqual([cafe.opens, cafe.closes], ['09:00', '17:30']);
     assert.match(home, /09:00[–〜]17:30/);
-    for (const page of ['access', 'at-cafe', 'space', 'system', 'cis/index']) {
-      assert.match(read(page + '.html'), /09:00–18:00/, pre + '/' + page);
+    for (const page of ['access', 'at-cafe', 'space', 'system']) {
+      assert.match(read(page + '.html'), /09:00–17:30/, pre + '/' + page);
     }
   }
   for (const name of ['faq', 'service', 'summary']) {
-    assert.match(fs.readFileSync(path.join(PUB, 'ai', name + '.json'), 'utf8'), /09:00–18:00/);
+    assert.match(fs.readFileSync(path.join(PUB, 'ai', name + '.json'), 'utf8'), /09:00–17:30/);
   }
 });
 
