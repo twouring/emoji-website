@@ -9,7 +9,7 @@
     'SALAD', 'BREAD', 'JAPANESE', 'TEATIME', 'DESSERT',   // 下午茶排在日式主食後面（12/2）
     'SERIES',   // 12/17：在咖啡 X Healing Forest 排在甜甜蛋糕後面
     'COLD_APP', 'HOT_APP', 'FRIED', 'GRILL', 'MAIN', 'SOUP',
-    'COFFEE', 'BEVERAGE', 'TEA',
+    'COFFEE', 'TEA', 'BEVERAGE',   // 12/21：在地台灣茶排在香香咖啡下面
     'KISSA',   // 12/17：在咖啡「喫茶時光」，排在泡泡飲上面
     'SPARKLING',
     'SAKE', 'LIQUEUR', 'WINE', 'BEER', 'BOTTLE', 'ALCOHOL',

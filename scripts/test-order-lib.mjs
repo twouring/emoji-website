@@ -117,7 +117,7 @@ test('12/17 只有皇家鮮奶茶、紅烏龍牛乳可選半糖／無糖', () =>
 
 test('12/17 喫茶時光漂浮飲：三款固定冰量、無溫度；漂浮冰紅茶可選半糖／無糖，其餘固定甜度', () => {
   const g = (zh, cat) => O.optionGroups({ venue: 'CAFE', cat, zh }, 'zh');
-  for (const [zh, cat] of [['漂浮海洋泡泡', 'SPARKLING'], ['漂浮海洋泡泡（冰）', 'SPARKLING'], ['戀愛漂浮', 'BEVERAGE'], ['終極版戀愛的感覺', 'BEVERAGE'], ['漂浮冰紅茶', 'TEA']]) {
+  for (const [zh, cat] of [['漂浮海洋泡泡', 'SPARKLING'], ['戀愛漂浮', 'BEVERAGE'], ['終極版戀愛的感覺', 'BEVERAGE'], ['漂浮冰紅茶', 'TEA']]) {
     const gs = g(zh, cat);
     assert.ok(!gs.some(x => x.key === 'temperature'), zh);
     const ice = gs.find(x => x.key === 'ice');
@@ -134,18 +134,14 @@ test('12/17 喫茶時光漂浮飲：三款固定冰量、無溫度；漂浮冰�
   assert.equal(O.optionGroups({ venue: 'CAFE', cat: 'SPARKLING', zh: '漂浮海洋泡泡' }, 'en').find(x => x.key === 'ice').choices.join('|'), 'Fixed ice');
 });
 
-test('12/21 只能冰的飲品改名加「（冰）」後仍只能冰；戀愛的感覺加購鮮奶油接在冰塊後', () => {
-  const g = (zh, cat, extra = {}) => O.optionGroups({ venue: 'CAFE', cat, zh, ...extra }, 'zh');
-  for (const [zh, cat] of [['西西里咖啡（冰）', 'COFFEE'], ['柚子美式（冰）', 'COFFEE'], ['戀愛的感覺（冰）', 'BEVERAGE'], ['柚子泡泡（冰）', 'SPARKLING'], ['莓果泡泡（冰）', 'SPARKLING'], ['鳳梨泡泡（冰）', 'SPARKLING']]) {
-    const gs = g(zh, cat);
-    assert.ok(!gs.some(x => x.key === 'temperature'), zh);
-    assert.equal(gs.find(x => x.key === 'ice').choices.join('|'), '正常冰|少冰', zh);
-  }
-  assert.equal(g('漂浮海洋泡泡（冰）', 'SPARKLING').find(x => x.key === 'ice').choices.join('|'), '固定冰量');
+test('12/21 戀愛的感覺加購鮮奶油：只能冰，加購接在冰塊與甜度後面', () => {
+  const g = (zh, cat) => O.optionGroups({ venue: 'CAFE', cat, zh }, 'zh');
+  const gs = g('戀愛的感覺', 'BEVERAGE');
+  assert.ok(!gs.some(x => x.key === 'temperature'));
+  assert.equal(gs.find(x => x.key === 'ice').choices.join('|'), '正常冰|少冰');
   const ML = globalThis.MenuLib;
   if (ML && ML.normalizeItem) {
-    const it = ML.normalizeItem({ venue: 'CAFE', cat: 'BEVERAGE', zh: '戀愛的感覺（冰）', price: 190, options_text: '加購：不加、鮮奶油+20' });
-    const keys = O.optionGroups(it, 'zh').map(x => x.key).join('|');
-    assert.match(keys, /^ice\|sugar\|x0$/);
+    const it = ML.normalizeItem({ venue: 'CAFE', cat: 'BEVERAGE', zh: '戀愛的感覺', price: 190, options_text: '加購：不加、鮮奶油+20' });
+    assert.match(O.optionGroups(it, 'zh').map(x => x.key).join('|'), /^ice\|sugar\|x0$/);
   }
 });

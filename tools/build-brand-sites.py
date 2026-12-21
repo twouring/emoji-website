@@ -330,8 +330,8 @@ ATC_COFFEE = [
     (150, ('美式咖啡', 'Americano', 'アメリカーノ'), ('濃縮加水，乾淨俐落。套餐內含。', 'Espresso and water, clean finish. Included in every set.', 'エスプレッソと水、すっきり。セットに含まれます。')),
     (180, ('拿鐵咖啡', 'Latte', 'カフェラテ'), ('濃縮、牛奶、奶泡。套餐換拿鐵 +30。', 'Espresso, milk, foam. +30 in a set.', 'エスプレッソ、ミルク、フォーム。セットでは +30。')),
     (190, ('黑糖拿鐵', 'Brown Sugar Latte', '黒糖ラテ'), ('黑糖焦香配濃縮與鮮奶。', 'Caramelized brown sugar with espresso and milk.', '黒糖の香ばしさにエスプレッソとミルク。')),
-    (180, ('西西里咖啡（冰）', 'Sicilian Coffee (Iced)', 'シチリアコーヒー（アイス）'), ('濃縮、檸檬、氣泡水，酸甜清爽。', 'Espresso, lemon and sparkling water; bright and tart.', 'エスプレッソ、レモン、炭酸水。甘酸っぱく爽やか。')),
-    (180, ('柚子美式（冰）', 'Yuzu Americano (Iced)', '柚子アメリカーノ（アイス）'), ('柚子果漿加美式，微酸回甘。', 'Yuzu purée with Americano; lightly tart.', '柚子ピューレとアメリカーノ。ほのかな酸味。')),
+    (180, ('西西里咖啡', 'Sicilian Coffee', 'シチリアコーヒー'), ('濃縮、檸檬、氣泡水，酸甜清爽。', 'Espresso, lemon and sparkling water; bright and tart.', 'エスプレッソ、レモン、炭酸水。甘酸っぱく爽やか。')),
+    (180, ('柚子美式', 'Yuzu Americano', '柚子アメリカーノ'), ('柚子果漿加美式，微酸回甘。', 'Yuzu purée with Americano; lightly tart.', '柚子ピューレとアメリカーノ。ほのかな酸味。')),
 ]
 
 
