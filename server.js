@@ -75,6 +75,7 @@ const { PLAN_PRICE_TWD, SALE_PLANS, RESIDENT_TERM_MONTHS, planIsForSale } = requ
 const { ASSIGNED_SEATS, ASSIGNED_PLANS, ASSIGNED_PEAK_TWD, OCCUPY_SQL, WALKIN_SQL, assignedPrice, assignedWindow, parseEntryAt, assertAssignedEntry, isPeakEntry, posAssignedItemId, isAssignedMenuItem } = require('./lib/assigned');
 const { FEATURED_ID, eventPage, featuredEvent } = require('./lib/event-page');
 const { sendPage, layoutMiddleware, composeEventMeta, resolvePublicHtml } = require('./lib/layout');
+const ai = require('./lib/ai-referrals');
 const bookingAttr = require('./lib/booking-attribution');  // 預約歸因（KK 12/8）：四品牌所有預約管道的來源與付款
 const { SPACE_SEED, missingSpaceSeedKeys } = require('./lib/space-content');
 const publicRender = require('./lib/public-render');
@@ -1007,6 +1008,7 @@ async function migrate() {
   await q(`CREATE INDEX IF NOT EXISTS dining_reservations_created_idx ON dining_reservations(created_at DESC)`);
   // 預約歸因（KK 12/8）：訂位／包場／方案／入場一張表，記首次來源 cookie 與付款完成時間（lib/booking-attribution.js）
   await q(bookingAttr.SCHEMA_SQL);
+  await q(ai.SCHEMA_SQL);
   await q(`CREATE INDEX IF NOT EXISTS booking_attribution_created_idx ON booking_attribution(created_at DESC)`);
   // 訂位後台：客人 Email（寄確認信）、排桌、店內備註、處理人；狀態多 arrived（舊庫改 CHECK）
   await q(`ALTER TABLE dining_reservations ADD COLUMN IF NOT EXISTS email TEXT NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS table_no TEXT NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS staff_note TEXT NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS handled_by TEXT NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now()`);
@@ -1969,10 +1971,27 @@ const srcOf = req => {
   const v = (req.headers.cookie || '').split(';').map(s => s.trim()).find(s => s.startsWith('src='))?.slice(4) || '';
   try { return decodeURIComponent(v).slice(0, 130); } catch { return ''; }
 };
+// 只對有來源的公開頁歸因。首次來源保留 30 天，最近一次可識別來源只存 AI 類別。
+const paymentSrc = req => ai.firstAI(srcOf(req)) ? undefined : srcOf(req) || undefined;
 app.use((req, res, next) => {
+  const entry = !ADMIN_MODE && ai.referral(req);
+  if (entry) {
+    const options = { maxAge: 30 * 86400e3, httpOnly: true, sameSite: 'lax', secure: SITE_BASE.startsWith('https://'), domain: srcCookieDomain(req), path: '/' };
+    if (!srcOf(req)) res.cookie('src', entry.engine + '|ai_referral|', options);
+    res.cookie('latest_ai', entry.engine, options);
+    res.locals.aiEntry = true;
+    // 語言轉址只在最後一頁計數。
+    res.once('finish', () => {
+      if (res.statusCode === 200 && pool && dbReady)
+        ai.count(q, entry.brand, entry.engine).catch(e => console.error('[ai-referral]', e.message));
+    });
+    return next();
+  }
   const source = req.method === 'GET' ? utmPart(req.query.utm_source) : '';
   if (!source) return next();
+  if (req.headers.cookie?.includes('latest_ai=')) res.clearCookie('latest_ai', { domain: srcCookieDomain(req), path: '/' });
   const medium = utmPart(req.query.utm_medium), campaign = utmPart(req.query.utm_campaign);
+  if (medium === 'ai_referral') return next(); // 保留給已驗證分類的站內統計
   if (pool && dbReady) q(`INSERT INTO utm_hits (day,source,medium,campaign,hits) VALUES ((now() AT TIME ZONE 'Asia/Taipei')::date,$1,$2,$3,1)
     ON CONFLICT (day,source,medium,campaign) DO UPDATE SET hits=utm_hits.hits+1`, [source, medium, campaign]).catch(e => console.error('[utm]', e.message));
   if (!srcOf(req)) res.cookie('src', [source, medium, campaign].join('|'), { maxAge: 30 * 86400e3, httpOnly: true, sameSite: 'lax', secure: SITE_BASE.startsWith('https://'), path: '/', domain: srcCookieDomain(req) });
@@ -2040,22 +2059,23 @@ app.use((req, res, next) => {
     publicPageCache(req, res);
     return res.sendFile(path.join(PUB, 'brand-sites', 'stay-square-departure.html'));
   }
+  const querySuffix = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
   const staySub = slug === 'stay-square' && /^(?:\/(en|ja))?\/(about|spaces|membership|venue|photos|access)\/?$/.exec(req.path);
   if (staySub && staySub[2] === 'photos') {  // 場地照片頁 /photos（依區域分頁，tools/build-stay-photos.py 產生）
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();
     const lang = staySub[1] || 'zh', wanted = (lang === 'zh' ? '' : '/' + lang) + '/photos';
-    if (req.path !== wanted) return res.redirect(301, wanted);
+    if (req.path !== wanted) return res.redirect(301, wanted + querySuffix);
     publicPageCache(req, res);
     return sendPage(res, path.join(PUB, 'brand-sites', lang === 'zh' ? '' : lang, 'stay-square-photos-cis.html'), '/' + slug, html => html);
   }
   if (staySub && staySub[2] !== 'venue') {  // KK 11/17 改一頁式：舊子頁 301 到首頁對應錨點
     const lang = staySub[1] || 'zh', sub = staySub[2];
-    return res.redirect(301, (lang === 'zh' ? '/' : '/' + lang) + '#' + sub);
+    return res.redirect(301, (lang === 'zh' ? '/' : '/' + lang) + querySuffix + '#' + sub);
   }
   if (staySub) {  // KK 11/29：包場獨立頁 /venue、/en/venue、/ja/venue
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();
     const lang = staySub[1] || 'zh', wanted = (lang === 'zh' ? '' : '/' + lang) + '/venue';
-    if (req.path !== wanted) return res.redirect(301, wanted);
+    if (req.path !== wanted) return res.redirect(301, wanted + querySuffix);
     // Approved CIS redesign is served in all three locales.
     const file = path.join(PUB, 'brand-sites', lang === 'zh' ? '' : lang, 'stay-square-venue-cis.html');
     return publicSnapshot().then(snapshot => { publicPageCache(req, res); sendPage(res, file, '/' + slug, html => publicRender.renderSpace(html, snapshot, lang, slug)); }, next);
@@ -2065,7 +2085,7 @@ app.use((req, res, next) => {
   if (bookM && bookM[1] === 'ko' && slug !== 'at-cafe') return next();
   if (bookM && (req.method === 'GET' || req.method === 'HEAD')) {
     const lang = bookM[1] || 'zh', wanted = (lang === 'zh' ? '' : '/' + lang) + '/book';
-    if (req.path !== wanted) return res.redirect(302, wanted + (req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : ''));
+    if (req.path !== wanted) return res.redirect(302, wanted + querySuffix);
     publicPageCache(req, res);
     return sendPage(res, path.join(PUB, 'brand-sites', lang === 'zh' ? '' : lang, slug + '-book.html'), '/' + slug + '/book', html => withOpenAiAdsConsent(html, slug));
   }
@@ -2074,7 +2094,7 @@ app.use((req, res, next) => {
   if (langM) {
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();
     const lang = langM[1] || 'zh';
-    if (langM[1] && req.path !== '/' + langM[1]) return res.redirect(301, '/' + langM[1]);
+    if (langM[1] && req.path !== '/' + langM[1]) return res.redirect(301, '/' + langM[1] + querySuffix);
     // Approved CIS redesign is served in all three locales.
     const file = slug === 'stay-square'
       ? path.join(PUB, 'brand-sites', lang === 'zh' ? '' : lang, 'stay-square-cis.html')
@@ -2570,6 +2590,13 @@ app.get('/pixel.js', (req, res) => {
 });
 // 僅存每日加總。地圖連結點擊不代表已導航或到店，不傳送給廣告平台。
 app.post('/api/attribution/map', requireDb, wrap(async (req, res) => {
+  const engine = ai.firstAI(srcOf(req));
+  const site = ai.brands.get(req.hostname);
+  if (engine && site && req.headers.origin === 'https://' + req.hostname) {
+    await ai.count(q, site, engine, true);
+    return res.sendStatus(204);
+  }
+  if (req.query.referral) return res.sendStatus(204);
   const brand = bookingAttr.mapBrand(req.hostname, req.headers.origin, srcOf(req));
   if (brand) await q(`INSERT INTO chatgpt_map_clicks(day,brand,campaign,clicks)
     VALUES ((now() AT TIME ZONE 'Asia/Taipei')::date,$1,$2,1)
@@ -2590,11 +2617,14 @@ app.get('/api/agent/reservation-attribution', requireDb, wrap(async (req, res) =
     WHERE deleted_at IS NULL AND (created_at AT TIME ZONE 'Asia/Taipei')::date BETWEEN $1::date AND $2::date`, [from, to])).rows;
   const visits = (await q(`SELECT source,medium,campaign,sum(hits)::int AS hits FROM utm_hits WHERE day BETWEEN $1::date AND $2::date GROUP BY 1,2,3 ORDER BY 4 DESC`, [from, to])).rows;
   // 四品牌全部預約（訂位、包場、方案、入場；KK 12/8）：依類型／品牌／來源彙總，含已付款筆數與金額
-  const booked = (await q(`SELECT kind,brand,source,medium,campaign,value_twd,paid_at FROM booking_attribution
+  const booked = (await q(`SELECT kind,brand,source,medium,campaign,value_twd,paid_at,latest_ai FROM booking_attribution
     WHERE (created_at AT TIME ZONE 'Asia/Taipei')::date BETWEEN $1::date AND $2::date`, [from, to])).rows;
   res.set('Cache-Control', 'no-store');
   const chatgpt = await bookingAttr.chatgptOutcomes(q, from, to);
-  res.json({ from, to, total: rows.length, by_source: metaPixel.summarize(rows, tableOrders.reservationVenue), visits, bookings: bookingAttr.summarize(booked), chatgpt });
+  const ai_referrals = await ai.report(q, from, to, bookingAttr);
+  const ai_latest = bookingAttr.summarize(booked.filter(r => r.latest_ai).map(r =>
+    ({...r, source:r.latest_ai, medium:'ai_referral', campaign:''})));
+  res.json({ ai_referrals, ai_latest, from, to, total: rows.length, by_source: metaPixel.summarize(rows, tableOrders.reservationVenue), visits, bookings: bookingAttr.summarize(booked), chatgpt });
 }));
 /* 訂位編號 MMDD-NN（當天第 NN 筆，電話裡好報）：同一天先算已有幾筆再 +1，撞號（並發）就往後挪再試 */
 async function insertWithRequestId(run) {
@@ -3713,7 +3743,7 @@ app.post('/api/event-applications/:id/deposit/checkout', auth, requireDb, wrap(a
     line_items: [{ price_data: { currency: 'twd', product_data: { name: `${a.zone ? (venueFees.hireZone(a.zone)?.brand || '言文字') + (a.addons ? '包場費用' : '包場場地費') : a.visibility === 'private' ? '言文字包場活動場地費' : '言文字場地茶飲費'}｜${a.title}`.slice(0, 250) }, unit_amount: a.deposit_twd * 100 }, quantity: 1 }],
     success_url: appPaidUrl(req.body, 'deposit_paid={CHECKOUT_SESSION_ID}'),
     cancel_url: brandReturnBase(req.body) ? `${brandReturnBase(req.body)}?deposit_canceled=1` : `${SITE_BASE}${base}/events?apply=1`,
-    metadata: { kind: 'application-deposit', application_id: a.id, user_id: req.auth.sub, src: srcOf(req) || undefined },
+    metadata: { kind: 'application-deposit', application_id: a.id, user_id: req.auth.sub, src: paymentSrc(req) },
   });
   res.json({ url: session.url });
 }));
@@ -5327,6 +5357,8 @@ app.get('/api/admin/ig/status', auth, adminOnly, requireDb, wrap(async (_req, re
     assets: assetStats,
     banned: igPublisher.bannedList(),
     next: nextUp, errors, stale, recentPublished, utm,
+    aiReferrals: await ai.report(q, new Date(Date.now() - 29 * 86400e3).toLocaleDateString('en-CA', {timeZone:'Asia/Taipei'}),
+      new Date().toLocaleDateString('en-CA', {timeZone:'Asia/Taipei'}), bookingAttr),
   });
 }));
 
@@ -6595,7 +6627,7 @@ app.post('/api/me/plans/checkout', auth, requireDb, wrap(async (req, res) => {
   if (!SALE_PLANS.includes(plan)) return res.status(FLOOR_PLANS.includes(plan) ? 410 : 400).json({ error: FLOOR_PLANS.includes(plan) ? '這個方案已停售，請改選目前可購買方案。' : '未知方案。' });
   if (!planIsForSale(plan)) return res.status(410).json({ error: '此特別方案的申購期間已結束。' });
   const user = (await q(`SELECT email FROM users WHERE id=$1`, [req.auth.sub])).rows[0];
-  const meta = { kind: 'plan', plan, user_id: req.auth.sub, src: srcOf(req) || undefined };
+  const meta = { kind: 'plan', plan, user_id: req.auth.sub, src: paymentSrc(req) };
   if (plan === 'resident') {
     // 已有進行中的進駐訂閱就不再開第二張
     const live = (await q(`SELECT 1 FROM entitlements WHERE user_id=$1 AND plan='resident' AND ends_at>now() LIMIT 1`, [req.auth.sub])).rows[0];
@@ -6632,7 +6664,7 @@ app.post('/api/me/plans/checkout', auth, requireDb, wrap(async (req, res) => {
           : plan.startsWith('assigned_') ? '指定席單次票，含同時段公共區與個人席。金額依首次入場時間（尖峰＝週五 18:00 至週六結束）。共 10 席。'
           : plan.startsWith('day_') ? '等等空間自由席單次票，首次進場啟用' : '會員可使用等等空間公共區、電話亭與自助吧（會議室另外租借）';
   let unitAmount = PLAN_PRICE_TWD[plan] * 100;
-  const metaOne = { kind: 'plan', plan, user_id: req.auth.sub, src: srcOf(req) || undefined };
+  const metaOne = { kind: 'plan', plan, user_id: req.auth.sub, src: paymentSrc(req) };
   if (ASSIGNED_PLANS.includes(plan)) {
     const entryAt = parseEntryAt(req.body?.entry_at);
     assertAssignedEntry(plan, entryAt);
@@ -6935,7 +6967,7 @@ async function publicSnapshot() {
 }
 // 匿名公開頁可被瀏覽器／代理短暫快取；帶 utm_source 的請求會種 cookie，維持 no-store
 function publicPageCache(req, res) {
-  res.set('Cache-Control', req.query.utm_source ? 'no-store' : 'public, max-age=60, stale-while-revalidate=600');
+  res.set('Cache-Control', (req.query.utm_source || res.locals.aiEntry) ? 'no-store' : 'public, max-age=60, stale-while-revalidate=600');
 }
 const langOfPath = p => /^\/(en|ja)(?:\/|$)/.exec(p)?.[1] || 'zh';
 app.get(['/', '/en', '/ja', '/en/', '/ja/', '/events', '/en/events', '/ja/events'], wrap(async (req,res) => {
@@ -6946,7 +6978,8 @@ app.get(['/', '/en', '/ja', '/en/', '/ja/', '/events', '/en/events', '/ja/events
   publicPageCache(req, res);
   sendPage(res,file,req.path,html => {
     html = featuredEvent(html,event,req.path);
-    return isEvents ? html : publicRender.renderHome(html, snapshot, langOfPath(req.path));
+    return isEvents ? html : publicRender.renderHome(html, snapshot, langOfPath(req.path))
+      .replace('</body>', () => '<script>' + bookingAttr.MAP_CLICK_JS + '</script></body>');
   });
 }));
 // 空間與子品牌頁：空間文案、CMS 圖片、菜單皆伺服器端渲染（at-cafe／3am 另附餐廳菜單 JSON-LD）

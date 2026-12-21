@@ -361,3 +361,44 @@ test('在咖啡官網六分類獨立於 POS、依上架狀態與原價顯示，�
   assert.equal(schema.hasMenu.hasMenuSection.reduce((n,x) => n+x.hasMenuItem.length,0), 10);
   assert.equal(JSON.stringify(items), original);
 });
+
+test('AI 轉介跨品牌保留首次來源，最近轉介獨立且不快取，不保存對話網址', async t => {
+  const get = await server(t);
+  const host = 'atcafe.emoji.tw';
+  const r = await get('/en', {host, referer:'https://chatgpt.com/c/private-chat'});
+  assert.equal(r.status,200);
+  assert.equal(r.headers.get('cache-control'),'no-store');
+  const cookies = r.headers.get('set-cookie').join(' ');
+  assert.match(cookies,/src=chatgpt%7Cai_referral%7C; Max-Age=2592000; Domain=.emoji.tw/);
+  assert.match(cookies,/latest_ai=chatgpt/);
+  assert.doesNotMatch(cookies,/private-chat/);
+  const revisit = await get('/ja?utm_source=perplexity.ai',{host:'3am.emoji.tw',cookie:'src=chatgpt%7Cpaid%7Cfirst'});
+  assert.match(revisit.headers.get('set-cookie').join(' '),/latest_ai=perplexity/);
+  assert.doesNotMatch(revisit.headers.get('set-cookie').join(' '),/src=/);
+  const paid = await get('/en?utm_source=chatgpt&utm_medium=paid&utm_campaign=abc',{host,cookie:'latest_ai=chatgpt',referer:'https://chatgpt.com/'});
+  assert.match(paid.headers.get('set-cookie').join(' '),/src=chatgpt%7Cpaid%7Cabc/);
+  assert.doesNotMatch(paid.headers.get('set-cookie').join(' '),/latest_ai=chatgpt/);
+  const slash = await get('/en/?utm_source=chatgpt.com',{host});
+  assert.equal(slash.headers.get('location'),'/en?utm_source=chatgpt.com');
+  const hub = await get('/en/');
+  assert.match(hub.body,/attribution\/map\?referral=1/);
+  const crawler = await get('/',{host,'user-agent':'OAI-SearchBot','accept-language':'en-US'});
+  assert.equal(crawler.status,200);
+  assert.match(crawler.body,/平日不限時/);
+});
+
+test('三語自由席票價跟結帳一致，活動按台北時間分兩次下架', () => {
+  const {PLAN_PRICE_TWD: price} = require('../lib/plans');
+  for (const lang of ['zh','en','ja']) {
+    const h = read('public/brand-sites/'+(lang==='zh'?'':lang+'/')+'stay-square-cis.html');
+    const faq = h.split('id="faq"')[1].split('</section>')[0];
+    for (const id of ['day_4h','day_12h']) assert.ok(faq.includes('NT$'+price[id]));
+    assert.doesNotMatch(faq,/NT\$200 covers|NT\$200で4時間/);
+    const render = d => R.renderSpace(h,SNAP,lang,'stay-square',new Date(d));
+    assert.match(render('2026-12-31T15:59:59Z'),/ss-opening__offer--day/);
+    const jan = render('2026-12-31T16:00:00Z');
+    assert.doesNotMatch(jan,/ss-opening__offer--day/);
+    assert.match(jan,/ss-opening__offer--found/);
+    assert.doesNotMatch(render('2027-01-31T16:00:00Z'),/id="opening-season"/);
+  }
+});

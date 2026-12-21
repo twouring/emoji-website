@@ -213,6 +213,10 @@ def visit(hours_rows, slug):
     small = t('台北車站站前地下街 Z10 出口斜對面；捷運、台鐵、高鐵都在步行範圍內。',
               'Diagonally across from Exit Z10 of the Taipei Main Station underground mall; MRT, TRA and HSR are all within walking distance.',
               '台北駅地下街 Z10 出口の斜め向かい。MRT、台鉄、高鉄はいずれも徒歩圏内です。')
+    if slug in ('at-cafe', '3am'):
+        small = t('重慶南路一段 11 號，兩家店共用入口。白天是在咖啡，晚上六點起是三點水。',
+                  'Look for No. 11 on Chongqing South Road. The same entrance leads to at cafe by day and 3AM from 6 pm.',
+                  '重慶南路一段11号が目印です。入口は共通で、昼は在咖啡、18時からは三點水です。')
     return f'''<section class="bs-alt" id="visit" aria-labelledby="visit-h"><div class="wrap">
   <div class="bs-sec__head">{sec_h2('visit-h', '怎麼來', 'Visit', 'アクセス')}<p>{e(near)}</p></div>
   <div class="bs-visit">
@@ -407,18 +411,18 @@ def page_cafe():
     reserve = book_url(s) + '#table'
     book = t('訂位', 'Book a table', '予約する')
     desc = t(f'在咖啡（at cafe）是台北車站旁的早午餐與咖啡店：早午餐套餐 NT$200–400、美式 NT$160、拿鐵 NT$180。每日 {ATC_OPEN}–{ATC_CLOSE}（餐點最後點餐 17:00、飲品最後點餐 17:30），重慶南路一段 11 號、站前地下街 Z10 出口斜對面。平日內用低消一杯飲料；可外帶。',
-             f'at cafe is a brunch and coffee spot by Taipei Main Station: brunch sets NT$200–400, Americano NT$160, latte NT$180. Open daily {ATC_OPEN}–{ATC_CLOSE} (food last order 17:00, drinks 17:30) at No. 11, Sec. 1, Chongqing S. Rd, across from Exit Z10. Dine-in: one drink per person on weekdays. Takeaway available.',
+             f'at cafe is a laptop-friendly brunch café by Taipei Main Station with Wi-Fi, power outlets and no weekday time limit. Prices include brunch sets NT$200–400, Americano NT$160, latte NT$180. Open daily {ATC_OPEN}–{ATC_CLOSE} (food last order 17:00, drinks 17:30) at No. 11, Sec. 1, Chongqing S. Rd, across from Exit Z10. Dine-in: one drink per person on weekdays. Takeaway available.',
              f'在咖啡（at cafe）は台北駅そばのブランチとコーヒーの店。ブランチセット NT$200–400、アメリカーノ NT$160、カフェラテ NT$180。毎日 {ATC_OPEN}–{ATC_CLOSE}（フードのラストオーダー17:00、ドリンク17:30）、重慶南路一段11号・駅前地下街 Z10 出口の斜め向かい。店内利用は平日お一人様1ドリンク。テイクアウト可。')
     faqs = atc_faq_items()
-    out = head(s, t('在咖啡 at cafe｜台北車站早午餐與咖啡・Z10 出口斜對面',
-                    'at cafe | Brunch & coffee by Taipei Main Station (Exit Z10)',
-                    '在咖啡 at cafe｜台北駅のブランチとコーヒー・Z10 出口の斜め向かい'), desc, ld_override=atc_jsonld(faqs, desc))
+    out = head(s, t('在咖啡 at cafe｜台北車站 Z10 早午餐、插座與 Wi-Fi・平日不限時',
+                    'at cafe 在咖啡 | Laptop-friendly brunch café near Taipei Main Station, Exit Z10',
+                    '在咖啡 at cafe｜台北駅Z10の電源カフェ・ブランチとWi-Fi・平日時間制限なし'), desc, ld_override=atc_jsonld(faqs, desc))
     out += header(s, [(t('商業午餐', 'Lunch', 'ランチ'), '#brunch'), (t('咖啡', 'Coffee', 'コーヒー'), '#coffee'), (t('空間', 'The room', '店内'), '#room'),
                       (t('菜單', 'Menu', 'メニュー'), '#menu'), (t('怎麼來', 'Visit', 'アクセス'), '#visit'), (book, reserve)])
 
-    lede = t('早上九點開門。<span class="nb">一份早午餐、一杯咖啡，</span><span class="nb">坐下來慢慢吃，或拿了就走。</span>',
-             'Open at nine. A plate of brunch and a cup of coffee: sit down and take your time, or grab it and go.',
-             '朝9時オープン。ブランチとコーヒーを一杯。ゆっくり座っても、持ち帰っても。')
+    lede = t('台北車站 Z10 出口斜對面，進門就能吃早午餐。帶筆電來有 Wi-Fi 和插座，平日每人一杯飲料，不限時。',
+             'Across from Exit Z10. Bring your laptop for brunch, Wi-Fi and power outlets. On weekdays, order one drink per person and stay until closing.',
+             '台北駅Z10出口の斜め向かい。電源とWi-Fiがあり、パソコンも使えます。平日はお一人様ドリンク1杯で時間制限なし。')
     hero_facts = [(f'{ATC_OPEN}–{ATC_CLOSE}', t('每日・餐點最後點餐 17:00／飲品 17:30', 'Daily · food last order 17:00 / drinks 17:30', '毎日・フードLO 17:00／ドリンク17:30')),
                   ('NT$200+', t('早午餐套餐含飲品', 'Brunch set with a drink', 'ドリンク付きブランチセット')),
                   ('NT$160', t('美式咖啡', 'Americano', 'アメリカーノ'))]
@@ -626,7 +630,7 @@ def page_3am():
       <p class="bs-hero__lede">{t('車站旁的日式餐酒館。晚餐、宵夜，或是下班後想好好吃一頓飯，都歡迎您來。我們以<span class="tam-keep">日式料理</span>為主，也備有清酒與梅酒，每天營業到凌晨三點。', 'A Japanese bistro by the station. Whether it is dinner, a late-night bite or a proper meal after work, you are welcome here. We serve Japanese-style dishes with sake and umeshu, open every day until 3 a.m.', '駅そばの和のビストロ。夕食にも夜食にも、仕事帰りにしっかり食べたい夜にも、どうぞお越しください。和の料理を中心に、日本酒や梅酒もご用意しています。毎日深夜3時まで営業しています。')}</p>
       <div class="bs-hero__actions"><a class="bs-btn cis-cta" href="{reserve}">{t('線上訂位', 'Book a table', 'オンライン予約')}</a><a class="bs-text-link" href="#menu">{t('看菜單與價格', 'See menu and prices', 'メニューと価格を見る')}</a></div>
     </div>
-    <p class="bs-hero__meta"><b>18:00–03:00</b><span>{t('每天 · 台北車站 Z10 出口斜對面', 'Daily · across from Exit Z10', '毎日 · Z10出口の斜め向かい')}</span></p>
+    <p class="bs-hero__meta"><b>18:00–03:00</b><span>{t('每天 · Z10 斜對面 · 餐點至 02:00，飲品至 02:30', 'Daily · Exit Z10 · Food until 02:00, drinks until 02:30', '毎日 · Z10出口 · 料理は翌2時、ドリンクは2時半まで')}</span></p>
   </div>
 </section>
 
@@ -686,7 +690,9 @@ def page_3am():
           (t('最後點餐', 'Last orders', 'ラストオーダー'), t('餐點 02:00、飲品 02:30', 'Food 02:00, drinks 02:30', 'お料理 02:00、お飲み物 02:30')),
           (t('酒類', 'Alcohol', 'アルコール'), t('未滿十八歲請勿飲酒；飲酒後請勿開車', 'Please no alcohol under 18, and no driving after drinking', '18 歳未満の方の飲酒、飲酒後の運転はご遠慮ください')),
           (t('結帳', 'Payment', 'お会計'), t('用餐後，請到櫃檯結帳', 'Please pay at the counter after your meal', 'お食事の後、カウンターでお会計をお願いします'))])}
-  {faq([(t('需要會員嗎？', 'Do I need a membership?', '会員でないと入れませんか？'),
+  {faq([(t('台北車站附近午夜後還能吃日式料理嗎？', 'Where can I eat after midnight near Taipei Main Station?', '台北駅の近くで深夜0時を過ぎても和食を注文できますか？'),
+         t('可以。從 Z10 出口斜對面進門就是三點水。每天 18:00 開門，餐點最後點餐 02:00，飲品 02:30，凌晨 03:00 打烊。', '3AM serves Japanese food across from Exit Z10. We open daily at 6 pm. Last orders are 2 am for food and 2:30 am for drinks. We close at 3 am.', 'はい。Z10出口の斜め向かいにある三點水は毎日18時に開店。料理は翌2時、ドリンクは2時半がラストオーダーで、3時に閉店します。')),
+        (t('需要會員嗎？', 'Do I need a membership?', '会員でないと入れませんか？'),
          t('不需要。任何人都可以直接來用餐。', 'No. Everyone is welcome to come in and dine.', 'いいえ。どなたでもそのままご来店いただけます。')),
         (t('一個人可以來嗎？', 'Can I come alone?', 'ひとりでも大丈夫ですか？'),
          t('當然可以。店內有小桌，一個人也能安心用餐。', 'Of course. We have small tables where you can dine comfortably on your own.', 'もちろんです。小さなテーブルがありますので、おひとりでもゆっくりお食事いただけます。')),
@@ -1618,6 +1624,9 @@ def llms_txt(slug, pages):
     lines += [f"- 電話 Phone：{TEL_TEXT}｜Email：{EMAIL[slug]}"]
     if b['ig']:
         lines.append(f"- Instagram：https://www.instagram.com/{b['ig']}")
+    if slug == 'stay-square':
+        lines.append('- 轉車空檔可用自由席，6 小時 NT$250、12 小時 NT$400。單次票 08:00 至午夜前首次入場。')
+        lines.append('- Work between trains at Taipei Main Station. Open seat NT$250 for 6 hours or NT$400 for 12 hours. First entry from 08:00 until before midnight. Monthly members have 24-hour access. No lodging.')
     lines.append(f"- 線上預約 Book online：https://{b['host']}/book")
     if slug in HIRE:
         lines.append(f"- 線上付費包場 Private hire：https://{b['host']}/#hire")

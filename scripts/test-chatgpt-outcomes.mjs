@@ -28,6 +28,11 @@ test('地圖只計算三品牌同站點擊，排除跨站、其他來源和合�
     assert.equal(sent[0][0], '/api/attribution/map');
     assert.equal(sent[0][1].referrerPolicy,'no-referrer');
     assert.equal(sent[0][1].body, undefined);
+    ctx.location.search = '?utm_source=chatgpt.com';
+    vm.runInNewContext(MAP_CLICK_JS, ctx);
+    click({ target, isTrusted: true });
+    assert.equal(sent[1][0], '/api/attribution/map?referral=1');
+    assert.equal(sent[1][1].referrerPolicy,'no-referrer');
   }
 });
 
@@ -61,6 +66,20 @@ test('PostgreSQL 日票排除月票、未付款、作廢及其他來源，重複
       maps:[{brand:'BAR', campaign:'test',map_clicks:2}],
       day_passes:[{campaign:'test',day_passes_paid:3,paid_twd:600,day_passes_used:2}]
     });
+    const ai = require('../lib/ai-referrals');
+    await q(ai.SCHEMA_SQL.replace('CREATE TABLE IF NOT EXISTS','CREATE TEMP TABLE'));
+    await q(`CREATE TEMP TABLE dining_reservations(id text,status text,deleted_at timestamptz);
+      INSERT INTO dining_reservations VALUES ('d','arrived',null);
+      INSERT INTO booking_attribution(ref_id,kind,brand,source,medium,created_at) VALUES ('d','table','CAFE','chatgpt','ai_referral','2026-12-21 05:00Z');
+      UPDATE booking_attribution SET medium='ai_referral' WHERE ref_id IN ('2','5','6','4');`);
+    await ai.count(q,'CAFE','chatgpt');
+    await ai.count(q,'CAFE','chatgpt',true);
+    await q("UPDATE ai_referral_daily SET day='2026-12-21'");
+    assert.deepEqual(await ai.report(q,'2026-12-21','2026-12-21',require('../lib/booking-attribution')), [
+      {brand:'CAFE',engine:'chatgpt',visits:1,map_clicks:1,bookings:1,arrived:1,day_passes_paid:0,day_passes_used:0,paid_twd:0},
+      {brand:'STAY',engine:'chatgpt',visits:0,map_clicks:0,bookings:0,arrived:0,day_passes_paid:1,day_passes_used:1,paid_twd:200}
+    ]);
+    await q("UPDATE booking_attribution SET medium='paid' WHERE kind='plan'");
     const consent = readFileSync(new URL('../server.js', import.meta.url),'utf8').match(/CREATE TABLE IF NOT EXISTS openai_pass_consent[^;]+;/)[0];
     await q(consent.replace('CREATE TABLE IF NOT EXISTS','CREATE TEMP TABLE'));
     await q("ALTER TABLE table_orders ADD amount int DEFAULT 200, ADD paid_at timestamptz DEFAULT now()");
@@ -117,4 +136,19 @@ test('日票：加密暫存、付款後送出、失敗重試去重、不外傳�
   assert.deepEqual(sent[0], {id:sent[0].id,type:'order_created',timestamp_ms:1797868800000,action_source:'web',
     source_url:'https://staysquare.emoji.tw/en',oppref:'opaque_click',opt_out:true,data:{type:'contents',amount:25000,currency:'TWD'}});
   assert.doesNotMatch(JSON.stringify(sent), /cs_private|email|phone|member_id|user_id/);
+});
+
+test('AI 來源只認可公開頁的明確轉介，付費訊號、爬蟲、偽網域、資源請求皆排除', () => {
+  const ai = require('../lib/ai-referrals');
+  const entry = (query={},headers={},path='/en') => ai.referral({query, headers, path,hostname:'staysquare.emoji.tw',method:'GET'});
+  const chat = {referer:'https://chatgpt.com/c/secret'};
+  assert.deepEqual(entry({utm_source:'chatgpt.com'}),{brand:'STAY',engine:'chatgpt'});
+  assert.deepEqual(entry({},chat),{brand:'STAY',engine:'chatgpt'});
+  assert.equal(entry({}, {referer:'https://gemini.google.com/'},'/ja/book').engine,'gemini');
+  for(const query of [{utm_source:'ig'},{utm_medium:'paid'},{oppref:'x'},{utm_source:'chatgpt.com',gclid:'test'}]) assert.equal(entry(query,chat),null);
+  for(const headers of [{},{referer:'https://chatgpt.com.fake.example/'},{...chat,'user-agent':'OAI-SearchBot'},{...chat,'sec-purpose':'prefetch'}]) assert.equal(entry({},headers),null);
+  for(const path of ['/api/health','/pixel.js','/admin']) assert.equal(entry({},chat,path),null);
+  assert.equal(ai.firstAI('chatgpt|paid|test'),'');
+  assert.equal(ai.firstAI('chatgpt|ai_referral|'),'chatgpt');
+  assert.equal(require('../lib/booking-attribution').fromRequest({headers:chat},'chatgpt|ai_referral|').landing,'');
 });
