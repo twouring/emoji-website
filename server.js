@@ -76,6 +76,7 @@ const { ASSIGNED_SEATS, ASSIGNED_PLANS, ASSIGNED_PEAK_TWD, OCCUPY_SQL, WALKIN_SQ
 const { FEATURED_ID, eventPage, featuredEvent } = require('./lib/event-page');
 const { sendPage, layoutMiddleware, composeEventMeta, resolvePublicHtml } = require('./lib/layout');
 const ai = require('./lib/ai-referrals');
+const crawlers = require('./lib/ai-crawlers');
 const bookingAttr = require('./lib/booking-attribution');  // 預約歸因（KK 12/8）：四品牌所有預約管道的來源與付款
 const { SPACE_SEED, missingSpaceSeedKeys } = require('./lib/space-content');
 const publicRender = require('./lib/public-render');
@@ -1009,6 +1010,7 @@ async function migrate() {
   // 預約歸因（KK 12/8）：訂位／包場／方案／入場一張表，記首次來源 cookie 與付款完成時間（lib/booking-attribution.js）
   await q(bookingAttr.SCHEMA_SQL);
   await q(ai.SCHEMA_SQL);
+  await q(crawlers.SCHEMA_SQL);
   await q(`CREATE INDEX IF NOT EXISTS booking_attribution_created_idx ON booking_attribution(created_at DESC)`);
   // 訂位後台：客人 Email（寄確認信）、排桌、店內備註、處理人；狀態多 arrived（舊庫改 CHECK）
   await q(`ALTER TABLE dining_reservations ADD COLUMN IF NOT EXISTS email TEXT NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS table_no TEXT NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS staff_note TEXT NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS handled_by TEXT NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now()`);
@@ -1974,6 +1976,14 @@ const srcOf = req => {
 // 只對有來源的公開頁歸因。首次來源保留 30 天，最近一次可識別來源只存 AI 類別。
 const paymentSrc = req => ai.firstAI(srcOf(req)) ? undefined : srcOf(req) || undefined;
 app.use((req, res, next) => {
+  const crawl = !ADMIN_MODE && crawlers.classify(req);
+  if (crawl) {
+    if (crawl.bot === 'search-ip' || crawl.bot === 'oai-searchbot') void crawlers.refresh();
+    res.once('finish', () => {
+      if (pool && dbReady) crawlers.record(q, crawl, res.statusCode).catch(() => console.error('[ai-crawlers] daily count failed'));
+    });
+    return next(); // 爬蟲含 UTM 也不算廣告造訪，不寫歸因 cookie。
+  }
   const entry = !ADMIN_MODE && ai.referral(req);
   if (entry) {
     const options = { maxAge: 30 * 86400e3, httpOnly: true, sameSite: 'lax', secure: SITE_BASE.startsWith('https://'), domain: srcCookieDomain(req), path: '/' };
@@ -2624,7 +2634,8 @@ app.get('/api/agent/reservation-attribution', requireDb, wrap(async (req, res) =
   const ai_referrals = await ai.report(q, from, to, bookingAttr);
   const ai_latest = bookingAttr.summarize(booked.filter(r => r.latest_ai).map(r =>
     ({...r, source:r.latest_ai, medium:'ai_referral', campaign:''})));
-  res.json({ ai_referrals, ai_latest, from, to, total: rows.length, by_source: metaPixel.summarize(rows, tableOrders.reservationVenue), visits, bookings: bookingAttr.summarize(booked), chatgpt });
+  const ai_crawlers = await crawlers.report(q, from, to);
+  res.json({ ai_crawlers, ai_referrals, ai_latest, from, to, total: rows.length, by_source: metaPixel.summarize(rows, tableOrders.reservationVenue), visits, bookings: bookingAttr.summarize(booked), chatgpt });
 }));
 /* 訂位編號 MMDD-NN（當天第 NN 筆，電話裡好報）：同一天先算已有幾筆再 +1，撞號（並發）就往後挪再試 */
 async function insertWithRequestId(run) {
@@ -5347,6 +5358,8 @@ app.get('/api/admin/ig/status', auth, adminOnly, requireDb, wrap(async (_req, re
     FROM social_posts WHERE platform='ig' AND status='published' ORDER BY published_at DESC NULLS LAST LIMIT 5`)).rows;
   const utm = (await q(`SELECT source,medium,sum(hits)::int AS hits FROM utm_hits
     WHERE day > (now() AT TIME ZONE 'Asia/Taipei')::date - 30 GROUP BY 1,2 ORDER BY 3 DESC LIMIT 10`)).rows;
+  const today = new Date().toLocaleDateString('en-CA', {timeZone:'Asia/Taipei'});
+  const since = new Date(Date.now() - 29 * 86400e3).toLocaleDateString('en-CA', {timeZone:'Asia/Taipei'});
   res.json({
     autopublish: process.env.IG_AUTOPUBLISH === '1',
     igUserId: process.env.IG_USER_ID || 'me',
@@ -5357,8 +5370,8 @@ app.get('/api/admin/ig/status', auth, adminOnly, requireDb, wrap(async (_req, re
     assets: assetStats,
     banned: igPublisher.bannedList(),
     next: nextUp, errors, stale, recentPublished, utm,
-    aiReferrals: await ai.report(q, new Date(Date.now() - 29 * 86400e3).toLocaleDateString('en-CA', {timeZone:'Asia/Taipei'}),
-      new Date().toLocaleDateString('en-CA', {timeZone:'Asia/Taipei'}), bookingAttr),
+    aiReferrals: await ai.report(q, since, today, bookingAttr),
+    aiCrawlers: await crawlers.report(q, since, today),
   });
 }));
 

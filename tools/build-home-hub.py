@@ -166,6 +166,18 @@ def block(t, lang):
     steps = ''.join(f'<li><b>{a}</b><span>{b}</span></li>' for a, b in t['steps'])
     more = ''.join(f'<a class="vl-more__item" href="{h}">' + (f'<span class="vl-more__en" lang="en">{e}</span>' if e else '')
                    + f'<b>{a}</b><span>{d}</span>{ARROW}</a>' for h, a, e, d in t['more'])
+    guides = f'''<section class="vl-more" id="guides">
+  <div class="wrap">
+    <div class="vl-head"><span class="vl-eye">English guides</span><h2>Plan your stop at Taipei Main Station</h2></div>
+    <div class="vl-more__grid">
+      <a class="vl-more__item" href="/en/guides/cafes-for-work"><b>Find a laptop seat</b><span>Compare Wi-Fi, outlets and weekday seating near Exit Z10.</span>{ARROW}</a>
+      <a class="vl-more__item" href="/en/guides/breakfast"><b>Plan breakfast</b><span>Choose a takeaway or sit down for a brunch set from 09:00.</span>{ARROW}</a>
+      <a class="vl-more__item" href="/en/guides/between-trains"><b>Make a connection</b><span>Match the length of your stop to a café, a desk or a late meal.</span>{ARROW}</a>
+    </div>
+  </div>
+</section>
+
+''' if lang == 'en' else ''
     cards = ''.join(card(b, t, lang) for b in BRANDS)
     eye = lambda s: f'<span class="vl-eye">{s}</span>'
     return f'''<!-- HUB:START 由 tools/build-home-hub.py 產生，勿手改 -->
@@ -209,7 +221,7 @@ def block(t, lang):
   </div>
 </section>
 
-<!-- ===== 聚落理念 ===== -->
+{guides}<!-- ===== 聚落理念 ===== -->
 <section class="vl-idea" id="idea">
   <div class="wrap">
     <div class="vl-head reveal">{eye(t["idea_eye"])}<h2>{t["idea_h"]}</h2></div>
