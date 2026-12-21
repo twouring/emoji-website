@@ -595,17 +595,22 @@
       '</div><div class="menu-item__price">' + priceHtml + '</div></li>';
   }
 
-  function renderGroup(cat, items, lang) {
-    const label = catLabelOf(cat, items[0] && items[0].venue) || { zh: cat, en: '', ja: cat };
-    const sub = lang === 'zh' ? label.en : '';
+  function renderGroup(cat, items, lang, labels) {
+    const label = (labels && labels[cat]) || catLabelOf(cat, items[0] && items[0].venue) || { zh: cat, en: '', ja: cat };
+    const sub = lang === 'zh' && !labels ? label.en : '';
     return '<section class="menu-group"><div class="menu-group__head">' +
       '<h3 class="menu-group__zh">' + esc(pick(label, lang)) + '</h3>' +
       (sub ? '<span class="menu-group__en">' + esc(sub) + '</span>' : '') +
-      '</div><ul class="menu-list">' + items.map(it => renderItem(it, lang)).join('') + '</ul></section>';
+      '</div>' + (labels && items.some(it => it._webSubCat)
+        ? groupBy(items, '_webSubCat').map(([subcat, subitems]) => {
+          const sublabel = catLabelOf(subcat, subitems[0].venue) || { zh: subcat };
+          return '<div class="menu-subgroup"><h4>' + esc(pick(sublabel, lang)) + '</h4><ul class="menu-list">' + subitems.map(it => renderItem(it, lang)).join('') + '</ul></div>';
+        }).join('')
+        : '<ul class="menu-list">' + items.map(it => renderItem(it, lang)).join('') + '</ul>') + '</section>';
   }
 
   // items 須已 sortItems；依店別（在咖啡／三點水）再依分類分組
-  function renderMenuHtml(items, lang, emptyText) {
+  function renderMenuHtml(items, lang, emptyText, labels) {
     lang = lang || 'zh'; ctxItems = items || [];
     if (!items || !items.length) return '<p class="menu-empty">' + esc(emptyText || '') + '</p>';
     let html = groupBy(items, 'venue').map(([venue, list]) => {
@@ -614,7 +619,7 @@
       const sub = lang === 'en' || lang === 'ko' ? label.zh : label.en;
       return '<section class="menu-venue" id="menu-' + venue.toLowerCase() + '"><h2 class="menu-venue__title">' +
         esc(title) + '<span class="menu-venue__sub">' + esc(sub) + '</span></h2>' +
-        groupBy(list.map(it => ({ ...it, _shown: shownCat(it) })), '_shown').map(([cat, l]) => renderGroup(cat, l, lang)).join('') + '</section>';
+        groupBy(list.map(it => ({ ...it, _shown: shownCat(it) })), '_shown').map(([cat, l]) => renderGroup(cat, l, lang, labels)).join('') + '</section>';
     }).join('');
     if (items.some(showMemberPrice)) {
       const N = {

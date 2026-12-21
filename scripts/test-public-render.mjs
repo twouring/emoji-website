@@ -123,7 +123,7 @@ test('菜單 JSON-LD：at-cafe → CafeOrCoffeeShop、3am → BarOrPub，hasMenu
   const shop = ld.find(s => s['@type'] === 'CafeOrCoffeeShop');
   assert.equal(shop.url, 'https://www.emoji.tw/at-cafe');
   assert.equal(shop.hasMenu.hasMenuSection.length, 1);
-  assert.equal(shop.hasMenu.hasMenuSection[0].name, '香香咖啡');   // 12/6 在咖啡分類改名
+  assert.equal(shop.hasMenu.hasMenuSection[0].name, '喫茶飲品');
   assert.deepEqual(shop.hasMenu.hasMenuSection[0].hasMenuItem, [{ '@type': 'MenuItem', name: '拿鐵', description: '雙份濃縮', offers: { '@type': 'Offer', price: 150, priceCurrency: 'TWD' } }]);
   const bar = R.renderSpace(read('public/en/3am.html'), SNAP, 'en', '3am');
   const barLd = JSON.parse(bar.match(/<script type="application\/ld\+json">(\{"@context":"https:\/\/schema\.org","@type":"BarOrPub"[\s\S]*?)<\/script>/)[1]);
@@ -331,4 +331,30 @@ test('三點水導覽「套餐」：有套餐跳 #food；沒套餐時整區隱�
   const html = '<a href="#food">套餐</a>\n<section class="tam-food" id="food"><div class="tam-combos" data-combos="BAR"></div></section>\n<div data-menu="BAR"></div>';
   const empty = R.renderSpace(html, { content: { menu: JSON.stringify({ items: [] }) } }, 'zh', '3am');
   assert.ok(!empty.includes('id="food"')); assert.ok(empty.includes('href="#menu"')); assert.ok(!empty.includes('href="#food"'));
+});
+
+
+test('在咖啡官網六分類獨立於 POS、依上架狀態與原價顯示，結構化資料一致', () => {
+  const items = [
+    ['a','JAPANESE','LUNCH','商業午餐｜定食',320], ['b','BREAD','','在咖啡輕鬆自選盤',250],
+    ['c','BREAD','TEATIME','原味貝果',80], ['d','COMBO','','晨光貝果套餐',200],
+    ['e','DESSERT','SERIES','美式軟餅乾',75], ['f','TEA','KISSA','漂浮冰紅茶',220],
+    ['g','COFFEE','','拿鐵咖啡',180], ['h','DESSERT','','已下架品',150],
+  ].map(([id,cat,display_cat,zh,price]) => ({id,cat,display_cat,zh,price,venue:'CAFE',published:id !== 'h'}));
+  const original = JSON.stringify(items);
+  const html = R.renderSpace('<html><head></head><body><div data-menu="CAFE"></div></body></html>', {content:{menu:JSON.stringify({items})}}, 'zh', 'at-cafe');
+  const titles = [...html.matchAll(/<h3 class="menu-group__zh">([^<]+)<\/h3>/g)].map(m => m[1]);
+  assert.deepEqual(titles, ['喫茶飯食・飯糰與定食','慢食餐盤・三明治與可頌','喫茶輕點・貝果與烤點','慢享套餐','午後甘味・甜點','喫茶飲品']);
+  const sections = [...html.matchAll(/<section class="menu-group">([\s\S]*?)<\/section>/g)].map(m => m[1]);
+  for (const [index, name, price] of [[0,'商業午餐｜定食',320],[1,'在咖啡輕鬆自選盤',250],[2,'原味貝果',80],[3,'晨光貝果套餐',200],[4,'美式軟餅乾',75],[5,'漂浮冰紅茶',220]]) {
+    assert.ok(sections[index].includes(name)); assert.ok(sections[index].includes('NT$'+price));
+  }
+  assert.match(sections[4], /在咖啡 X Healing Forest/);
+  assert.match(sections[5], /喫茶時光/);
+  assert.match(sections[5], /香香咖啡/);
+  assert.doesNotMatch(html, /已下架品/);
+  const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.deepEqual(schema.hasMenu.hasMenuSection.map(x => x.name), titles);
+  assert.equal(schema.hasMenu.hasMenuSection.reduce((n,x) => n+x.hasMenuItem.length,0), 7);
+  assert.equal(JSON.stringify(items), original);
 });
