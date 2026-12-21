@@ -65,6 +65,7 @@
       COFFEE: { zh: '香香咖啡', en: 'Fragrant Coffee', ja: '香りのコーヒー', ko: '향긋한 커피' },
       SPARKLING: { zh: '泡泡飲', en: 'Bubbly Drinks', ja: 'シュワシュワドリンク', ko: '뽀글뽀글 음료' },
       DESSERT: { zh: '甜甜蛋糕', en: 'Sweet Cakes', ja: '甘いケーキ', ko: '달달한 케이크' },
+      TEA: { zh: '在地台灣茶', en: 'Local Taiwanese Tea', ja: '地元の台湾茶', ko: '현지 대만차' },   // 12/21
     },
   };
   function catLabelOf(cat, venue) {

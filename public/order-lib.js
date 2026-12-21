@@ -422,7 +422,8 @@
   // 12/17 在咖啡：可選甜度的飲品（值為 OPT.sugar 的索引，第一個為預設）＝半糖／無糖
   const SWEET_CHOICE = { '皇家鮮奶茶': [2, 4], '紅烏龍牛乳': [2, 4], '漂浮冰紅茶': [2, 4] };
   // 12/17 在咖啡喫茶時光：漂浮飲固定冰量（只能冰、不可調冰塊），顯示「冰塊：固定冰量」；12/21 終極版戀愛的感覺改名戀愛漂浮，新舊名都列
-  const FIXED_ICE = new Set(['漂浮海洋泡泡', '戀愛漂浮', '終極版戀愛的感覺', '漂浮冰紅茶']);
+  // 12/21：只能冰的飲品品名加「（冰）」，新名一起列
+  const FIXED_ICE = new Set(['漂浮海洋泡泡', '漂浮海洋泡泡（冰）', '戀愛漂浮', '終極版戀愛的感覺', '漂浮冰紅茶']);
   function optionGroups(item, lang, ctx) {
     const l = lang === 'en' || lang === 'ja' || lang === 'ko' ? lang : 'zh';
     const labels = TEXT[l] || TEXT.zh;

@@ -196,7 +196,9 @@ test('12/6 店別分類名：在咖啡 咖啡→香香咖啡、氣泡飲→泡�
   assert.equal(M.catLabelOf('DESSERT', 'BAR').zh, '甜點');
   assert.equal(M.catLabelOf('COFFEE').zh, '咖啡');
   assert.equal(M.catLabelOf('DESSERT').zh, '甜點');
-  assert.equal(M.catLabelOf('TEA', 'CAFE').zh, '台灣茶');
+  assert.equal(M.catLabelOf('TEA', 'CAFE').zh, '在地台灣茶');   // 12/21 在咖啡改名
+  assert.equal(M.catLabelOf('TEA', 'BAR').zh, '台灣茶');
+  for (const l of ['en', 'ja', 'ko']) assert.ok(M.catLabelOf('TEA', 'CAFE')[l]);
   for (const L of ['en', 'ja', 'ko']) {
     assert.ok(M.catLabelOf('COFFEE', 'CAFE')[L] && M.catLabelOf('SPARKLING', 'CAFE')[L] && M.catLabelOf('DESSERT', 'CAFE')[L], L);
   }
