@@ -520,6 +520,15 @@ CREATE TABLE IF NOT EXISTS utm_hits (
   hits INT NOT NULL DEFAULT 0,
   PRIMARY KEY (day, source, medium, campaign)
 );
+CREATE TABLE IF NOT EXISTS chatgpt_map_clicks (
+  day DATE NOT NULL, brand TEXT NOT NULL, campaign TEXT NOT NULL,
+  clicks INT NOT NULL DEFAULT 0, PRIMARY KEY (day,brand,campaign)
+);
+CREATE TABLE IF NOT EXISTS openai_pass_consent (
+  ref_id TEXT PRIMARY KEY, lang TEXT NOT NULL CHECK (lang IN ('zh','en','ja')),
+  sealed TEXT NOT NULL, retry_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  expires_at TIMESTAMPTZ NOT NULL DEFAULT now()+interval '24 hours'
+);
 `;
 
 async function migrate() {
@@ -1999,7 +2008,7 @@ function brandSitemap(slug, host) {
 // 子品牌獨立站（atcafe／3am／staysquare／restbook.emoji.tw）：同一支服務依 host 分流，首頁是 public/brand-sites/<slug>.html，
 // 菜單與空間文案由 renderSpace 伺服器端填入；只放行靜態資源與 /api，其餘路徑（訂位、活動、會員…）一律導回官網同路徑。
 const withOpenAiAdsConsent = (html, slug) => {
-  if (!openAiAdsCapi.config().enabled || !['at-cafe', '3am'].includes(slug) || html.includes('/openai-ads-consent.js')) return html;
+  if (!openAiAdsCapi.config().enabled || !['at-cafe', '3am', 'stay-square'].includes(slug) || html.includes('/openai-ads-consent.js')) return html;
   /* 同步置於 head 最前，先從網址拿掉 oppref，再讓任何 async 第三方腳本有機會載入。 */
   return html.replace('<head>', '<head><script src="/openai-ads-consent.js"></script>');
 };
@@ -2557,8 +2566,17 @@ function trackOpenAiReservation(req, { venue, lang, refId }) {
 /* Meta Pixel 載入腳本（KK 12/7）：META_PIXEL_ID 未設時回空殼；各頁固定引用 /pixel.js，不必隨設定改 HTML */
 app.get('/pixel.js', (req, res) => {
   res.set({ 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
-  res.send(metaPixel.pixelScript(metaPixel.pixelId()));
+  res.send(bookingAttr.MAP_CLICK_JS + metaPixel.pixelScript(metaPixel.pixelId()));
 });
+// 僅存每日加總。地圖連結點擊不代表已導航或到店，不傳送給廣告平台。
+app.post('/api/attribution/map', requireDb, wrap(async (req, res) => {
+  const brand = bookingAttr.mapBrand(req.hostname, req.headers.origin, srcOf(req));
+  if (brand) await q(`INSERT INTO chatgpt_map_clicks(day,brand,campaign,clicks)
+    VALUES ((now() AT TIME ZONE 'Asia/Taipei')::date,$1,$2,1)
+    ON CONFLICT (day,brand,campaign) DO UPDATE SET clicks=chatgpt_map_clicks.clicks+1`,
+  [brand, bookingAttr.splitSrc(srcOf(req)).campaign]);
+  res.sendStatus(204);
+}));
 /* 廣告歸因唯讀 API（KK 12/7）：給排程日報用，只回各來源／活動的訂位數與人數，不含姓名電話。
  * 金鑰 ATTRIBUTION_API_KEY（≥24 字元，與 ADMIN_API_KEY 分開，外洩也只能看統計數字）；ADMIN_API_KEY 亦可。
  * ?from=YYYY-MM-DD&to=YYYY-MM-DD 以「訂位送出時間」（台北）篩選，預設近 30 天。 */
@@ -2575,7 +2593,8 @@ app.get('/api/agent/reservation-attribution', requireDb, wrap(async (req, res) =
   const booked = (await q(`SELECT kind,brand,source,medium,campaign,value_twd,paid_at FROM booking_attribution
     WHERE (created_at AT TIME ZONE 'Asia/Taipei')::date BETWEEN $1::date AND $2::date`, [from, to])).rows;
   res.set('Cache-Control', 'no-store');
-  res.json({ from, to, total: rows.length, by_source: metaPixel.summarize(rows, tableOrders.reservationVenue), visits, bookings: bookingAttr.summarize(booked) });
+  const chatgpt = await bookingAttr.chatgptOutcomes(q, from, to);
+  res.json({ from, to, total: rows.length, by_source: metaPixel.summarize(rows, tableOrders.reservationVenue), visits, bookings: bookingAttr.summarize(booked), chatgpt });
 }));
 /* 訂位編號 MMDD-NN（當天第 NN 筆，電話裡好報）：同一天先算已有幾筆再 +1，撞號（並發）就往後挪再試 */
 async function insertWithRequestId(run) {
@@ -6643,6 +6662,7 @@ app.post('/api/me/plans/checkout', auth, requireDb, wrap(async (req, res) => {
     metadata: metaOne,
   });
   trackBooking(req, { kind: 'plan', brand: 'STAY', refId: session.id, value: unitAmount / 100 });
+  await openAiAdsCapi.rememberPass(q, req, session).catch(() => console.warn('[openai-ads] day pass consent unavailable'));
   res.json({ url: session.url });
 }));
 
@@ -10472,7 +10492,11 @@ cronRunner.define('event-webhooks', ({ http } = {}) => cronJobs.drain(deliverEve
   { onError: e => console.error('[event-webhook]', e.message), leaseSec: 120 });
 cronRunner.define('wallet-sync', () => cronJobs.drain(syncIssuedWalletPasses, { max: 20 }),
   { enabled: () => !!(eventWallets.googleConfig() || eventWallets.appleConfig()), onError: e => console.error('[event-wallet-sync]', e.message) });
-cronRunner.define('authorization-expiry', async () => { await expireEventAuthorizations(); await reconcileExpiredEventCheckouts(); },
+cronRunner.define('authorization-expiry', async () => {
+  await expireEventAuthorizations();
+  await reconcileExpiredEventCheckouts();
+  await openAiAdsCapi.deliverPass(q).catch(() => console.warn('[openai-ads] day pass delivery failed'));
+},
   { enabled: () => !!stripe, onError: e => console.error('[authorization-expiry]', e.message) });
 cronRunner.define('event-mail', async () => {
   await drainApplicationMail();const pending=(await q("SELECT r.user_id,r.event_id FROM event_regs r JOIN events e ON e.id=r.event_id WHERE r.status='registered' AND e.status<>'已取消' AND r.confirmation_queued=false LIMIT 100")).rows;if(process.env.RESEND_API_KEY){for(const r of pending)await notifyRegistration(r.user_id,r.event_id);await require('./lib/event-mailer').queueFeedbackRequests(q,SITE_BASE);}await require('./lib/event-mailer').queueReminders(q,APP_BASE);const twilio=eventChannels.twilioConfig(),push=eventChannels.pushConfig(),providers={email:process.env.RESEND_API_KEY?sendMail:null,text:twilio?options=>eventChannels.sendText(twilio,options):null,push:push?(subscription,payload)=>eventChannels.sendPush(push,subscription,payload):null};for(let i=0;i<30;i++){if(!await require('./lib/event-mailer').deliverDue(q,providers,SITE_BASE,SECRET))break;}
