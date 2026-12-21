@@ -327,7 +327,7 @@ ATC_LUNCH = [
 ]
 # 咖啡（價格, 名稱, 一句話）
 ATC_COFFEE = [
-    (150, ('美式咖啡', 'Americano', 'アメリカーノ'), ('濃縮加水，乾淨俐落。套餐內含。', 'Espresso and water, clean finish. Included in every set.', 'エスプレッソと水、すっきり。セットに含まれます。')),
+    (160, ('美式咖啡', 'Americano', 'アメリカーノ'), ('濃縮加水，乾淨俐落。套餐內含。', 'Espresso and water, clean finish. Included in every set.', 'エスプレッソと水、すっきり。セットに含まれます。')),
     (180, ('拿鐵咖啡', 'Latte', 'カフェラテ'), ('濃縮、牛奶、奶泡。套餐換拿鐵 +30。', 'Espresso, milk, foam. +30 in a set.', 'エスプレッソ、ミルク、フォーム。セットでは +30。')),
     (190, ('黑糖拿鐵', 'Brown Sugar Latte', '黒糖ラテ'), ('黑糖焦香配濃縮與鮮奶。', 'Caramelized brown sugar with espresso and milk.', '黒糖の香ばしさにエスプレッソとミルク。')),
     (180, ('西西里咖啡', 'Sicilian Coffee', 'シチリアコーヒー'), ('濃縮、檸檬、氣泡水，酸甜清爽。', 'Espresso, lemon and sparkling water; bright and tart.', 'エスプレッソ、レモン、炭酸水。甘酸っぱく爽やか。')),
@@ -406,9 +406,9 @@ def page_cafe():
     s = 'at-cafe'
     reserve = book_url(s) + '#table'
     book = t('訂位', 'Book a table', '予約する')
-    desc = t(f'在咖啡（at cafe）是台北車站旁的早午餐與咖啡店：早午餐套餐 NT$200–400、美式 NT$150、拿鐵 NT$180。每日 {ATC_OPEN}–{ATC_CLOSE}（餐點最後點餐 17:00、飲品最後點餐 17:30），重慶南路一段 11 號、站前地下街 Z10 出口斜對面。平日內用低消一杯飲料；可外帶。',
-             f'at cafe is a brunch and coffee spot by Taipei Main Station: brunch sets NT$200–400, Americano NT$150, latte NT$180. Open daily {ATC_OPEN}–{ATC_CLOSE} (food last order 17:00, drinks 17:30) at No. 11, Sec. 1, Chongqing S. Rd, across from Exit Z10. Dine-in: one drink per person on weekdays. Takeaway available.',
-             f'在咖啡（at cafe）は台北駅そばのブランチとコーヒーの店。ブランチセット NT$200–400、アメリカーノ NT$150、カフェラテ NT$180。毎日 {ATC_OPEN}–{ATC_CLOSE}（フードのラストオーダー17:00、ドリンク17:30）、重慶南路一段11号・駅前地下街 Z10 出口の斜め向かい。店内利用は平日お一人様1ドリンク。テイクアウト可。')
+    desc = t(f'在咖啡（at cafe）是台北車站旁的早午餐與咖啡店：早午餐套餐 NT$200–400、美式 NT$160、拿鐵 NT$180。每日 {ATC_OPEN}–{ATC_CLOSE}（餐點最後點餐 17:00、飲品最後點餐 17:30），重慶南路一段 11 號、站前地下街 Z10 出口斜對面。平日內用低消一杯飲料；可外帶。',
+             f'at cafe is a brunch and coffee spot by Taipei Main Station: brunch sets NT$200–400, Americano NT$160, latte NT$180. Open daily {ATC_OPEN}–{ATC_CLOSE} (food last order 17:00, drinks 17:30) at No. 11, Sec. 1, Chongqing S. Rd, across from Exit Z10. Dine-in: one drink per person on weekdays. Takeaway available.',
+             f'在咖啡（at cafe）は台北駅そばのブランチとコーヒーの店。ブランチセット NT$200–400、アメリカーノ NT$160、カフェラテ NT$180。毎日 {ATC_OPEN}–{ATC_CLOSE}（フードのラストオーダー17:00、ドリンク17:30）、重慶南路一段11号・駅前地下街 Z10 出口の斜め向かい。店内利用は平日お一人様1ドリンク。テイクアウト可。')
     faqs = atc_faq_items()
     out = head(s, t('在咖啡 at cafe｜台北車站早午餐與咖啡・Z10 出口斜對面',
                     'at cafe | Brunch & coffee by Taipei Main Station (Exit Z10)',
@@ -421,7 +421,7 @@ def page_cafe():
              '朝9時オープン。ブランチとコーヒーを一杯。ゆっくり座っても、持ち帰っても。')
     hero_facts = [(f'{ATC_OPEN}–{ATC_CLOSE}', t('每日・餐點最後點餐 17:00／飲品 17:30', 'Daily · food last order 17:00 / drinks 17:30', '毎日・フードLO 17:00／ドリンク17:30')),
                   ('NT$200+', t('早午餐套餐含飲品', 'Brunch set with a drink', 'ドリンク付きブランチセット')),
-                  ('NT$150', t('美式咖啡', 'Americano', 'アメリカーノ'))]
+                  ('NT$160', t('美式咖啡', 'Americano', 'アメリカーノ'))]
     hf = ''.join(f'<li><b>{e(k)}</b><span>{e(v)}</span></li>' for k, v in hero_facts)
     # 首圖：店內黑膠唱片牆（使用者 12/5 提供 IMG_3166；新檔名避開快取）
     # 桌機首圖：店內黑膠唱片牆實拍 IMG_0918（含復古電視），4:5 只裁底部；業主 12/11 指定改回黑膠牆。手機版不顯示首圖。
@@ -445,7 +445,7 @@ def page_cafe():
     facts_rows = [
         (t('地址', 'Address', '住所'), t('台北市中正區重慶南路一段 11 號（台北車站站前地下街 Z10 出口斜對面）', 'No. 11, Sec. 1, Chongqing S. Rd., Zhongzheng Dist., Taipei (across from Exit Z10, Taipei Main Station underground mall)', '台北市中正区重慶南路一段11号（台北駅地下街 Z10 出口の斜め向かい）')),
         (t('營業時間', 'Hours', '営業時間'), t(f'每日 {ATC_OPEN}–{ATC_CLOSE}，餐點最後點餐 17:00、飲品 17:30', f'Daily {ATC_OPEN}–{ATC_CLOSE}; food last order 17:00, drinks 17:30', f'毎日 {ATC_OPEN}–{ATC_CLOSE}、フードLO 17:00・ドリンク 17:30')),
-        (t('價位', 'Prices', '価格帯'), t('早午餐套餐 NT$200–400（含飲品）・咖啡 NT$150–190・單點 NT$80–320', 'Brunch sets NT$200–400 incl. drink · coffee NT$150–190 · à la carte NT$80–320', 'ブランチセット NT$200–400（ドリンク付き）・コーヒー NT$150–190・単品 NT$80–320')),
+        (t('價位', 'Prices', '価格帯'), t('早午餐套餐 NT$200–400（含飲品）・咖啡 NT$160–190・單點 NT$80–320', 'Brunch sets NT$200–400 incl. drink · coffee NT$160–190 · à la carte NT$80–320', 'ブランチセット NT$200–400（ドリンク付き）・コーヒー NT$160–190・単品 NT$80–320')),
         (t('內用', 'Dine-in', '店内利用'), t('平日低消每人一杯飲料，週六日每人低消 NT$300；平日不限時，假日客滿時內用限時 2 小時；內用另加 10% 服務費，外帶不收', 'One drink each on weekdays, NT$300 minimum each on weekends; no time limit on weekdays; on weekends, dine-in is limited to 2 hours when the café is full; plus a 10% service charge for dine-in, none for takeaway', '平日はお一人様1ドリンク、土日はお一人様 NT$300 から。平日は時間制限なし、土日は満席時、店内利用は2時間です。店内飲食は10%のサービス料（お持ち帰りは除く）')),
         (t('外帶', 'Takeaway', 'テイクアウト'), t('飲品與餐點都可外帶（外帶窗口）', 'Drinks and food to go from the takeaway window', 'ドリンク・料理ともにテイクアウト窓口で')),
     ]
@@ -493,7 +493,7 @@ def page_cafe():
     {sec_h2('coffee-h', '咖啡', 'Coffee', 'コーヒー')}
     <p class="atc-coffee__lede">{e(coffee_lede)}</p>
     <ul class="atc-coffee__list">{rows}</ul>
-    <p class="atc-note">{t('不喝咖啡：宇治抹茶牛乳 NT$220、紅烏龍牛乳 NT$250、氣泡飲 NT$160。', 'Not coffee: Uji matcha milk NT$220, red oolong milk NT$250, sparkling drinks NT$160.', 'コーヒー以外：宇治抹茶ミルク NT$220、紅烏龍ミルク NT$250、スパークリング NT$160。')}</p>
+    <p class="atc-note">{t('不喝咖啡：宇治抹茶牛乳 NT$220、紅烏龍牛乳 NT$250、氣泡飲 NT$170。', 'Not coffee: Uji matcha milk NT$220, red oolong milk NT$250, sparkling drinks NT$170.', 'コーヒー以外：宇治抹茶ミルク NT$220、紅烏龍ミルク NT$250、スパークリング NT$170。')}</p>
   </div>
 </div></section>
 '''

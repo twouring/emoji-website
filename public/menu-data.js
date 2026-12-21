@@ -35,7 +35,7 @@ window.__MENU_SEED = [
   { venue:"CAFE", cat:"DESSERT", display_cat:"SERIES", zh:"海鹽核桃布朗尼", en:"Sea Salt Walnut Brownie", price:100, series:"在咖啡 X Healing Forest", note:"介於濕潤蛋糕與生巧克力間的濃醇口感 🍫 選用法國法芙娜可可粉 × 法國總統牌奶油 × 烘焙核桃 × 海鹽；大人系苦甜重可可，微鹹海鹽完美襯托甘醇尾韻。", note_en:"A rich, fudgy texture between a moist cake and ganache. Made with Valrhona cocoa powder, Président butter, roasted walnuts and sea salt. Deep dark cocoa with a touch of sea salt to bring out its mellow finish.", image:"/assets/menu-sea-salt-walnut-brownie-v2.webp" },
   // ── COFFEE ──
   { venue:"CAFE", cat:"COFFEE", zh:"拿鐵咖啡", en:"Latte", price:180, note:"濃縮、牛奶、奶泡。濃縮咖啡揉合香醇鮮奶，咖啡與奶香平衡，口感柔滑溫潤，留下細緻醇厚的咖啡香。", image:"/assets/menu-latte-cafe-v2.webp" },
-  { venue:"CAFE", cat:"COFFEE", zh:"美式咖啡", en:"Americano", price:150, note:"濃縮、水。以濃縮咖啡調製，保留純粹清晰的咖啡香，口感輕盈順口，尾韻乾淨俐落。", image:U('1551030173-122aabc4489c') },
+  { venue:"CAFE", cat:"COFFEE", zh:"美式咖啡", en:"Americano", price:160, note:"濃縮、水。以濃縮咖啡調製，保留純粹清晰的咖啡香，口感輕盈順口，尾韻乾淨俐落。", image:U('1551030173-122aabc4489c') },
   { venue:"CAFE", cat:"COFFEE", zh:"西西里咖啡", en:"Sicilian Coffee", price:180, note:"濃縮、檸檬汁、糖漿、黑糖漿、氣泡水。清新的檸檬酸香融入咖啡，明亮果香平衡咖啡微苦，酸甜清爽，尾韻乾淨俐落。", image:"/assets/menu-sicily-coffee.webp" },
   { venue:"CAFE", cat:"COFFEE", zh:"黑糖拿鐵", en:"Brown Sugar Latte", price:190, note:"黑糖漿、濃縮、牛奶、奶泡。黑糖焦香融入濃縮咖啡與鮮奶，溫潤滑順，甜香與咖啡微苦交織，醇厚而不膩。", image:U('1653122025505-eb23942cf527') },
   { venue:"CAFE", cat:"COFFEE", zh:"柚子美式", en:"Yuzu Americano", price:180, note:"柚子果漿、美式咖啡。清新柚香遇上醇厚咖啡，微酸微甜平衡咖啡苦韻，輕盈爽口，尾韻清新淡雅。" },
@@ -51,9 +51,9 @@ window.__MENU_SEED = [
   { venue:"CAFE", cat:"TEA", zh:"果茶（壺）", en:"Fruit Tea (Pot)", price:220, note:"果茶茶葉、熱水。清新果香隨茶湯慢慢舒展，酸甜柔和而不膩，風味明亮清爽，適合悠閒品飲。", image:U('1698302659204-ab2e13ac9e55') },
   { venue:"CAFE", cat:"TEA", zh:"草本茶（壺）", en:"Herbal Tea (Pot)", price:220, note:"草本茶葉、熱水。淡雅草本香氣隨茶湯緩緩展開，清透柔和、自然舒適，適合放慢步調細細品飲。", image:U('1675155337816-5002bb718d73') },
   // ── SPARKLING ──
-  { venue:"CAFE", cat:"SPARKLING", zh:"柚子氣泡", en:"Yuzu Sparkling", price:160, note:"柚子果漿、氣泡水。清新柚香搭配細緻氣泡，酸甜輕盈，明亮果香隨氣泡展開，口感清爽俐落。", image:"/assets/menu-yuzu-bubble-v2.webp" },
-  { venue:"CAFE", cat:"SPARKLING", zh:"莓果氣泡", en:"Berry Sparkling", price:160, note:"莓果果漿、氣泡水。莓果酸甜遇上細緻氣泡，明亮清爽，酸香與甜味平衡，留下輕盈鮮明的莓果香。", image:"/assets/menu-berry-bubble-1217.webp" },
-  { venue:"CAFE", cat:"SPARKLING", zh:"鳳梨氣泡", en:"Pineapple Sparkling", price:160, note:"鳳梨果漿、氣泡水。鳳梨的熱帶果香搭配細緻氣泡，酸甜鮮活，果香隨氣泡展開，口感清爽輕盈。", image:"/assets/menu-pineapple-bubble-1216.webp" },
+  { venue:"CAFE", cat:"SPARKLING", zh:"柚子氣泡", en:"Yuzu Sparkling", price:170, note:"柚子果漿、氣泡水。清新柚香搭配細緻氣泡，酸甜輕盈，明亮果香隨氣泡展開，口感清爽俐落。", image:"/assets/menu-yuzu-bubble-v2.webp" },
+  { venue:"CAFE", cat:"SPARKLING", zh:"莓果氣泡", en:"Berry Sparkling", price:170, note:"莓果果漿、氣泡水。莓果酸甜遇上細緻氣泡，明亮清爽，酸香與甜味平衡，留下輕盈鮮明的莓果香。", image:"/assets/menu-berry-bubble-1217.webp" },
+  { venue:"CAFE", cat:"SPARKLING", zh:"鳳梨氣泡", en:"Pineapple Sparkling", price:170, note:"鳳梨果漿、氣泡水。鳳梨的熱帶果香搭配細緻氣泡，酸甜鮮活，果香隨氣泡展開，口感清爽輕盈。", image:"/assets/menu-pineapple-bubble-1216.webp" },
   // ── OTHER（POS 限定，現場輸入金額：菜單上沒列的客製需求、加購服務等） ──
   { venue:"CAFE", cat:"OTHER", zh:"其他", en:"Other", price:0, note:"菜單上沒有的客製需求，由店員現場輸入金額。", custom_price:true, pos_only:true },
   // ══ 三點水 ══
