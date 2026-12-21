@@ -729,7 +729,7 @@ def sq_rates():
     rows = ''.join(f'<tr><th scope="row">{z}</th><td>{e(t(*d))}</td><td>{n}{per}</td><td>{p}</td></tr>' for z, d, n, p in SQ_ZONES)
     rows += ''.join(f'<tr><th scope="row">{z}</th><td>{t("組合", "Combined", "組合せ")}</td><td>{n}{per}</td><td>{p}</td></tr>' for z, n, p in SQ_COMBOS)
     rows += f'<tr><th scope="row">{t("全區", "Whole space", "全体")}</th><td>{t("A–E 與電話亭", "A–E and phone booth", "A–E と電話ブース")}</td><td>44–59{per}</td><td>NT$6,400</td></tr>'
-    notes = [t('價格以每時段（3 小時）計，含投影或螢幕、Wi-Fi 與自助吧基本飲品；不因人數加價。', 'Prices are per three-hour slot and include the screen, Wi-Fi and basic drinks from the self-serve bar; no per-person charge.', '料金は1枠（3時間）ごと。スクリーン、Wi-Fi、セルフサービスバーの基本ドリンク込み。人数による追加料金はありません。'),
+    notes = [t('價格以每時段（3 小時，含場地佈置與復原）計，含投影或螢幕、Wi-Fi 與自助吧基本飲品；不因人數加價。', 'Prices are per three-hour slot (including setup and restoration) and include the screen, Wi-Fi and basic drinks from the self-serve bar; no per-person charge.', '料金は1枠（3時間、会場設営・原状回復を含む）ごと。スクリーン、Wi-Fi、セルフサービスバーの基本ドリンク込み。人数による追加料金はありません。'),
              t('加購 buffet 或套餐（全體人數）即免場地費；自帶外食酌收清潔費每人 NT$100。', 'Add a buffet or set meal for the whole group and the venue fee is waived; bringing outside food adds a NT$100 per person cleaning fee.', 'ビュッフェかセットメニューを全員分追加すると会場費は無料。飲食の持ち込みは清掃費 1名 NT$100。'),
              t('平日 09:00–18:00 只開放單區與 A+B；三區以上與全區限平日 18:00 後與假日。', 'Weekdays 09:00–18:00: single areas and A+B only. Three or more areas, or the whole space, on weekday evenings after 18:00 and weekends.', '平日 09:00–18:00 は単独エリアと A+B のみ。3エリア以上・全体は平日18:00以降と休日。'),
              t('人數為有桌椅的人數，實際上限以場地核定為準。', 'Capacities are seated with tables; the actual limit follows the approved occupancy.', '人数はテーブル・椅子ありの目安。上限は認可された収容人数に従います。')]
@@ -807,7 +807,7 @@ def sq_membership():
 
 def sq_venue():
     """首頁包場區塊：只放摘要，完整介紹與預約在 /venue（KK 11/29）。"""
-    pts = [t('A–E 五個區域，可單區或組合包場；每時段 3 小時。', 'Five areas, A–E, hired alone or combined; each slot is three hours.', 'A〜Eの5エリア。単独でも組み合わせでも貸切可、1枠3時間。'),
+    pts = [t('A–E 五個區域，可單區或組合包場；每時段 3 小時，含場地佈置與復原。', 'Five areas, A–E, hired alone or combined; each slot is three hours, including setup and restoration.', 'A〜Eの5エリア。単独でも組み合わせでも貸切可、1枠3時間（会場設営・原状回復を含む）。'),
            t('線上查空檔，選人數、區域與需要的設備。', 'Check availability online and choose your group size, area and equipment.', 'オンラインで空きを確認し、人数・エリア・機材を選べます。'),
            t('加購 buffet 或套餐即免場地費。', 'Add a buffet or set meal and the venue fee is waived.', 'ビュッフェかセットメニューを追加すると会場費は無料。')]
     body=sq_lead('venue', 'Venue hire & events',t('把一段時間，\n留給一群人。','Give a stretch of time\nto a group.','ある時間を、\n一つの集まりへ。'),t('講座、工作坊、團隊討論或社群聚會，可依區域或整體空間包場。未租用區域仍保留給方案使用者。','For talks, workshops, team sessions or community gatherings, hire an area or the whole space. Areas not hired remain open to plan holders.','講座、ワークショップ、チームの話し合い、コミュニティの集まりに。エリア単位でも全体でも貸切できます。'),False)+f'<section class="sq-venueintro"><img src="/brand-sites/assets/stay/loft.webp" alt="" width="1594" height="987" loading="lazy"><div><ul class="sq-venuepts">{"".join(f"<li>{e(x)}</li>" for x in pts)}</ul><div class="sq-btns"><a class="sq-btn" href="{sq_path("venue")}">{e(t("查看區域並預約","See areas and book","エリアを見て予約"))}</a></div></div></section>'
