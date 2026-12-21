@@ -45,7 +45,15 @@
       cafeRule:'在咖啡：平日はお一人様1ドリンク／土日はお一人様 NT$300。平日は時間制限なし。土日は満席時、2時間制です。',wkDay:'平日',wkEnd:'週末',
       ads:'ChatGPT 広告の効果測定のため、予約成立時の広告計測イベントを OpenAI に送ることに同意します。イベントには種類、ブランドと固定の予約ページ、重複排除 ID、成立時刻、改変しない広告クリック参照（oppref）が含まれ、氏名、電話、メール、予約内容、予約番号は含まれません。任意であり、同意しなくても予約できます。',
       barRule:function(per,d){return '三點水：'+d+'の最低利用額はお一人様 NT$'+per+'、別途サービス料10%。';},
-      submitWith:function(s){return '予約する・'+s;},guestsN:function(n){return n+' 名';},ics:'カレンダーに追加',icsTitle:'言文字 ご予約'}
+      submitWith:function(s){return '予約する・'+s;},guestsN:function(n){return n+' 名';},ics:'カレンダーに追加',icsTitle:'言文字 ご予約'},
+    ko:{cafe:'在咖啡 at cafe',bar:'三點水 3AM',closedDay:'이 날짜에는 예약 가능한 시간이 없습니다. 다른 날짜를 선택해 주세요.',jumped:'오늘 예약 가능한 시간이 없어 가장 가까운 날짜로 변경했습니다.',noneAll:'앞으로 7일 동안 예약 가능한 시간이 없습니다. 달력에서 이후 날짜를 선택하거나 전화해 주세요.',wd:['일','월','화','수','목','금','토'],today:'오늘',tomorrow:'내일',pick:'시간을 선택해 주세요.',sending:'전송 중…',fail:'전송하지 못했습니다. 잠시 후 다시 시도해 주세요.',id:'예약 번호: ',time:'시간: ',guests:'인원: ',purpose:'방문 목적: ',unit:'명',hold:'좌석 보관 시간: ',mail:'확인 메일: ',po:' (',pc:')',
+      p:{coffee:'커피・브런치',work:'작업・공부',meal:'저녁・모임',drinks:'술・야식',celebrate:'생일・기념일',any:'상관없음'},
+      parts:{morning:'오전',noon:'점심',afternoon:'오후',evening:'저녁 식사',night:'저녁',late:'심야'},
+      lateOf:function(d){return ' ('+d+' 새벽)';},
+      cafeRule:'在咖啡: 평일 1인 1음료 / 토・일요일 1인 NT$300. 평일에는 시간 제한이 없으며, 주말 만석 시 이용 시간은 2시간입니다.',wkDay:'평일',wkEnd:'주말',
+      ads:'ChatGPT 광고 효과 측정을 위해 예약 성공 광고 측정 정보를 OpenAI에 제공하는 데 동의합니다. 이벤트에는 유형, 브랜드와 고정 예약 페이지, 중복 제거 ID, 성공 시각 및 변경하지 않은 광고 클릭 참조(oppref)가 포함됩니다. 이름, 전화번호, 이메일, 예약 내용과 예약 번호는 포함되지 않습니다. 선택 사항이며 동의하지 않아도 예약할 수 있습니다.',
+      barRule:function(per,d){return '三點水: '+d+' 1인 최소 주문 금액 NT$'+per+', 서비스 요금 10% 별도.';},
+      submitWith:function(s){return '예약 확인・'+s;},guestsN:function(n){return n+'명';},ics:'캘린더에 추가',icsTitle:'言文字 예약'}
   };
   var T=DICT[LANG]||DICT.zh;
   /* 只有廣告落地頁暫存有效 oppref 時才顯示自願同意；未勾選不會送出任何 OpenAI 欄位。 */
@@ -292,7 +300,7 @@
       if(acts)[].forEach.call(acts.querySelectorAll('a'),function(x){prependIco(x,/^tel:/.test(x.getAttribute('href')||'')?'phone':'pin');});
       if(acts)acts.appendChild(icsLink(calDate,data.time,picked.dataset.label,data.party_size,body.request_id));
       if(body.line_url){
-        var L={zh:'用 LINE 收通知（前一天提醒、可直接取消）',en:'Get reminders on LINE (cancel in one tap)',ja:'LINEでリマインドを受け取る'}[LANG]||'';
+        var L={zh:'用 LINE 收通知（前一天提醒、可直接取消）',en:'Get reminders on LINE (cancel in one tap)',ja:'LINEでリマインドを受け取る',ko:'LINE으로 알림 받기 (전날 알림 및 예약 취소)'}[LANG]||'';
         var a=el('a','btn btn-primary',L);a.href=body.line_url;a.style.marginTop='12px';a.style.display='inline-block';
         summary.appendChild(a);
       }
