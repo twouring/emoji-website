@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import puppeteer from 'puppeteer';
 
 const script = readFileSync(new URL('../public/brand-sites/at-cafe-cis-motion.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../public/brand-sites/at-cafe.css', import.meta.url), 'utf8');
 
 async function withPage(lang, home, check) {
-  const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox'] });
+  const executablePath = [process.env.PUPPETEER_EXECUTABLE_PATH, process.env.CHROME_BIN, '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/opt/gstack/browsers/chromium-1255/chrome-linux64/chrome'].find(p => p && existsSync(p));
+  const browser = await puppeteer.launch({ headless: true, ...(executablePath ? { executablePath } : {}), args: ['--no-sandbox'] });
   try {
     const page = await browser.newPage();
     await page.setContent(`<!doctype html><html lang="${lang}"><head><style>${css}</style></head><body class="bs--at-cafe"><header class="bs-head"><nav class="bs-head__nav"><a href="#room">Room</a></nav></header>${home ? '<main><div class="atc-hero"></div><div id="brunch"></div><section class="atc-day"><ol class="atc-day__list"><li><p></p></li></ol></section></main>' : '<main><div class="bk-hero"><div class="wrap"></div></div></main>'}<nav class="bs-dock"></nav></body></html>`);
