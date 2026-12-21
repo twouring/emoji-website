@@ -35,7 +35,7 @@
 <header class="ss-header" id="ssHeader">
   <div class="ss-wrap ss-header__in">
     <a class="ss-header__logo" href="/"><img src="/brand-sites/assets/stay-square-logo-h.webp" alt="Stay Square" width="160" height="40"></a>
-    <nav class="ss-header__nav" aria-label="Main navigation"><a href="#about">About Stay Square</a><a href="#spaces">Spaces and amenities</a><a href="#membership">Plans</a><a href="#venue">Venue hire and events</a><a href="#access">Access and contact</a><a href="/en/book">Book online</a></nav>
+    <nav class="ss-header__nav" aria-label="Main navigation"><a href="#about">About Stay Square</a><a href="#spaces">Spaces and amenities</a><a href="/en/photos">Photos</a><a href="#membership">Plans</a><a href="#venue">Venue hire and events</a><a href="#access">Access and contact</a><a href="/en/book">Book online</a></nav>
     <div class="ss-header__right">
       <nav class="ss-lang" aria-label="Language"><a href="https://staysquare.emoji.tw/" hreflang="zh-Hant" lang="zh-Hant" aria-current="page">ZH</a><a href="https://staysquare.emoji.tw/en" hreflang="en" lang="en">EN</a><a href="https://staysquare.emoji.tw/ja" hreflang="ja" lang="ja">JA</a></nav>
       <a class="ss-btn ss-btn--primary ss-btn--sm" href="#membership">Plans</a>
@@ -43,7 +43,7 @@
     <button class="ss-header__menu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="ssDrawer"><span></span></button>
   </div>
   <div class="ss-drawer" id="ssDrawer" hidden>
-    <nav aria-label="Main navigation (mobile)"><a href="#about">About Stay Square</a><a href="#spaces">Spaces and amenities</a><a href="#membership">Plans</a><a href="#venue">Venue hire and events</a><a href="#access">Access and contact</a><a href="/en/book">Book online</a></nav>
+    <nav aria-label="Main navigation (mobile)"><a href="#about">About Stay Square</a><a href="#spaces">Spaces and amenities</a><a href="/en/photos">Photos</a><a href="#membership">Plans</a><a href="#venue">Venue hire and events</a><a href="#access">Access and contact</a><a href="/en/book">Book online</a></nav>
     <div class="ss-drawer__foot">
       <nav class="ss-lang" aria-label="Language"><a href="https://staysquare.emoji.tw/" hreflang="zh-Hant" lang="zh-Hant" aria-current="page">Chinese</a><a href="https://staysquare.emoji.tw/en" hreflang="en" lang="en">English</a><a href="https://staysquare.emoji.tw/ja" hreflang="ja" lang="ja">Japanese</a></nav>
       <a class="ss-btn ss-btn--primary ss-btn--sm" href="#membership">Plans</a>
@@ -128,14 +128,8 @@
 <section class="ss-section" id="membership">
   <div class="ss-wrap">
     <div class="ss-section__head"><div><span class="ss-chip ss-chip--plan">Plan</span><h2>Stay Square plans: single visit and resident</h2><p>Choose <b>single visit</b> or <b>resident</b>, then <b>open seat</b> or <b>assigned seat</b>. <b>Each plan is for one named person only</b>. Open seat covers shared areas; assigned seat includes the shared areas plus a personal seat for the same period. If several people are coming, each person needs a plan. For group events, use <a href="/venue">venue hire</a>.</p></div><div class="ss-mascot ss-mascot--peek ss-mascot--side" aria-hidden="true"><div class="ss-mascot__body"><svg viewBox="0 0 200 200"><use href="#m-focus"/></svg></div><span class="ss-mascot__shadow"></span></div><span class="ss-note" style="margin:0">Prices include tax</span></div>
-    <div class="ss-member" id="member">
-      <div data-sq-out><p>To buy, first sign in to your <b>Emoji account</b> (free; it links your plan and member card). For a single-visit pass, show your member card in the member app at the desk; time starts after you scan in.</p></div>
-      <div data-sq-out class="ss-member__acts"><button type="button" class="ss-btn ss-btn--outline ss-btn--sm" data-sq-login>Sign in</button></div>
-      <div data-sq-in hidden><p data-sq-who></p><p data-sq-plan></p></div>
-      <div data-sq-in hidden class="ss-member__acts"><a class="ss-btn ss-btn--outline ss-btn--sm" href="https://app.emoji.tw/">Open member app</a><button type="button" class="sq-linkbtn" data-sq-logout>Sign out</button></div>
-    </div>
     <div class="ss-plangroup" id="plan-single">
-      <div class="ss-plangroup__head"><h3>Single visit</h3><p>Pay per visit; time starts when you check in at the desk.</p></div>
+      <div class="ss-plangroup__head"><h3>Single visit</h3><p>Pay per visit. Show your member card in the member app at the desk; time starts after you scan in.</p></div>
       <div class="ss-plans">
         <article class="ss-plan">
           <span class="ss-kicker">Open seat · Single</span><h4>Open seat</h4>
@@ -176,6 +170,12 @@
           <ul class="sq-buylist"><li><span>Assigned seat monthly</span><button type="button" class="sq-buy" data-plan="assigned_month">Buy NT$20,000</button></li></ul>
         </article>
       </div>
+    </div>
+    <div class="ss-member ss-member--foot" id="member">
+      <div data-sq-out><p>To buy, first sign in to your <b>Emoji account</b> (free; it links your plan and member card).</p></div>
+      <div data-sq-out class="ss-member__acts"><button type="button" class="ss-btn ss-btn--outline ss-btn--sm" data-sq-login>Sign in</button></div>
+      <div data-sq-in hidden><p data-sq-who></p><p data-sq-plan></p></div>
+      <div data-sq-in hidden class="ss-member__acts"><a class="ss-btn ss-btn--outline ss-btn--sm" href="https://app.emoji.tw/">Open member app</a><button type="button" class="sq-linkbtn" data-sq-logout>Sign out</button></div>
     </div>
   </div>
 </section>
@@ -247,7 +247,7 @@
       <img src="/brand-sites/assets/stay-square-logo-h-white.webp" alt="Stay Square" loading="lazy" width="190" height="48">
       <address>3F, No. 11, Sec. 1, Chongqing S. Rd., Zhongzheng Dist., Taipei City<br><a href="mailto:contact+staysquare@emoji.tw" style="display:inline">contact+staysquare@emoji.tw</a><br><a href="tel:+886921102067">0921 102 067</a><br>Open 24 hours</address>
     </div>
-    <div><h2>SPACE</h2><a href="/en/book">Book online</a><a href="#spaces">Spaces and amenities</a><a href="#membership">Plans</a><a href="/venue">Venue hire and events</a><a href="#access">Access and contact</a><a href="https://www.instagram.com/emoji.staysquare" target="_blank" rel="noopener">Instagram @emoji.staysquare</a></div>
+    <div><h2>SPACE</h2><a href="/en/book">Book online</a><a href="#spaces">Spaces and amenities</a><a href="/en/photos">Photos</a><a href="#membership">Plans</a><a href="/venue">Venue hire and events</a><a href="#access">Access and contact</a><a href="https://www.instagram.com/emoji.staysquare" target="_blank" rel="noopener">Instagram @emoji.staysquare</a></div>
     <div><h2>EMOJI</h2><a href="https://www.emoji.tw">Parent brand: Emoji</a><a href="https://atcafe.emoji.tw">at cafe</a><a href="https://3am.emoji.tw">3AM</a><a href="#membership">Plans</a></div>
     <div class="ss-footer__base"><span>Stay Square · emoji — Taiwan Talent Hub　© 2026 Emoji Co., Ltd. Business registration no. 93537055</span><nav class="ss-lang" aria-label="Language"><a href="https://staysquare.emoji.tw/" aria-current="page">Chinese</a><a href="https://staysquare.emoji.tw/en">English</a><a href="https://staysquare.emoji.tw/ja">Japanese</a></nav></div>
   </div>

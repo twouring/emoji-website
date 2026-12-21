@@ -420,3 +420,29 @@ html,body{overflow-x:hidden}
 .ss-plangroup__head p{font-size:16px;color:var(--ink-soft);margin:0}
 .ss-plan h4{font-size:1.25rem;font-weight:700;margin:0}
 .ss-plan--dark .ss-note{color:rgba(255,255,255,.82)}
+
+/* 方案：登入提示移到方案卡之後 */
+.ss-member--foot{margin:28px 0 0}
+
+/* 場地照片頁 /photos */
+.ss-photos__hero{padding:56px var(--pad) 32px}
+.ss-photos__hero h1{font-size:clamp(2.25rem,4.6vw,3.25rem);font-weight:900;margin:14px 0 12px}
+.ss-photos__hero p{color:var(--ink-soft);max-width:36em}
+.ss-ptabs{position:sticky;top:68px;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:12px 0;margin-bottom:24px;background:var(--paper-2,#F3F1EA);scrollbar-width:none}
+.ss-ptabs::-webkit-scrollbar{display:none}
+.ss-ptab{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--navy);color:var(--navy);text-decoration:none;font-weight:700;font-size:16px;background:#fff;white-space:nowrap}
+.ss-ptab span{font:500 16px var(--f-en);opacity:.7}
+.ss-ptab[aria-current]{background:var(--navy);color:#fff}
+.ss-photos__zone{margin-bottom:40px;scroll-margin-top:140px}
+.ss-photos__zhead{display:flex;align-items:baseline;gap:12px;padding-bottom:10px;margin-bottom:16px;border-bottom:2px solid var(--ink)}
+.ss-photos__zhead h2{font-size:clamp(1.4rem,2.4vw,1.75rem);font-weight:900;margin:0}
+.ss-photos__zhead span{font-size:16px;color:var(--muted)}
+.ss-photos__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.ss-photo{margin:0;border-radius:16px;overflow:hidden;background:#fff;border:2px solid var(--line)}
+.ss-photo img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.ss-photo figcaption{padding:10px 14px;font-size:16px;color:var(--ink-soft)}
+.ss-photos__empty{padding:28px;border:2px dashed var(--line);border-radius:16px;color:var(--muted);font-size:16px;text-align:center;background:#fff}
+.ss-photos__acts{margin-top:8px}
+@media (max-width:1100px){.ss-photos__grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.ss-ptabs{top:56px}}
+@media (max-width:700px){.ss-photos__grid{grid-template-columns:minmax(0,1fr)}.ss-photos__hero{padding-top:32px}}

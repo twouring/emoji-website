@@ -1984,12 +1984,12 @@ app.use(require('./lib/lang-pref').langPrefMiddleware({
   applies: req => { const h = String(req.hostname || '').toLowerCase(); return !!BRAND_HOSTS[h] || (h === SITE_HOST && !ADMIN_MODE); },
   supported: (req, p) => String(req.hostname || '').toLowerCase() === 'atcafe.emoji.tw' && /^\/(?:ko\/?(?:index\.html)?|(?:ko\/)?book\/?|(?:index\.html)?)$/.test(p) ? ['zh', 'en', 'ja', 'ko'] : ['zh', 'en', 'ja'],
   localized: (req, p) => BRAND_HOSTS[String(req.hostname || '').toLowerCase()]
-    ? /^\/(index\.html|cis\/?|book\/?)?$/.test(p) || (String(req.hostname || '').toLowerCase() === 'staysquare.emoji.tw' && /^\/venue\/?$/.test(p))
+    ? /^\/(index\.html|cis\/?|book\/?)?$/.test(p) || (String(req.hostname || '').toLowerCase() === 'staysquare.emoji.tw' && /^\/(venue|photos)\/?$/.test(p))
     : p === '/' || /^\/(events|event-application|halloween-2026|space|menu|at-cafe|3am|stay-square)\/?$/.test(p) || !!resolvePublicHtml(path.join(PUB, 'en'), p),
 }));
 // 子品牌 sitemap：首頁（＋等等空間子頁）× 三語，loc 與各頁 canonical 一致，每筆附 xhtml:link hreflang
 function brandSitemap(slug, host) {
-  const subs = ['', 'book'].concat(slug === 'stay-square' ? ['venue'] : []);  // 首頁＋預約頁（KK 12/8）；等等空間另有包場獨立頁（11/29）
+  const subs = ['', 'book'].concat(slug === 'stay-square' ? ['venue', 'photos'] : []);  // 首頁＋預約頁（KK 12/8）；等等空間另有包場獨立頁（11/29）
   const loc = (lang, sub) => `https://${host}` + (lang === 'zh' ? (sub ? '/' + sub : '/') : '/' + lang + (sub ? '/' + sub : ''));
   const languages = slug === 'at-cafe' ? ['zh', 'en', 'ja', 'ko'] : ['zh', 'en', 'ja'];
   const alts = sub => languages.map(l => `    <xhtml:link rel="alternate" hreflang="${l === 'zh' ? 'zh-Hant' : l}" href="${loc(l, sub)}"/>`).join('\n') + `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${loc('zh', sub)}"/>`;
@@ -2031,7 +2031,14 @@ app.use((req, res, next) => {
     publicPageCache(req, res);
     return res.sendFile(path.join(PUB, 'brand-sites', 'stay-square-departure.html'));
   }
-  const staySub = slug === 'stay-square' && /^(?:\/(en|ja))?\/(about|spaces|membership|venue|access)\/?$/.exec(req.path);
+  const staySub = slug === 'stay-square' && /^(?:\/(en|ja))?\/(about|spaces|membership|venue|photos|access)\/?$/.exec(req.path);
+  if (staySub && staySub[2] === 'photos') {  // 場地照片頁 /photos（依區域分頁，tools/build-stay-photos.py 產生）
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    const lang = staySub[1] || 'zh', wanted = (lang === 'zh' ? '' : '/' + lang) + '/photos';
+    if (req.path !== wanted) return res.redirect(301, wanted);
+    publicPageCache(req, res);
+    return sendPage(res, path.join(PUB, 'brand-sites', lang === 'zh' ? '' : lang, 'stay-square-photos-cis.html'), '/' + slug, html => html);
+  }
   if (staySub && staySub[2] !== 'venue') {  // KK 11/17 改一頁式：舊子頁 301 到首頁對應錨點
     const lang = staySub[1] || 'zh', sub = staySub[2];
     return res.redirect(301, (lang === 'zh' ? '/' : '/' + lang) + '#' + sub);

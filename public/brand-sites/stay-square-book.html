@@ -36,7 +36,7 @@
 <header class="ss-header" id="ssHeader">
   <div class="ss-wrap ss-header__in">
     <a class="ss-header__logo" href="/"><img src="/brand-sites/assets/stay-square-logo-h.webp" alt="等等空間 Stay Square" width="160" height="40"></a>
-    <nav class="ss-header__nav" aria-label="主選單"><a href="/#about">認識等等</a><a href="/#spaces">空間與設備</a><a href="/#membership">方案</a><a href="/venue">包場與活動</a><a href="/#access">交通與洽詢</a><a href="/book" aria-current="page">線上預約</a></nav>
+    <nav class="ss-header__nav" aria-label="主選單"><a href="/#about">認識等等</a><a href="/#spaces">空間與設備</a><a href="/photos">場地照片</a><a href="/#membership">方案</a><a href="/venue">包場與活動</a><a href="/#access">交通與洽詢</a><a href="/book" aria-current="page">線上預約</a></nav>
     <div class="ss-header__right">
       <nav class="ss-lang" aria-label="語言"><a href="https://staysquare.emoji.tw/book" hreflang="zh-Hant" lang="zh-Hant" aria-current="page">中</a><a href="https://staysquare.emoji.tw/en/book" hreflang="en" lang="en">EN</a><a href="https://staysquare.emoji.tw/ja/book" hreflang="ja" lang="ja">日</a></nav>
       <a class="ss-btn ss-btn--primary ss-btn--sm" href="#plan">買方案</a>
@@ -44,7 +44,7 @@
     <button class="ss-header__menu" type="button" aria-label="開啟選單" aria-expanded="false" aria-controls="ssDrawer"><span></span></button>
   </div>
   <div class="ss-drawer" id="ssDrawer" hidden>
-    <nav aria-label="主選單（手機）"><a href="/#about">認識等等</a><a href="/#spaces">空間與設備</a><a href="/#membership">方案</a><a href="/venue">包場與活動</a><a href="/#access">交通與洽詢</a><a href="/book" aria-current="page">線上預約</a></nav>
+    <nav aria-label="主選單（手機）"><a href="/#about">認識等等</a><a href="/#spaces">空間與設備</a><a href="/photos">場地照片</a><a href="/#membership">方案</a><a href="/venue">包場與活動</a><a href="/#access">交通與洽詢</a><a href="/book" aria-current="page">線上預約</a></nav>
     <div class="ss-drawer__foot">
       <nav class="ss-lang" aria-label="語言"><a href="https://staysquare.emoji.tw/book" hreflang="zh-Hant" lang="zh-Hant" aria-current="page">中文</a><a href="https://staysquare.emoji.tw/en/book" hreflang="en" lang="en">English</a><a href="https://staysquare.emoji.tw/ja/book" hreflang="ja" lang="ja">日本語</a></nav>
       <a class="ss-btn ss-btn--primary ss-btn--sm" href="#plan">買方案</a>
@@ -65,14 +65,8 @@
 <section class="ss-section" id="plan">
   <div class="ss-wrap">
     <div class="ss-section__head"><div><span class="ss-chip ss-chip--plan">Plan</span><h2>等等空間方案：單次與進駐</h2><p>先選<b>單次</b>或<b>進駐</b>，再選<b>自由席</b>或<b>指定席</b>。<b>一份方案限本人一人使用</b>。自由席用公共區；指定席已含同時段公共區與個人席。幾個人一起來請各自購買，團體活動請改用<a href="/venue">包場</a>。</p></div><div class="ss-mascot ss-mascot--peek ss-mascot--side" aria-hidden="true"><div class="ss-mascot__body"><svg viewBox="0 0 200 200"><use href="#m-focus"/></svg></div><span class="ss-mascot__shadow"></span></div><span class="ss-note">價格含稅</span></div>
-    <div class="ss-member" id="member">
-      <div data-sq-out><p>購買要先登入<b>言文字帳號</b>（免費，用來綁定你的方案與入場會員卡）。單次方案到櫃台出示會員 App 的會員卡、掃碼入場後才開始計時。</p></div>
-      <div data-sq-out class="ss-member__acts"><button type="button" class="ss-btn ss-btn--outline ss-btn--sm" data-sq-login>登入</button></div>
-      <div data-sq-in hidden><p data-sq-who></p><p data-sq-plan></p></div>
-      <div data-sq-in hidden class="ss-member__acts"><a class="ss-btn ss-btn--outline ss-btn--sm" href="https://app.emoji.tw/">開啟會員 App</a><button type="button" class="sq-linkbtn" data-sq-logout>登出</button></div>
-    </div>
     <div class="ss-plangroup" id="plan-single">
-      <div class="ss-plangroup__head"><h3>單次方案</h3><p>按次購買，到櫃台報到後開始計時。</p></div>
+      <div class="ss-plangroup__head"><h3>單次方案</h3><p>按次購買。到櫃台出示會員 App 的會員卡、掃碼入場後才開始計時。</p></div>
       <div class="ss-plans">
         <article class="ss-plan">
           <span class="ss-kicker">Open seat · Single</span><h4>自由席</h4>
@@ -114,6 +108,12 @@
         </article>
       </div>
     </div>
+    <div class="ss-member ss-member--foot" id="member">
+      <div data-sq-out><p>購買要先登入<b>言文字帳號</b>（免費，用來綁定你的方案與入場會員卡）。</p></div>
+      <div data-sq-out class="ss-member__acts"><button type="button" class="ss-btn ss-btn--outline ss-btn--sm" data-sq-login>登入</button></div>
+      <div data-sq-in hidden><p data-sq-who></p><p data-sq-plan></p></div>
+      <div data-sq-in hidden class="ss-member__acts"><a class="ss-btn ss-btn--outline ss-btn--sm" href="https://app.emoji.tw/">開啟會員 App</a><button type="button" class="sq-linkbtn" data-sq-logout>登出</button></div>
+    </div>
   </div>
 </section>
 <section class="ss-section ss-section--tint" id="venue">
@@ -149,7 +149,7 @@
       <img src="/brand-sites/assets/stay-square-logo-h-white.webp" alt="等等空間 Stay Square" loading="lazy" width="190" height="48">
       <address>台北市中正區重慶南路一段 11 號 3 樓<br><a href="mailto:contact+staysquare@emoji.tw" style="display:inline">contact+staysquare@emoji.tw</a><br><a href="tel:+886921102067">0921 102 067</a><br>24 小時開放</address>
     </div>
-    <div><h2>SPACE</h2><a href="/book">線上預約</a><a href="/#spaces">空間與設備</a><a href="/#membership">方案</a><a href="/venue">包場與活動</a><a href="/#access">交通與洽詢</a><a href="https://www.instagram.com/emoji.staysquare" target="_blank" rel="noopener">Instagram @emoji.staysquare</a></div>
+    <div><h2>SPACE</h2><a href="/book">線上預約</a><a href="/#spaces">空間與設備</a><a href="/photos">場地照片</a><a href="/#membership">方案</a><a href="/venue">包場與活動</a><a href="/#access">交通與洽詢</a><a href="https://www.instagram.com/emoji.staysquare" target="_blank" rel="noopener">Instagram @emoji.staysquare</a></div>
     <div class="ss-footer__base"><span>Stay Square · emoji — Taiwan Talent Hub　© 2026 言文字股份有限公司 統一編號 93537055</span><nav class="ss-lang" aria-label="語言"><a href="https://staysquare.emoji.tw/book" aria-current="page">中文</a><a href="https://staysquare.emoji.tw/en/book">English</a><a href="https://staysquare.emoji.tw/ja/book">日本語</a></nav></div>
   </div>
 </footer>

@@ -1,0 +1,42 @@
+// 等等空間場地照片頁 /photos：三語檔案、區域分頁（含指定席位／公共空間／視聽室）、導覽連結、server 路由與 sitemap
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const BS = path.join(ROOT, 'public', 'brand-sites');
+const ZONES = ['lobby', 'passage', 'waiting', 'skybridge', 'assigned', 'common', 'av'];
+
+test('場地照片頁三語皆有全部區域分頁與對應區塊', () => {
+  for (const [dir, pre] of [['', ''], ['en', '/en'], ['ja', '/ja']]) {
+    const html = fs.readFileSync(path.join(BS, dir, 'stay-square-photos-cis.html'), 'utf8');
+    assert.match(html, /data-zone="all"[^>]*aria-current="true"/, dir + ' 預設顯示全部');
+    for (const z of ZONES) {
+      assert.match(html, new RegExp(`class="ss-ptab" href="#${z}"`), dir + ' 分頁 ' + z);
+      assert.match(html, new RegExp(`<section class="ss-photos__zone" id="${z}"`), dir + ' 區塊 ' + z);
+    }
+    assert.match(html, new RegExp(`<link rel="canonical" href="https://staysquare.emoji.tw${pre}/photos">`), dir + ' canonical');
+    for (const src of html.matchAll(/src="(\/brand-sites\/assets\/[^"]+)"/g)) {
+      assert.ok(fs.existsSync(path.join(ROOT, 'public', src[1])), dir + ' 圖檔存在 ' + src[1]);
+    }
+  }
+  const zh = fs.readFileSync(path.join(BS, 'stay-square-photos-cis.html'), 'utf8');
+  for (const name of ['指定席位', '公共空間', '視聽室', '等等大廳', '等等通廊', '等等候車室', '等等天橋']) assert.ok(zh.includes(name), name);
+});
+
+test('首頁與包場頁導覽有場地照片連結', () => {
+  for (const [dir, pre] of [['', ''], ['en', '/en'], ['ja', '/ja']]) {
+    for (const f of ['stay-square-cis.html', 'stay-square-venue-cis.html']) {
+      const html = fs.readFileSync(path.join(BS, dir, f), 'utf8');
+      assert.equal((html.match(new RegExp(`href="${pre}/photos"`, 'g')) || []).length, 3, dir + '/' + f);
+    }
+  }
+});
+
+test('server：/photos 路由與 sitemap', () => {
+  const server = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+  assert.match(server, /about\|spaces\|membership\|venue\|photos\|access/);
+  assert.match(server, /stay-square-photos-cis\.html/);
+  assert.match(server, /\['venue', 'photos'\]/);
+});

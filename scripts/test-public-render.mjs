@@ -278,7 +278,12 @@ test('HTTP：子品牌站 robots／sitemap／llms.txt（KK 11/10 SEO／GEO），
   assert.match(sm.headers.get('content-type'), /^application\/xml/);
   for (const loc of ['https://staysquare.emoji.tw/', 'https://staysquare.emoji.tw/en', 'https://staysquare.emoji.tw/ja'])
     assert.ok(sm.body.includes(`<loc>${loc}</loc>`), loc);
-  assert.equal((sm.body.match(/<url>/g) || []).length, 9, '等等空間：三語首頁＋三語預約頁（KK 12/8）＋三語包場頁（KK 11/29）');
+  assert.equal((sm.body.match(/<url>/g) || []).length, 12, '等等空間：三語首頁＋三語預約頁（KK 12/8）＋三語包場頁（KK 11/29）＋三語場地照片頁');
+  assert.ok(sm.body.includes('<loc>https://staysquare.emoji.tw/ja/photos</loc>'));
+  const photos = await get('/en/photos', { host: 'staysquare.emoji.tw' });
+  assert.equal(photos.status, 200); assert.match(photos.body, /class="ss-ptab" href="#av"/, '場地照片頁可開啟');
+  const photosSlash = await get('/photos/', { host: 'staysquare.emoji.tw' });
+  assert.equal(photosSlash.status, 301); assert.equal(photosSlash.headers.get('location'), '/photos');
   assert.ok(sm.body.includes('<loc>https://staysquare.emoji.tw/en/book</loc>'));
   assert.ok(sm.body.includes('<loc>https://staysquare.emoji.tw/ja/venue</loc>'));
   const old = await get('/ja/access', { host: 'staysquare.emoji.tw' });
