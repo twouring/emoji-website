@@ -1991,8 +1991,9 @@ app.use(require('./lib/lang-pref').langPrefMiddleware({
 function brandSitemap(slug, host) {
   const subs = ['', 'book'].concat(slug === 'stay-square' ? ['venue'] : []);  // 首頁＋預約頁（KK 12/8）；等等空間另有包場獨立頁（11/29）
   const loc = (lang, sub) => `https://${host}` + (lang === 'zh' ? (sub ? '/' + sub : '/') : '/' + lang + (sub ? '/' + sub : ''));
-  const alts = sub => ['zh', 'en', 'ja'].map(l => `    <xhtml:link rel="alternate" hreflang="${l === 'zh' ? 'zh-Hant' : l}" href="${loc(l, sub)}"/>`).join('\n') + `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${loc('zh', sub)}"/>`;
-  const urls = subs.flatMap(sub => ['zh', 'en', 'ja'].map(lang => `  <url>\n    <loc>${loc(lang, sub)}</loc>\n${alts(sub)}\n  </url>`));
+  const languages = slug === 'at-cafe' ? ['zh', 'en', 'ja', 'ko'] : ['zh', 'en', 'ja'];
+  const alts = sub => languages.map(l => `    <xhtml:link rel="alternate" hreflang="${l === 'zh' ? 'zh-Hant' : l}" href="${loc(l, sub)}"/>`).join('\n') + `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${loc('zh', sub)}"/>`;
+  const urls = subs.flatMap(sub => languages.map(lang => `  <url>\n    <loc>${loc(lang, sub)}</loc>\n${alts(sub)}\n  </url>`));
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`;
 }
 // 子品牌獨立站（atcafe／3am／staysquare／restbook.emoji.tw）：同一支服務依 host 分流，首頁是 public/brand-sites/<slug>.html，
@@ -2044,7 +2045,8 @@ app.use((req, res, next) => {
     return publicSnapshot().then(snapshot => { publicPageCache(req, res); sendPage(res, file, '/' + slug, html => publicRender.renderSpace(html, snapshot, lang, slug)); }, next);
   }
   // 各品牌預約頁（KK 12/8）：/book、/en/book、/ja/book（tools/build-brand-sites.py page_booking 產生）
-  const bookM = /^(?:\/(en|ja))?\/book\/?$/.exec(req.path);
+  const bookM = /^(?:\/(en|ja|ko))?\/book\/?$/.exec(req.path);
+  if (bookM && bookM[1] === 'ko' && slug !== 'at-cafe') return next();
   if (bookM && (req.method === 'GET' || req.method === 'HEAD')) {
     const lang = bookM[1] || 'zh', wanted = (lang === 'zh' ? '' : '/' + lang) + '/book';
     if (req.path !== wanted) return res.redirect(302, wanted + (req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : ''));
