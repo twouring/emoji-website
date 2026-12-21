@@ -2781,6 +2781,7 @@ function igStatusHTML(){
     </td></tr>
     <tr><td>排程佇列</td><td>${nextRows}</td></tr>
     <tr><td>最近發布</td><td>${pubRows}</td></tr>
+    <tr><td>AI 轉介（30 天）<br><small>未標付費・首次來源</small></td><td>${(s.aiReferrals||[]).map(r=>`${esc(({CAFE:'在咖啡',BAR:'三點水',STAY:'等等空間',EMOJI:'主站'})[r.brand]||r.brand)} / ${esc(r.engine)}　進站 ${num(r.visits)}・地圖 ${num(r.map_clicks)}${r.brand==='STAY'?`・日票付款 ${num(r.day_passes_paid)}・入場 ${num(r.day_passes_used)}・NT$${num(r.paid_twd)}`:r.brand==='EMOJI'?'':`・訂位 ${num(r.bookings)}・到店 ${num(r.arrived)}`}`).join('<br>')||'尚無可辨識的 AI 轉介'}<br><small>進站按落地頁次數，地圖按點擊，訂位與日票依建立日統計。主站轉往品牌後，成交歸入該品牌。</small></td></tr>
     <tr><td>官網導流（30 天）</td><td>${(s.utm||[]).map(u=>`${esc(u.source)}${u.medium?' / '+esc(u.medium):''}　${num(u.hits)}`).join('<br>')||'<span style="color:var(--muted)">尚無（IG 簡介連結帶 ?utm_source=instagram&amp;utm_medium=bio 才會計入）</span>'}</td></tr>
     ${errRows?`<tr><td><span class="pill pill-draft">發佈失敗</span></td><td>${errRows}<br><span style="color:var(--muted);font-size:.78rem">原因記於貼文備註；改回「已排程」即重試</span></td></tr>`:''}
     ${staleRows?`<tr><td><span class="pill pill-wait">過期未發</span></td><td>${staleRows}<br><span style="color:var(--muted);font-size:.78rem">逾 24 小時不自動補發，請改期</span></td></tr>`:''}

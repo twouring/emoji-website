@@ -103,7 +103,7 @@ curl -H "Authorization: Bearer $ADMIN_API_KEY" https://www.emoji.tw/api/state
 ## 公開端點（免認證）
 
 ### GET /pixel.js
-三品牌的 ChatGPT 付費廣告落地頁另記錄 Google Maps 連結點擊，僅送至官網的 `POST /api/attribution/map`。與 Meta 設定無關。
+三品牌的 ChatGPT 付費廣告及未標付費的 AI 轉介另記錄 Google Maps 連結點擊，僅送至官網的 `POST /api/attribution/map`。與 Meta 設定無關。
 
 Meta Pixel 載入腳本（KK 12/7）。`META_PIXEL_ID` 有設時回 `fbq('init',…)`＋`PageView`，沒設回空殼；官網訂位頁與四個子品牌站固定引用。訂位成功時前端送 `Schedule`（帶 `event_id`），`POST /api/reservations` 伺服器端以 Conversions API 送同一個 `event_id`（需 `META_CAPI_TOKEN`，只送 SHA-256 雜湊後的 Email／手機），Meta 自動去重。
 
@@ -1004,10 +1004,12 @@ POS 庫存（`/pos/inventory`）。query `venue=`。回 `{ items[], recipes{菜�
 訂位列表。query `from=YYYY-MM-DD`（預設台北今天）、`days`（1–60，預設 7）、`venue=`。回 `{ reservations[], buyouts[], from, days, pending, labels }`；`buyouts[]`＝同期間占用該品牌的包場與活動（每筆 `{ id, kind: buyout|event, venue, date, start, end, zone, place, title, org, contact, phone, email, attendees, requirements, status: approved|pending, paid, fee }`）。`kind=buyout`＝品牌站線上付費包場 `event_applications`（只含已通過或已付款待審的私人場）；`kind=event`＝公開已通過的場地申請，以及沒有申請單、依 `location` 歸到 CAFE／BAR／STAY 的活動（二樓／三樓／等等空間／Stay Square／約書旅／交誼廳／共享空間→STAY，在咖啡→CAFE，三點水→BAR；對不上場地字串的略過）。`venue` 依包場區域或活動場地歸品牌、03:00 前算前一營業日。品牌 POS 只看自己品牌的，唯讀（審核在 admin 活動申請）；每筆附 `venue`（08:00–16:59 歸 CAFE，其餘 BAR）與 `internal_note`（內部備註），品牌子帳號只看自己時段的。狀態：`new` 待確認、`confirmed` 已確認、`arrived` 已到、`no_show` 未到、`cancelled` 已取消。
 
 ### POST /api/attribution/map
-三品牌官網上的 Google Maps 點擊。限同站來源、首次來源為 ChatGPT 付費廣告的訪客。無請求內容，回 204。僅按台北日期、品牌、活動累計點擊，不保存點擊者資料，不代表完成導航或到店。
+三品牌與主站首頁的 Google Maps 點擊。限同站來源，按首次來源分開統計 ChatGPT 付費廣告與未標付費的 AI 轉介。無請求內容，回 204。僅按台北日期、品牌、活動累計點擊，不保存點擊者資料，不代表完成導航或到店。
 
 ### GET /api/agent/reservation-attribution
 廣告歸因唯讀統計（KK 12/7，給廣告日報排程）。認證：`Authorization: Bearer <ATTRIBUTION_API_KEY>`（唯讀金鑰，只開這支）或 `ADMIN_API_KEY`；其他一律 401。query `from`、`to`（`YYYY-MM-DD`，以訂位**送出時間**（台北）篩選，預設近 30 天）。回 `{ from, to, total, by_source[], visits[] }`：`by_source[]` 每筆 `{ source, medium, campaign, venue: CAFE|BAR, bookings, guests, arrived, no_show, cancelled }`，來源取自訂位 `source` 欄開頭的 `src:<source>|<medium>|<campaign>`（首次來源 cookie），沒有的歸 `direct`；`visits[]`＝同期間 `utm_hits` 帶 UTM 到訪數 `{ source, medium, campaign, hits }`。不回姓名、電話、Email。 另回 `bookings[]`（KK 12/8，四品牌全部預約，來自 `booking_attribution` 表）：每筆 `{ kind: table|hire|plan|lounge, brand: CAFE|BAR|STAY|REST|EMOJI, source, medium, campaign, bookings, paid, value_twd }`；`table`＝訂位（官網、品牌站 /book、App）、`hire`＝包場申請、`plan`＝等等空間方案結帳、`lounge`＝約書旅入場結帳，`paid`／`value_twd` 為已付款筆數與實收金額。
+
+`ai_referrals[]` 按品牌及平台統計未標付費的轉介。以落地頁成功回應當天計 visits，地圖點擊當天計 map_clicks，訂位及日票依建立日與首次來源計 bookings、arrived、day_passes_paid、day_passes_used、paid_twd。重複瀏覽可能重複計次，從主站進站後的訂位依實際品牌歸類。`ai_latest[]` 另列最近可辨識的 AI 轉介帶來的訂單摘要，後續其他 UTM 會清除此歸因。兩種觀點可能重疊，不相加。無來源時沿用 direct。現場自述另見 POS 來源統計。
 
 另回 `chatgpt.maps[]`（brand、campaign、map_clicks，按點擊日期）與 `chatgpt.day_passes[]`（campaign、day_passes_paid、paid_twd、day_passes_used，按建立結帳日期）。日票限定首次來源 chatgpt／paid、已付款且仍有有效權益與未作廢訂單的單次票。櫃檯入場時間與會員卡掃碼合併計算，每張票至多一次。餐飲請查 `by_source[].arrived`，單位為訂位筆數。這些內部來源統計與廣告平台歸因期間不同，不可相加。
 
@@ -1068,7 +1070,7 @@ POS 庫存（`/pos/inventory`）。query `venue=`。回 `{ items[], recipes{菜�
 ### GET /api/admin/ig/status
 IG 自動發文系統狀態：token 有無、AI key 有無、未來排程、錯誤與逾期清單、素材庫統計、近 30 天官網導流 `utm:[{source,medium,hits}]`。
 
-導流歸因：任何帶 `utm_source` 的 GET 到訪按日計入 `utm_hits`，並寫首次來源 cookie `src`（30 天，只存 `source|medium|campaign` 字串）；創始會員、會籍結帳把它帶進 Stripe metadata `src`。子品牌站（atcafe／3am／staysquare／restbook.emoji.tw）同樣記錄，cookie 設在 `.emoji.tw` 跨子網域共用；`POST /api/reservations` 與 `POST /api/me/reservations` 有此 cookie 時，`source` 前綴 `src:<source|medium|campaign>`。
+導流歸因：AI 轉介以指定網域的來源標記或 HTTPS Referer 辨識，排除廣告點擊識別碼與非自然媒介。首次來源用 `平台|ai_referral|`，另存 30 天 `latest_ai` 平台代碼，不存對話連結。其餘帶 `utm_source` 的 GET 到訪按日計入 `utm_hits`，並寫首次來源 cookie `src`（30 天，只存 `source|medium|campaign` 字串）；創始會員、會籍結帳把它帶進 Stripe metadata `src`。子品牌站（atcafe／3am／staysquare／restbook.emoji.tw）同樣記錄，cookie 設在 `.emoji.tw` 跨子網域共用；`POST /api/reservations` 與 `POST /api/me/reservations` 有此 cookie 時，`source` 前綴 `src:<source|medium|campaign>`。
 
 ### GET /api/admin/ig/storage
 列 MinIO 物件（預設 `prefix=assets/`，可帶 `?prefix=posts/`）。回 `{ objects:[{key,size,lastModified,url}] }`，用來找未登記進 ig_assets 的原始素材。
