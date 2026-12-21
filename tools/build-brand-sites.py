@@ -733,7 +733,7 @@ def sq_rates():
              t('加購 buffet 或套餐（全體人數）即免場地費；自帶外食酌收清潔費每人 NT$100。', 'Add a buffet or set meal for the whole group and the venue fee is waived; bringing outside food adds a NT$100 per person cleaning fee.', 'ビュッフェかセットメニューを全員分追加すると会場費は無料。飲食の持ち込みは清掃費 1名 NT$100。'),
              t('平日 09:00–18:00 只開放單區與 A+B；三區以上與全區限平日 18:00 後與假日。', 'Weekdays 09:00–18:00: single areas and A+B only. Three or more areas, or the whole space, on weekday evenings after 18:00 and weekends.', '平日 09:00–18:00 は単独エリアと A+B のみ。3エリア以上・全体は平日18:00以降と休日。'),
              t('人數為有桌椅的人數，實際上限以場地核定為準。', 'Capacities are seated with tables; the actual limit follows the approved occupancy.', '人数はテーブル・椅子ありの目安。上限は認可された収容人数に従います。')]
-    return (f'<table class="sq-rates"><caption>{t("包場場地費（每時段 3 小時）", "Venue hire fees (per three-hour slot)", "貸切料金（1枠3時間）")}</caption>'
+    return (f'<table class="sq-rates"><caption>{t("包場場地費（每時段 3 小時，含場地佈置與復原）", "Venue hire fees (per three-hour slot, including setup and restoration)", "貸切料金（1枠3時間、会場設営・原状回復を含む）")}</caption>'
             f'<thead><tr><th scope="col">{t("區域", "Area", "エリア")}</th><th scope="col">{t("特色", "Features", "特徴")}</th><th scope="col">{t("人數", "Seats", "人数")}</th><th scope="col">{t("場地費", "Fee", "料金")}</th></tr></thead>'
             f'<tbody>{rows}</tbody></table><ul class="sq-rates__notes">' + ''.join(f'<li>{e(x)}</li>' for x in notes) + '</ul>')
 
@@ -861,7 +861,7 @@ def sq_combos():
              t('全體人數加購 buffet 或套餐，場地費全免；自帶外食收清潔費每人 NT$100。', 'Order a buffet or set meal for the whole group and the venue fee is waived. Bringing your own food adds NT$100 per person for cleaning.', '全員分のビュッフェかセットで会場費は無料。持ち込みは清掃費 1名 NT$100。')),
             (t('平日白天的組合限制', 'Weekday daytime limits', '平日日中の制限'),
              t('平日 09:00–18:00 只開放單區與 A+B；三區以上與整體空間限平日 18:00 後與假日。', 'Weekdays 09:00–18:00: single zones and A+B only. Three or more zones, or the whole space, are available after 18:00 and on weekends.', '平日 09:00–18:00 は単独エリアと A+B のみ。3エリア以上・全体は平日18:00以降と休日。')),
-            (t('每時段 3 小時', 'Three-hour slots', '1枠3時間'),
+            (t('每時段 3 小時（含場地佈置與復原）', 'Three-hour slots (including setup and restoration)', '1枠3時間（会場設営・原状回復を含む）'),
              t('含螢幕、Wi-Fi 與自助吧基本飲品，不因人數加價。人數為有桌椅人數，上限以場地核定為準。', 'Includes screens, Wi-Fi and basic drinks from the self-serve bar; no per-person charge. Capacities are seated; the approved occupancy applies.', 'スクリーン、Wi-Fi、セルフバーの基本ドリンク込み。人数による追加料金なし。人数は着席の目安です。'))]
     tip = ''.join(f'<li><b>{e(h)}</b><p>{e(x)}</p></li>' for h, x in tips)
     return (f'<div class="sq-combos"><h3>{e(t("組合包場", "Combined zones", "組み合わせ貸切"))}</h3><ul class="sq-combos__list">{rows}</ul></div>'
@@ -1504,7 +1504,7 @@ def page_booking(slug):
     else:  # stay-square
         venue_url = ('' if L == 'zh' else '/' + L) + '/venue'
         opts = [('#plan', t('方案', 'Plans', 'プラン'), t('單日或進駐，線上先付。', 'A day pass or the resident plan, paid online.', '1日利用かレジデント、オンラインで先払い。'), t('4 小時 NT$200 起', 'From NT$200 for 4 hours', '4時間 NT$200〜')),
-                ('#venue', t('包場與會議室', 'Venue hire & meeting room', '貸切・会議室'), t('A–E 區線上查空檔、加購餐飲、線上付款。', 'Check A–E availability, add food and pay online.', 'A〜Eエリアの空き確認、飲食追加、オンライン決済。'), t('每時段 3 小時 NT$600 起', 'From NT$600 per 3-hour slot', '1枠3時間 NT$600〜'))]
+                ('#venue', t('包場與會議室', 'Venue hire & meeting room', '貸切・会議室'), t('A–E 區線上查空檔、加購餐飲、線上付款。', 'Check A–E availability, add food and pay online.', 'A〜Eエリアの空き確認、飲食追加、オンライン決済。'), t('每時段 3 小時（含場地佈置與復原）NT$600 起', 'From NT$600 per 3-hour slot (including setup and restoration)', '1枠3時間（会場設営・原状回復を含む）NT$600〜'))]
         plans = sq_buy([('day_4h', t('單日 4 小時', 'Day pass · 4 hours', '1日 4時間'), 200), ('day_12h', t('單日 12 小時', 'Day pass · 12 hours', '1日 12時間'), 500),
                         ('resident', t('進駐方案｜年約月繳', 'Resident · monthly billing', 'レジデント｜月払い'), 3000)])
         body = bk_sec(1, 'plan', '方案', 'Plans', 'プラン',
