@@ -1982,7 +1982,7 @@ app.use((req, res, next) => {
 // 語系預設（KK 11/5）：官網與子品牌站從外部進入中文網址時，依上次選擇（cookie）→ 瀏覽器語系導向 /en、/ja；瀏覽器沒設定就英文
 app.use(require('./lib/lang-pref').langPrefMiddleware({
   applies: req => { const h = String(req.hostname || '').toLowerCase(); return !!BRAND_HOSTS[h] || (h === SITE_HOST && !ADMIN_MODE); },
-  supported: (req, p) => String(req.hostname || '').toLowerCase() === 'atcafe.emoji.tw' && /^\/(?:ko\/?(?:index\.html)?|(?:index\.html)?)$/.test(p) ? ['zh', 'en', 'ja', 'ko'] : ['zh', 'en', 'ja'],
+  supported: (req, p) => String(req.hostname || '').toLowerCase() === 'atcafe.emoji.tw' && /^\/(?:ko\/?(?:index\.html)?|(?:ko\/)?book\/?|(?:index\.html)?)$/.test(p) ? ['zh', 'en', 'ja', 'ko'] : ['zh', 'en', 'ja'],
   localized: (req, p) => BRAND_HOSTS[String(req.hostname || '').toLowerCase()]
     ? /^\/(index\.html|cis\/?|book\/?)?$/.test(p) || (String(req.hostname || '').toLowerCase() === 'staysquare.emoji.tw' && /^\/venue\/?$/.test(p))
     : p === '/' || /^\/(events|event-application|halloween-2026|space|menu|at-cafe|3am|stay-square)\/?$/.test(p) || !!resolvePublicHtml(path.join(PUB, 'en'), p),

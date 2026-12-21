@@ -6,7 +6,7 @@ const standard = ['zh', 'en', 'ja'];
 const cafe = [...standard, 'ko'];
 const middleware = langPrefMiddleware({
   applies: () => true,
-  supported: (req, p) => req.hostname === 'atcafe.emoji.tw' && /^\/(?:ko\/?(?:index\.html)?|(?:index\.html)?)$/.test(p) ? cafe : standard,
+  supported: (req, p) => req.hostname === 'atcafe.emoji.tw' && /^\/(?:ko\/?(?:index\.html)?|(?:ko\/)?book\/?|(?:index\.html)?)$/.test(p) ? cafe : standard,
   localized: (_req, p) => p === '/' || p === '/book',
 });
 function run(hostname, path, headers = {}) {
@@ -21,10 +21,11 @@ test('韓語以頁面範圍明確啟用，其他品牌維持原有支援語系',
   assert.equal(pickLang('ko-KR,ja;q=0.8'), 'ja');
   assert.equal(run('atcafe.emoji.tw', '/', {'accept-language':'ko-KR'}).url, '/ko');
   assert.equal(run('3am.emoji.tw', '/', {'accept-language':'ko-KR'}).url, '/en');
-  assert.equal(run('atcafe.emoji.tw', '/book', {'accept-language':'ko-KR'}).url, '/en/book');
+  assert.equal(run('atcafe.emoji.tw', '/book', {'accept-language':'ko-KR'}).url, '/ko/book');
   assert.equal(run('atcafe.emoji.tw', '/', {cookie:'site_lang=ko'}).url, '/ko');
   assert.equal(run('3am.emoji.tw', '/', {cookie:'site_lang=ko','accept-language':'ja'}).url, '/ja');
   assert.equal(run('atcafe.emoji.tw', '/ko').cookies[0][1], 'ko');
+  assert.equal(run('atcafe.emoji.tw', '/ko/book').cookies[0][1], 'ko');
   assert.equal(run('atcafe.emoji.tw', '/', {referer:'https://atcafe.emoji.tw/ko',cookie:'site_lang=ko'}).cookies[0][1], 'zh');
   assert.equal(run('atcafe.emoji.tw', '/', {'user-agent':'Googlebot','accept-language':'ko'}).next, true);
 });
