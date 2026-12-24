@@ -110,6 +110,9 @@
   const SERVICE_RATE = 0.1;
   const MIN_SPEND = { weekday: 300, weekend: 600 };
   const CAFE_MIN_SPEND = 300;
+  /* 在咖啡額外假日（KK 12/25：12/25 視同假日）：營業日在清單內＝比照週六日（低消每人 NT$300、內用限時 2 小時） */
+  const CAFE_EXTRA_HOLIDAYS = ['2026-12-25'];
+  function cafeHoliday(now) { const d = businessDay(now); if (CAFE_EXTRA_HOLIDAYS.includes(d)) return true; const w = new Date(d + 'T12:00:00Z').getUTCDay(); return w === 0 || w === 6; }
   function barPolicyActive(now) { return businessDay(now) >= BAR_POLICY_FROM; }
   function cafePolicyActive(now) { return businessDay(now) >= CAFE_POLICY_FROM; }
   function cafeServiceActive(now) { const d = businessDay(now); return d >= CAFE_SERVICE_FROM && (!CAFE_SERVICE_UNTIL || d <= CAFE_SERVICE_UNTIL || (!!CAFE_SERVICE_RESUME && d >= CAFE_SERVICE_RESUME)); }
@@ -124,8 +127,7 @@
   function cafeMinimumOf(people, now) {
     const n = Math.floor(Number(people));
     if (!cafePolicyActive(now) || !(n >= 1)) return null;
-    const dow = new Date(businessDay(now) + 'T12:00:00Z').getUTCDay();
-    if (dow === 0 || dow === 6) return { type: 'amount', people: n, per: CAFE_MIN_SPEND, total: CAFE_MIN_SPEND * n, weekend: true };
+    if (cafeHoliday(now)) return { type: 'amount', people: n, per: CAFE_MIN_SPEND, total: CAFE_MIN_SPEND * n, weekend: true };
     return { type: 'drink', people: n, required: n, weekend: false };
   }
   /* lines：這次要結的行（price 已是實收單價）；discount：整單折扣金額。force＝不看生效日（作廢品項時重算已收的單） */
@@ -653,7 +655,7 @@
   }
 
   global.MenuLib = {
-    CATS, VENUES, ITEM_VENUES, CAT_LABEL, CAT_LABEL_VENUE, catLabelOf, VENUE_LABEL, BAR_CATS, BAR_STATION_CATS, MEMBER_RATE, HUB_PRICE_ON, BAR_POLICY_FROM, CAFE_POLICY_FROM, CAFE_SERVICE_FROM, CAFE_SERVICE_UNTIL, CAFE_SERVICE_RESUME, SERVICE_RATE, MIN_SPEND, CAFE_MIN_SPEND, barPolicyActive, cafePolicyActive, cafeServiceActive, minSpendOf, cafeMinimumOf, serviceCharge, memberPrice, activeVenue, orderWindow, orderableInWindow, businessDay, stationOf, uid, normalizeItem, parseMenuDoc, validateDoc,
+    CATS, VENUES, ITEM_VENUES, CAT_LABEL, CAT_LABEL_VENUE, catLabelOf, VENUE_LABEL, BAR_CATS, BAR_STATION_CATS, MEMBER_RATE, HUB_PRICE_ON, BAR_POLICY_FROM, CAFE_POLICY_FROM, CAFE_SERVICE_FROM, CAFE_SERVICE_UNTIL, CAFE_SERVICE_RESUME, SERVICE_RATE, MIN_SPEND, CAFE_MIN_SPEND, CAFE_EXTRA_HOLIDAYS, cafeHoliday, barPolicyActive, cafePolicyActive, cafeServiceActive, minSpendOf, cafeMinimumOf, serviceCharge, memberPrice, activeVenue, orderWindow, orderableInWindow, businessDay, stationOf, uid, normalizeItem, parseMenuDoc, validateDoc,
     normalizeCombo, comboTarget, linkCombo, NONE_CHOICE, isNoneChoice, comboToText, comboFromText, normalizeOptions, optionsToText, optionsFromText, optionChoiceText, optionInvNames, optionChoiceOff, assertOptionSoldOut, optionAddonUsages, optionAdd, upsertItem, removeItem, publishedOnly, orderableOnly, isOrderable, comboChoiceOk, comboOffChoices, comboAvailable, isShop, SPACE_CATS, isBook, isRetail, normalizeIsbn, ISBN13_RE, isShared, isStoreItem, inVenue, forVenue, SHARED_CATS, soldOutToday, stockLeft, shownCat, hasServiceHours, inServiceHours, serviceHoursText, STOCK_MAX, fromSeedRows, stringifyDoc, sortItems, touch, renderMenuHtml, accelImage,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

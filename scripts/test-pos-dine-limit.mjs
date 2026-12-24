@@ -2,6 +2,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+createRequire(import.meta.url)('../public/menu-lib.js');
+const MenuLib = globalThis.MenuLib;
 
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
@@ -22,8 +25,8 @@ test('假日用餐超時：只限在咖啡週六日內用，滿 120 分鐘提醒
 test('dineOverMin 計算正確', () => {
   const ops = read('public/pos-ops.js');
   const src = ops.match(/const cafeWeekend=.*?;\n/s)[0] + ops.match(/const CAFE_DINE_LIMIT_MIN=120;\nconst dineOverMin=.*?\};/s)[0];
-  const f = new Function('SCOPE', src + '\nreturn dineOverMin;');
-  const cafe = f('CAFE'), bar = f('BAR');
+  const f = new Function('SCOPE', 'MenuLib', src + '\nreturn dineOverMin;');
+  const cafe = f('CAFE', MenuLib), bar = f('BAR', MenuLib);
   const now = Date.parse('2026-12-12T07:00:00Z'); // 週六 15:00
   const at = m => new Date(now - m * 60000).toISOString();
   assert.equal(cafe({ created_at: at(119) }, now), null);
@@ -33,4 +36,8 @@ test('dineOverMin 計算正確', () => {
   assert.equal(bar({ created_at: at(135) }, now), null);
   const fri = Date.parse('2026-12-11T07:00:00Z');
   assert.equal(cafe({ created_at: new Date(fri - 300 * 60000).toISOString() }, fri), null, '平日不限時');
+  const xmas = Date.parse('2026-12-25T07:00:00Z'); // 週五 15:00，KK 12/25 視同假日
+  assert.equal(cafe({ created_at: new Date(xmas - 135 * 60000).toISOString() }, xmas), 15, '12/25 視同假日限時');
+  assert.equal(MenuLib.cafeMinimumOf(2, xmas).type, 'amount', '12/25 低消每人 300');
+  assert.equal(MenuLib.cafeMinimumOf(2, Date.parse('2026-12-24T07:00:00Z')).type, 'drink', '12/24 平日');
 });

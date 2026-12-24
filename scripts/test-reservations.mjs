@@ -153,6 +153,7 @@ test('reservation slots: 平日固定每 30 分、假日兩小時一梯，店別
   assert.equal(reservations.cafeHolidayDate('2026-12-12'), true, '週六');
   assert.equal(reservations.cafeHolidayDate('2026-12-13'), true, '週日');
   assert.equal(reservations.cafeHolidayDate('2026-12-11'), false, '週五');
+  assert.equal(reservations.cafeHolidayDate('2026-12-25'), true, '12/25 視同假日（KK 12/25）');
   assert.equal(holdUntil('19:00'), '19:10');
   assert.equal(holdUntil('23:30'), '23:40');
   assert.equal(holdUntil('02:30'), '02:40');

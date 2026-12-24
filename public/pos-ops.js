@@ -481,7 +481,7 @@ const tableDetailHtml=s=>{
 const elapsedShort=iso=>{const m=Math.max(0,Math.floor((Date.now()-new Date(iso))/60000));return m<60?`${m}分`:`${Math.floor(m/60)}時${m%60}分`;};
 const elapsedText=iso=>{const m=Math.max(0,Math.floor((Date.now()-new Date(iso))/60000));return m<60?`${m} 分`:`${Math.floor(m/60)} 時 ${m%60} 分`;};
 /* 在咖啡用餐時間（12/9）：平日不限時、假日（週六日）限時 2 小時 */
-const cafeWeekend=iso=>{const w=new Date(iso||Date.now()).toLocaleString('en-US',{timeZone:'Asia/Taipei',weekday:'short'});return w==='Sat'||w==='Sun';};
+const cafeWeekend=iso=>MenuLib.cafeHoliday(iso||Date.now());
 const cafeDineHint=iso=>cafeWeekend(iso)?'假日限時 2 小時':'平日不限時';
 // 現場看板只顯示時刻（HH:MM），不佔欄寬；完整日期時間放 title 供滑鼠停留查看
 const clockText=iso=>{const d=iso?new Date(iso):null;return d&&!isNaN(d)?d.toLocaleTimeString('zh-TW',{timeZone:'Asia/Taipei',hour12:false,hour:'2-digit',minute:'2-digit'}):'—';};
