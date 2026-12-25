@@ -1637,6 +1637,11 @@ async function ensureOnlineSpaceOrder(client, { venue, user, stripeSession, inte
     [orderId, sid, table, JSON.stringify(orderLines), amount, JSON.stringify(payer), user.id]);
   return { already: false, order_id: orderId, table, id: sid };
 }
+/* 指定席床墊加購單價（KK 12/25：500→300）；舊結帳單沒有 mattress_twd，沿用當時的 500 核對 */
+const MATTRESS_TWD = 300;
+const MATTRESS_LEGACY_TWD = 500;
+function mattressPaidTwd(meta) { const v = Number(meta && meta.mattress_twd); return Number.isInteger(v) && v > 0 ? v : MATTRESS_LEGACY_TWD; }
+
 async function stayPlanLines(plan, price, extra = {}) {
   let itemKey = plan;
   const base = ASSIGNED_PLANS.includes(plan) ? assignedPrice(plan, extra.entryAt || new Date()) : (PLAN_PRICE_TWD[plan] || price);
@@ -1664,7 +1669,7 @@ async function fulfillPlanCheckout(session) {
   if (session.mode === 'subscription') return session.invoice ? fulfillResidentInvoice(typeof session.invoice === 'string' ? session.invoice : session.invoice.id) : { ignored: true };
   if (!FLOOR_PLANS.includes(meta.plan) || !meta.user_id) return { ignored: true };
   const entryAt = ASSIGNED_PLANS.includes(meta.plan) ? parseEntryAt(meta.entry_at, new Date()) : null;
-  const expectAmt = (ASSIGNED_PLANS.includes(meta.plan) ? assignedPrice(meta.plan, entryAt) : PLAN_PRICE_TWD[meta.plan]) * 100 + (meta.mattress === '1' ? 50000 : 0);
+  const expectAmt = (ASSIGNED_PLANS.includes(meta.plan) ? assignedPrice(meta.plan, entryAt) : PLAN_PRICE_TWD[meta.plan]) * 100 + (meta.mattress === '1' ? mattressPaidTwd(meta) * 100 : 0);
   if (session.currency !== 'twd' || session.amount_total !== expectAmt) throw new Error('會籍付款金額與方案不符');
   const client = await pool.connect();
   try {
@@ -6687,7 +6692,7 @@ app.post('/api/me/plans/checkout', auth, requireDb, wrap(async (req, res) => {
     unitAmount = assignedPrice(plan, entryAt) * 100;
     metaOne.entry_at = entryAt.toISOString();
     metaOne.peak = isPeakEntry(entryAt) ? '1' : '0';
-    if (req.body?.mattress === true || req.body?.mattress === '1') { unitAmount += 50000; metaOne.mattress = '1'; }
+    if (req.body?.mattress === true || req.body?.mattress === '1') { unitAmount += MATTRESS_TWD * 100; metaOne.mattress = '1'; metaOne.mattress_twd = String(MATTRESS_TWD); }
   }
   const session = await stripe.checkout.sessions.create({
     mode: 'payment',

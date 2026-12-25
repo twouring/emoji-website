@@ -174,7 +174,7 @@
     if (ref) { body.openai_ads_consent = true; body.openai_ads_oppref = ref; }
     if (entryAt) body.entry_at = entryAt;
     if (mattress) body.mattress = true;
-    if (window.EmojiTrack) EmojiTrack.checkout({ brand: 'STAY', kind: 'plan', item: plan, value: assignedAmt(plan, entryAt ? new Date(entryAt) : new Date()) + (mattress ? 500 : 0) });
+    if (window.EmojiTrack) EmojiTrack.checkout({ brand: 'STAY', kind: 'plan', item: plan, value: assignedAmt(plan, entryAt ? new Date(entryAt) : new Date()) + (mattress ? 300 : 0) });
     api('/api/me/plans/checkout', body).then(function (j) { location.href = j.url; }, function (e) {
       if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); if ($('[data-sq-next]')) $('[data-sq-next]').disabled = false; }
       if (e.status === 401) return openLogin({ kind: 'plan', plan: plan, entry_at: entryAt || null });
@@ -187,12 +187,12 @@
     if (!dlg) {
       dlg = document.createElement('dialog');
       dlg.id = 'sq-entry';
-      dlg.innerHTML = '<form method="dialog" style="padding:1.25rem;max-width:22rem"><p style="margin:0 0 .75rem;font-weight:700">' + (L === 'en' ? 'First entry time' : L === 'ja' ? '初回入場時刻' : '首次入場時間') + '</p><p style="margin:0 0 .75rem">' + (L === 'en' ? 'Peak: Fri 18:00 through Saturday. Ten seats.' : L === 'ja' ? 'ピークは金曜18:00〜土曜。全10席。' : '尖峰＝週五 18:00 至週六結束。共 10 席。') + '</p><input required type="datetime-local" name="at" style="width:100%;font-size:1rem;margin:0 0 1rem;padding:.5rem"><label style="display:flex;gap:.5rem;align-items:center;margin:0 0 1rem"><input type="checkbox" name="mattress"><span>' + (L === 'en' ? 'Mattress add-on NT$500 (not lodging)' : L === 'ja' ? 'マット追加 NT$500（宿泊ではありません）' : '加購床墊 NT$500（非住宿）') + '</span></label><p data-sq-entry-price style="margin:0 0 1rem"></p><div style="display:flex;gap:.5rem;justify-content:flex-end"><button value="cancel" type="submit">' + (L === 'en' ? 'Cancel' : L === 'ja' ? 'キャンセル' : '取消') + '</button><button value="ok" type="submit">' + (L === 'en' ? 'Pay' : L === 'ja' ? '支払う' : '付款') + '</button></div></form>';
+      dlg.innerHTML = '<form method="dialog" style="padding:1.25rem;max-width:22rem"><p style="margin:0 0 .75rem;font-weight:700">' + (L === 'en' ? 'First entry time' : L === 'ja' ? '初回入場時刻' : '首次入場時間') + '</p><p style="margin:0 0 .75rem">' + (L === 'en' ? 'Peak: Fri 18:00 through Saturday. Ten seats.' : L === 'ja' ? 'ピークは金曜18:00〜土曜。全10席。' : '尖峰＝週五 18:00 至週六結束。共 10 席。') + '</p><input required type="datetime-local" name="at" style="width:100%;font-size:1rem;margin:0 0 1rem;padding:.5rem"><label style="display:flex;gap:.5rem;align-items:center;margin:0 0 1rem"><input type="checkbox" name="mattress"><span>' + (L === 'en' ? 'Mattress add-on NT$300 (not lodging)' : L === 'ja' ? 'マット追加 NT$300（宿泊ではありません）' : '加購床墊 NT$300（非住宿）') + '</span></label><p data-sq-entry-price style="margin:0 0 1rem"></p><div style="display:flex;gap:.5rem;justify-content:flex-end"><button value="cancel" type="submit">' + (L === 'en' ? 'Cancel' : L === 'ja' ? 'キャンセル' : '取消') + '</button><button value="ok" type="submit">' + (L === 'en' ? 'Pay' : L === 'ja' ? '支払う' : '付款') + '</button></div></form>';
       document.body.appendChild(dlg);
     }
     var form = dlg.querySelector('form'), inp = form.at, price = dlg.querySelector('[data-sq-entry-price]');
     inp.value = localInputValue(new Date());
-    function paint() { var d = new Date(inp.value); price.textContent = 'NT$' + (assignedAmt(plan, d) + (form.mattress.checked ? 500 : 0)).toLocaleString('en-US') + (isPeakLocal(d) ? (L === 'en' ? ' peak' : L === 'ja' ? ' ピーク' : ' 尖峰') : (L === 'en' ? ' off-peak' : L === 'ja' ? ' 通常' : ' 一般')); }
+    function paint() { var d = new Date(inp.value); price.textContent = 'NT$' + (assignedAmt(plan, d) + (form.mattress.checked ? 300 : 0)).toLocaleString('en-US') + (isPeakLocal(d) ? (L === 'en' ? ' peak' : L === 'ja' ? ' ピーク' : ' 尖峰') : (L === 'en' ? ' off-peak' : L === 'ja' ? ' 通常' : ' 一般')); }
     inp.oninput = paint; form.mattress.onchange = paint; paint();
     function onClose() {
       dlg.removeEventListener('close', onClose);
