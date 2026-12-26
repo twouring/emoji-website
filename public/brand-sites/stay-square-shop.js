@@ -182,21 +182,37 @@
     });
   }
   function askEntryThenBuy(plan, btn) {
-    if (plan !== 'assigned_6h' && plan !== 'assigned_12h') return buy(plan, btn);
+    if (plan !== 'assigned_6h' && plan !== 'assigned_12h' && plan !== 'assigned_month') return buy(plan, btn);
+    var month = plan === 'assigned_month';
     var dlg = document.getElementById('sq-entry');
     if (!dlg) {
       dlg = document.createElement('dialog');
       dlg.id = 'sq-entry';
-      dlg.innerHTML = '<form method="dialog" style="padding:1.25rem;max-width:22rem"><p style="margin:0 0 .75rem;font-weight:700">' + (L === 'en' ? 'First entry time' : L === 'ja' ? '初回入場時刻' : '首次入場時間') + '</p><p style="margin:0 0 .75rem">' + (L === 'en' ? 'Peak: Fri 18:00 through Saturday. Ten seats.' : L === 'ja' ? 'ピークは金曜18:00〜土曜。全10席。' : '尖峰＝週五 18:00 至週六結束。共 10 席。') + '</p><input required type="datetime-local" name="at" style="width:100%;font-size:1rem;margin:0 0 1rem;padding:.5rem"><label style="display:flex;gap:.5rem;align-items:center;margin:0 0 1rem"><input type="checkbox" name="mattress"><span>' + (L === 'en' ? 'Mattress add-on NT$300 (not lodging)' : L === 'ja' ? 'マット追加 NT$300（宿泊ではありません）' : '加購床墊 NT$300（非住宿）') + '</span></label><p data-sq-entry-price style="margin:0 0 1rem"></p><div style="display:flex;gap:.5rem;justify-content:flex-end"><button value="cancel" type="submit">' + (L === 'en' ? 'Cancel' : L === 'ja' ? 'キャンセル' : '取消') + '</button><button value="ok" type="submit">' + (L === 'en' ? 'Pay' : L === 'ja' ? '支払う' : '付款') + '</button></div></form>';
+      dlg.innerHTML = '<form method="dialog" style="padding:1.25rem;max-width:22rem"><p data-sq-entry-h style="margin:0 0 .75rem;font-weight:700"></p><p data-sq-entry-peak style="margin:0 0 .75rem">' + (L === 'en' ? 'Peak: Fri 18:00 through Saturday. Ten seats only.' : L === 'ja' ? 'ピークは金曜18:00〜土曜。全10席のみ。' : '尖峰＝週五 18:00 至週六結束。目前僅開放 10 席。') + '</p><input required type="datetime-local" name="at" style="width:100%;font-size:1rem;margin:0 0 1rem;padding:.5rem"><label data-sq-mattress style="display:flex;gap:.5rem;align-items:center;margin:0 0 1rem"><input type="checkbox" name="mattress"><span>' + (L === 'en' ? 'Mattress add-on NT$300 (not lodging)' : L === 'ja' ? 'マット追加 NT$300（宿泊ではありません）' : '加購床墊 NT$300（非住宿）') + '</span></label><p data-sq-entry-left style="margin:0 0 .5rem" aria-live="polite"></p><label style="display:flex;gap:.5rem;align-items:flex-start;margin:0 0 1rem"><input type="checkbox" name="agree" required><span>' + (L === 'en' ? 'Full payment at booking. Transferable to another member; non-refundable.' : L === 'ja' ? '予約時に全額お支払い。他の会員へ譲渡できますが、返金はできません。' : '預約需全額付款；可轉讓給其他會員，不可退費。') + '</span></label><p data-sq-entry-price style="margin:0 0 1rem"></p><div style="display:flex;gap:.5rem;justify-content:flex-end"><button value="cancel" type="submit" formnovalidate>' + (L === 'en' ? 'Cancel' : L === 'ja' ? 'キャンセル' : '取消') + '</button><button value="ok" type="submit">' + (L === 'en' ? 'Pay' : L === 'ja' ? '支払う' : '付款') + '</button></div></form>';
       document.body.appendChild(dlg);
     }
-    var form = dlg.querySelector('form'), inp = form.at, price = dlg.querySelector('[data-sq-entry-price]');
+    var form = dlg.querySelector('form'), inp = form.at, price = dlg.querySelector('[data-sq-entry-price]'), leftEl = dlg.querySelector('[data-sq-entry-left]'), okBtn = form.querySelector('button[value=ok]'), seq = 0;
     inp.value = localInputValue(new Date());
-    function paint() { var d = new Date(inp.value); price.textContent = 'NT$' + (assignedAmt(plan, d) + (form.mattress.checked ? 300 : 0)).toLocaleString('en-US') + (isPeakLocal(d) ? (L === 'en' ? ' peak' : L === 'ja' ? ' ピーク' : ' 尖峰') : (L === 'en' ? ' off-peak' : L === 'ja' ? ' 通常' : ' 一般')); }
-    inp.oninput = paint; form.mattress.onchange = paint; paint();
+    inp.min = localInputValue(new Date());
+    dlg.querySelector('[data-sq-entry-h]').textContent = month ? (L === 'en' ? 'Assigned seat monthly' : L === 'ja' ? '指定席・月額' : '指定席月票') : (L === 'en' ? 'Book a time slot' : L === 'ja' ? '時間帯を予約' : '預約時段（首次入場時間）');
+    inp.hidden = month; inp.required = !month; dlg.querySelector('[data-sq-mattress]').hidden = month; dlg.querySelector('[data-sq-entry-peak]').hidden = month;
+    if (month) form.mattress.checked = false;
+    function seats() {
+      var d = new Date(inp.value), my = ++seq;
+      if (isNaN(+d)) { leftEl.textContent = ''; return; }
+      fetch('/api/stay/assigned?plan=' + plan + (month ? '' : '&entry_at=' + encodeURIComponent(d.toISOString()))).then(function (r) { return r.json(); }).then(function (j) {
+        if (my !== seq || typeof j.left !== 'number') return;
+        leftEl.textContent = j.left > 0 ? (L === 'en' ? j.left + ' of ' + j.seats + ' seats left' : L === 'ja' ? '残り ' + j.left + '／' + j.seats + ' 席' : (month ? '目前剩 ' : '此時段剩 ') + j.left + '／' + j.seats + ' 席') : (L === 'en' ? 'Fully booked for this slot. Pick another time.' : L === 'ja' ? 'この時間帯は満席です。別の時間をお選びください。' : '此時段已滿，請改選其他時間。');
+        okBtn.disabled = j.left <= 0;
+      }, function () {});
+    }
+    function paint() { var d = new Date(inp.value); price.textContent = 'NT$' + (assignedAmt(plan, d) + (form.mattress.checked ? 300 : 0)).toLocaleString('en-US') + (month ? '' : isPeakLocal(d) ? (L === 'en' ? ' peak' : L === 'ja' ? ' ピーク' : ' 尖峰') : (L === 'en' ? ' off-peak' : L === 'ja' ? ' 通常' : ' 一般')); }
+    inp.oninput = function () { paint(); seats(); }; form.mattress.onchange = paint; form.agree.checked = false; paint(); seats();
     function onClose() {
       dlg.removeEventListener('close', onClose);
-      if (dlg.returnValue !== 'ok' || !inp.value) return;
+      if (dlg.returnValue !== 'ok' || !form.agree.checked) return;
+      if (month) return buy(plan, btn);
+      if (!inp.value) return;
       buy(plan, btn, new Date(inp.value).toISOString(), form.mattress.checked);
     }
     dlg.addEventListener('close', onClose);

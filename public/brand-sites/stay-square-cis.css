@@ -127,6 +127,9 @@ body.ss{margin:0;font-family:var(--f-zh);background:var(--paper);color:var(--ink
 .ss-plans{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
 .ss-plan{border-radius:20px;padding:32px;background:#fff;border:2px solid var(--line);display:flex;flex-direction:column;gap:6px}
 .ss-plan--dark{background:var(--navy);color:#fff;border-color:var(--navy)}
+/* 指定席方案卡實景照（KK 12/26） */
+.ss-plan__photo{margin:-12px -12px 14px;border-radius:14px;overflow:hidden;background:#1A2840}
+.ss-plan__photo img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
 .ss-plan h3{font-size:1.25rem;font-weight:700}
 .ss-plan__lead{font-size:16px;color:var(--ink-soft)}
 .ss-plan--dark .ss-plan__lead{color:rgba(255,255,255,.85)}

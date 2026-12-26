@@ -712,6 +712,8 @@ async function migrate() {
   // 活動模組：由既有免費報名原地升級；舊活動網址先沿用 id，避免資料遺失。
   await q(`ALTER TABLE event_applications ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'community'`);
   await q(`ALTER TABLE entitlements ADD COLUMN IF NOT EXISTS reminded_at TIMESTAMPTZ`);
+  await q(`ALTER TABLE entitlements ADD COLUMN IF NOT EXISTS transferred_from TEXT`);   // 指定席轉讓（KK 12/26）：原持有人
+  await q(`ALTER TABLE entitlements ADD COLUMN IF NOT EXISTS transferred_at TIMESTAMPTZ`);
   await q(`ALTER TABLE event_applications ADD COLUMN IF NOT EXISTS venue TEXT NOT NULL DEFAULT '3F'`);
   // 可申請空間擴為四個：重建舊的 ('2F','3F') 檢查
   await q(`ALTER TABLE event_applications DROP CONSTRAINT IF EXISTS event_applications_venue_check`);
@@ -1451,7 +1453,7 @@ const SEL_EVENT = `e.id,e.slug,e.title,e.description,e.location,e.translations,e
   to_char(e.ends_at AT TIME ZONE 'Asia/Taipei','YYYY/MM/DD HH24:MI') AS ends_at,
   to_char(e.ends_at AT TIME ZONE 'Asia/Taipei','YYYY-MM-DD"T"HH24:MI') AS ends_at_iso`;
 const SEL_ENT = `id,user_id,plan,source,source_id,
-  purchased_at, activated_at, starts_at, ends_at`;
+  purchased_at, activated_at, starts_at, ends_at, transferred_from`;
 const numify = rows => rows.map(r => ({ ...r, amount: r.amount != null ? Number(r.amount) : r.amount }));
 const FLOOR_PLANS = ['opening_unlimited', 'founding_resident_month', 'founding_resident_year', 'day_4h', 'day_12h', 'assigned_6h', 'assigned_12h', 'assigned_month', 'month', 'quarter', 'year', 'year_promo']; // 後台補發可用；線上販售只限 SALE_PLANS
 const PROMO_SALE_END = '2026-12-31'; // 開幕優惠（年會員 18 個月）售止日，含當日
@@ -3403,11 +3405,12 @@ app.post('/api/access/scan', doorAuth, requireDb, wrap(async (req, res) => {
   );
   let activated = false;
   if (!ent.activated_at && ent.plan !== 'founding') {
+    const booked = ASSIGNED_PLANS.includes(ent.plan) && ent.starts_at && ent.ends_at;   // 預約時段不覆寫
     const upd = await q(
-      `UPDATE entitlements SET activated_at=$2, starts_at=$2, ends_at=$3
+      `UPDATE entitlements SET activated_at=$2, starts_at=$3, ends_at=$4
        WHERE id=$1 AND activated_at IS NULL
        RETURNING ${SEL_ENT}`,
-      [ent.id, now, endsAtAfterActivation(ent.plan, now)]
+      [ent.id, now, booked ? ent.starts_at : now, booked ? ent.ends_at : endsAtAfterActivation(ent.plan, now)]
     );
     activated = !!upd.rows[0];
   }
@@ -6627,6 +6630,56 @@ function brandReturnBase(body) {
   return 'https://' + host + (pre || '/');
 }
 // 會員摘要（子品牌站登入後顯示姓名與會籍狀態用；不含點數與活動）
+/* 指定席預約（KK 12/26）：選首次入場時段、查剩餘席位；預約全額付款，可轉讓、不可退費。 */
+app.get('/api/stay/assigned', requireDb, wrap(async (req, res) => {
+  const plan = String(req.query.plan || 'assigned_6h');
+  if (!ASSIGNED_PLANS.includes(plan)) return res.status(400).json({ error: '未知方案。' });
+  const entryAt = plan === 'assigned_month' ? new Date() : parseEntryAt(req.query.entry_at);
+  const win = assignedWindow(plan, entryAt);
+  const taken = (await q(OCCUPY_SQL, [win.start, win.end])).rows[0].n;
+  res.set('Cache-Control', 'no-store');
+  res.json({ plan, seats: ASSIGNED_SEATS, taken, left: Math.max(0, ASSIGNED_SEATS - taken),
+    starts_at: win.start.toISOString(), ends_at: win.end.toISOString(),
+    price: assignedPrice(plan, entryAt), peak: plan !== 'assigned_month' && isPeakEntry(entryAt) });
+}));
+
+app.post('/api/me/entitlements/:id/transfer', auth, requireDb, wrap(async (req, res) => {
+  if (!req.auth.sub) return res.status(403).json({ error: '請以會員身分登入。' });
+  const raw = String(req.body?.to || '').trim();
+  if (!raw) return res.status(400).json({ error: '請輸入受讓人的會員 Email 或手機。' });
+  const phone = raw.includes('@') ? null : yan.normalizeTwPhone(raw);
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const ent = (await client.query(`SELECT ${SEL_ENT} FROM entitlements WHERE id=$1 FOR UPDATE`, [req.params.id])).rows[0];
+    if (!ent || ent.user_id !== req.auth.sub) { await client.query('ROLLBACK'); return res.status(404).json({ error: '找不到這張指定席。' }); }
+    if (!ASSIGNED_PLANS.includes(ent.plan)) { await client.query('ROLLBACK'); return res.status(400).json({ error: '只有指定席可以轉讓。' }); }
+    if (ent.ends_at && +new Date(ent.ends_at) <= Date.now()) { await client.query('ROLLBACK'); return res.status(409).json({ error: '這張指定席已過期，不能轉讓。' }); }
+    const used = (await client.query('SELECT 1 FROM access_scans WHERE entitlement_id=$1 LIMIT 1', [ent.id])).rows[0]
+      || (await client.query(`SELECT 1 FROM table_sessions WHERE space->>'entitlement'=$1 LIMIT 1`, [ent.id])).rows[0]
+      || (await client.query(`SELECT 1 FROM table_orders o JOIN table_sessions s ON s.id=o.session_id
+           WHERE o.payer->>'stripe_session'=$1 AND COALESCE(s.space->>'in_at','')<>'' LIMIT 1`, [ent.source_id || '-'])).rows[0];
+    if (used || (ent.activated_at && ent.plan !== 'assigned_month')) { await client.query('ROLLBACK'); return res.status(409).json({ error: '已入場使用的指定席不能轉讓。' }); }
+    const to = (await client.query(raw.includes('@') ? 'SELECT id,name,email FROM users WHERE lower(email)=lower($1) LIMIT 1' : 'SELECT id,name,email FROM users WHERE phone_e164=$1 LIMIT 1', [raw.includes('@') ? raw : phone || '-'])).rows[0];
+    if (!to) { await client.query('ROLLBACK'); return res.status(404).json({ error: '找不到這位會員。請對方先登入會員 App 建立帳號，再用他的 Email 或手機轉讓。' }); }
+    if (to.id === req.auth.sub) { await client.query('ROLLBACK'); return res.status(400).json({ error: '不能轉讓給自己。' }); }
+    await client.query('UPDATE entitlements SET user_id=$2, transferred_from=$3, transferred_at=now() WHERE id=$1', [ent.id, to.id, req.auth.sub]);
+    // 線上已付、尚未入場的 POS 入場單一併改到受讓人名下（發票仍屬原購買人）
+    const sess = (await client.query(`SELECT session_id FROM table_orders WHERE payer->>'stripe_session'=$1 LIMIT 1`, [ent.source_id || '-'])).rows[0];
+    if (sess) await client.query(`UPDATE table_sessions SET user_id=$2, space=space || jsonb_build_object('member_id',$2::text,'member_name',$3::text,'transferred_from',$4::text), updated_at=now()
+      WHERE id=$1 AND status='open' AND space IS NOT NULL AND COALESCE(space->>'in_at','')=''`, [sess.session_id, to.id, to.name || '', req.auth.sub]);
+    await client.query('COMMIT');
+    const from = await userContact(req.auth.sub);
+    const when = ent.starts_at ? fmtTaipei(ent.starts_at) + ' – ' + fmtTaipei(ent.ends_at) : '';
+    const label = PLAN_LABEL[ent.plan] || ent.plan;
+    if (to.email) sendMailQuietly({ to: to.email, subject: `等等空間：${from?.name || '會員'} 轉讓了一張${label}給你`, text: `${label}${when ? '\n時段：' + when : ''}\n到櫃檯出示會員 App 的會員卡即可入場。\n\n等等空間 Stay Square` });
+    if (from?.email) sendMailQuietly({ to: from.email, subject: `等等空間：${label}已轉讓`, text: `你的${label}${when ? '（' + when + '）' : ''}已轉讓給 ${to.name || to.email}。指定席不可退費，轉讓後無法取回。\n\n等等空間 Stay Square` });
+    lineService.notifyStaff(`🔁 等等空間指定席轉讓：${from?.name || '會員'} → ${to.name || '會員'}｜${label}${when ? '｜' + when : ''}`).catch(() => {});
+    res.json({ ok: true, to: to.name || '' });
+  } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; }
+  finally { client.release(); }
+}));
+
 app.get('/api/me/summary', auth, requireDb, wrap(async (req, res) => {
   if (!req.auth.sub) return res.status(403).json({ error: '請以會員身分登入。' });
   res.set('Cache-Control', 'no-store');
@@ -6678,8 +6731,8 @@ app.post('/api/me/plans/checkout', auth, requireDb, wrap(async (req, res) => {
       : plan === 'founding_resident_year'
         ? '創始進駐方案：一次付清 NT$30,000，付款後立即生效，效期 12 個月。'
         : plan === 'assigned_month'
-          ? '指定席月票：一次付清 NT$20,000，付款後立即生效，效期 1 個月。含公共區與個人席；整月保留 10 席中的 1 席。'
-          : plan.startsWith('assigned_') ? '指定席單次票，含同時段公共區與個人席。金額依首次入場時間（尖峰＝週五 18:00 至週六結束）。共 10 席。'
+          ? '指定席月票：一次付清 NT$20,000，付款後立即生效，效期 1 個月。含公共區與個人席；整月保留 10 席中的 1 席。可轉讓，不可退費。'
+          : plan.startsWith('assigned_') ? '指定席預約，含所選時段的公共區與個人席。金額依首次入場時間（尖峰＝週五 18:00 至週六結束）。共 10 席。全額付款，可轉讓，不可退費。'
           : plan.startsWith('day_') ? '等等空間自由席單次票，首次進場啟用' : '會員可使用等等空間公共區、電話亭與自助吧（會議室另外租借）';
   let unitAmount = PLAN_PRICE_TWD[plan] * 100;
   const metaOne = { kind: 'plan', plan, user_id: req.auth.sub, src: paymentSrc(req) };

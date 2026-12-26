@@ -233,6 +233,12 @@ TapPay Pay by Prime 結帳。body：`{ prime, lines?[], name, phone?, email? }`�
 ### GET /api/stay/availability
 等等空間包場查空檔（staysquare.emoji.tw/venue 用，公開、不快取）。query：`date=YYYY-MM-DD`（台灣日期，涵蓋當天 08:00 至隔天 08:00）、`days`（1–14，預設 1；行事曆一次取 7 天）。可帶 Bearer token（選填）。回 `{ date, days, business_day, business_days: {YYYY-MM-DD: boolean}, busy: [{ starts_at, ends_at, parts, zone, state, mine?, label?, who?, id? }] }`。`state`：`confirmed`（已通過）、`paid`（已付款待審）、`held`（剛送出待付款，保留 30 分鐘）、`event`（管理員建立的 3F 活動）。行事曆隱私（KK 11/29）：公開只給時段與狀態；登入者自己的申請另回 `mine:true`＋`label`（活動名稱）；管理員另回 `label`、`who`（團體或聯絡人）與申請 `id`：`parts` 為佔用的實體區塊（`A`–`E`，`P`＝電話亭；組合區展開，如 `AB`→`["A","B"]`、`ALL`→全部）。佔用來源：分區申請中已通過、已付款、免費待審，或 30 分鐘內剛送出待付款者；以及管理員直接建立、地點在 3F 的未取消活動（視為整層）。`business_day`＝台灣上班日，前台據此在平日 09:00–18:00 停用三區以上與整體空間。不含申請人資料。日期格式錯誤回 400。
 
+### GET /api/stay/assigned
+等等空間指定席預約查剩餘席位（KK 12/26，公開、不快取）。query：`plan`（`assigned_6h`｜`assigned_12h`｜`assigned_month`，預設 `assigned_6h`）、`entry_at`（ISO 時間，首次入場；月票忽略、以現在起算）。回 `{ plan, seats: 10, taken, left, starts_at, ends_at, price, peak }`。佔用依 `OCCUPY_SQL`（已付款的指定席 entitlement 與時段重疊者），與結帳、webhook 同一套判斷；額滿時結帳回 409。
+
+### POST /api/me/entitlements/:id/transfer
+會員把自己名下的指定席轉讓給另一位會員（KK 12/26：指定席全額付款、可轉讓、不可退費）。body：`{ to }`（受讓人的會員 Email 或台灣手機；對方須已有帳號）。只限 `assigned_*`；已過期、已入場使用（有 `access_scans`、POS 入場單已 `in_at`，或單次票已啟用）回 409；找不到受讓人回 404；不能轉給自己。成功時改 `entitlements.user_id`，記 `transferred_from`／`transferred_at`，線上已付、尚未入場的 POS 入場單一併改到受讓人名下（發票仍屬原購買人），寄信給雙方並通知店內 LINE。回 `{ ok: true, to }`。
+
 ### Stripe 帳號
 所有結帳、活動付款、退款與 webhook 都必須使用 Stripe「Emoji 言文字」帳號 `acct_1Ts2y95NXMKDsl40`。
 

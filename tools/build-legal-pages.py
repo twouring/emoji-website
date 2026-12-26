@@ -81,6 +81,7 @@ P['zh'] = {
     '已啟用的方案，不退費。',
     '進駐方案首期付款日起 7 日內且尚未入場者，可申請全額退款並終止訂閱。',
     '創始會員方案依購買時的約定：超過前項 7 日後不可退費，僅可轉讓。',
+    '等等空間指定席（單次預約與月票）不適用第一項：預約時全額付款，付款後不可退費；入場使用前可在會員 App 轉讓給其他會員。',
     '申請方式：來信 ' + CONTACT + '，寫明姓名、帳號 Email、付款日期。退款以原付款方式退回，入帳時間依發卡銀行作業。'])]),
   ('二、活動票券', [('ul', [
     '參加者退票依主辦人設定：接受退票時，活動開始前 8 日以前可在 App 自行退票，票價扣 10% 手續費、場地茶飲費全額退還；不接受退票時可轉讓票券。',
@@ -135,6 +136,7 @@ P['en'] = {
     'A membership bought online can be refunded in full if you request it within 7 days of payment and have not yet activated it with a first entry.',
     'Activated memberships are not refundable.',
     'Founding Memberships follow the terms agreed at purchase: after the 7-day period above they are non-refundable but transferable.',
+    'Stay Square assigned seats (single bookings and monthly) are excluded from the first point: they are paid in full when booked and are non-refundable, but can be transferred to another member in the member App before first entry.',
     'To request a refund, email ' + CONTACT + ' with your name, account email and payment date. Refunds go back to the original payment method; timing depends on your card issuer.'])]),
   ('2. Event tickets', [('ul', [
     'Guest refunds follow the host\'s setting: if refunds are accepted, guests can refund in the App up to 8 days before the event, minus 10% of the ticket price, with the venue and tea fee refunded in full; otherwise tickets can be transferred.',
@@ -189,6 +191,7 @@ P['ja'] = {
     'オンラインで購入した会員プランは、支払日から7日以内で、まだ初回入場（有効化）していない場合、全額返金を申請できます。',
     '有効化済みの会員プランは返金できません。',
     '創始会員は購入時の約定に従い、上記7日間を過ぎた後は返金不可、譲渡のみ可能です。',
+    'Stay Square の指定席（都度予約・月額）は第1項の対象外です。予約時に全額お支払いいただき、返金はできません。初回入場前であれば会員アプリで他の会員へ譲渡できます。',
     '申請方法：' + CONTACT + ' に氏名、アカウントのメール、支払日を記載してご連絡ください。返金は元の支払方法に戻し、反映時期はカード会社の処理によります。'])]),
   ('2. イベントチケット', [('ul', [
     '参加者の払い戻しは主催者の設定に従います。払い戻し可の場合は開催8日前までアプリで手続きでき、チケット代の10%を差し引き、会場・お茶代は全額返金します。払い戻し不可の場合はチケットを譲渡できます。',
