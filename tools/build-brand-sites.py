@@ -1625,8 +1625,8 @@ def llms_txt(slug, pages):
     if b['ig']:
         lines.append(f"- Instagram：https://www.instagram.com/{b['ig']}")
     if slug == 'stay-square':
-        lines.append('- 轉車空檔可用自由席，6 小時 NT$250、12 小時 NT$400。單次票 08:00 至午夜前首次入場。')
-        lines.append('- Work between trains at Taipei Main Station. Open seat NT$250 for 6 hours or NT$400 for 12 hours. First entry from 08:00 until before midnight. Monthly members have 24-hour access. No lodging.')
+        lines.append('- 轉車空檔可用自由席，6 小時 NT$250、12 小時 NT$400。單次票 08:00 至半夜 03:00 前首次入場。')
+        lines.append('- Work between trains at Taipei Main Station. Open seat NT$250 for 6 hours or NT$400 for 12 hours. First entry from 08:00 until 03:00 the next morning. Monthly members have 24-hour access. No lodging.')
     lines.append(f"- 線上預約 Book online：https://{b['host']}/book")
     if slug in HIRE:
         lines.append(f"- 線上付費包場 Private hire：https://{b['host']}/#hire")

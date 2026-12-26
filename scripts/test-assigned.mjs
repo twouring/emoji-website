@@ -33,3 +33,12 @@ test('POS 指定席依入場切尖峰品項', () => {
   assert.equal(A.posAssignedItemId('m_stay_space_assigned_6_hours', '2026-12-18T19:00:00+08:00'), 'm_stay_space_assigned_6_hours_peak');
   assert.equal(A.posAssignedItemId('m_stay_space_assigned_6_hours_peak', '2026-12-17T10:00:00+08:00'), 'm_stay_space_assigned_6_hours');
 });
+
+test('指定席單次可在 08:00 至半夜 03:00 前入場（KK 12/26）', () => {
+  const now = new Date('2026-12-30T12:00:00+08:00');
+  for (const t of ['2026-12-31T08:00:00+08:00', '2026-12-31T23:30:00+08:00', '2027-01-01T00:30:00+08:00', '2027-01-01T02:59:00+08:00'])
+    assert.doesNotThrow(() => A.assertAssignedEntry('assigned_12h', new Date(t), now), t);
+  for (const t of ['2027-01-01T03:00:00+08:00', '2027-01-01T07:59:00+08:00'])
+    assert.throws(() => A.assertAssignedEntry('assigned_6h', new Date(t), now), /03:00/, t);
+  assert.doesNotThrow(() => A.assertAssignedEntry('assigned_month', new Date('2027-01-01T05:00:00+08:00'), now));
+});
