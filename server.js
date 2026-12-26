@@ -629,6 +629,9 @@ async function migrate() {
   await q(`CREATE TABLE IF NOT EXISTS event_push_subscriptions (
     id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,endpoint TEXT NOT NULL UNIQUE,subscription JSONB NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),last_used_at TIMESTAMPTZ)`);
+  /* 館內公告推播（KK 12/19）：會員開關與語言；每則公告每階段（eve 前一晚／day 當天）只推一次 */
+  await q(`CREATE TABLE IF NOT EXISTS venue_notice_prefs (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,enabled BOOLEAN NOT NULL DEFAULT true,lang TEXT NOT NULL DEFAULT 'zh',updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+  await q(`CREATE TABLE IF NOT EXISTS venue_notice_pushes (notice_id TEXT NOT NULL,stage TEXT NOT NULL,date DATE NOT NULL,sent INT NOT NULL DEFAULT 0,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),PRIMARY KEY(notice_id,stage,date))`);
   await q(`ALTER TABLE event_messages ADD COLUMN IF NOT EXISTS audiences JSONB NOT NULL DEFAULT '[]'::jsonb`);
   await q(`ALTER TABLE event_messages ADD COLUMN IF NOT EXISTS ticket_ids JSONB NOT NULL DEFAULT '[]'::jsonb`);
   await q(`CREATE TABLE IF NOT EXISTS event_attendees (
@@ -6911,6 +6914,70 @@ app.get('/api/stay/availability', optionalAuth, requireDb, wrap(async (req, res)
 }));
 
 // 公開：未來 90 天已排定的場地時段（僅時段與樓層，不含申請人資料）與公開活動
+/* 館內公告（KK 12/19）：包場／活動占用 → App 首頁公告與推播。來源同 POS 訂位分頁的包場列表，不含聯絡資料。 */
+const venueNotices = require('./lib/venue-notices');
+const venuePushMembers = venueNotices.testMemberIds(process.env.VENUE_NOTICE_TEST_USER_IDS);
+async function venueNoticeRows(days = 8) {
+  const apps = (await q(`SELECT a.id,a.venue,a.zone,a.visibility,a.status,a.title,a.starts_at,a.ends_at,a.deposit_twd,a.deposit_paid_at,a.event_id,e.slug AS event_slug
+    FROM event_applications a LEFT JOIN events e ON e.id=a.event_id AND e.status NOT IN ('草稿','已取消')
+    WHERE a.status<>'rejected' AND a.ends_at>now() AND a.starts_at<now()+($1::int*interval '1 day')`, [days])).rows;
+  const events = (await q(`SELECT id,slug,title,location,starts_at,ends_at,capacity,status,visibility,registration_mode FROM events
+    WHERE status NOT IN ('草稿','已取消') AND starts_at IS NOT NULL AND COALESCE(ends_at,starts_at+interval '6 hours')>now() AND starts_at<now()+($1::int*interval '1 day')`, [days])).rows;
+  return { apps, events };
+}
+app.get('/api/venue/notices', requireDb, wrap(async (req, res) => {
+  const { apps, events } = await venueNoticeRows();
+  res.set('Cache-Control', 'public, max-age=60');
+  res.json({ notices: venueNotices.buildNotices(apps, events, { lang: String(req.query.lang || 'zh') }) });
+}));
+app.get('/api/me/venue-notices', auth, requireDb, wrap(async (req, res) => {
+  if (!req.auth.sub) return res.status(403).json({ error: '請以會員身分登入。' });
+  if (!venuePushMembers.includes(req.auth.sub)) return res.json({ eligible: false, enabled: false, push_subscribed: false });
+  const pref = (await q('SELECT enabled FROM venue_notice_prefs WHERE user_id=$1', [req.auth.sub])).rows[0];
+  const subs = Number((await q('SELECT count(*)::int AS n FROM event_push_subscriptions WHERE user_id=$1', [req.auth.sub])).rows[0].n);
+  const push = eventChannels.pushConfig();
+  res.json({ eligible: true, enabled: !!pref?.enabled, push_subscribed: subs > 0, vapid_public_key: push?.publicKey || null });
+}));
+app.post('/api/me/venue-notices', auth, requireDb, wrap(async (req, res) => {
+  if (!req.auth.sub) return res.status(403).json({ error: '請以會員身分登入。' });
+  if (typeof req.body?.enabled !== 'boolean') return res.status(400).json({ error: '請指定是否接收館內公告。' });
+  if (req.body.enabled && !venuePushMembers.includes(req.auth.sub)) return res.status(403).json({ error: '館內推播目前僅供測試會員。' });
+  const lang = venueNotices.LANGS.includes(req.body.lang) ? req.body.lang : 'zh';
+  await q(`INSERT INTO venue_notice_prefs(user_id,enabled,lang) VALUES($1,$2,$3) ON CONFLICT(user_id) DO UPDATE SET enabled=$2,lang=$3,updated_at=now()`, [req.auth.sub, req.body.enabled, lang]);
+  res.json({ ok: true, enabled: req.body.enabled });
+}));
+/* 排程 venue-notice-push（每 10 分鐘）：當天 08–22 時推今天、20–22 時預告明天；每則公告每階段只推一次。
+   只推給在 App 明確開啟館內公告的會員（venue_notice_prefs.enabled）；官網活動頁的推播訂閱只同意收自己報名的活動通知，不併入。 */
+async function pushVenueNotices(now = new Date()) {
+  if (!venuePushMembers.length) return { skipped: 'no-test-members' };
+  const push = eventChannels.pushConfig();
+  if (!push) return { skipped: 'no-vapid' };
+  const { apps, events } = await venueNoticeRows(3);
+  const stages = venueNotices.pushStages(venueNotices.buildNotices(apps, events, { now, days: 3 }), now);
+  let sent = 0, failed = 0, notices = 0;
+  for (const st of stages) {
+    const fresh = [];
+    for (const n of st.items) {
+      const r = await q('INSERT INTO venue_notice_pushes(notice_id,stage,date) VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING notice_id', [n.id, st.stage, st.date]);
+      if (r.rows.length) fresh.push(n.id);
+    }
+    if (!fresh.length) continue;
+    notices += fresh.length;
+    const subs = (await q(`SELECT s.endpoint,s.subscription,COALESCE(p.lang,'zh') AS lang FROM event_push_subscriptions s JOIN venue_notice_prefs p ON p.user_id=s.user_id AND p.enabled WHERE s.user_id = ANY($1::text[])`, [venuePushMembers])).rows;
+    const byLang = {};
+    for (const l of venueNotices.LANGS) {
+      const items = venueNotices.buildNotices(apps, events, { now, days: 3, lang: l }).filter(n => fresh.includes(n.id) && n.date === st.date);
+      byLang[l] = venueNotices.pushMessage(st.stage, st.date, items, l);
+    }
+    let count = 0;
+    for (const s of subs) {
+      try { await eventChannels.sendPush(push, s.subscription, byLang[s.lang] || byLang.zh); sent++; count++; }
+      catch (e) { failed++; if ([404, 410].includes(e.statusCode)) await q('DELETE FROM event_push_subscriptions WHERE endpoint=$1', [s.endpoint]).catch(() => {}); }
+    }
+    await q('UPDATE venue_notice_pushes SET sent=$4 WHERE notice_id=ANY($1::text[]) AND stage=$2 AND date=$3', [fresh, st.stage, st.date, count]);
+  }
+  return { notices, sent, failed };
+}
 app.get('/api/venue/schedule', requireDb, wrap(async (_req, res) => {
   res.set('Cache-Control', 'public, max-age=300');
   const bookings = (await q(
@@ -10616,6 +10683,7 @@ cronRunner.define('line-reminders', () => lineService.sendReminders(), { onError
 cronRunner.define('line-invites', () => lineService.sendInvites(), { onError: e => console.error('[line] 邀請失敗：', e.message) });
 // 會籍到期前 7 天提醒
 cronRunner.define('membership-reminders', () => remindExpiringMemberships(), { onError: e => console.error('[remind] 失敗：', e.message) });
+cronRunner.define('venue-notice-push', () => pushVenueNotices(), { onError: e => console.error('[venue-notice-push]', e.message) });
 // LINE Pay 對帳：每日抓最近 7 天；每 5 分鐘抓昨今兩天（正在同步就跳過）。失敗不寄信，錯誤記在 linepay_sync_state。兩者共用租約，跨執行個體不會同時開 puppeteer
 const eachEntity = (lib, fn) => async () => { const out = {}; for (const en of entities.ENTITIES) if (lib.configured(process.env, en)) out[en] = await fn(en); return out; };
 const anyEntity = lib => () => entities.ENTITIES.some(en => lib.configured(process.env, en));
@@ -10694,6 +10762,7 @@ async function boot() {
     cron.schedule('5 11,14,18 * * *', () => cronRunner.run('line-invites'), { timezone: 'Asia/Taipei' });
     // 會籍到期前 7 天提醒：每日 09:00（台北）
     cron.schedule('0 9 * * *', () => cronRunner.run('membership-reminders'), { timezone: 'Asia/Taipei' });
+    cron.schedule('*/10 * * * *', () => cronRunner.run('venue-notice-push'), { timezone: 'Asia/Taipei' });
     // LINE Pay 對帳：每日 04:30（三點水 03:00 收班後）抓最近 7 天；背景每 5 分鐘抓昨天～今天營業日。帳密執行時才檢查（後台存檔後自動啟用）
     cron.schedule('30 4 * * *', () => cronRunner.run('linepay-daily'), { timezone: 'Asia/Taipei' });
     cron.schedule('*/5 * * * *', () => cronRunner.run('linepay-recent'), { timezone: 'Asia/Taipei' });

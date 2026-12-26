@@ -230,6 +230,17 @@ TapPay Pay by Prime 結帳。body：`{ prime, lines?[], name, phone?, email? }`�
 ### GET /api/venue/schedule
 未來 90 天已排定的場地時段與公開活動，回 `{ bookings: [{ venue, kind, starts_at, ends_at }], events: [{ title, slug, location, starts_at, ends_at, venues }] }`。`venues` 為該活動佔用的空間代碼（`1F`／`2F`／`3F`／`4F`）：由場地申請轉成的活動用申請的空間，其餘由 `location` 文字推斷，寫不出樓層視為全棟。`bookings` 只含審核通過的申請時段，不含申請人資料；供申請表與行事曆顯示「已排定」。快取 5 分鐘。
 
+### GET /api/venue/notices
+館內公告（KK 12/19，App 首頁「今日館內公告」）：今天（03:00 換日）起 7 天內、尚未結束的包場與活動。query `lang=zh|en|ja`。回 `{ notices: [{ id, venue, date, start, end, ends_at, level, text, url, today }] }`；`venue`＝`CAFE`／`BAR`／`STAY`（二、三樓都算等等空間），`level`＝`closed`（在咖啡／三點水包場、等等全站包場：整個品牌不開放）或 `partial`（部分區域）。私人包場只寫「包場」，不露活動名稱與主辦；公開活動附 `/e/<slug>`。來源同 `GET /api/admin/reservations` 的 `buyouts[]`（未付款私人包場、婉拒、草稿不列）。快取 60 秒。
+
+### GET /api/me/venue-notices
+試行期間由伺服器 VENUE_NOTICE_TEST_USER_IDS 指定測試會員 ID（逗號分隔）。預設無人，僅白名單可開啟，並須主動同意。一般會員收到 eligible=false。關閉偏好不受限制。此限制不影響公開館內公告。
+
+登入會員的館內公告推播設定，回 `{ enabled, push_subscribed, vapid_public_key }`。沒有設定紀錄時 `enabled` 為 false：只推給在 App 明確開啟的會員；官網活動頁的推播訂閱只同意收自己報名的活動通知，不會收到館內公告。
+
+### POST /api/me/venue-notices
+開關館內公告推播，body `{ enabled: boolean, lang? }`；`lang` 決定推播語言。訂閱本身走 `POST /api/me/push-subscriptions`。排程 `venue-notice-push`（每 10 分鐘）：台北 08:00–22:00 推「今天」的公告、20:00–22:00 另預告「明天」；每則公告每階段只推一次（表 `venue_notice_pushes`），當天新增的包場在下一輪補推；22:00–08:00 不推。
+
 ### GET /api/stay/availability
 等等空間包場查空檔（staysquare.emoji.tw/venue 用，公開、不快取）。query：`date=YYYY-MM-DD`（台灣日期，涵蓋當天 08:00 至隔天 08:00）、`days`（1–14，預設 1；行事曆一次取 7 天）。可帶 Bearer token（選填）。回 `{ date, days, business_day, business_days: {YYYY-MM-DD: boolean}, busy: [{ starts_at, ends_at, parts, zone, state, mine?, label?, who?, id? }] }`。`state`：`confirmed`（已通過）、`paid`（已付款待審）、`held`（剛送出待付款，保留 30 分鐘）、`event`（管理員建立的 3F 活動）。行事曆隱私（KK 11/29）：公開只給時段與狀態；登入者自己的申請另回 `mine:true`＋`label`（活動名稱）；管理員另回 `label`、`who`（團體或聯絡人）與申請 `id`：`parts` 為佔用的實體區塊（`A`–`E`，`P`＝電話亭；組合區展開，如 `AB`→`["A","B"]`、`ALL`→全部）。佔用來源：分區申請中已通過、已付款、免費待審，或 30 分鐘內剛送出待付款者；以及管理員直接建立、地點在 3F 的未取消活動（視為整層）。`business_day`＝台灣上班日，前台據此在平日 09:00–18:00 停用三區以上與整體空間。不含申請人資料。日期格式錯誤回 400。
 
