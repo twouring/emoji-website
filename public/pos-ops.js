@@ -481,7 +481,7 @@ const tableDetailHtml=s=>{
 const elapsedShort=iso=>{const m=Math.max(0,Math.floor((Date.now()-new Date(iso))/60000));return m<60?`${m}分`:`${Math.floor(m/60)}時${m%60}分`;};
 const elapsedText=iso=>{const m=Math.max(0,Math.floor((Date.now()-new Date(iso))/60000));return m<60?`${m} 分`:`${Math.floor(m/60)} 時 ${m%60} 分`;};
 /* 在咖啡用餐時間（12/9）：平日不限時、假日（週六日）限時 2 小時 */
-const cafeWeekend=iso=>{const w=new Date(iso||Date.now()).toLocaleString('en-US',{timeZone:'Asia/Taipei',weekday:'short'});return w==='Sat'||w==='Sun';};
+const cafeWeekend=iso=>MenuLib.cafeHoliday(iso||Date.now());
 const cafeDineHint=iso=>cafeWeekend(iso)?'假日限時 2 小時':'平日不限時';
 // 現場看板只顯示時刻（HH:MM），不佔欄寬；完整日期時間放 title 供滑鼠停留查看
 const clockText=iso=>{const d=iso?new Date(iso):null;return d&&!isNaN(d)?d.toLocaleTimeString('zh-TW',{timeZone:'Asia/Taipei',hour12:false,hour:'2-digit',minute:'2-digit'}):'—';};
@@ -926,9 +926,10 @@ function cafeOptLines(parts){
   }
   return [...(std.length?[std.join('／')]:[]),...[...grp].map(([k,v])=>k+'：'+v.join('、'))];
 }
-/* 固定附贈不在選項裡、說明也不印：出餐單要另外標，現場才不會漏（12/12 原味貝果附草莓醬） */
+/* 固定附贈不在選項裡、說明也不印：出餐單要另外標，現場才不會漏（12/12 原味貝果附草莓醬；12/20 燻鮭魚三明治附蒔蘿醬） */
+const CAFE_GIFT_LINES={'原味貝果':['附贈草莓醬'],'燻鮭魚蒔蘿奶油開放式三明治':['附蒔蘿醬']};
 function cafeGiftLines(zh){
-  return zh==='原味貝果'?['附贈草莓醬']:[];
+  return (CAFE_GIFT_LINES[zh]||[]).slice();
 }
 function kitchenTicketSpec(o,kind,total=1){
   const takeout=isTakeoutNo(o.table_no),K=TICKET_KIND[kind];
@@ -2523,10 +2524,10 @@ async function loadLogs(){
 }
 async function loadHistory(){
   const host=document.getElementById('history-body');if(!host)return;
-  if(!HIST_DAY)HIST_DAY=MenuLib.businessDay();
+  /* 營業日依開帳日（KK 12/19）：沒指定日期就不帶 day，由伺服器回該品牌開著的帳本日 */
   if(!host.dataset.init){host.dataset.init='1';host.innerHTML='<h2>查單</h2><p class="hint">載入中…</p>';}
-  let d;try{d=await api(`/admin/orders/history?day=${encodeURIComponent(HIST_DAY)}&q=${encodeURIComponent(HIST_Q)}`+(SCOPE?'&venue='+SCOPE:''));}catch(e){host.innerHTML=`<h2>查單</h2><p class="a-empty">載入失敗：${esc(e.message)}</p>`;return;}
-  const today=MenuLib.businessDay();
+  let d;try{d=await api(`/admin/orders/history?day=${encodeURIComponent(HIST_DAY||'')}&q=${encodeURIComponent(HIST_Q)}`+(SCOPE?'&venue='+SCOPE:''));}catch(e){host.innerHTML=`<h2>查單</h2><p class="a-empty">載入失敗：${esc(e.message)}</p>`;return;}
+  HIST_DAY=HIST_DAY||d.day;
   // 查單＝確認訂單狀態：一單一列的摘要表（時間／桌號／單號／品項／付款／發票／金額／狀態），點一列才展開詳情與操作鍵；展開狀態記在 HIST_OPEN，操作後重載仍保持展開
   const histState=o=>{const p=o.payer||{};if(o.status==='void')return `<span class="pill pill-bad">已作廢</span>${voidRefundPill(o)}`;if(p.prepay)return `<span class="pill pill-wait">部分付款</span>`;return `<span class="pill pill-ok">已結帳</span>`;};
   const histInvShort=o=>{const inv=o.invoice||{};if(inv.status==='failed')return '<span class="pill pill-bad">發票失敗</span>';if(inv.requested&&!['issued','void'].includes(inv.status))return '<span class="pill pill-wait">待補開</span>';if(inv.status==='issued')return `<span class="a-mono">${esc(inv.number||'已開立')}</span>`;if(inv.status==='void')return '<span class="hint hint--tight">已作廢</span>';return '<span class="hint hint--tight">未開</span>';};
@@ -2556,18 +2557,18 @@ async function loadHistory(){
       ${o.status==='void'?`<div class="hist-void">作廢原因：${esc(o.void_reason||'未填')}${o.voided_by?' · '+esc(o.voided_by):''}</div><div class="hist-void"><b>${esc(voidRefundInfo(o).text)}</b></div>`:''}
       <div class="hist-pay"><span>${esc(payText(o))}${p.member?' · 聚落價':''}${p.member_id?` · 會員 ${esc(p.member_phone||'')}${p.yan_earned?`（+${num(p.yan_earned)} 點）`:''}${p.member_added?'・補登':''}`:''}${p.received!=null?`　實收 ${num(p.received)}　找零 ${num(p.change)}`:''}</span><span class="hist-inv">${invoiceHtml(o)}</span></div>
       <div class="hint hint--tight hist-meta">${[esc(applicationTime(o.paid_at)),`單號 ${id}`,meta].filter(Boolean).join(' · ')}</div>
-      ${histActions(o,MenuLib.businessDay(o.paid_at)===today)}</div></td></tr>`;}).join('');
+      ${histActions(o,o.can_edit===true)}</div></td></tr>`;}).join('');
   const table=rows?`<table class="hist-sheet"><thead><tr><th>時間</th><th>桌號</th><th>單號</th><th>品項</th><th>付款</th><th>發票</th><th class="hist-amount">金額</th><th>狀態</th></tr></thead><tbody>${rows}</tbody></table>`:'<p class="a-empty">這天沒有符合的單</p>';
-  host.innerHTML=`<div class="ops-head"><h2>查單</h2>${opsHelp('確認每一筆單的狀態：一單一列，點一下展開品項與操作（補印收據明細、補開發票、改開發票、改付款方式、作廢退款；付款方式只能更正當個營業日的單，作廢須原品牌帳本尚未關帳，已清桌的可選「回到桌上」重新結帳）。')}</div>
+  host.innerHTML=`<div class="ops-head"><h2>查單</h2>${opsHelp('確認每一筆單的狀態：一單一列，點一下展開品項與操作（補印收據明細、補開發票、改開發票、改付款方式、作廢退款；營業日依開帳日認列；改付款方式與作廢都須原品牌帳本尚未關帳，已清桌的可選「回到桌上」重新結帳）。')}</div>
     <div class="a-toolbar"><label>營業日 <input type="date" id="hist-day" value="${esc(d.day)}"></label><button class="btn btn--ghost btn-sm" id="hist-today">今天</button><input id="hist-q" placeholder="桌號／金額／發票號碼" value="${esc(HIST_Q)}" style="min-width:200px" aria-label="搜尋"><button class="btn btn--solid btn-sm" id="hist-go">搜尋</button><button type="button" class="btn btn--ghost btn-sm" id="hist-scan">掃發票找單／作廢</button><span class="hint hint--end">${num(d.count)} 單</span></div>
     <div class="hist-list">${table}</div>`;
   const toggle=tr=>{const id=tr.dataset.histRow,det=host.querySelector(`[data-hist-detail="${CSS.escape(id)}"]`);const open=!HIST_OPEN.has(id);if(open)HIST_OPEN.add(id);else HIST_OPEN.delete(id);tr.classList.toggle('is-open',open);tr.setAttribute('aria-expanded',String(open));if(det)det.hidden=!open;};
   host.querySelectorAll('[data-hist-row]').forEach(tr=>{tr.onclick=()=>toggle(tr);tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle(tr);}};});
-  host.querySelector('#hist-day').onchange=e=>{HIST_OPEN.clear();HIST_DAY=e.target.value||MenuLib.businessDay();loadHistory();};
-  host.querySelector('#hist-today').onclick=()=>{HIST_DAY=MenuLib.businessDay();loadHistory();};
+  host.querySelector('#hist-day').onchange=e=>{HIST_OPEN.clear();HIST_DAY=e.target.value||'';loadHistory();};
+  host.querySelector('#hist-today').onclick=()=>{HIST_DAY='';loadHistory();};
   const search=()=>{const raw=host.querySelector('#hist-q').value.trim();HIST_Q=PosInvoiceScan.parse(raw)||raw;loadHistory();};
   host.querySelector('#hist-go').onclick=search;
-  host.querySelector('#hist-scan').onclick=()=>PosInvoiceScan.open({onScan:number=>{HIST_Q=number;HIST_DAY=MenuLib.businessDay();loadHistory();}});
+  host.querySelector('#hist-scan').onclick=()=>PosInvoiceScan.open({onScan:number=>{HIST_Q=number;HIST_DAY='';loadHistory();}});
   host.querySelector('#hist-q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search();}};
   host.querySelectorAll('[data-hist-member]').forEach(b=>b.onclick=e=>{e.stopPropagation();attachMemberPrompt(d.orders.find(o=>o.id===b.dataset.histMember),loadHistory);});host.querySelectorAll('[data-refund-done]').forEach(b=>b.onclick=e=>{e.stopPropagation();refundDonePrompt(d.orders.find(o=>o.id===b.dataset.refundDone),loadHistory);});
   bindOrderButtons(host,d.orders,loadHistory);
@@ -3214,10 +3215,10 @@ function bindDailyClose(form,r,reload){
 /* 日結：依營業日（03:00 起算）彙總；現金對帳走開關帳區塊；CSV 由 downloadCSV 產生（含公式注入防護） */
 async function loadSales(){
   const host=document.getElementById('sales-body');if(!host)return;
-  if(!SALES_DAY)SALES_DAY=(!SALES_DRAFT_HYDRATED&&salesDraftLoad().day)||MenuLib.businessDay();
+  if(!SALES_DAY)SALES_DAY=(!SALES_DRAFT_HYDRATED&&salesDraftLoad().day)||'';   /* 空＝伺服器回開著的帳本日（KK 12/19） */
   if(!host.dataset.init){host.dataset.init='1';host.innerHTML='<h2>日結報表</h2><p class="hint">載入中…</p>';}
   let d;try{[d,REG_DATA]=await Promise.all([api(`/admin/sales?day=${encodeURIComponent(SALES_DAY)}`+(SCOPE?'&venue='+SCOPE:'')),api(`/admin/registers?day=${encodeURIComponent(SALES_DAY)}`+(SCOPE?'&venue='+SCOPE:'')).catch(()=>null)]);}catch(e){host.innerHTML=`<h2>日結報表</h2><p class="a-empty">載入失敗：${esc(e.message)}</p>`;return;}
-  const resumeDialog=!SALES_DRAFT_HYDRATED;salesDraftHydrate();
+  SALES_DAY=SALES_DAY||d.day;const resumeDialog=!SALES_DRAFT_HYDRATED;salesDraftHydrate();
   const hasProducts=!!document.getElementById('analytics-body');   // POS 平板有「分析」分頁：品項銷量、付款方式、時段分布都在那邊，日結不放跳轉按鈕（KK 11/15）
   const items=(d.items||[]).map(it=>`<tr><td>${esc(it.zh)}</td>${SCOPE?'':`<td>${esc(BRAND_LABEL[it.venue]||'')}</td>`}<td class="num">${it.qty}</td><td class="num">${num(it.amount)}</td></tr>`).join('')||`<tr><td colspan="${SCOPE?3:4}" class="a-empty">—</td></tr>`;
   const lp=d.linepay||{},ct=d.ctbc||{};
@@ -3244,10 +3245,10 @@ async function loadSales(){
     b.disabled=true;
     opsThen(()=>api(`/admin/sales/${gw}/claim`,{method:'POST',body:{id:b.dataset.id,release,reason}}),release?'已撤回，回到依時間歸屬':`已歸到${BRAND_LABEL[SCOPE]||'本店'}`,loadSales).finally(()=>{b.disabled=false;});});
   bindGwCsv(host,d);
-  host.querySelector('#sales-day').onchange=e=>{SALES_DAY=e.target.value||MenuLib.businessDay();loadSales();};
+  host.querySelector('#sales-day').onchange=e=>{SALES_DAY=e.target.value||'';loadSales();};
   host.querySelector('#sales-prev').onclick=()=>shift(-1);
   host.querySelector('#sales-next').onclick=()=>shift(1);
-  host.querySelector('#sales-today').onclick=()=>{SALES_DAY=MenuLib.businessDay();loadSales();};
+  host.querySelector('#sales-today').onclick=()=>{SALES_DAY='';loadSales();};
   host.querySelector('#sales-csv').onclick=()=>downloadCSV(`日結_${d.day}${SCOPE?'_'+(BRAND_LABEL[SCOPE]||SCOPE):''}.csv`,d.csv||[]);
   salesDraftRestore(host);if(resumeDialog)salesDialogResume(host);
 }

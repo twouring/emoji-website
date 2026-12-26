@@ -80,7 +80,7 @@ test('automatic receipt outside Star Browser never opens a popup',async()=>{
 });
 test('history offers invoice scan lookup without auto-voiding',()=>{
  assert.match(src,/id="hist-scan"/);assert.match(src,/PosInvoiceScan\.open\(\{onScan/);
- assert.match(src,/HIST_Q=number;HIST_DAY=MenuLib\.businessDay\(\);loadHistory\(\)/);
+ assert.match(src,/HIST_Q=number;HIST_DAY='';loadHistory\(\)/);
 });
 test('every checkout starts with paper invoice and no-invoice is last',()=>{
  const c=load();vm.runInContext(src,c);

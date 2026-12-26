@@ -99,7 +99,7 @@ test('作廢出餐單：日期不限制、不可重複；帳本資格由路由�
   assert.throws(() => T.voidOrder(null, 'x'), e => e.status === 404);
 });
 
-test('取消單一品項：單價歸零、原價留底、從單上金額扣除；限當個營業日、不可對最後一項／已開發票的單動手', () => {
+test('取消單一品項：單價歸零、原價留底、從單上金額扣除；原帳本關帳後不可取消、不可對最後一項／已開發票的單動手', () => {
   const twoItems = [
     { line: 'l1', zh: '拿鐵', price: 180, qty: 2 },
     { line: 'l2', zh: '吐司', price: 120, qty: 1 },
@@ -119,7 +119,9 @@ test('取消單一品項：單價歸零、原價留底、從單上金額扣除�
   assert.throws(() => T.voidOrderLine({ ...o, status: 'void' }, 'l1', 'x'), e => e.status === 409);
   assert.equal(T.voidOrderLine({ ...o, tappay: { rec_trade_id: 'R1' } }, 'l2', 'x').refund, 120); // 線上刷卡取消品項由路由自動部分退款
   assert.throws(() => T.voidOrderLine({ ...o, invoice: { status: 'issued' } }, 'l1', 'x'), /發票/);
-  assert.throws(() => T.voidOrderLine({ ...o, paid_at: '2020-01-01T00:00:00Z' }, 'l1', 'x'), /當個營業日/);
+  assert.throws(() => T.voidOrderLine({ ...o, paid_at: '2020-01-01T00:00:00Z' }, 'l1', 'x'), /原帳本已關帳/);
+  assert.throws(() => T.voidOrderLine(o, 'l2', 'x', Date.now(), { editable: false }), /原帳本已關帳/);   // 營業日依開帳日（KK 12/19）：路由判斷原帳本已關
+  assert.equal(T.voidOrderLine({ ...o, paid_at: '2020-01-01T00:00:00Z' }, 'l2', 'x', Date.now(), { editable: true }).refund, 120);   // 跨 03:00 但帳本沒關＝可取消
   assert.throws(() => T.voidOrderLine(null, 'l1', 'x'), e => e.status === 404);
 });
 
@@ -392,7 +394,7 @@ test('server.js 接線：改品項、換桌、查單、結帳回找零；交班�
   assert.match(server, /DROP INDEX IF EXISTS pos_registers_open_day_idx/, 'KK 11/4：兩品牌各自獨立，拿掉同日全店只能一本的索引');
   assert.match(server, /pg_advisory_xact_lock\(hashtext\(\$1\)\)`,\['register:'\+day\+':'\+venue\]\)/, '開帳鎖品牌 × 營業日（KK 11/4 品牌各自獨立）');
   assert.match(server, /FROM pos_registers WHERE venue=\$1 AND closed_at IS NULL ORDER BY opened_at LIMIT 1',\[venue\]/, '開帳前只查同品牌開著的帳，不論哪個營業日開的（KK 11/5 看帳不看時間）');
-  assert.match(server, /FROM pos_registers WHERE day=\$1 AND venue=\$2 AND closed_at IS NOT NULL ORDER BY closed_at DESC LIMIT 1',\[day,venue\]/, '承接同品牌上一本關帳的留存金');
+  assert.match(server, /FROM pos_registers WHERE venue=\$1 AND closed_at IS NOT NULL ORDER BY closed_at DESC LIMIT 1',\[venue\]/, '承接同品牌上一本關帳的留存金，不限營業日（KK 12/19）');
   assert.match(server, /posRegister\.openRegister\(req\.body,\{venue,open,handover\}\)/);
   assert.match(server, /\.\.\.posRegister\.registerOverview\(all\)/, '帳本列表附全店總覽（open_venue/handover/can_open/wait）');
   assert.match(server, /FROM pos_registers WHERE venue=\$1 AND closed_at IS NULL ORDER BY opened_at LIMIT 1',\[r\.venue\]/, '重開補單只看同品牌有沒有開著的帳（不論哪天）');

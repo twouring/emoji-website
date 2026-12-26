@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { STAY_ZONES, quoteZoneFee, quoteStayHire, stayHireTimeError, STAY_CATERING, STAY_EQUIPMENT, OUTSIDE_FOOD_FEE } = require('../lib/venue-fees.js');
-const { normalizeEventApplication, applicationDeposit, applicationVenueText, addonsText } = require('../lib/event-applications.js');
+const { STAY_ZONES, zoneSlotHours, quoteZoneFee, quoteStayHire, stayHireTimeError, STAY_CATERING, STAY_EQUIPMENT, OUTSIDE_FOOD_FEE } = require('../lib/venue-fees.js');
+const { normalizeEventApplication, applicationDeposit, applicationVenueText, addonsText, zoneSlots } = require('../lib/event-applications.js');
 const { PLAN_PRICE_TWD, SALE_PLANS, planIsForSale } = require('../lib/plans.js');
 
 test('開幕季與創始進駐方案：價格、可售期間與權益期限固定', () => {
@@ -56,10 +56,10 @@ test('常駐方案保留自由席半日 6 小時、全日 12 小時與月票', (
 const base = {
   community_name: '測試', contact_name: '測試', contact_email: 'a@example.test', contact_phone: '', title: '讀書會',
   description: '內容', requirements: '', consent: true, kind: 'business', venue: '3F', visibility: 'private',
-  starts_at: '2099-06-20T14:00', ends_at: '2099-06-20T16:00', attendees: '10',
+  starts_at: '2099-06-20T14:00', ends_at: '2099-06-20T17:00', attendees: '10',
 };
 
-test('分區場地費＝場地說明 2026-11 版（每時段 2 小時）', () => {
+test('分區場地費＝場地說明 2026-11 版（每時段 3 小時，Sam 12/21 由 2 小時改，價格不變）', () => {
   const want = { A: 1800, B: 1400, C: 1400, D: 1200, E: 600, AB: 3000, ABC: 4200, ABCD: 5200, ALL: 6400 };
   assert.deepEqual(Object.fromEntries(Object.entries(STAY_ZONES).map(([k, v]) => [k, v.fee])), want);
   assert.equal(quoteZoneFee({ zone: 'AB', slots: 2 }).fee_twd, 6000);
@@ -68,16 +68,26 @@ test('分區場地費＝場地說明 2026-11 版（每時段 2 小時）', () =>
   assert.ok(quoteZoneFee({ zone: 'toString', slots: 1 }).error);
   assert.ok(quoteZoneFee({ zone: 'A', slots: 0 }).error);
   assert.ok(quoteZoneFee({ zone: 'D', slots: 1, attendees: 11 }).error, 'D 區至多 10 人');
+  for (const z of Object.keys(STAY_ZONES)) assert.equal(quoteZoneFee({ zone: z, slots: 1 }).slot_hours, 3, z + ' 每時段 3 小時');
 });
 
-test('分區包場申請：整點、2 小時倍數、人數上限、只限 3F 包場', () => {
-  const v = normalizeEventApplication({ ...base, zone: 'ABC', ends_at: '2099-06-20T18:00', attendees: '40' }).value;
+test('12/21 前送出的等等空間申請仍以 2 小時換算時段數（舊單對帳）', () => {
+  const old = { zone: 'A', starts_at: '2026-12-20T06:00:00Z', ends_at: '2026-12-20T10:00:00Z', created_at: '2026-12-19T10:00:00+08:00' };
+  assert.equal(zoneSlots(old), 2, '舊單 4 小時＝2 時段');
+  assert.equal(zoneSlots({ ...old, ends_at: '2026-12-20T12:00:00Z', created_at: '2026-12-23T09:00:00+08:00' }), 2, '新單 6 小時＝2 時段');
+  assert.equal(zoneSlots({ zone: 'A', starts_at: '2099-06-20T06:00:00Z', ends_at: '2099-06-20T09:00:00Z' }), 1, '送件當下（無 created_at）用 3 小時');
+  assert.equal(zoneSlots({ zone: 'A', starts_at: '2026-12-21T06:00:00Z', ends_at: '2026-12-21T10:00:00Z', created_at: '2026-12-23T09:00:00+08:00' }), 2, '4 小時只可能是舊版 2 小時×2');
+  assert.equal(zoneSlots({ zone: 'A', starts_at: '2026-12-21T06:00:00Z', ends_at: '2026-12-21T09:00:00Z', created_at: '2026-12-19T09:00:00+08:00' }), 1, '3 小時只可能是新版');
+});
+
+test('分區包場申請：整點、3 小時倍數、人數上限、只限 3F 包場', () => {
+  const v = normalizeEventApplication({ ...base, zone: 'ABC', ends_at: '2099-06-20T20:00', attendees: '40' }).value;
   assert.equal(v.zone, 'ABC');
   assert.equal(applicationDeposit(v), 4200, '總額 8,400 先收 50% 訂金');
   assert.equal(applicationVenueText(v), '等等空間共享活動區｜大廳＋通廊＋候車室');
   assert.match(normalizeEventApplication({ ...base, zone: 'E', attendees: '4' }).error || '', /裝修中/, '站長室裝修中，不收預約（Sam 12/07）');
-  assert.match(normalizeEventApplication({ ...base, zone: 'A', ends_at: '2099-06-20T15:00' }).error, /2 小時/);
-  assert.match(normalizeEventApplication({ ...base, zone: 'A', starts_at: '2099-06-20T14:30', ends_at: '2099-06-20T16:30' }).error, /整點/);
+  assert.match(normalizeEventApplication({ ...base, zone: 'A', ends_at: '2099-06-20T16:00' }).error, /3 小時/);
+  assert.match(normalizeEventApplication({ ...base, zone: 'A', starts_at: '2099-06-20T14:30', ends_at: '2099-06-20T17:30' }).error, /整點/);
   assert.match(normalizeEventApplication({ ...base, zone: 'A', attendees: '16' }).error, /至多 15 人/);
   assert.ok(normalizeEventApplication({ ...base, zone: 'A', venue: '2F', attendees: '5' }).error);
   assert.ok(normalizeEventApplication({ ...base, zone: 'A', visibility: 'public', registration_mode: 'native' }).error);
@@ -201,7 +211,7 @@ test('平日 09:00–18:00 只開放單區與 A+B', () => {
   assert.equal(stayHireTimeError('ALL', '2099-06-22T10:00:00.000Z', '2099-06-22T12:00:00.000Z'), null, '平日 18:00 後可');
   assert.match(stayHireTimeError('ALL', '2099-06-22T09:00:00.000Z', '2099-06-22T11:00:00.000Z'), /平日/, '跨進 17:00 也擋');
   assert.equal(stayHireTimeError('ALL', '2099-06-20T06:00:00.000Z', '2099-06-20T08:00:00.000Z'), null, '週六可');
-  assert.match(normalizeEventApplication({ ...base, zone: 'ABC', attendees: '30', starts_at: '2099-06-22T14:00', ends_at: '2099-06-22T16:00' }).error, /平日/);
+  assert.match(normalizeEventApplication({ ...base, zone: 'ABC', attendees: '30', starts_at: '2099-06-22T14:00', ends_at: '2099-06-22T17:00' }).error, /平日/);
 });
 
 test('server：空檔查詢 API、重複預約擋下、addons 欄位、包場頁取消付款回 /venue', () => {

@@ -9,7 +9,7 @@
     'SALAD', 'BREAD', 'JAPANESE', 'TEATIME', 'DESSERT',   // 下午茶排在日式主食後面（12/2）
     'SERIES',   // 12/17：在咖啡 X Healing Forest 排在甜甜蛋糕後面
     'COLD_APP', 'HOT_APP', 'FRIED', 'GRILL', 'MAIN', 'SOUP',
-    'COFFEE', 'BEVERAGE', 'TEA',
+    'COFFEE', 'TEA', 'BEVERAGE',   // 12/21：在地台灣茶排在香香咖啡下面
     'KISSA',   // 12/17：在咖啡「喫茶時光」，排在泡泡飲上面
     'SPARKLING',
     'SAKE', 'LIQUEUR', 'WINE', 'BEER', 'BOTTLE', 'ALCOHOL',
@@ -65,6 +65,7 @@
       COFFEE: { zh: '香香咖啡', en: 'Fragrant Coffee', ja: '香りのコーヒー', ko: '향긋한 커피' },
       SPARKLING: { zh: '泡泡飲', en: 'Bubbly Drinks', ja: 'シュワシュワドリンク', ko: '뽀글뽀글 음료' },
       DESSERT: { zh: '甜甜蛋糕', en: 'Sweet Cakes', ja: '甘いケーキ', ko: '달달한 케이크' },
+      TEA: { zh: '在地台灣茶', en: 'Local Taiwanese Tea', ja: '地元の台湾茶', ko: '현지 대만차' },   // 12/21
     },
   };
   function catLabelOf(cat, venue) {
@@ -109,6 +110,9 @@
   const SERVICE_RATE = 0.1;
   const MIN_SPEND = { weekday: 300, weekend: 600 };
   const CAFE_MIN_SPEND = 300;
+  /* 在咖啡額外假日（KK 12/25：12/25 視同假日）：營業日在清單內＝比照週六日（低消每人 NT$300、內用限時 2 小時） */
+  const CAFE_EXTRA_HOLIDAYS = ['2026-12-25'];
+  function cafeHoliday(now) { const d = businessDay(now); if (CAFE_EXTRA_HOLIDAYS.includes(d)) return true; const w = new Date(d + 'T12:00:00Z').getUTCDay(); return w === 0 || w === 6; }
   function barPolicyActive(now) { return businessDay(now) >= BAR_POLICY_FROM; }
   function cafePolicyActive(now) { return businessDay(now) >= CAFE_POLICY_FROM; }
   function cafeServiceActive(now) { const d = businessDay(now); return d >= CAFE_SERVICE_FROM && (!CAFE_SERVICE_UNTIL || d <= CAFE_SERVICE_UNTIL || (!!CAFE_SERVICE_RESUME && d >= CAFE_SERVICE_RESUME)); }
@@ -123,8 +127,7 @@
   function cafeMinimumOf(people, now) {
     const n = Math.floor(Number(people));
     if (!cafePolicyActive(now) || !(n >= 1)) return null;
-    const dow = new Date(businessDay(now) + 'T12:00:00Z').getUTCDay();
-    if (dow === 0 || dow === 6) return { type: 'amount', people: n, per: CAFE_MIN_SPEND, total: CAFE_MIN_SPEND * n, weekend: true };
+    if (cafeHoliday(now)) return { type: 'amount', people: n, per: CAFE_MIN_SPEND, total: CAFE_MIN_SPEND * n, weekend: true };
     return { type: 'drink', people: n, required: n, weekend: false };
   }
   /* lines：這次要結的行（price 已是實收單價）；discount：整單折扣金額。force＝不看生效日（作廢品項時重算已收的單） */
@@ -555,11 +558,12 @@
   const COMBO_SLOT = {
     en: { 主餐: 'Main', 飲品: 'Drink', 貝果: 'Bagel', 飯糰: 'Onigiri', 甜點: 'Dessert', 麵: 'Noodles' },
     ja: { 主餐: 'メイン', 飲品: 'ドリンク', 貝果: 'ベーグル', 飯糰: 'おにぎり', 甜點: 'デザート', 麵: '麺' },
+    ko: { 主餐: '메인', 飲品: '음료', 貝果: '베이글', 飯糰: '주먹밥', 甜點: '디저트', 麵: '면' },
   };
   const comboSlotLabel = (zh, lang) => (COMBO_SLOT[lang] && COMBO_SLOT[lang][zh]) || zh;
   function comboChoiceName(c, lang, items) {
-    if (isNoneChoice(c)) return lang === 'en' ? 'None' : lang === 'ja' ? 'なし' : NONE_CHOICE;
-    if (lang !== 'en' && lang !== 'ja') return c.zh;
+    if (isNoneChoice(c)) return lang === 'en' ? 'None' : lang === 'ja' ? 'なし' : lang === 'ko' ? '선택 안 함' : NONE_CHOICE;
+    if (lang !== 'en' && lang !== 'ja' && lang !== 'ko') return c.zh;
     const m = (items || []).find(x => (c.id && x.id === c.id) || x.zh === c.zh);
     return (m && m[lang]) || (lang === 'ja' && m && m.en) || c.zh;
   }
@@ -586,33 +590,38 @@
       (item.image ? '<img class="menu-item__img" src="' + esc(accelImage(item.image, 440)) + '" alt="' + esc(item.zh) + '" loading="lazy" decoding="async">' : '') +
       '<div class="menu-item__names">' +
       (item.series ? '<span class="menu-item__series">' + esc(item.series) + '</span>' : '') +
-      '<span class="menu-item__zh">' + esc(lang === 'en' && item.en ? item.en : lang === 'ja' && item.ja ? item.ja : item.zh) + '</span>' +
-      (lang === 'en' ? (item.en ? '<span class="menu-item__en">' + esc(item.zh) + '</span>' : '') : lang === 'ja' ? (item.ja ? '<span class="menu-item__en">' + esc(item.zh) + '</span>' : '') : (item.en ? '<span class="menu-item__en">' + esc(item.en) + '</span>' : '')) +
-      (function (n) { return n ? '<div class="menu-item__note">' + esc(n) + '</div>' : ''; })(lang === 'ja' && item.note_ja ? item.note_ja : lang === 'en' && item.note_en ? item.note_en : item.note) +
+      '<span class="menu-item__zh">' + esc((lang !== 'zh' && item[lang]) || item.zh) + '</span>' +
+      (lang !== 'zh' ? (item[lang] ? '<span class="menu-item__en">' + esc(item.zh) + '</span>' : '') : (item.en ? '<span class="menu-item__en">' + esc(item.en) + '</span>' : '')) +
+      (function (n) { return n ? '<div class="menu-item__note">' + esc(n) + '</div>' : ''; })((lang !== 'zh' && item['note_' + lang]) || item.note) +
       (item.cat === 'COMBO' && item.combo && item.combo.length ? '<div class="menu-item__note">' + item.combo.map(function (s) { return esc(comboSlotLabel(s.label, lang) + (lang === 'en' ? ': ' : '：') + s.choices.map(function (c) { var n = comboChoiceName(c, lang, ctxItems); return n + (c.add ? (lang === 'en' ? ' (+' + c.add + ')' : '（+' + c.add + '）') : ''); }).join(' / ')); }).join('<br>') + '</div>' : '') +
       '</div><div class="menu-item__price">' + priceHtml + '</div></li>';
   }
 
-  function renderGroup(cat, items, lang) {
-    const label = catLabelOf(cat, items[0] && items[0].venue) || { zh: cat, en: '', ja: cat };
-    const sub = lang === 'zh' ? label.en : '';
+  function renderGroup(cat, items, lang, labels) {
+    const label = (labels && labels[cat]) || catLabelOf(cat, items[0] && items[0].venue) || { zh: cat, en: '', ja: cat };
+    const sub = lang === 'zh' && !labels ? label.en : '';
     return '<section class="menu-group"><div class="menu-group__head">' +
       '<h3 class="menu-group__zh">' + esc(pick(label, lang)) + '</h3>' +
       (sub ? '<span class="menu-group__en">' + esc(sub) + '</span>' : '') +
-      '</div><ul class="menu-list">' + items.map(it => renderItem(it, lang)).join('') + '</ul></section>';
+      '</div>' + (labels && items.some(it => it._webSubCat)
+        ? groupBy(items, '_webSubCat').map(([subcat, subitems]) => {
+          const sublabel = catLabelOf(subcat, subitems[0].venue) || { zh: subcat };
+          return '<div class="menu-subgroup"><h4>' + esc(pick(sublabel, lang)) + '</h4><ul class="menu-list">' + subitems.map(it => renderItem(it, lang)).join('') + '</ul></div>';
+        }).join('')
+        : '<ul class="menu-list">' + items.map(it => renderItem(it, lang)).join('') + '</ul>') + '</section>';
   }
 
   // items 須已 sortItems；依店別（在咖啡／三點水）再依分類分組
-  function renderMenuHtml(items, lang, emptyText) {
+  function renderMenuHtml(items, lang, emptyText, labels) {
     lang = lang || 'zh'; ctxItems = items || [];
     if (!items || !items.length) return '<p class="menu-empty">' + esc(emptyText || '') + '</p>';
     let html = groupBy(items, 'venue').map(([venue, list]) => {
       const label = VENUE_LABEL[venue] || { zh: venue, en: '' };
-      const title = lang === 'en' ? label.en : label.zh;
-      const sub = lang === 'en' ? label.zh : label.en;
+      const title = lang === 'en' || lang === 'ko' ? (label[lang] || label.zh) : label.zh;
+      const sub = lang === 'en' || lang === 'ko' ? label.zh : label.en;
       return '<section class="menu-venue" id="menu-' + venue.toLowerCase() + '"><h2 class="menu-venue__title">' +
         esc(title) + '<span class="menu-venue__sub">' + esc(sub) + '</span></h2>' +
-        groupBy(list.map(it => ({ ...it, _shown: shownCat(it) })), '_shown').map(([cat, l]) => renderGroup(cat, l, lang)).join('') + '</section>';
+        groupBy(list.map(it => ({ ...it, _shown: shownCat(it) })), '_shown').map(([cat, l]) => renderGroup(cat, l, lang, labels)).join('') + '</section>';
     }).join('');
     if (items.some(showMemberPrice)) {
       const N = {
@@ -627,6 +636,7 @@
         zh: cafeServiceActive() ? '在咖啡內用：平日每人低消一杯飲料；週六日每人低消 NT$300；平日不限時、假日限時 2 小時；另加 10% 服務費（外帶不收）。' : '在咖啡內用：平日每人低消一杯飲料；週六日每人低消 NT$300。平日不限時、假日限時 2 小時。外帶不適用。',
         en: cafeServiceActive() ? 'For dine-in at cafe: one drink per person on weekdays; NT$300 minimum spend per person on Saturday and Sunday; no time limit on weekdays, 2 hours on Sat–Sun; plus a 10% service charge (not for takeaway).' : 'For dine-in at cafe: one drink per person on weekdays; NT$300 minimum spend per person on Saturday and Sunday. No time limit on weekdays; 2 hours on Sat–Sun. Not applicable to takeaway.',
         ja: cafeServiceActive() ? '在咖啡の店内利用は、平日お一人様1ドリンク、土日はお一人様 NT$300 の最低利用額。平日は時間制限なし、土日は2時間。サービス料 10% を別途頂戴します（お持ち帰りは除く）。' : '在咖啡の店内利用は、平日お一人様1ドリンク、土日はお一人様 NT$300 の最低利用額。平日は時間制限なし、土日は2時間。テイクアウトは対象外です。',
+        ko: cafeServiceActive() ? '매장 이용 시 평일에는 1인 1음료, 토·일요일에는 1인 최소 NT$300 주문이 필요합니다. 평일에는 시간제한이 없으며 주말에는 2시간으로 제한됩니다. 서비스 요금 10%가 추가됩니다 (포장 제외).' : '매장 이용 시 평일에는 1인 1음료, 토·일요일에는 1인 최소 NT$300 주문이 필요합니다. 평일에는 시간제한이 없으며 주말에는 2시간으로 제한됩니다. 포장에는 적용되지 않습니다.',
       };
       html += '<p class="menu-notice">' + esc(pick(C, lang)) + '</p>';
     }
@@ -645,7 +655,7 @@
   }
 
   global.MenuLib = {
-    CATS, VENUES, ITEM_VENUES, CAT_LABEL, CAT_LABEL_VENUE, catLabelOf, VENUE_LABEL, BAR_CATS, BAR_STATION_CATS, MEMBER_RATE, HUB_PRICE_ON, BAR_POLICY_FROM, CAFE_POLICY_FROM, CAFE_SERVICE_FROM, CAFE_SERVICE_UNTIL, CAFE_SERVICE_RESUME, SERVICE_RATE, MIN_SPEND, CAFE_MIN_SPEND, barPolicyActive, cafePolicyActive, cafeServiceActive, minSpendOf, cafeMinimumOf, serviceCharge, memberPrice, activeVenue, orderWindow, orderableInWindow, businessDay, stationOf, uid, normalizeItem, parseMenuDoc, validateDoc,
+    CATS, VENUES, ITEM_VENUES, CAT_LABEL, CAT_LABEL_VENUE, catLabelOf, VENUE_LABEL, BAR_CATS, BAR_STATION_CATS, MEMBER_RATE, HUB_PRICE_ON, BAR_POLICY_FROM, CAFE_POLICY_FROM, CAFE_SERVICE_FROM, CAFE_SERVICE_UNTIL, CAFE_SERVICE_RESUME, SERVICE_RATE, MIN_SPEND, CAFE_MIN_SPEND, CAFE_EXTRA_HOLIDAYS, cafeHoliday, barPolicyActive, cafePolicyActive, cafeServiceActive, minSpendOf, cafeMinimumOf, serviceCharge, memberPrice, activeVenue, orderWindow, orderableInWindow, businessDay, stationOf, uid, normalizeItem, parseMenuDoc, validateDoc,
     normalizeCombo, comboTarget, linkCombo, NONE_CHOICE, isNoneChoice, comboToText, comboFromText, normalizeOptions, optionsToText, optionsFromText, optionChoiceText, optionInvNames, optionChoiceOff, assertOptionSoldOut, optionAddonUsages, optionAdd, upsertItem, removeItem, publishedOnly, orderableOnly, isOrderable, comboChoiceOk, comboOffChoices, comboAvailable, isShop, SPACE_CATS, isBook, isRetail, normalizeIsbn, ISBN13_RE, isShared, isStoreItem, inVenue, forVenue, SHARED_CATS, soldOutToday, stockLeft, shownCat, hasServiceHours, inServiceHours, serviceHoursText, STOCK_MAX, fromSeedRows, stringifyDoc, sortItems, touch, renderMenuHtml, accelImage,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

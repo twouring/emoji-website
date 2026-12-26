@@ -153,6 +153,7 @@ test('reservation slots: 平日固定每 30 分、假日兩小時一梯，店別
   assert.equal(reservations.cafeHolidayDate('2026-12-12'), true, '週六');
   assert.equal(reservations.cafeHolidayDate('2026-12-13'), true, '週日');
   assert.equal(reservations.cafeHolidayDate('2026-12-11'), false, '週五');
+  assert.equal(reservations.cafeHolidayDate('2026-12-25'), true, '12/25 視同假日（KK 12/25）');
   assert.equal(holdUntil('19:00'), '19:10');
   assert.equal(holdUntil('23:30'), '23:40');
   assert.equal(holdUntil('02:30'), '02:40');
@@ -260,7 +261,7 @@ test('訂位以客人為出發：目的 → 日期 → 時段 → 人數（KK 11
   // 目的對應店別：咖啡→在咖啡；晚餐、小酌→三點水；工作、慶生、都可以→兩店。工作・讀書可訂到半夜（23:30），不列 00:00 後的深夜場（KK 11/7）
   assert.match(js, /&&!\(g\.k==='late'&&P==='work'\)/);
   assert.match(js, /\{k:'coffee',v:'CAFE'\},\{k:'work',v:'',noLate:true\},\{k:'meal',v:'BAR'\},\{k:'drinks',v:'BAR'\},\{k:'celebrate',v:''\},\{k:'any',v:''\}/);
-  for (const k of ['coffee', 'work', 'meal', 'drinks', 'celebrate', 'any']) assert.equal((js.match(new RegExp(`\\b${k}:'[^<]`, 'g')) || []).length, 3, `目的 ${k} 三語都要有`);
+  for (const k of ['coffee', 'work', 'meal', 'drinks', 'celebrate', 'any']) assert.equal((js.match(new RegExp(`\\b${k}:'[^<]`, 'g')) || []).length, 4, `目的 ${k} 四語都要有`);
   assert.match(js, /params\.get\('purpose'\)/, '品牌站可用 ?purpose= 或 ?venue= 直接帶入');
   assert.match(js, /ML\.MIN_SPEND\.weekend:ML\.MIN_SPEND\.weekday/, '三點水低消依所選日期顯示，不寫死金額');
   assert.match(js, /calDate=isLate\(picked\.value\)\?addDays\(bizDate,1\):bizDate/, '深夜時段送出時換成隔天日曆日');

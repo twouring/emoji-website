@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var KEY = 'sq_token', PENDING = 'sq_pending';
-  var html = document.documentElement.lang, L = html === 'en' ? 'en' : html === 'ja' ? 'ja' : 'zh';
+  var html = document.documentElement.lang, L = html === 'en' ? 'en' : html === 'ja' ? 'ja' : html === 'ko' ? 'ko' : 'zh';
   var T = {
     zh: { depositNow: '今天先付 50% 訂金', hi: '已登入：', member: '有效方案：', none: '目前沒有有效方案。', pending: '待啟用：', until: '至 ', logout: '登出',
       busy: '處理中…', expired: '登入已失效，請重新登入。', fail: '暫時無法完成，請稍後再試或來信 contact+staysquare@emoji.tw。',
@@ -44,12 +44,24 @@
       stepOf: 'ステップ ', rvTime: '日時', rvPpl: '人数', rvZone: 'エリア', rvEquip: '機材', rvFood: '飲食', rvOut: '持ち込み', none: 'なし', noFood: '追加なし', outYes: 'あり（清掃費）', outNo: 'なし', pickDate: '先に日付を選んでください。',
       calBooked: '予約済み', calHeld: '仮押さえ', calEvent: 'イベント', calMine: 'あなたの予約', calPick: '選択中', calClosed: '平日日中は不可', wd: ['日','月','火','水','木','金','土'], calMore: '次の7日', calLess: '前の7日',
       endsNext: '（翌日）' },
+    ko: { depositNow: '오늘 예약금 50% 결제', hi: '로그인 계정: ', member: '이용 중인 플랜: ', none: '없음', pending: '시작 전: ', until: '종료일 ', logout: '로그아웃',
+      busy: '처리 중…', expired: '로그인이 만료되었습니다. 다시 로그인해 주세요.', fail: '처리할 수 없습니다. 잠시 후 다시 시도하거나 contact+staysquare@emoji.tw로 문의해 주세요.',
+      paid: '결제가 완료되었습니다. 카운터에서 회원 카드를 제시하고 입장 시 스캔하면 이용 시간이 시작됩니다.', canceled: '결제가 취소되어 청구되지 않았습니다.',
+      depPaid: '대관료 결제가 완료되었습니다. 일정 확인 후 이메일로 안내해 드립니다. 이용이 불가능하면 전액 환불해 드립니다.', sent: '신청이 접수되었습니다. 확인 후 이메일로 안내해 드립니다.',
+      saved: '로그인되었습니다. 내용을 확인하고 제출 및 결제를 눌러 주세요.', total: '대관료 합계', free: '회원 무료 (제출 시 유효한 플랜 기준)', slot: '시간대',
+      pay: '제출 및 결제', submit: '신청 제출', loginFirst: '제출하기 전에 言文字 계정으로 로그인해 주세요.', apps: '내 대관 신청 내역',
+      st: { pending: '확인 대기', approved: '확정', rejected: '승인 거절' }, unpaid: '미결제', payNow: '결제하기', paidTag: '결제 완료', freeTag: '대관료 무료', ppl: '명',
+      venueFee: '대관료', waived: '식음료 추가 시 1회차 대관료 할인', orig: '정가', catering: '식음료', cleaning: '외부 음식 청소비', grand: '총 결제 금액', perP: ' / 인', soft: '무알코올', alc: '주류 포함', buffet: '뷔페', set: '세트 메뉴',
+      availLoading: '예약 가능 시간 확인 중…', availOpen: '예약 가능', availCap: '인원 초과', availBusy: '예약됨', availEvening: '평일 18:00 전 이용 불가', availFail: '예약 가능 시간을 불러올 수 없습니다. 제출할 때 다시 확인합니다.', availPick: '선택한 시간: ', overCap: '이 구역의 최대 인원을 초과했습니다. 더 큰 구역을 선택해 주세요.', notOpen: '선택한 시간에 예약되어 있거나 이용할 수 없는 구역입니다. 다시 선택해 주세요.', endsLabel: '종료 ',
+      stepOf: '단계 ', rvTime: '시간', rvPpl: '인원', rvZone: '구역', rvEquip: '장비', rvFood: '식음료', rvOut: '외부 음식', noFood: '추가 안 함', outYes: '반입 (청소비 발생)', outNo: '반입 안 함', pickDate: '먼저 날짜를 선택해 주세요.',
+      calBooked: '예약됨', calHeld: '임시 예약', calEvent: '행사', calMine: '내 예약', calPick: '선택함', calClosed: '평일 낮 이용 불가', wd: ['일','월','화','수','목','금','토'], calMore: '다음 7일', calLess: '이전 7일',
+      endsNext: '（다음 날）' },
   }[L];
   var PLAN = {
-    zh: { day_4h: '自由席半日 6 小時', day_12h: '自由席全日 12 小時', assigned_6h: '指定席半日 6 小時', assigned_12h: '指定席全日 12 小時', assigned_month: '指定席月票', opening_unlimited: '開幕季單日不限時', resident: '進駐方案', founding_resident_month: '創始進駐方案 1 個月', founding_resident_year: '創始進駐方案 12 個月', month: '月會員', quarter: '季會員', year: '年會員', year_promo: '開幕優惠 年會員 18 個月', founding: '創始會員' },
-    en: { day_4h: 'Open seat · 6 hrs', day_12h: 'Open seat · 12 hrs', assigned_6h: 'Assigned seat · 6 hrs', assigned_12h: 'Assigned seat · 12 hrs', assigned_month: 'Assigned-seat monthly', opening_unlimited: 'Opening-season unlimited day pass', resident: 'Resident plan', founding_resident_month: 'Founding resident plan · 1 month', founding_resident_year: 'Founding resident plan · 12 months', month: 'Monthly', quarter: 'Quarterly', year: 'Annual', year_promo: 'Opening offer · Annual 18 months', founding: 'Founding Member' },
-    ja: { day_4h: '自由席・半日6時間', day_12h: '自由席・全日12時間', assigned_6h: '指定席・半日6時間', assigned_12h: '指定席・全日12時間', assigned_month: '指定席月額', opening_unlimited: 'オープニングシーズン・時間無制限', resident: 'レジデントプラン', founding_resident_month: '創始レジデントプラン・1か月', founding_resident_year: '創始レジデントプラン・12か月', month: '月会員', quarter: '四半期会員', year: '年会員', year_promo: 'オープン特典 年会員18か月', founding: '創始会員' },
-  }[L];
+    zh: { day_4h: '自由席半日 6 小時', day_12h: '自由席全日 12 小時', assigned_6h: '指定席半日 6 小時', assigned_12h: '指定席全日 12 小時', assigned_month: '指定席包月', opening_unlimited: '開幕季單日不限時', resident: '自由席包月', founding_resident_month: '創始進駐方案 1 個月', founding_resident_year: '創始進駐方案 12 個月', month: '月會員', quarter: '季會員', year: '年會員', year_promo: '開幕優惠 年會員 18 個月', founding: '創始會員' },
+    en: { day_4h: 'Open seat · 6 hrs', day_12h: 'Open seat · 12 hrs', assigned_6h: 'Assigned seat · 6 hrs', assigned_12h: 'Assigned seat · 12 hrs', assigned_month: 'Assigned seat monthly', opening_unlimited: 'Opening-season unlimited day pass', resident: 'Open seat monthly', founding_resident_month: 'Founding resident plan · 1 month', founding_resident_year: 'Founding resident plan · 12 months', month: 'Monthly', quarter: 'Quarterly', year: 'Annual', year_promo: 'Opening offer · Annual 18 months', founding: 'Founding Member' },
+    ja: { day_4h: '自由席・半日6時間', day_12h: '自由席・全日12時間', assigned_6h: '指定席・半日6時間', assigned_12h: '指定席・全日12時間', assigned_month: '指定席 月額', opening_unlimited: 'オープニングシーズン・時間無制限', resident: '自由席 月額', founding_resident_month: '創始レジデントプラン・1か月', founding_resident_year: '創始レジデントプラン・12か月', month: '月会員', quarter: '四半期会員', year: '年会員', year_promo: 'オープン特典 年会員18か月', founding: '創始会員' },
+  }[L] || {};
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var store = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: function (k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
@@ -133,11 +145,36 @@
   }
   function buy(plan, btn, entryAt, mattress) {
     if (!token) return openLogin({ kind: 'plan', plan: plan, entry_at: entryAt || null, mattress: mattress || false });
+    var ads = window.OpenAIAdsConsent, ref = ads && ads.readOppref();
+    if (!ref || !['day_4h','day_12h','assigned_6h','assigned_12h','opening_unlimited'].includes(plan) ||
+        typeof HTMLDialogElement === 'undefined') return checkout(plan, btn, entryAt, mattress);
+    var copy = {
+      zh: ['日票付款', '選填。我同意付款成功後將金額、幣別、付款時間、品牌頁、去重碼與廣告點擊識別碼提供給 OpenAI 衡量廣告成效。不含姓名、聯絡方式或訂單編號。點擊識別碼加密暫存，最長有效 24 小時。不勾選也能購買。', '取消', '繼續付款'],
+      en: ['Day pass payment', 'Optional. I agree to share the amount, currency, payment time, brand page, deduplication ID and ad click reference with OpenAI after payment for ad measurement. No name, contact details or order number. The click reference is encrypted and valid for up to 24 hours. You can pay without opting in.', 'Cancel', 'Continue to payment'],
+      ja: ['一日券のお支払い', '任意です。決済後、広告効果測定のため金額、通貨、決済時刻、ブランドページ、重複排除 ID と広告クリック参照を OpenAI に送信することに同意します。氏名、連絡先、注文番号は含みません。クリック参照は暗号化し、最長24時間有効です。未選択でも購入できます。', 'キャンセル', '支払いへ']
+    }[L];
+    var dlg = document.createElement('dialog');
+    dlg.setAttribute('aria-label', copy[0]);
+    dlg.style.maxWidth = 'min(90vw,26rem)';
+    dlg.innerHTML = '<form method="dialog"><strong></strong><p><label><input type="checkbox" autocomplete="off"> <span></span></label></p><button value="cancel"></button> <button value="pay"></button></form>';
+    $$('strong, span, button', dlg).forEach(function (el, i) { el.textContent = copy[i]; });
+    dlg.addEventListener('close', function () {
+      var allowed = $('input', dlg).checked && ref === ads.readOppref();
+      dlg.remove();
+      if (dlg.returnValue !== 'pay') return;
+      ads.clear();
+      checkout(plan, btn, entryAt, mattress, allowed ? ref : null);
+    });
+    document.body.appendChild(dlg);
+    dlg.showModal();
+  }
+  function checkout(plan, btn, entryAt, mattress, ref) {
     if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
     var body = { plan: plan, return_host: location.hostname, lang: L };
+    if (ref) { body.openai_ads_consent = true; body.openai_ads_oppref = ref; }
     if (entryAt) body.entry_at = entryAt;
     if (mattress) body.mattress = true;
-    if (window.EmojiTrack) EmojiTrack.checkout({ brand: 'STAY', kind: 'plan', item: plan, value: assignedAmt(plan, entryAt ? new Date(entryAt) : new Date()) + (mattress ? 500 : 0) });
+    if (window.EmojiTrack) EmojiTrack.checkout({ brand: 'STAY', kind: 'plan', item: plan, value: assignedAmt(plan, entryAt ? new Date(entryAt) : new Date()) + (mattress ? 300 : 0) });
     api('/api/me/plans/checkout', body).then(function (j) { location.href = j.url; }, function (e) {
       if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); if ($('[data-sq-next]')) $('[data-sq-next]').disabled = false; }
       if (e.status === 401) return openLogin({ kind: 'plan', plan: plan, entry_at: entryAt || null });
@@ -150,12 +187,12 @@
     if (!dlg) {
       dlg = document.createElement('dialog');
       dlg.id = 'sq-entry';
-      dlg.innerHTML = '<form method="dialog" style="padding:1.25rem;max-width:22rem"><p style="margin:0 0 .75rem;font-weight:700">' + (L === 'en' ? 'First entry time' : L === 'ja' ? '初回入場時刻' : '首次入場時間') + '</p><p style="margin:0 0 .75rem">' + (L === 'en' ? 'Peak: Fri 18:00 through Saturday. Ten seats.' : L === 'ja' ? 'ピークは金曜18:00〜土曜。全10席。' : '尖峰＝週五 18:00 至週六結束。共 10 席。') + '</p><input required type="datetime-local" name="at" style="width:100%;font-size:1rem;margin:0 0 1rem;padding:.5rem"><label style="display:flex;gap:.5rem;align-items:center;margin:0 0 1rem"><input type="checkbox" name="mattress"><span>' + (L === 'en' ? 'Mattress add-on NT$500 (not lodging)' : L === 'ja' ? 'マット追加 NT$500（宿泊ではありません）' : '加購床墊 NT$500（非住宿）') + '</span></label><p data-sq-entry-price style="margin:0 0 1rem"></p><div style="display:flex;gap:.5rem;justify-content:flex-end"><button value="cancel" type="submit">' + (L === 'en' ? 'Cancel' : L === 'ja' ? 'キャンセル' : '取消') + '</button><button value="ok" type="submit">' + (L === 'en' ? 'Pay' : L === 'ja' ? '支払う' : '付款') + '</button></div></form>';
+      dlg.innerHTML = '<form method="dialog" style="padding:1.25rem;max-width:22rem"><p style="margin:0 0 .75rem;font-weight:700">' + (L === 'en' ? 'First entry time' : L === 'ja' ? '初回入場時刻' : '首次入場時間') + '</p><p style="margin:0 0 .75rem">' + (L === 'en' ? 'Peak: Fri 18:00 through Saturday. Ten seats.' : L === 'ja' ? 'ピークは金曜18:00〜土曜。全10席。' : '尖峰＝週五 18:00 至週六結束。共 10 席。') + '</p><input required type="datetime-local" name="at" style="width:100%;font-size:1rem;margin:0 0 1rem;padding:.5rem"><label style="display:flex;gap:.5rem;align-items:center;margin:0 0 1rem"><input type="checkbox" name="mattress"><span>' + (L === 'en' ? 'Mattress add-on NT$300 (not lodging)' : L === 'ja' ? 'マット追加 NT$300（宿泊ではありません）' : '加購床墊 NT$300（非住宿）') + '</span></label><p data-sq-entry-price style="margin:0 0 1rem"></p><div style="display:flex;gap:.5rem;justify-content:flex-end"><button value="cancel" type="submit">' + (L === 'en' ? 'Cancel' : L === 'ja' ? 'キャンセル' : '取消') + '</button><button value="ok" type="submit">' + (L === 'en' ? 'Pay' : L === 'ja' ? '支払う' : '付款') + '</button></div></form>';
       document.body.appendChild(dlg);
     }
     var form = dlg.querySelector('form'), inp = form.at, price = dlg.querySelector('[data-sq-entry-price]');
     inp.value = localInputValue(new Date());
-    function paint() { var d = new Date(inp.value); price.textContent = 'NT$' + (assignedAmt(plan, d) + (form.mattress.checked ? 500 : 0)).toLocaleString('en-US') + (isPeakLocal(d) ? (L === 'en' ? ' peak' : L === 'ja' ? ' ピーク' : ' 尖峰') : (L === 'en' ? ' off-peak' : L === 'ja' ? ' 通常' : ' 一般')); }
+    function paint() { var d = new Date(inp.value); price.textContent = 'NT$' + (assignedAmt(plan, d) + (form.mattress.checked ? 300 : 0)).toLocaleString('en-US') + (isPeakLocal(d) ? (L === 'en' ? ' peak' : L === 'ja' ? ' ピーク' : ' 尖峰') : (L === 'en' ? ' off-peak' : L === 'ja' ? ' 通常' : ' 一般')); }
     inp.oninput = paint; form.mattress.onchange = paint; paint();
     function onClose() {
       dlg.removeEventListener('close', onClose);

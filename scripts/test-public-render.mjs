@@ -123,7 +123,7 @@ test('菜單 JSON-LD：at-cafe → CafeOrCoffeeShop、3am → BarOrPub，hasMenu
   const shop = ld.find(s => s['@type'] === 'CafeOrCoffeeShop');
   assert.equal(shop.url, 'https://www.emoji.tw/at-cafe');
   assert.equal(shop.hasMenu.hasMenuSection.length, 1);
-  assert.equal(shop.hasMenu.hasMenuSection[0].name, '香香咖啡');   // 12/6 在咖啡分類改名
+  assert.equal(shop.hasMenu.hasMenuSection[0].name, '喫茶飲品');
   assert.deepEqual(shop.hasMenu.hasMenuSection[0].hasMenuItem, [{ '@type': 'MenuItem', name: '拿鐵', description: '雙份濃縮', offers: { '@type': 'Offer', price: 150, priceCurrency: 'TWD' } }]);
   const bar = R.renderSpace(read('public/en/3am.html'), SNAP, 'en', '3am');
   const barLd = JSON.parse(bar.match(/<script type="application\/ld\+json">(\{"@context":"https:\/\/schema\.org","@type":"BarOrPub"[\s\S]*?)<\/script>/)[1]);
@@ -278,7 +278,12 @@ test('HTTP：子品牌站 robots／sitemap／llms.txt（KK 11/10 SEO／GEO），
   assert.match(sm.headers.get('content-type'), /^application\/xml/);
   for (const loc of ['https://staysquare.emoji.tw/', 'https://staysquare.emoji.tw/en', 'https://staysquare.emoji.tw/ja'])
     assert.ok(sm.body.includes(`<loc>${loc}</loc>`), loc);
-  assert.equal((sm.body.match(/<url>/g) || []).length, 9, '等等空間：三語首頁＋三語預約頁（KK 12/8）＋三語包場頁（KK 11/29）');
+  assert.equal((sm.body.match(/<url>/g) || []).length, 12, '等等空間：三語首頁＋三語預約頁（KK 12/8）＋三語包場頁（KK 11/29）＋三語場地照片頁');
+  assert.ok(sm.body.includes('<loc>https://staysquare.emoji.tw/ja/photos</loc>'));
+  const photos = await get('/en/photos', { host: 'staysquare.emoji.tw' });
+  assert.equal(photos.status, 200); assert.match(photos.body, /class="ss-ptab" href="#av"/, '場地照片頁可開啟');
+  const photosSlash = await get('/photos/', { host: 'staysquare.emoji.tw' });
+  assert.equal(photosSlash.status, 301); assert.equal(photosSlash.headers.get('location'), '/photos');
   assert.ok(sm.body.includes('<loc>https://staysquare.emoji.tw/en/book</loc>'));
   assert.ok(sm.body.includes('<loc>https://staysquare.emoji.tw/ja/venue</loc>'));
   const old = await get('/ja/access', { host: 'staysquare.emoji.tw' });
@@ -326,4 +331,74 @@ test('三點水導覽「套餐」：有套餐跳 #food；沒套餐時整區隱�
   const html = '<a href="#food">套餐</a>\n<section class="tam-food" id="food"><div class="tam-combos" data-combos="BAR"></div></section>\n<div data-menu="BAR"></div>';
   const empty = R.renderSpace(html, { content: { menu: JSON.stringify({ items: [] }) } }, 'zh', '3am');
   assert.ok(!empty.includes('id="food"')); assert.ok(empty.includes('href="#menu"')); assert.ok(!empty.includes('href="#food"'));
+});
+
+
+test('在咖啡官網六分類獨立於 POS、依上架狀態與原價顯示，結構化資料一致', () => {
+  const items = [
+    ['a','JAPANESE','LUNCH','商業午餐｜定食',320], ['b','BREAD','','在咖啡輕鬆自選盤',250],
+    ['c','BREAD','TEATIME','原味貝果',80], ['d','COMBO','','晨光貝果套餐',200],
+    ['e','DESSERT','SERIES','美式軟餅乾',75], ['f','TEA','KISSA','漂浮冰紅茶',220],
+    ['g','COFFEE','','拿鐵咖啡',180], ['h','DESSERT','','已下架品',150],
+    ['i','BEVERAGE','','牛乳',180], ['j','TEA','','紅茶',180], ['k','SPARKLING','','泡泡',180],
+  ].map(([id,cat,display_cat,zh,price]) => ({id,cat,display_cat,zh,price,venue:'CAFE',published:id !== 'h'}));
+  const original = JSON.stringify(items);
+  const html = R.renderSpace('<html><head></head><body><div data-menu="CAFE"></div></body></html>', {content:{menu:JSON.stringify({items})}}, 'zh', 'at-cafe');
+  const titles = [...html.matchAll(/<h3 class="menu-group__zh">([^<]+)<\/h3>/g)].map(m => m[1]);
+  assert.deepEqual(titles, ['喫茶飯食・飯糰與定食','慢食餐盤・三明治與可頌','喫茶輕點・貝果與烤點','慢享套餐','午後甘味・甜點','喫茶飲品']);
+  const sections = [...html.matchAll(/<section class="menu-group">([\s\S]*?)<\/section>/g)].map(m => m[1]);
+  for (const [index, name, price] of [[0,'商業午餐｜定食',320],[1,'在咖啡輕鬆自選盤',250],[2,'原味貝果',80],[3,'晨光貝果套餐',200],[4,'美式軟餅乾',75],[5,'漂浮冰紅茶',220]]) {
+    assert.ok(sections[index].includes(name)); assert.ok(sections[index].includes('NT$'+price));
+  }
+  assert.match(sections[4], /在咖啡 X Healing Forest/);
+  assert.match(sections[5], /喫茶時光/);
+  assert.match(sections[5], /香香咖啡/);
+  const subheads = [...sections[5].matchAll(/<h4[^>]*>([^<]+)<\/h4>/g)].map(m => m[1]);
+  assert.deepEqual(subheads, ['香香咖啡', '在地台灣茶', '哞哞鮮乳', '喫茶時光', '泡泡飲']);
+  assert.doesNotMatch(html, /已下架品/);
+  const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.deepEqual(schema.hasMenu.hasMenuSection.map(x => x.name), titles);
+  assert.equal(schema.hasMenu.hasMenuSection.reduce((n,x) => n+x.hasMenuItem.length,0), 10);
+  assert.equal(JSON.stringify(items), original);
+});
+
+test('AI 轉介跨品牌保留首次來源，最近轉介獨立且不快取，不保存對話網址', async t => {
+  const get = await server(t);
+  const host = 'atcafe.emoji.tw';
+  const r = await get('/en', {host, referer:'https://chatgpt.com/c/private-chat'});
+  assert.equal(r.status,200);
+  assert.equal(r.headers.get('cache-control'),'no-store');
+  const cookies = r.headers.get('set-cookie').join(' ');
+  assert.match(cookies,/src=chatgpt%7Cai_referral%7C; Max-Age=2592000; Domain=.emoji.tw/);
+  assert.match(cookies,/latest_ai=chatgpt/);
+  assert.doesNotMatch(cookies,/private-chat/);
+  const revisit = await get('/ja?utm_source=perplexity.ai',{host:'3am.emoji.tw',cookie:'src=chatgpt%7Cpaid%7Cfirst'});
+  assert.match(revisit.headers.get('set-cookie').join(' '),/latest_ai=perplexity/);
+  assert.doesNotMatch(revisit.headers.get('set-cookie').join(' '),/src=/);
+  const paid = await get('/en?utm_source=chatgpt&utm_medium=paid&utm_campaign=abc',{host,cookie:'latest_ai=chatgpt',referer:'https://chatgpt.com/'});
+  assert.match(paid.headers.get('set-cookie').join(' '),/src=chatgpt%7Cpaid%7Cabc/);
+  assert.doesNotMatch(paid.headers.get('set-cookie').join(' '),/latest_ai=chatgpt/);
+  const slash = await get('/en/?utm_source=chatgpt.com',{host});
+  assert.equal(slash.headers.get('location'),'/en?utm_source=chatgpt.com');
+  const hub = await get('/en/');
+  assert.match(hub.body,/attribution\/map\?referral=1/);
+  const crawler = await get('/',{host,'user-agent':'OAI-SearchBot','accept-language':'en-US'});
+  assert.equal(crawler.status,200);
+  assert.match(crawler.body,/平日不限時/);
+});
+
+test('三語自由席票價跟結帳一致，活動按台北時間分兩次下架', () => {
+  const {PLAN_PRICE_TWD: price} = require('../lib/plans');
+  for (const lang of ['zh','en','ja']) {
+    const h = read('public/brand-sites/'+(lang==='zh'?'':lang+'/')+'stay-square-cis.html');
+    const faq = h.split('id="faq"')[1].split('</section>')[0];
+    for (const id of ['day_4h','day_12h']) assert.ok(faq.includes('NT$'+price[id]));
+    assert.doesNotMatch(faq,/NT\$200 covers|NT\$200で4時間/);
+    const render = d => R.renderSpace(h,SNAP,lang,'stay-square',new Date(d));
+    assert.match(render('2026-12-31T15:59:59Z'),/ss-opening__offer--day/);
+    const jan = render('2026-12-31T16:00:00Z');
+    assert.doesNotMatch(jan,/ss-opening__offer--day/);
+    assert.match(jan,/ss-opening__offer--found/);
+    assert.doesNotMatch(render('2027-01-31T16:00:00Z'),/id="opening-season"/);
+  }
 });

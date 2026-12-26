@@ -386,9 +386,9 @@ function listPrice(e){
 // 社會證明只用真資料：有人報名才顯示人數；有名額上限且剩不多才顯示剩餘；額滿照實說。
 function proof(e){
  if(e.registration_mode!=='native'&&e.registration_mode)return '';
- const parts=[],count=Number(e.reg_count||0),cap=Number(e.capacity||0);
- if(count>0)parts.push(`<b>${esc(T2.registered(count))}</b>`);
- if(cap>0){const left=cap-count;if(left<=0)parts.push(`<span class="ev-left">${e.registration_settings?.waitlist?T2.waitlist:T2.full}</span>`);else if(left<=Math.max(5,Math.ceil(cap*.2)))parts.push(`<span class="ev-left">${esc(T2.left(left))}</span>`);}
+ const parts=[],count=Number(e.reg_count||0),cap=Number(e.capacity||0),hide=!!e.event_details?.hide_attendance;// 主辦隱藏人數時只說額滿
+ if(count>0&&!hide)parts.push(`<b>${esc(T2.registered(count))}</b>`);
+ if(cap>0){const left=cap-count;if(left<=0)parts.push(`<span class="ev-left">${e.registration_settings?.waitlist?T2.waitlist:T2.full}</span>`);else if(!hide&&left<=Math.max(5,Math.ceil(cap*.2)))parts.push(`<span class="ev-left">${esc(T2.left(left))}</span>`);}
  return parts.length?`<span class="ev-proof">${parts.join('')}</span>`:'';
 }
 function closingTicket(e){

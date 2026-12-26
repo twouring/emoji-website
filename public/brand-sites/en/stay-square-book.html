@@ -36,7 +36,7 @@
 <header class="ss-header" id="ssHeader">
   <div class="ss-wrap ss-header__in">
     <a class="ss-header__logo" href="/"><img src="/brand-sites/assets/stay-square-logo-h.webp" alt="Stay Square" width="160" height="40"></a>
-    <nav class="ss-header__nav" aria-label="Main navigation"><a href="/en#about">About Stay Square</a><a href="/en#spaces">Spaces and amenities</a><a href="/en#membership">Plans</a><a href="/en/venue">Venue hire and events</a><a href="/en#access">Access and contact</a><a href="/en/book" aria-current="page">Book online</a></nav>
+    <nav class="ss-header__nav" aria-label="Main navigation"><a href="/en#about">About Stay Square</a><a href="/en#spaces">Spaces and amenities</a><a href="/en/photos">Photos</a><a href="/en#membership">Plans</a><a href="/en/venue">Venue hire and events</a><a href="/en#access">Access and contact</a><a href="/en/book" aria-current="page">Book online</a></nav>
     <div class="ss-header__right">
       <nav class="ss-lang" aria-label="Language"><a href="https://staysquare.emoji.tw/book" hreflang="zh-Hant" lang="zh-Hant" aria-current="page">ZH</a><a href="https://staysquare.emoji.tw/en/book" hreflang="en" lang="en">EN</a><a href="https://staysquare.emoji.tw/ja/book" hreflang="ja" lang="ja">JA</a></nav>
       <a class="ss-btn ss-btn--primary ss-btn--sm" href="#plan">Buy a plan</a>
@@ -44,7 +44,7 @@
     <button class="ss-header__menu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="ssDrawer"><span></span></button>
   </div>
   <div class="ss-drawer" id="ssDrawer" hidden>
-    <nav aria-label="Main navigation (mobile)"><a href="/en#about">About Stay Square</a><a href="/en#spaces">Spaces and amenities</a><a href="/en#membership">Plans</a><a href="/en/venue">Venue hire and events</a><a href="/en#access">Access and contact</a><a href="/en/book" aria-current="page">Book online</a></nav>
+    <nav aria-label="Main navigation (mobile)"><a href="/en#about">About Stay Square</a><a href="/en#spaces">Spaces and amenities</a><a href="/en/photos">Photos</a><a href="/en#membership">Plans</a><a href="/en/venue">Venue hire and events</a><a href="/en#access">Access and contact</a><a href="/en/book" aria-current="page">Book online</a></nav>
     <div class="ss-drawer__foot">
       <nav class="ss-lang" aria-label="Language"><a href="https://staysquare.emoji.tw/book" hreflang="zh-Hant" lang="zh-Hant" aria-current="page">Chinese</a><a href="https://staysquare.emoji.tw/en/book" hreflang="en" lang="en">English</a><a href="https://staysquare.emoji.tw/ja/book" hreflang="ja" lang="ja">Japanese</a></nav>
       <a class="ss-btn ss-btn--primary ss-btn--sm" href="#plan">Buy a plan</a>
@@ -58,43 +58,67 @@
     <h1>Book online<br><small class="ss-h1sub">Stay&nbsp;Square</small></h1>
     <p>Buy a personal shared-seat plan, or hire an area for your event. Pay for plans online and scan your member card at the counter; for venue hire, check availability, see the total and pay a 50% deposit online.</p>
     <div class="ss-hero__acts"><a class="ss-btn ss-btn--primary" href="#plan">Buy a plan</a><a class="ss-btn ss-btn--outline" href="#venue">Book a venue</a></div>
-    <div class="ss-hero__meta"><span>Plans from <b>NT$250</b> / 6 hours</span><span>Venue hire from <b>NT$1,200</b> / 2 hours</span></div>
+    <div class="ss-hero__meta"><span>Plans from <b>NT$250</b> / 6 hours</span><span>Venue hire from <b>NT$1,200</b> / 3 hours (including setup and restoration)</span></div>
   </div>
   <figure class="ss-frame"><img src="/brand-sites/assets/stay/real-shoji.webp" srcset="/brand-sites/assets/stay/real-shoji-800.webp 800w, /brand-sites/assets/stay/real-shoji.webp 1448w" sizes="(max-width: 900px) 100vw, 50vw" alt="Stay Square interior: long table and paper screens" width="1448" height="1086" fetchpriority="high"></figure>
 </section>
 <section class="ss-section" id="plan">
   <div class="ss-wrap">
-    <div class="ss-section__head"><div><span class="ss-chip ss-chip--plan">Plan</span><h2>Stay Square plans: open seat and assigned seat</h2><p>Choose how long to stay, then whether you need a personal seat. <b>Each plan is for one named person only</b>. Open seat covers shared areas; assigned seat includes the shared areas plus a personal seat for the same period. If several people are coming, each person needs a plan. For group events, use <a href="/en/venue">venue hire</a>.</p></div><div class="ss-mascot ss-mascot--peek ss-mascot--side" aria-hidden="true"><div class="ss-mascot__body"><svg viewBox="0 0 200 200"><use href="#m-focus"/></svg></div><span class="ss-mascot__shadow"></span></div><span class="ss-note">Prices include tax</span></div>
-    <div class="ss-member" id="member">
-      <div data-sq-out><p>To buy, first sign in to your <b>Emoji account</b> (free; it links your plan and member card). For a day pass, show your member card in the member app at the desk; time starts after you scan in.</p></div>
-      <div data-sq-out class="ss-member__acts"><button type="button" class="ss-btn ss-btn--outline ss-btn--sm" data-sq-login>Sign in</button></div>
+    <div class="ss-section__head"><div><span class="ss-chip ss-chip--plan">Plan</span><h2>Stay Square plans: single visit and resident</h2><p>Choose <b>single visit</b> or <b>resident</b>, then <b>open seat</b> or <b>assigned seat</b>. <b>Each plan is for one named person only</b>. Open seat covers shared areas; assigned seat includes the shared areas plus a personal seat for the same period. If several people are coming, each person needs a plan. For group events, use <a href="/en/venue">venue hire</a>.</p></div><div class="ss-mascot ss-mascot--peek ss-mascot--side" aria-hidden="true"><div class="ss-mascot__body"><svg viewBox="0 0 200 200"><use href="#m-focus"/></svg></div><span class="ss-mascot__shadow"></span></div><span class="ss-note">Prices include tax</span></div>
+    <div class="ss-member ss-member--top" id="member">
+      <div data-sq-out><p>To buy, first sign in to your <b>Emoji account</b> (free; it links your plan and member card).</p></div>
+      <div data-sq-out class="ss-member__acts"><button type="button" class="ss-btn ss-btn--primary" data-sq-login>Sign in</button></div>
       <div data-sq-in hidden><p data-sq-who></p><p data-sq-plan></p></div>
       <div data-sq-in hidden class="ss-member__acts"><a class="ss-btn ss-btn--outline ss-btn--sm" href="https://app.emoji.tw/">Open member app</a><button type="button" class="sq-linkbtn" data-sq-logout>Sign out</button></div>
     </div>
-    <div class="ss-plans">
-      <article class="ss-plan">
-        <span class="ss-kicker">Open seat</span><h3>Open seat</h3>
-        <p class="ss-plan__who"><b>Best for: </b>Waiting or working near Taipei Main Station in the shared areas</p>
-        <div class="ss-plan__price"><span>NT$</span><b>250</b><span> / 6 hours</span></div>
-        <ul class="ss-plan__pts"><li>Half day 6 hours NT$250; full day 12 hours NT$400. Same price all week</li><li>Single tickets: first entry 08:00–midnight; time runs continuously from check-in</li><li>Monthly pass NT$5,000, 24-hour entry with no visit limit</li></ul>
-        <dl class="ss-plan__scope"><div><dt>Includes</dt><dd>Work areas, reading and lounge areas, phone booths, self-service bar</dd></div><div><dt>Excludes</dt><dd>Assigned personal seat, meeting room, venue hire</dd></div><div><dt>Capacity</dt><dd>One named person only; cannot be shared or transferred</dd></div><div><dt>Seating</dt><dd>Unassigned; use any available seat</dd></div></dl>
-        <ul class="sq-buylist"><li><span>Half day · 6 hours</span><button type="button" class="sq-buy" data-plan="day_4h">Buy NT$250</button></li><li><span>Full day · 12 hours</span><button type="button" class="sq-buy" data-plan="day_12h">Buy NT$400</button></li><li><span>Monthly</span><button type="button" class="sq-buy" data-plan="resident">Buy NT$5,000</button></li></ul>
-      </article>
-      <article class="ss-plan ss-plan--dark">
-        <span class="ss-kicker">Assigned seat</span><h3>Assigned seat</h3>
-        <p class="ss-plan__who"><b>Best for: </b>Guests who need a personal seat for part of their visit; shared areas for the same duration are included</p>
-        <div class="ss-plan__price"><span>NT$</span><b>500</b><span> / 6 hours from</span></div>
-        <ul class="ss-plan__pts"><li>Half day NT$500 off-peak / NT$700 peak; full day NT$800 / NT$1,200</li><li>Peak = first entry from Friday 18:00 until Saturday midnight; Sundays and public holidays are off-peak</li><li>Monthly NT$20,000: shared areas and personal seat 24 hours, no peak surcharge</li><li>Personal seats are not lodging and are not sold as an overnight stay</li></ul>
-        <dl class="ss-plan__scope"><div><dt>Includes</dt><dd>Everything in open seat, plus a personal seat for the same period</dd></div><div><dt>Excludes</dt><dd>Meeting room, venue hire, first-floor dining</dd></div><div><dt>Capacity</dt><dd>One named person only</dd></div><div><dt>Personal seat</dt><dd>Check availability first; cleaned after each use. Monthly allocation is posted on site</dd></div></dl>
-        <ul class="sq-buylist"><li><span>Half day · 6 hours (off-peak)</span><button type="button" class="sq-buy" data-plan="assigned_6h">Buy NT$500</button></li><li><span>Full day · 12 hours (off-peak)</span><button type="button" class="sq-buy" data-plan="assigned_12h">Buy NT$800</button></li><li><span>Monthly</span><button type="button" class="sq-buy" data-plan="assigned_month">Buy NT$20,000</button></li></ul>
-        <p class="ss-note">Ten assigned seats. Online price follows your first entry time (peak or off-peak). A monthly pass holds one seat for the month. Not lodging.</p>
-      </article>
-    </div>    </div>
+    <div class="ss-plangroup" id="plan-single">
+      <div class="ss-plangroup__head"><h3>Single visit</h3><p>Pay per visit. Show your member card in the member app at the desk; time starts after you scan in.</p></div>
+      <div class="ss-plans">
+        <article class="ss-plan">
+          <span class="ss-kicker">Open seat · Single</span><h4>Open seat</h4>
+          <p class="ss-plan__who"><b>Best for: </b>Waiting or working near Taipei Main Station in the shared areas</p>
+          <div class="ss-plan__price"><span>NT$</span><b>250</b><span> / 6 hours</span></div>
+          <ul class="ss-plan__pts"><li>Half day 6 hours NT$250; full day 12 hours NT$400. Same price all week</li><li>First entry 08:00–midnight; time runs continuously from check-in</li></ul>
+          <dl class="ss-plan__scope"><div><dt>Includes</dt><dd>Work areas, reading and lounge areas, phone booths, self-service bar</dd></div><div><dt>Excludes</dt><dd>Assigned personal seat, meeting room, venue hire</dd></div><div><dt>Capacity</dt><dd>One named person only; cannot be shared or transferred</dd></div><div><dt>Seating</dt><dd>Unassigned; use any available seat</dd></div></dl>
+          <ul class="sq-buylist"><li><span>Half day · 6 hours</span><button type="button" class="sq-buy" data-plan="day_4h">Buy NT$250</button></li><li><span>Full day · 12 hours</span><button type="button" class="sq-buy" data-plan="day_12h">Buy NT$400</button></li></ul>
+        </article>
+        <article class="ss-plan ss-plan--dark">
+          <span class="ss-kicker">Assigned seat · Single</span><h4>Assigned seat</h4>
+          <p class="ss-plan__who"><b>Best for: </b>Guests who need a personal seat for part of their visit; shared areas for the same duration are included</p>
+          <div class="ss-plan__price"><span>NT$</span><b>500</b><span> / 6 hours from</span></div>
+          <ul class="ss-plan__pts"><li>Half day NT$500 off-peak / NT$700 peak; full day NT$800 / NT$1,200</li><li>Peak = first entry from Friday 18:00 until Saturday midnight; Sundays and public holidays are off-peak</li><li>Personal seats are not lodging and are not sold as an overnight stay</li></ul>
+          <dl class="ss-plan__scope"><div><dt>Includes</dt><dd>Everything in open seat, plus a personal seat for the same period</dd></div><div><dt>Excludes</dt><dd>Meeting room, venue hire, first-floor dining</dd></div><div><dt>Capacity</dt><dd>One named person only</dd></div><div><dt>Personal seat</dt><dd>Ten seats, held for your entry window; cleaned after each use</dd></div></dl>
+          <ul class="sq-buylist"><li><span>Half day · 6 hours (off-peak)</span><button type="button" class="sq-buy" data-plan="assigned_6h">Buy NT$500</button></li><li><span>Full day · 12 hours (off-peak)</span><button type="button" class="sq-buy" data-plan="assigned_12h">Buy NT$800</button></li></ul>
+          <p class="ss-note">Online price follows your first entry time (peak or off-peak). Mattress add-on NT$300 (not lodging).</p>
+        </article>
+      </div>
+    </div>
+    <div class="ss-plangroup" id="plan-resident">
+      <div class="ss-plangroup__head"><h3>Resident</h3><p>Monthly plans with 24-hour entry and no visit limit.</p></div>
+      <div class="ss-plans">
+        <article class="ss-plan">
+          <span class="ss-kicker">Open seat · Monthly</span><h4>Open seat monthly</h4>
+          <p class="ss-plan__who"><b>Best for: </b>Making Taipei Main Station your regular work base in the shared areas</p>
+          <div class="ss-plan__price"><span>NT$</span><b>5,000</b><span> / month</span></div>
+          <ul class="ss-plan__pts"><li>24-hour entry, no visit limit</li><li>12-month contract, billed NT$5,000 automatically each month</li><li>Unassigned; use any available seat</li></ul>
+          <dl class="ss-plan__scope"><div><dt>Includes</dt><dd>Work areas, reading and lounge areas, phone booths, self-service bar</dd></div><div><dt>Excludes</dt><dd>Assigned personal seat, meeting room, venue hire</dd></div><div><dt>Capacity</dt><dd>One named person only; cannot be shared or transferred</dd></div><div><dt>Seating</dt><dd>Unassigned</dd></div></dl>
+          <ul class="sq-buylist"><li><span>Open seat monthly</span><button type="button" class="sq-buy" data-plan="resident">Buy NT$5,000</button></li></ul>
+        </article>
+        <article class="ss-plan ss-plan--dark">
+          <span class="ss-kicker">Assigned seat · Monthly</span><h4>Assigned seat monthly</h4>
+          <p class="ss-plan__who"><b>Best for: </b>Keeping the same personal seat for a whole month</p>
+          <div class="ss-plan__price"><span>NT$</span><b>20,000</b><span> / month</span></div>
+          <ul class="ss-plan__pts"><li>Shared areas and personal seat 24 hours, no peak surcharge</li><li>The same seat is held for the month</li><li>Personal seats are not lodging and are not sold as an overnight stay</li></ul>
+          <dl class="ss-plan__scope"><div><dt>Includes</dt><dd>Everything in open seat, plus your own personal seat for the month</dd></div><div><dt>Excludes</dt><dd>Meeting room, venue hire, first-floor dining</dd></div><div><dt>Capacity</dt><dd>One named person only</dd></div><div><dt>Personal seat</dt><dd>Ten seats; one held for you all month; cleaned after each use</dd></div></dl>
+          <ul class="sq-buylist"><li><span>Assigned seat monthly</span><button type="button" class="sq-buy" data-plan="assigned_month">Buy NT$20,000</button></li></ul>
+        </article>
+      </div>
+    </div>
   </div>
 </section>
 <section class="ss-section ss-section--tint" id="venue">
   <div class="ss-wrap">
-    <div class="ss-section__head"><div><span class="ss-chip ss-chip--plan">Venue</span><h2>Venue hire: rent an entire area for events</h2><p>For talks, workshops, study groups, team meetings, and community gatherings. Areas start at NT$1,200 / 2 hours; add catering and 1 session (2 hours) of venue fee is waived; remaining sessions are charged at the standard rate. Areas you do not rent remain open to plan holders.</p></div></div>
+    <div class="ss-section__head"><div><span class="ss-chip ss-chip--plan">Venue</span><h2>Venue hire: rent an entire area for events</h2><p>For talks, workshops, study groups, team meetings, and community gatherings. Areas start at NT$1,200 / 3 hours (including setup and restoration); add catering and 1 session (3 hours, including setup and restoration) of venue fee is waived; remaining sessions are charged at the standard rate. Areas you do not rent remain open to plan holders.</p></div></div>
     <div class="ss-venue__areas">
         <a class="ss-area" href="/en/venue#zone-a"><svg viewBox="0 0 40 40" width="24" aria-hidden="true"><rect x="6" y="6" width="28" height="28" rx="4" fill="currentColor"/></svg>Concourse<small>15 people</small></a>
         <a class="ss-area" href="/en/venue#zone-b"><svg viewBox="0 0 40 40" width="24" aria-hidden="true"><rect x="4" y="15" width="32" height="10" rx="5" fill="currentColor"/></svg>Passage<small>15 people</small></a>
@@ -125,7 +149,7 @@
       <img src="/brand-sites/assets/stay-square-logo-h-white.webp" alt="Stay Square" loading="lazy" width="190" height="48">
       <address>3F, No. 11, Sec. 1, Chongqing S. Rd., Zhongzheng Dist., Taipei City<br><a href="mailto:contact+staysquare@emoji.tw" style="display:inline">contact+staysquare@emoji.tw</a><br><a href="tel:+886921102067">0921 102 067</a><br>Open 24 hours</address>
     </div>
-    <div><h2>SPACE</h2><a href="/en/book">Book online</a><a href="/en#spaces">Spaces and amenities</a><a href="/en#membership">Plans</a><a href="/en/venue">Venue hire and events</a><a href="/en#access">Access and contact</a><a href="https://www.instagram.com/emoji.staysquare" target="_blank" rel="noopener">Instagram @emoji.staysquare</a></div>
+    <div><h2>SPACE</h2><a href="/en/book">Book online</a><a href="/en#spaces">Spaces and amenities</a><a href="/en/photos">Photos</a><a href="/en#membership">Plans</a><a href="/en/venue">Venue hire and events</a><a href="/en#access">Access and contact</a><a href="https://www.instagram.com/emoji.staysquare" target="_blank" rel="noopener">Instagram @emoji.staysquare</a></div>
     <div class="ss-footer__base"><span>Stay Square · emoji — Taiwan Talent Hub　© 2026 Emoji Co., Ltd. Business registration no. 93537055</span><nav class="ss-lang" aria-label="Language"><a href="https://staysquare.emoji.tw/book" aria-current="page">Chinese</a><a href="https://staysquare.emoji.tw/en/book">English</a><a href="https://staysquare.emoji.tw/ja/book">Japanese</a></nav></div>
   </div>
 </footer>

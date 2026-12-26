@@ -18,7 +18,7 @@ A = '/cis/brands/assets'
 # 子品牌固定順序（CIS）：在咖啡、三點水、等等空間、約書旅；start／end 為 0–33 時（27＝翌日 03:00）
 BRANDS = [
     dict(id='cafe', slug='at-cafe', host='atcafe.emoji.tw', no='01', color='#984C37', zh='在咖啡', latin='at cafe',
-         img='/brand-sites/assets/atcafe/latte-1080.webp', w=1080, h=1350, real=True, start=9, end=18),
+         img='/brand-sites/assets/atcafe/latte-1080.webp', w=1080, h=1350, real=True, start=9, end=17.5),
     dict(id='bar', slug='3am', host='3am.emoji.tw', no='02', color='#6B8FAB', zh='三點水', latin='3AM',
          img='/assets/space/1f-night.jpg', w=1400, h=867, start=18, end=27),
     dict(id='stay', slug='stay-square', host='staysquare.emoji.tw', no='03', color='#2B4064', zh='等等空間', latin='Stay Square',
@@ -40,12 +40,10 @@ T = {
   dir_label='聚落案內', dir_sub='Directory',
   note='在城市裡，留一點空白給生活。',
   roles={'cafe': '日式簡餐與工作咖啡', 'bar': '深夜食堂與餐酒館', 'stay': '工作、閱讀與公共區'},
-  hours={'cafe': '09:00–18:00', 'bar': '18:00–翌日 03:00', 'stay': '24 小時'},
-  copy={'cafe': '早晨的手沖，午間的日式定食。約人碰面、等車的空檔，都從一杯咖啡開始。',
-        'bar': '醒著，就來。入夜後的熱食與一杯酒，陪晚歸的人到凌晨三點。',
-        'stay': '工作、閱讀、交誼與個人席。專心做事、等車空檔、和夥伴開會、辦一場講座。'},
+  hours={'cafe': '09:00–17:30', 'bar': '18:00–翌日 03:00', 'stay': '24 小時'},
+  copy={'cafe': '平日想帶筆電吃早午餐？店內有 Wi-Fi 和插座，每人點一杯飲料，平日不限時。', 'bar': '晚班車抵達後還能吃日式熱食。餐點最後點餐 02:00，飲品 02:30。', 'stay': '等車時可用自由席工作、閱讀或打電話。單次票 08:00 起至午夜前入場，月票全天可進出。'},
   go='前往{name}官網', img_tag='示意圖',
-  ten_eye='生活章節', ten_h='同一本手帳，<span class="keep">三個生活章節。</span>',
+  ten_eye='生活章節', ten_h='台北車站旁，吃飯、工作或等車',
   ten_p='每個品牌都有自己的官網，菜單與營業資訊請到各品牌網站查看；線上訂位只開放在咖啡、三點水。',
   day_eye='聚落的一日', day_h='從早上九點，<span class="keep">到凌晨三點以後。</span>',
   day_p='白天的咖啡、入夜的食堂、整天開著的工作與閱讀空間，輪流點亮這個街區。',
@@ -72,13 +70,11 @@ T = {
   lead='A coffee, a meeting, a stretch of focused time. A café, a late-night diner, and a work and reading space, each run on its own, gathered on one block.',
   dir_label='Directory', dir_sub='',
   note='Leave a little blank for living.',
-  roles={'cafe': 'Japanese set meals & working coffee', 'bar': 'Late-night diner & bistro', 'stay': 'Work, reading and shared areas'},
-  hours={'cafe': '09:00–18:00', 'bar': '18:00–03:00', 'stay': '24 hours'},
-  copy={'cafe': 'Pour-over in the morning, a Japanese set meal at noon. Meetings and the wait for a train both start with a cup of coffee.',
-        'bar': 'Awake? Come in. Hot food and a drink after dark, for night owls until 3 a.m.',
-        'stay': 'Work, reading, lounge areas and a personal seat. Focused work, a transfer gap, meetings and talks.'},
+  roles={'cafe': 'Laptop-friendly brunch café', 'bar': 'Late-night diner & bistro', 'stay': 'Work, reading and shared areas'},
+  hours={'cafe': '09:00–17:30', 'bar': '18:00–03:00', 'stay': '24 hours'},
+  copy={'cafe': 'Bring a laptop for brunch, Wi-Fi and power outlets. On weekdays, order one drink per person and stay until closing.', 'bar': 'Arriving after midnight? The Japanese kitchen takes orders until 2 am and drinks are available until 2:30 am.', 'stay': 'Work between trains or take a call in a phone booth. Day pass entry starts at 8 am and ends before midnight. Monthly members have 24-hour access.'},
   go='Visit {name}', img_tag='Rendering',
-  ten_eye='Chapters', ten_h='One journal, <span class="keep">three chapters.</span>',
+  ten_eye='Chapters', ten_h='Where to eat or work near Taipei Main Station',
   ten_p='Each brand has its own website for menus and opening details. Online table bookings are for at cafe and 3AM only.',
   day_eye='A day at the hub', day_h='From 9 a.m. <span class="keep">to past 3 a.m.</span>',
   day_p='Coffee by day, a diner after dark, and work and reading spaces that stay open take turns lighting up the block.',
@@ -106,10 +102,8 @@ T = {
   dir_label='集落案内', dir_sub='Directory',
   note='街のなかに、暮らしの空白を残す。',
   roles={'cafe': '和定食とワーキングコーヒー', 'bar': '深夜食堂・ビストロ', 'stay': '仕事・読書・共用エリア'},
-  hours={'cafe': '09:00〜18:00', 'bar': '18:00〜翌03:00', 'stay': '24時間'},
-  copy={'cafe': '朝はハンドドリップ、昼は和の定食。打ち合わせも、電車までの待ち時間も、一杯のコーヒーから。',
-        'bar': '起きているなら、どうぞ。夜の温かいごはんと一杯を、深夜3時まで。',
-        'stay': '仕事、読書、交流、個人席。集中作業にも、乗り換えの空き時間にも、打ち合わせにも、講座にも。'},
+  hours={'cafe': '09:00〜17:30', 'bar': '18:00〜翌03:00', 'stay': '24時間'},
+  copy={'cafe': 'ブランチも楽しめる電源カフェ。Wi-Fi完備。平日はお一人様ドリンク1杯で時間制限なし。', 'bar': '終電の後でも温かい和食を。料理のラストオーダーは翌2時、ドリンクは2時半です。', 'stay': '乗り換えの合間の仕事や読書に。都度券の初回入場は朝8時から深夜0時前まで。月額会員は24時間入退館可能です。'},
   go='{name}の公式サイトへ', img_tag='イメージ',
   ten_eye='生活の章', ten_h='一冊の手帳、<span class="keep">三つの章。</span>',
   ten_p='各ブランドにそれぞれの公式サイトがあります。メニューと営業情報は各サイトでご確認ください。オンライン席予約は在咖啡・三點水のみです。',
@@ -172,6 +166,18 @@ def block(t, lang):
     steps = ''.join(f'<li><b>{a}</b><span>{b}</span></li>' for a, b in t['steps'])
     more = ''.join(f'<a class="vl-more__item" href="{h}">' + (f'<span class="vl-more__en" lang="en">{e}</span>' if e else '')
                    + f'<b>{a}</b><span>{d}</span>{ARROW}</a>' for h, a, e, d in t['more'])
+    guides = f'''<section class="vl-more" id="guides">
+  <div class="wrap">
+    <div class="vl-head"><span class="vl-eye">English guides</span><h2>Plan your stop at Taipei Main Station</h2></div>
+    <div class="vl-more__grid">
+      <a class="vl-more__item" href="/en/guides/cafes-for-work"><b>Find a laptop seat</b><span>Compare Wi-Fi, outlets and weekday seating near Exit Z10.</span>{ARROW}</a>
+      <a class="vl-more__item" href="/en/guides/breakfast"><b>Plan breakfast</b><span>Choose a takeaway or sit down for a brunch set from 09:00.</span>{ARROW}</a>
+      <a class="vl-more__item" href="/en/guides/between-trains"><b>Make a connection</b><span>Match the length of your stop to a café, a desk or a late meal.</span>{ARROW}</a>
+    </div>
+  </div>
+</section>
+
+''' if lang == 'en' else ''
     cards = ''.join(card(b, t, lang) for b in BRANDS)
     eye = lambda s: f'<span class="vl-eye">{s}</span>'
     return f'''<!-- HUB:START 由 tools/build-home-hub.py 產生，勿手改 -->
@@ -215,7 +221,7 @@ def block(t, lang):
   </div>
 </section>
 
-<!-- ===== 聚落理念 ===== -->
+{guides}<!-- ===== 聚落理念 ===== -->
 <section class="vl-idea" id="idea">
   <div class="wrap">
     <div class="vl-head reveal">{eye(t["idea_eye"])}<h2>{t["idea_h"]}</h2></div>
@@ -251,6 +257,11 @@ def head_meta(s, t):
     return s
 
 
+def time_of_day(hour):
+    minutes = round(hour * 60) % (24 * 60)
+    return f"{minutes // 60:02d}:{minutes % 60:02d}"
+
+
 def json_ld(s, t):
     m = re.search(r'(<script type="application/ld\+json">)(.*?)(</script>)', s, flags=re.S)
     data = json.loads(m.group(2))
@@ -267,7 +278,7 @@ def json_ld(s, t):
         for hours in node.get('openingHoursSpecification', []):
             if hours.get('name') == '在咖啡（at cafe）':
                 cafe = BRANDS[0]
-                hours.update(opens=f"{cafe['start']:02d}:00", closes=f"{cafe['end']:02d}:00")
+                hours.update(opens=time_of_day(cafe['start']), closes=time_of_day(cafe['end']))
         if 'dateModified' in node:
             node['dateModified'] = '2026-12-17'
         graph.append(node)

@@ -108,7 +108,8 @@ test('約書旅入場價格與首頁價目一致', () => {
 });
 
 test('server：/book 依 host 分流、語系、sitemap；歸因寫入四種預約', () => {
-  assert.match(server, /const bookM = \/\^\(\?:\\\/\(en\|ja\)\)\?\\\/book\\\/\?\$\/\.exec\(req\.path\)/);
+  assert.match(server, /const bookM = \/\^\(\?:\\\/\(en\|ja\|ko\)\)\?\\\/book\\\/\?\$\/\.exec\(req\.path\)/);
+  assert.match(server, /bookM\[1\] === 'ko' && slug !== 'at-cafe'/);
   assert.match(server, /slug \+ '-book\.html'/);
   assert.match(server, /const subs = \['', 'book'\]/);
   assert.match(server, /cis\\\/\?\|book\\\/\?/);

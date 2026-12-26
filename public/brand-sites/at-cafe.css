@@ -404,6 +404,7 @@
 /* 點陣字 */
 @font-face { font-family: "Cubic 11"; src: url("/brand-sites/assets/fonts/Cubic_11.woff2") format("woff2"); font-display: swap; }
 .bs--at-cafe { --pixel: "Cubic 11", "Noto Sans TC", monospace; }
+.bs--at-cafe:lang(ko) { --pixel: "Cubic 11", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
 .bs--at-cafe h1, .bs--at-cafe h2, .bs--at-cafe h3, .bs--at-cafe .atc-sub, .bs--at-cafe .bs-faq summary {
   font-family: var(--pixel); font-weight: 400; letter-spacing: .06em; -webkit-font-smoothing: none;
 }

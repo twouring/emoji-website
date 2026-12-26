@@ -105,7 +105,7 @@ function mount(o){
  }
  // 活動頭部：封面 → 標題 → 時間／地點（可開地圖）／主辦／報名人數與剩餘席次 → 行事曆・LINE 分享・複製連結 → 介紹（長文收合）
  function head(e){const d=e.event_details||{},cap=e.capacity>0?Number(e.capacity):0,reg=Number(e.reg_count||0),mapUrl=e.location?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.location):'',icsUrl='/api/events/'+encodeURIComponent(e.slug||slug)+'/calendar.ics?lang='+lang,lineUrl='https://line.me/R/share?text='+encodeURIComponent(e.title+' '+siteUrl());
-  const going=cap?T.seats(reg,Math.max(0,cap-reg)):reg>0?T.goingN(reg):'';
+  const going=d.hide_attendance?'':cap?T.seats(reg,Math.max(0,cap-reg)):reg>0?T.goingN(reg):'';// hide_attendance：主辦不公開已報名與剩餘席次
   const facts=`<div class="facts"><p><b>${esc(T.when)}</b> ${esc([e.starts_at,e.ends_at].filter(Boolean).join(' – ')||T.tba)}</p><p><b>${esc(T.where)}</b> ${esc(e.location||T.placeTba)}${mapUrl?` <a href="${esc(mapUrl)}" target="_blank" rel="noopener">${esc(T.openMap)}</a>`:''}</p>${e.host_names?.length?`<p><b>${esc(T.host)}</b> ${e.host_names.map(esc).join(' · ')}</p>`:''}${e.partner?.name?`<p><b>${esc(T.partner)}</b> ${esc(e.partner.name)}</p>`:''}${going?`<p><b>${esc(T.going)}</b> ${esc(going)}</p>`:''}</div>`;
   const share=`<div class="mev-share">${e.starts_at?`<a class="btn" href="${esc(icsUrl)}">${esc(T.addCal)}</a>`:''}<a class="btn" href="${esc(lineUrl)}" target="_blank" rel="noopener">${esc(T.shareLine)}</a><button class="btn" id="mev-copy" type="button">${esc(T.copyLink)}</button></div>`;
   const body=e.content_html?`<div class="event-rich-content">${e.content_html}</div>`:e.description?`<p class="desc">${esc(e.description)}</p>`:'';

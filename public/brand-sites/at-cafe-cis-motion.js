@@ -9,10 +9,12 @@
   if (dayList && !dayList.querySelector('p b')) {
     const lang = document.documentElement.lang || 'zh';
     const entries = lang.startsWith('en')
-      ? [['●', 'First latte', 'Commuters grab it from the takeaway window and go.'], ['◆', 'Weekend brunch', 'A smoked salmon open sandwich and an Americano.'], ['▰', 'Settle in for a bit', 'Someone opens a laptop, orders an onigiri set and stays awhile.'], ['■', 'Drinks last order', 'We close at 18:00.']]
+      ? [['●', 'First latte', 'Commuters grab it from the takeaway window and go.'], ['◆', 'Weekend brunch', 'A smoked salmon open sandwich and an Americano.'], ['▰', 'Settle in for a bit', 'Someone opens a laptop, orders an onigiri set and stays awhile.'], ['■', 'Drinks last order', 'We close at 17:30.']]
       : lang.startsWith('ja')
-        ? [['●', '最初のラテ', '急ぐ人はテイクアウト窓口で受け取って、そのまま駅へ。'], ['◆', '週末のブランチ', 'スモークサーモンのオープンサンドとアメリカーノ。'], ['▰', '少しだけ滞在', 'ノートパソコンを開いた人が、おにぎりセットを注文。'], ['■', 'ドリンクのラストオーダー', '18:00閉店。']]
-        : [['●', '第一杯拿鐵', '趕車的人從外帶窗口拿了就走。'], ['◆', '週末的早午餐時間', '燻鮭魚開放式三明治和一杯美式。'], ['▰', '坐下來一下', '有人打開筆電，點了一份飯糰套餐，說只待一下。'], ['■', '飲品最後點餐', '18:00 打烊。']];
+        ? [['●', '最初のラテ', '急ぐ人はテイクアウト窓口で受け取って、そのまま駅へ。'], ['◆', '週末のブランチ', 'スモークサーモンのオープンサンドとアメリカーノ。'], ['▰', '少しだけ滞在', 'ノートパソコンを開いた人が、おにぎりセットを注文。'], ['■', 'ドリンクのラストオーダー', '17:30閉店。']]
+        : lang.startsWith('ko')
+          ? [['●', '첫 번째 라테', '서둘러 기차를 타러 가는 사람들이 포장 창구에서 커피를 받아 갑니다.'], ['◆', '주말 브런치 시간', '훈제 연어 오픈 샌드위치와 아메리카노 한 잔.'], ['▰', '잠깐 쉬어 가기', '노트북을 열고 주먹밥 세트를 주문합니다.'], ['■', '음료 주문 마감', '17:30에 문을 닫습니다.']]
+          : [['●', '第一杯拿鐵', '趕車的人從外帶窗口拿了就走。'], ['◆', '週末的早午餐時間', '燻鮭魚開放式三明治和一杯美式。'], ['▰', '坐下來一下', '有人打開筆電，點了一份飯糰套餐，說只待一下。'], ['■', '飲品最後點餐', '17:30 打烊。']];
     [...dayList.children].forEach((item, index) => {
       const entry = entries[index];
       if (!entry) return;
@@ -32,7 +34,9 @@
       ? { eyebrow: 'COLLABORATION', title: 'at cafe × Healing Forest', sub: 'A shared table', body: 'Healing Forest and at cafe present a selection of desserts served in store. Find the latest collaboration updates on Healing Forest Instagram.', link: 'Visit Healing Forest Instagram', label: 'Open Healing Forest Instagram in a new tab' }
       : lang.startsWith('ja')
         ? { eyebrow: 'COLLABORATION／コラボレーション', title: '在咖啡 × Healing Forest', sub: 'A shared table', body: 'Healing Forest と在咖啡による店内デザートのコラボレーションです。最新情報は Healing Forest Instagram でご覧ください。', link: 'Healing Forest Instagram を見る', label: 'Healing Forest Instagram を新しいタブで開く' }
-        : { eyebrow: 'COLLABORATION／聯名品牌', title: '在咖啡 × Healing Forest', sub: 'A shared table', body: 'Healing Forest 與在咖啡共同推出店內甜點。聯名品項與最新資訊，請至 Healing Forest Instagram 查看。', link: '查看 Healing Forest Instagram', label: '在新分頁開啟 Healing Forest Instagram' };
+        : lang.startsWith('ko')
+          ? { eyebrow: 'COLLABORATION／협업 브랜드', title: '在咖啡 × Healing Forest', sub: 'A shared table', body: 'Healing Forest와 在咖啡가 함께 매장 디저트를 선보입니다. 협업 메뉴와 최신 소식은 Healing Forest Instagram에서 확인해 주세요.', link: 'Healing Forest Instagram 보기', label: 'Healing Forest Instagram을 새 탭에서 열기' }
+          : { eyebrow: 'COLLABORATION／聯名品牌', title: '在咖啡 × Healing Forest', sub: 'A shared table', body: 'Healing Forest 與在咖啡共同推出店內甜點。聯名品項與最新資訊，請至 Healing Forest Instagram 查看。', link: '查看 Healing Forest Instagram', label: '在新分頁開啟 Healing Forest Instagram' };
     const section = document.createElement('section');
     section.className = 'atc-collab';
     section.id = 'collab';
@@ -46,11 +50,11 @@
 
   /* 舊版快取頁同樣補齊聯名跳轉，並避免與已存在的靜態導覽連結重複。 */
   const headerNav = document.querySelector('.bs-head__nav');
-  if (headerNav && !headerNav.querySelector('a[href="#collab"]')) {
+  if (headerNav && document.getElementById('collab') && !headerNav.querySelector('a[href="#collab"]')) {
     const lang = document.documentElement.lang || 'zh';
     const collabJump = document.createElement('a');
     collabJump.href = '#collab';
-    collabJump.textContent = lang.startsWith('en') ? 'Desserts' : lang.startsWith('ja') ? 'コラボスイーツ' : '聯名甜點';
+    collabJump.textContent = lang.startsWith('en') ? 'Desserts' : lang.startsWith('ja') ? 'コラボスイーツ' : lang.startsWith('ko') ? '협업 디저트' : '聯名甜點';
     headerNav.insertBefore(collabJump, headerNav.querySelector('a[href="#room"]') || headerNav.lastElementChild);
   }
 
@@ -63,7 +67,7 @@
     if (groups.length) {
       const nav = document.createElement('nav');
       nav.className = 'bs-menu__jump';
-      nav.setAttribute('aria-label', document.documentElement.lang === 'en' ? 'Menu sections' : document.documentElement.lang === 'ja' ? 'メニューの分類' : '菜單分類');
+      nav.setAttribute('aria-label', document.documentElement.lang === 'en' ? 'Menu sections' : document.documentElement.lang === 'ja' ? 'メニューの分類' : document.documentElement.lang.startsWith('ko') ? '메뉴 분류' : '菜單分類');
       groups.forEach((group, index) => {
         group.id ||= `menu-g${index}`;
         const label = group.querySelector('.menu-group__zh')?.textContent?.trim();
@@ -125,7 +129,7 @@
   if (mobileDock) {
     const lang = document.documentElement.lang || 'zh';
     /* 語系根路徑由 html[lang] 決定，不由目前 pathname 推導；否則在 /book 頁會產生 /book/book 的重複路徑。 */
-    const localeRoot = lang.startsWith('en') ? '/en' : lang.startsWith('ja') ? '/ja' : '';
+    const localeRoot = lang.startsWith('en') ? '/en' : lang.startsWith('ja') ? '/ja' : lang.startsWith('ko') ? '/ko' : '';
     const onHome = Boolean(document.getElementById('brunch'));
     const homeAnchor = (id) => (onHome ? `#${id}` : `${location.origin}${localeRoot}/#${id}`);
     const bookHref = `${location.origin}${localeRoot}/book#table`;
@@ -133,7 +137,9 @@
       ? [['food', 'Brunch', homeAnchor('brunch')], ['coffee', 'Coffee', homeAnchor('coffee')], ['room', 'Room', homeAnchor('room')], ['map', 'Map', homeAnchor('visit')], ['book', 'Book', bookHref]]
       : lang.startsWith('ja')
         ? [['food', 'フード', homeAnchor('brunch')], ['coffee', 'コーヒー', homeAnchor('coffee')], ['room', '店内', homeAnchor('room')], ['map', '地図', homeAnchor('visit')], ['book', '予約', bookHref]]
-        : [['food', '餐點', homeAnchor('brunch')], ['coffee', '咖啡', homeAnchor('coffee')], ['room', '空間', homeAnchor('room')], ['map', '地圖', homeAnchor('visit')], ['book', '訂位', bookHref]];
+        : lang.startsWith('ko')
+          ? [['food', '브런치', homeAnchor('brunch')], ['coffee', '커피', homeAnchor('coffee')], ['room', '공간', homeAnchor('room')], ['map', '지도', homeAnchor('visit')], ['book', '예약', bookHref]]
+          : [['food', '餐點', homeAnchor('brunch')], ['coffee', '咖啡', homeAnchor('coffee')], ['room', '空間', homeAnchor('room')], ['map', '地圖', homeAnchor('visit')], ['book', '訂位', bookHref]];
     const icon = (name) => ({
       food: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16v5H4zM6 8h12v4H6zM9 5h6v3H9z"/><path class="atc-game-dock__accent" d="M7 10h2v2H7zm4-2h2v2h-2zm4 2h2v2h-2z"/></svg>',
       coffee: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h12v8H5zM17 12h3v4h-3zM8 7V4h2v3m3 0V3h2v4"/><path class="atc-game-dock__accent" d="M8 13h6v2H8z"/></svg>',
@@ -142,7 +148,7 @@
       book: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM11 7h2v6h-2zM8 12h8v2H8z"/><path class="atc-game-dock__accent" d="M11 5h2v2h-2z"/></svg>'
     })[name];
     mobileDock.className = 'atc-game-dock';
-    mobileDock.setAttribute('aria-label', lang.startsWith('en') ? 'Game navigation' : lang.startsWith('ja') ? 'ゲームナビゲーション' : '遊戲導覽');
+    mobileDock.setAttribute('aria-label', lang.startsWith('en') ? 'Game navigation' : lang.startsWith('ja') ? 'ゲームナビゲーション' : lang.startsWith('ko') ? '게임 내비게이션' : '遊戲導覽');
     mobileDock.replaceChildren(...labels.map(([name, text, href], index) => {
       const link = document.createElement('a');
       link.className = 'atc-game-dock__item';
@@ -204,7 +210,7 @@
     const trigger = document.createElement('button');
     trigger.type = 'button';
     trigger.className = 'atc-menu__moji-trigger';
-    trigger.setAttribute('aria-label', document.documentElement.lang === 'en' ? 'Play moji coin heist' : document.documentElement.lang === 'ja' ? 'moji のコイン泥棒を再生' : '播放 moji 偷金幣彩蛋');
+    trigger.setAttribute('aria-label', document.documentElement.lang === 'en' ? 'Play moji coin heist' : document.documentElement.lang === 'ja' ? 'moji のコイン泥棒を再生' : document.documentElement.lang.startsWith('ko') ? 'moji 동전 훔치기 재생' : '播放 moji 偷金幣彩蛋');
     const idleMoji = document.createElement('img');
     idleMoji.src = cisMojiData;
     idleMoji.alt = '';
@@ -297,12 +303,14 @@
   if (homeHero && siteHeader && !siteHeader.nextElementSibling?.classList.contains('atc-marquee')) {
     const marquee = document.createElement('section');
     marquee.className = 'atc-marquee';
-    marquee.setAttribute('aria-label', document.documentElement.lang === 'ja' ? '在咖啡の案内' : document.documentElement.lang === 'en' ? 'at cafe information' : '在咖啡資訊');
+    marquee.setAttribute('aria-label', document.documentElement.lang === 'ja' ? '在咖啡の案内' : document.documentElement.lang === 'en' ? 'at cafe information' : document.documentElement.lang.startsWith('ko') ? '在咖啡 안내' : '在咖啡資訊');
     const copy = document.documentElement.lang === 'ja'
-      ? '台北駅 Z10出口の斜め向かい　・　09:00–18:00　・　フード 17:00 L.O.　・　ドリンク 17:30 L.O.　・　予約・貸切はオンラインで'
+      ? '台北駅 Z10出口の斜め向かい　・　09:00–17:30　・　フード 17:00 L.O.　・　ドリンク 17:30 L.O.　・　予約・貸切はオンラインで'
       : document.documentElement.lang === 'en'
-        ? 'OPPOSITE TAIPEI MAIN STATION Z10 EXIT　・　09:00–18:00　・　FOOD LAST ORDER 17:00　・　DRINKS LAST ORDER 17:30　・　BOOK A TABLE OR PRIVATE HIRE ONLINE'
-        : '台北車站 Z10 出口斜對面　・　09:00–18:00　・　餐點最後點餐 17:00　・　飲品最後點餐 17:30　・　線上訂位與包場';
+        ? 'OPPOSITE TAIPEI MAIN STATION Z10 EXIT　・　09:00–17:30　・　FOOD LAST ORDER 17:00　・　DRINKS LAST ORDER 17:30　・　BOOK A TABLE OR PRIVATE HIRE ONLINE'
+        : document.documentElement.lang.startsWith('ko')
+          ? '타이베이역 Z10 출구 대각선 맞은편　・　09:00–17:30　・　음식 주문 마감 17:00　・　음료 주문 마감 17:30　・　온라인 좌석 예약 및 대관'
+          : '台北車站 Z10 出口斜對面　・　09:00–17:30　・　餐點最後點餐 17:00　・　飲品最後點餐 17:30　・　線上訂位與包場';
     const track = document.createElement('div');
     track.className = 'atc-marquee__track';
     [copy, copy].forEach((text) => {
@@ -320,7 +328,7 @@
     const hud = document.createElement('p');
     hud.className = 'atc-book-hud';
     hud.setAttribute('aria-hidden', 'true');
-    hud.textContent = document.documentElement.lang === 'ja' ? '● オンライン予約受付中' : document.documentElement.lang === 'en' ? '● BOOKING OPEN' : '● 線上預約開放中';
+    hud.textContent = document.documentElement.lang === 'ja' ? '● オンライン予約受付中' : document.documentElement.lang === 'en' ? '● BOOKING OPEN' : document.documentElement.lang.startsWith('ko') ? '● 온라인 예약 접수 중' : '● 線上預約開放中';
     bookingHero.append(hud);
   }
 })();

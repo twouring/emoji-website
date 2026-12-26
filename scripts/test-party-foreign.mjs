@@ -42,7 +42,7 @@ test('來客受眾：依開桌時間分店別、外帶不算、占比只用有�
 test('接線：開桌與改人數都帶 foreign，分析回 visitors，POS 開桌視窗有外國人列', () => {
   assert.match(server, /partySetByPos\(\{\},req\.body\.party_size,req\.body\.kids,req\.body\.foreign\)/);
   assert.match(server, /partySetByPos\(s\.party_votes,req\.body\?\.party_size,req\.body\?\.kids,req\.body\?\.foreign\)/);
-  assert.match(server, /visitors:tableOrders\.visitorSummary\(sess,\{venues,from,to\}\),foreign:tableOrders\.foreignSummary\(sess,orders,\{venues,from,to\}\)/);
+  assert.match(server, /visitors:tableOrders\.visitorSummary\(sess,\{venues,from,to,dayOf:sessDay\}\),foreign:tableOrders\.foreignSummary\(sess,orders,\{venues,from,to,dayOf:sessDay\}\)/);
   assert.match(server, /SELECT id,session_id,table_no,items,amount,payer,tappay,status,paid_at,\(SELECT s\.created_at FROM table_sessions s WHERE s\.id=table_orders\.session_id\) AS opened_at FROM table_orders/);
   assert.match(server, /SELECT id,table_no,party_votes,created_at FROM table_sessions/);
   assert.match(pos, /function pickPartyForeign\(/);

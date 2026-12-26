@@ -98,7 +98,8 @@ test('伺服器：端點只給言文字管理員、依開帳日認列', () => {
   assert.match(body, /accountingReport\.build/);
   assert.doesNotMatch(server.match(/^const FOOD_API = .*$/m)[0], /accounting/, '不開給品牌子帳號');
   const f = server.slice(server.indexOf('async function ordersOfLedgerRange('), server.indexOf("app.get('/api/admin/accounting',"));
-  assert.match(f, /r\.day>=floor&&r\.day<=bd/, '沒關的舊帳只延到隔一個營業日，同 ordersOfDay');
+  assert.match(f, /posRegister\.orderLedgerDay\(o,regs\)/, '開帳日認列共用 posRegister.ledgerDay（沒關的舊帳只延到隔一個營業日），同 ordersOfDay');
+  assert.match(server.slice(server.indexOf("app.get('/api/admin/accounting',")), /txsOfDays\('linepay_transactions'[\s\S]*txsOfDays\('ctbc_transactions'/, 'LINE Pay／中信實收也依開帳日（KK 12/19）');
 });
 
 test('admin：會計對帳分頁、四種 CSV', () => {

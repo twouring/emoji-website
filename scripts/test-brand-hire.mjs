@@ -10,9 +10,9 @@ const { normalizeEventApplication, applicationDeposit, applicationVenueText, ven
 const base = { community_name: 'x', contact_name: 'K', contact_email: 'k@x.tw', title: 't', description: 'd', attendees: '8', kind: 'business', visibility: 'private', consent: true };
 const app = o => normalizeEventApplication({ ...base, ...o });
 
-test('包場區域：約書旅交誼廳 2F 每時段 3 小時 NT$5,000（KK 11/24）、在咖啡／三點水 1F NT$30,000，等等空間分區照舊', () => {
+test('包場區域：約書旅交誼廳 2F 每時段 3 小時 NT$5,000（KK 11/24）、在咖啡／三點水 1F NT$30,000，等等空間分區每時段 3 小時（Sam 12/21）', () => {
   assert.deepEqual([HIRE_ZONES.LOUNGE.venue, HIRE_ZONES.LOUNGE.fee, HIRE_ZONES.LOUNGE.max, HIRE_ZONES.LOUNGE.hours], ['2F', 5000, 10, 3]);
-  assert.deepEqual([quoteZoneFee({ zone: 'LOUNGE', slots: 2 }).fee_twd, quoteZoneFee({ zone: 'LOUNGE', slots: 2 }).slot_hours, quoteZoneFee({ zone: 'A', slots: 1 }).slot_hours], [10000, 3, 2]);
+  assert.deepEqual([quoteZoneFee({ zone: 'LOUNGE', slots: 2 }).fee_twd, quoteZoneFee({ zone: 'LOUNGE', slots: 2 }).slot_hours, quoteZoneFee({ zone: 'A', slots: 1 }).slot_hours], [10000, 3, 3]);
   for (const z of ['CAFE', 'BAR']) assert.deepEqual([HIRE_ZONES[z].venue, HIRE_ZONES[z].fee, HIRE_ZONES[z].max], ['1F', 30000, 50]);
   assert.equal(HIRE_ZONES.A.venue, '3F');
   assert.equal(quoteZoneFee({ zone: 'CAFE', slots: 2 }).fee_twd, 60000);
@@ -24,7 +24,7 @@ test('申請：zone 決定空間與場地費；venue 不一致擋下', () => {
   assert.equal(lounge.venue, '2F'); assert.equal(applicationDeposit(lounge), 5000);
   assert.equal(applicationDeposit(app({ zone: 'LOUNGE', starts_at: '2099-06-20T14:00', ends_at: '2099-06-20T20:00' }).value), 10000, '兩個時段 6 小時');
   assert.match(app({ zone: 'LOUNGE', starts_at: '2099-06-20T14:00', ends_at: '2099-06-20T16:00' }).error, /3 小時為一個時段/, '交誼廳不收 2 小時');
-  assert.ok(app({ zone: 'A', venue: '3F', starts_at: '2099-06-20T14:00', ends_at: '2099-06-20T16:00' }).value, '等等空間仍 2 小時'); assert.equal(applicationVenueText(lounge), '約書旅交誼廳');
+  assert.ok(app({ zone: 'A', venue: '3F', starts_at: '2099-06-20T14:00', ends_at: '2099-06-20T17:00' }).value, '等等空間 3 小時'); assert.match(app({ zone: 'A', venue: '3F', starts_at: '2099-06-20T14:00', ends_at: '2099-06-20T16:00' }).error, /3 小時為一個時段/, '等等空間不收 2 小時'); assert.equal(applicationVenueText(lounge), '約書旅交誼廳');
   const cafe = app({ zone: 'CAFE', attendees: '40', starts_at: '2099-06-22T09:00', ends_at: '2099-06-22T13:00' }).value;
   assert.equal(cafe.venue, '1F'); assert.equal(applicationDeposit(cafe), 60000);
   assert.deepEqual(venuesOfLocation(applicationVenueText(cafe)), ['1F'], '活動地點要能推回 1F（檔期衝突）');

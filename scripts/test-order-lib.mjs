@@ -117,7 +117,7 @@ test('12/17 只有皇家鮮奶茶、紅烏龍牛乳可選半糖／無糖', () =>
 
 test('12/17 喫茶時光漂浮飲：三款固定冰量、無溫度；漂浮冰紅茶可選半糖／無糖，其餘固定甜度', () => {
   const g = (zh, cat) => O.optionGroups({ venue: 'CAFE', cat, zh }, 'zh');
-  for (const [zh, cat] of [['漂浮海洋泡泡', 'SPARKLING'], ['終極版戀愛的感覺', 'BEVERAGE'], ['漂浮冰紅茶', 'TEA']]) {
+  for (const [zh, cat] of [['漂浮海洋泡泡', 'SPARKLING'], ['戀愛漂浮', 'BEVERAGE'], ['終極版戀愛的感覺', 'BEVERAGE'], ['漂浮冰紅茶', 'TEA']]) {
     const gs = g(zh, cat);
     assert.ok(!gs.some(x => x.key === 'temperature'), zh);
     const ice = gs.find(x => x.key === 'ice');
@@ -127,6 +127,21 @@ test('12/17 喫茶時光漂浮飲：三款固定冰量、無溫度；漂浮冰�
   assert.equal(g('漂浮冰紅茶', 'TEA').find(x => x.key === 'sugar').choices.join('|'), '半糖|無糖');
   assert.equal(g('漂浮海洋泡泡', 'SPARKLING').find(x => x.key === 'sugar').choices.join('|'), '固定甜度');
   assert.equal(g('終極版戀愛的感覺', 'BEVERAGE').find(x => x.key === 'sugar').choices.join('|'), '固定甜度');
+  // 12/21 改名後的戀愛漂浮：不能選熱，英文版也只有固定冰量
+  assert.ok(!O.optionGroups({ venue: 'CAFE', cat: 'BEVERAGE', zh: '戀愛漂浮' }, 'en').some(x => x.key === 'temperature'));
+  assert.equal(O.optionGroups({ venue: 'CAFE', cat: 'BEVERAGE', zh: '戀愛漂浮' }, 'en').find(x => x.key === 'ice').choices.join('|'), 'Fixed ice');
   assert.equal(O.optionGroups({ venue: 'CAFE', cat: 'SPARKLING', zh: '海洋泡泡' }, 'zh').find(x => x.key === 'ice').choices.join('|'), '正常冰|少冰');
   assert.equal(O.optionGroups({ venue: 'CAFE', cat: 'SPARKLING', zh: '漂浮海洋泡泡' }, 'en').find(x => x.key === 'ice').choices.join('|'), 'Fixed ice');
+});
+
+test('12/21 戀愛的感覺加購鮮奶油：只能冰，加購接在冰塊與甜度後面', () => {
+  const g = (zh, cat) => O.optionGroups({ venue: 'CAFE', cat, zh }, 'zh');
+  const gs = g('戀愛的感覺', 'BEVERAGE');
+  assert.ok(!gs.some(x => x.key === 'temperature'));
+  assert.equal(gs.find(x => x.key === 'ice').choices.join('|'), '正常冰|少冰');
+  const ML = globalThis.MenuLib;
+  if (ML && ML.normalizeItem) {
+    const it = ML.normalizeItem({ venue: 'CAFE', cat: 'BEVERAGE', zh: '戀愛的感覺', price: 190, options_text: '加購：不加、鮮奶油+20' });
+    assert.match(O.optionGroups(it, 'zh').map(x => x.key).join('|'), /^ice\|sugar\|x0$/);
+  }
 });

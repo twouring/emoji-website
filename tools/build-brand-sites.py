@@ -6,7 +6,7 @@
 識別依 cis.emoji.tw/brands；菜單（data-menu）與空間文案（data-md／data-image）由 lib/public-render.renderSpace 依語系伺服器端填入。
 英日文案以 www.emoji.tw 的 /en、/ja 子品牌頁與 cis.emoji.tw 的詞彙為準（Hub rate／ハブ価格、late-night diner & bistro…）。
 改內容改這支再重跑：python3 tools/build-brand-sites.py"""
-import html, pathlib, re, sys
+import html, pathlib, re, sys, json
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import stay_book_cis  # noqa: E402
 
@@ -21,18 +21,18 @@ WWW = 'https://www.emoji.tw'
 APP = 'https://app.emoji.tw/'
 MAP = 'https://maps.app.goo.gl/aFdoEB3RhweCqLbQ9'
 LANGS = ['zh', 'en', 'ja']
-HTML_LANG = {'zh': 'zh-Hant', 'en': 'en', 'ja': 'ja'}
-OG_LOCALE = {'zh': 'zh_TW', 'en': 'en_US', 'ja': 'ja_JP'}
-PARENT = {'zh': '言文字｜台灣人才聚落', 'en': 'emoji — Taiwan Talent Hub', 'ja': '言文字｜台湾タレントハブ'}
-COMPANY = {'zh': '言文字股份有限公司 統一編號 93537055', 'en': 'emoji Co., Ltd. · Tax ID 93537055', 'ja': '言文字股份有限公司 統一番号 93537055'}
-ADDRESS = {'zh': '台北市中正區重慶南路一段 11 號', 'en': 'No. 11, Sec. 1, Chongqing S. Rd., Zhongzheng Dist., Taipei', 'ja': '台北市中正区重慶南路一段11号'}
-MAP_HL = {'zh': 'zh-TW', 'en': 'en', 'ja': 'ja'}
-LANG_NAME = {'zh': '中文', 'en': 'English', 'ja': '日本語'}
-LANG_SHORT = {'zh': '中', 'en': 'EN', 'ja': '日'}  # 手機頁首空間不足時顯示（KK 12/1 加 emoji.tw 連結後）
+HTML_LANG = {'zh': 'zh-Hant', 'en': 'en', 'ja': 'ja', 'ko': 'ko'}
+OG_LOCALE = {'zh': 'zh_TW', 'en': 'en_US', 'ja': 'ja_JP', 'ko': 'ko_KR'}
+PARENT = {'zh': '言文字｜台灣人才聚落', 'en': 'emoji — Taiwan Talent Hub', 'ja': '言文字｜台湾タレントハブ', 'ko': '言文字｜대만 인재 허브'}
+COMPANY = {'zh': '言文字股份有限公司 統一編號 93537055', 'en': 'emoji Co., Ltd. · Tax ID 93537055', 'ja': '言文字股份有限公司 統一番号 93537055', 'ko': '言文字股份有限公司 통일번호 93537055'}
+ADDRESS = {'zh': '台北市中正區重慶南路一段 11 號', 'en': 'No. 11, Sec. 1, Chongqing S. Rd., Zhongzheng Dist., Taipei', 'ja': '台北市中正区重慶南路一段11号', 'ko': '타이베이시 중정구 충칭남로 1단 11번지'}
+MAP_HL = {'zh': 'zh-TW', 'en': 'en', 'ja': 'ja', 'ko': 'ko'}
+LANG_NAME = {'zh': '中文', 'en': 'English', 'ja': '日本語', 'ko': '한국어'}
+LANG_SHORT = {'zh': '中', 'en': 'EN', 'ja': '日', 'ko': '한'}  # 手機頁首空間不足時顯示（KK 12/1 加 emoji.tw 連結後）
 
 BRANDS = {
     'at-cafe': dict(host='atcafe.emoji.tw', zh='在咖啡', en='at cafe', color='#984C37', ig='emoji.atcafe',
-                    alt={'zh': '在咖啡 at cafe 標誌', 'en': 'at cafe logo', 'ja': '在咖啡 at cafe ロゴ'}, venue='CAFE', schema='CafeOrCoffeeShop'),
+                    alt={'zh': '在咖啡 at cafe 標誌', 'en': 'at cafe logo', 'ja': '在咖啡 at cafe ロゴ', 'ko': '在咖啡 at cafe 로고'}, venue='CAFE', schema='CafeOrCoffeeShop'),
     '3am': dict(host='3am.emoji.tw', zh='三點水', en='3AM', color='#6B8FAB', ig='emoji.3am',
                 alt={'zh': '三點水 3AM', 'en': '3AM', 'ja': '三點水 3AM'}, venue='BAR', schema='BarOrPub'),
     'stay-square': dict(host='staysquare.emoji.tw', zh='等等空間', en='Stay Square', color='#2B4064', ig='emoji.staysquare',
@@ -50,13 +50,42 @@ EMAIL = {'at-cafe': 'contact+atcafe@emoji.tw', '3am': 'contact+3am@emoji.tw',
 SUB = ''  # 目前產生中的子頁（等等空間多頁站；其他站固定空字串）
 
 
+KO_HOME = json.loads((ROOT / 'tools/cafe-ko-home.json').read_text(encoding='utf-8'))
+KO_SHARED = json.loads((ROOT / 'tools/cafe-ko-shared.json').read_text(encoding='utf-8'))
+KO_MISSING = set()
+
 def t(zh, en, ja):
-    return {'zh': zh, 'en': en, 'ja': ja}[L]
+    if L != 'ko':
+        return {'zh': zh, 'en': en, 'ja': ja}[L]
+    if isinstance(zh, list):
+        return [t(z, v, j) for z, v, j in zip(zh, en, ja)]
+    dictionary = (KO_HOME | KO_SHARED) if SUB else (KO_SHARED | KO_HOME)
+    if zh.startswith('放大查看：'):
+        return dictionary['放大查看：{alt}'].format(alt=zh.removeprefix('放大查看：'))
+    if zh.startswith('商業午餐時段以外為單點價：'):
+        return dictionary['商業午餐時段以外為單點價：{solo}。'].format(solo=zh.removeprefix('商業午餐時段以外為單點價：').removesuffix('。'))
+    for key, val in dictionary.items():
+        if not val and key != '回':
+            continue
+        # Placeholders in the supplied dictionaries refer to generator values.
+        values = {'ATC_OPEN': ATC_OPEN, 'ATC_CLOSE': ATC_CLOSE}
+        try:
+            expanded = key.format(**values)
+        except KeyError:
+            continue
+        if zh == expanded:
+            return val.format(**values)
+    if zh == en and not re.search(r'[\u3400-\u9fff]', zh):
+        return zh
+    KO_MISSING.add(str(zh))
+    return en
+
 
 
 def www(path):
     """官網連結依語系加前綴（/reserve → /en/reserve）。"""
-    return WWW + ('' if L == 'zh' else '/' + L) + path
+    lang = 'en' if L == 'ko' else L  # 官網未提供完整韓文頁
+    return WWW + ('' if lang == 'zh' else '/' + lang) + path
 
 
 def parent_link(cls='bs-parent'):
@@ -81,7 +110,7 @@ def page_url(host, lang, sub=None):
 def lang_switch(host, cls=''):
     links = ''.join(
         f'<a href="{page_url(host, l)}" hreflang="{HTML_LANG[l]}" lang="{HTML_LANG[l]}"{" aria-current=\"page\"" if l == L else ""} aria-label="{LANG_NAME[l]}"><span class="bs-lang__full">{LANG_NAME[l]}</span><span class="bs-lang__short" aria-hidden="true">{LANG_SHORT[l]}</span></a>'
-        for l in LANGS)
+        for l in (LANGS + ['ko'] if CUR == 'at-cafe' else LANGS))
     return f'<nav class="lang-switch bs-lang{cls}" aria-label="{t("語言", "Language", "言語を切り替え")}">{links}</nav>'
 
 
@@ -128,7 +157,7 @@ def head(slug, title, desc, ld_override=None):
         ld = ld_override
     hire_css = '\n<link rel="stylesheet" href="/brand-sites/hire.css">' if slug in HIRE else ''
     hire_attr = ' data-sq-lazy' if slug in HIRE else ''
-    alts = ''.join(f'<link rel="alternate" hreflang="{HTML_LANG[l]}" href="{page_url(b["host"], l)}">\n' for l in LANGS)
+    alts = ''.join(f'<link rel="alternate" hreflang="{HTML_LANG[l]}" href="{page_url(b["host"], l)}">\n' for l in (LANGS + ['ko'] if slug == 'at-cafe' else LANGS))
     icons = ('<link rel="icon" href="/brand-sites/assets/3am/cis/favicon-32.png" type="image/png">\n<link rel="apple-touch-icon" href="/brand-sites/assets/3am/cis/favicon-180.png">' if slug == '3am' else
              f'<link rel="icon" href="/brand-sites/assets/{slug}-avatar.webp" type="image/webp">\n<link rel="apple-touch-icon" href="/brand-sites/assets/{slug}-avatar.webp">')
     alts += f'<link rel="alternate" hreflang="x-default" href="{page_url(b["host"], "zh")}">\n'
@@ -184,6 +213,10 @@ def visit(hours_rows, slug):
     small = t('台北車站站前地下街 Z10 出口斜對面；捷運、台鐵、高鐵都在步行範圍內。',
               'Diagonally across from Exit Z10 of the Taipei Main Station underground mall; MRT, TRA and HSR are all within walking distance.',
               '台北駅地下街 Z10 出口の斜め向かい。MRT、台鉄、高鉄はいずれも徒歩圏内です。')
+    if slug in ('at-cafe', '3am'):
+        small = t('重慶南路一段 11 號，兩家店共用入口。白天是在咖啡，晚上六點起是三點水。',
+                  'Look for No. 11 on Chongqing South Road. The same entrance leads to at cafe by day and 3AM from 6 pm.',
+                  '重慶南路一段11号が目印です。入口は共通で、昼は在咖啡、18時からは三點水です。')
     return f'''<section class="bs-alt" id="visit" aria-labelledby="visit-h"><div class="wrap">
   <div class="bs-sec__head">{sec_h2('visit-h', '怎麼來', 'Visit', 'アクセス')}<p>{e(near)}</p></div>
   <div class="bs-visit">
@@ -260,12 +293,12 @@ ATC_SIZES = {'float-photo-1218': (640, 1080, 1080, 640), 'latte': (640, 1080, 10
              'moji-wall-v2': (514, 804, 1000, 640), 'entrance': (514, 804, 1000, 640),
              'toast': _SQ, 'croissant': _SQ, 'vinyl-hero': (800, 1400, 1400, 800), 'vinyl-wall': (800, 1400, 1400, 800),
              'salmon': _SQ, 'fig': _SQ, 'onigiri': _SQ, 'soba': _SQ, 'yogurt': _SQ,
-             'set-salmon': _S45, 'set-fig': _S45}
+             'set-salmon': _S45, 'set-fig': _S45, 'lunch-chicken': _S45, 'lunch-sukiyaki': _S45}
 ATC_RATIO = {'float-photo-1218': (1080, 1350), 'latte': (1080, 1350),  'moji-wall-v2': (804, 1000),
              'entrance': (804, 1000), 'toast': (900, 900), 'croissant': (900, 900),
              'vinyl-hero': (1400, 1750), 'vinyl-wall': (1400, 1750), 'salmon': (900, 674), 'fig': (900, 674), 'onigiri': (900, 674), 'soba': (900, 674),
-             'yogurt': (900, 674), 'set-salmon': (854, 1066), 'set-fig': (854, 1066)}
-ATC_OPEN, ATC_CLOSE = '09:00', '18:00'
+             'yogurt': (900, 674), 'set-salmon': (854, 1066), 'set-fig': (854, 1066), 'lunch-chicken': (854, 1068), 'lunch-sukiyaki': (854, 1068)}
+ATC_OPEN, ATC_CLOSE = '09:00', '17:30'
 ATC_GEO = (25.046198, 121.51342)
 # 早午餐套餐（照片, 價格, 名稱 zh/en/ja, 內容 zh/en/ja）
 ATC_SETS = [
@@ -285,9 +318,20 @@ ATC_ALC = [
     ('toast', 300, ('奶油松露野菇炒蛋開放式三明治', 'Truffle Mushroom & Egg Open Sandwich', 'トリュフバターきのこ玉子のオープンサンド')),
     # 柚子胡椒雞腿貝果已下架，單點卡片拿掉
 ]
+# 商業午餐（12/20 起取代品牌站「早午餐」區塊；照片＝POS 品項照，價格＝POS 商業午餐版，11:00–13:00 以外為單點價）
+ATC_LUNCH = [
+    ('lunch-chicken', 320, 340, ('日式醬燒雞腿排定食', 'Japanese Teriyaki Chicken Thigh Set', '和風照り焼きチキン定食'),
+     ('甜口雞腿排醃製入味、烘烤脆皮，附白飯、味噌湯與日式小菜。',
+      'Sweet teriyaki chicken thigh, marinated and roasted until crisp; with rice, miso soup and a Japanese side.',
+      '甘口の鶏ももステーキを下味をつけてカリッと焼き上げ、ご飯・味噌汁・小鉢付き。')),
+    ('lunch-sukiyaki', 240, 260, ('壽喜燒洋蔥豬肉片定食', 'Sukiyaki Pork with Onions Set', 'すき焼き風 豚肉と玉ねぎ定食'),
+     ('壽喜燒風味洋蔥豬肉片，附白飯、沙拉、日式小菜與味噌湯。',
+      'Sukiyaki-style pork slices with onions; with rice, salad, a Japanese side and miso soup.',
+      'すき焼き風の豚肉と玉ねぎ。ご飯・サラダ・小鉢・味噌汁付き。')),
+]
 # 咖啡（價格, 名稱, 一句話）
 ATC_COFFEE = [
-    (150, ('美式咖啡', 'Americano', 'アメリカーノ'), ('濃縮加水，乾淨俐落。套餐內含。', 'Espresso and water, clean finish. Included in every set.', 'エスプレッソと水、すっきり。セットに含まれます。')),
+    (160, ('美式咖啡', 'Americano', 'アメリカーノ'), ('濃縮加水，乾淨俐落。套餐內含。', 'Espresso and water, clean finish. Included in every set.', 'エスプレッソと水、すっきり。セットに含まれます。')),
     (180, ('拿鐵咖啡', 'Latte', 'カフェラテ'), ('濃縮、牛奶、奶泡。套餐換拿鐵 +30。', 'Espresso, milk, foam. +30 in a set.', 'エスプレッソ、ミルク、フォーム。セットでは +30。')),
     (190, ('黑糖拿鐵', 'Brown Sugar Latte', '黒糖ラテ'), ('黑糖焦香配濃縮與鮮奶。', 'Caramelized brown sugar with espresso and milk.', '黒糖の香ばしさにエスプレッソとミルク。')),
     (180, ('西西里咖啡', 'Sicilian Coffee', 'シチリアコーヒー'), ('濃縮、檸檬、氣泡水，酸甜清爽。', 'Espresso, lemon and sparkling water; bright and tart.', 'エスプレッソ、レモン、炭酸水。甘酸っぱく爽やか。')),
@@ -366,22 +410,22 @@ def page_cafe():
     s = 'at-cafe'
     reserve = book_url(s) + '#table'
     book = t('訂位', 'Book a table', '予約する')
-    desc = t(f'在咖啡（at cafe）是台北車站旁的早午餐與咖啡店：早午餐套餐 NT$200–400、美式 NT$150、拿鐵 NT$180。每日 {ATC_OPEN}–{ATC_CLOSE}（餐點最後點餐 17:00、飲品最後點餐 17:30），重慶南路一段 11 號、站前地下街 Z10 出口斜對面。平日內用低消一杯飲料；可外帶。',
-             f'at cafe is a brunch and coffee spot by Taipei Main Station: brunch sets NT$200–400, Americano NT$150, latte NT$180. Open daily {ATC_OPEN}–{ATC_CLOSE} (food last order 17:00, drinks 17:30) at No. 11, Sec. 1, Chongqing S. Rd, across from Exit Z10. Dine-in: one drink per person on weekdays. Takeaway available.',
-             f'在咖啡（at cafe）は台北駅そばのブランチとコーヒーの店。ブランチセット NT$200–400、アメリカーノ NT$150、カフェラテ NT$180。毎日 {ATC_OPEN}–{ATC_CLOSE}（フードのラストオーダー17:00、ドリンク17:30）、重慶南路一段11号・駅前地下街 Z10 出口の斜め向かい。店内利用は平日お一人様1ドリンク。テイクアウト可。')
+    desc = t(f'在咖啡（at cafe）是台北車站旁的早午餐與咖啡店：早午餐套餐 NT$200–400、美式 NT$160、拿鐵 NT$180。每日 {ATC_OPEN}–{ATC_CLOSE}（餐點最後點餐 17:00、飲品最後點餐 17:30），重慶南路一段 11 號、站前地下街 Z10 出口斜對面。平日內用低消一杯飲料；可外帶。',
+             f'at cafe is a laptop-friendly brunch café by Taipei Main Station with Wi-Fi, power outlets and no weekday time limit. Prices include brunch sets NT$200–400, Americano NT$160, latte NT$180. Open daily {ATC_OPEN}–{ATC_CLOSE} (food last order 17:00, drinks 17:30) at No. 11, Sec. 1, Chongqing S. Rd, across from Exit Z10. Dine-in: one drink per person on weekdays. Takeaway available.',
+             f'在咖啡（at cafe）は台北駅そばのブランチとコーヒーの店。ブランチセット NT$200–400、アメリカーノ NT$160、カフェラテ NT$180。毎日 {ATC_OPEN}–{ATC_CLOSE}（フードのラストオーダー17:00、ドリンク17:30）、重慶南路一段11号・駅前地下街 Z10 出口の斜め向かい。店内利用は平日お一人様1ドリンク。テイクアウト可。')
     faqs = atc_faq_items()
-    out = head(s, t('在咖啡 at cafe｜台北車站早午餐與咖啡・Z10 出口斜對面',
-                    'at cafe | Brunch & coffee by Taipei Main Station (Exit Z10)',
-                    '在咖啡 at cafe｜台北駅のブランチとコーヒー・Z10 出口の斜め向かい'), desc, ld_override=atc_jsonld(faqs, desc))
-    out += header(s, [(t('早午餐', 'Brunch', 'ブランチ'), '#brunch'), (t('咖啡', 'Coffee', 'コーヒー'), '#coffee'), (t('空間', 'The room', '店内'), '#room'),
+    out = head(s, t('在咖啡 at cafe｜台北車站 Z10 早午餐、插座與 Wi-Fi・平日不限時',
+                    'at cafe 在咖啡 | Laptop-friendly brunch café near Taipei Main Station, Exit Z10',
+                    '在咖啡 at cafe｜台北駅Z10の電源カフェ・ブランチとWi-Fi・平日時間制限なし'), desc, ld_override=atc_jsonld(faqs, desc))
+    out += header(s, [(t('商業午餐', 'Lunch', 'ランチ'), '#brunch'), (t('咖啡', 'Coffee', 'コーヒー'), '#coffee'), (t('空間', 'The room', '店内'), '#room'),
                       (t('菜單', 'Menu', 'メニュー'), '#menu'), (t('怎麼來', 'Visit', 'アクセス'), '#visit'), (book, reserve)])
 
-    lede = t('早上九點開門。<span class="nb">一份早午餐、一杯咖啡，</span><span class="nb">坐下來慢慢吃，或拿了就走。</span>',
-             'Open at nine. A plate of brunch and a cup of coffee: sit down and take your time, or grab it and go.',
-             '朝9時オープン。ブランチとコーヒーを一杯。ゆっくり座っても、持ち帰っても。')
+    lede = t('台北車站 Z10 出口斜對面，進門就能吃早午餐。帶筆電來有 Wi-Fi 和插座，平日每人一杯飲料，不限時。',
+             'Across from Exit Z10. Bring your laptop for brunch, Wi-Fi and power outlets. On weekdays, order one drink per person and stay until closing.',
+             '台北駅Z10出口の斜め向かい。電源とWi-Fiがあり、パソコンも使えます。平日はお一人様ドリンク1杯で時間制限なし。')
     hero_facts = [(f'{ATC_OPEN}–{ATC_CLOSE}', t('每日・餐點最後點餐 17:00／飲品 17:30', 'Daily · food last order 17:00 / drinks 17:30', '毎日・フードLO 17:00／ドリンク17:30')),
                   ('NT$200+', t('早午餐套餐含飲品', 'Brunch set with a drink', 'ドリンク付きブランチセット')),
-                  ('NT$150', t('美式咖啡', 'Americano', 'アメリカーノ'))]
+                  ('NT$160', t('美式咖啡', 'Americano', 'アメリカーノ'))]
     hf = ''.join(f'<li><b>{e(k)}</b><span>{e(v)}</span></li>' for k, v in hero_facts)
     # 首圖：店內黑膠唱片牆（使用者 12/5 提供 IMG_3166；新檔名避開快取）
     # 桌機首圖：店內黑膠唱片牆實拍 IMG_0918（含復古電視），4:5 只裁底部；業主 12/11 指定改回黑膠牆。手機版不顯示首圖。
@@ -393,7 +437,7 @@ def page_cafe():
     <h1>在咖啡 <span class="en" lang="en">at cafe</span></h1></div>
     <p class="atc-hero__lede">{lede}</p>
     <ul class="atc-hero__facts">{hf}</ul>
-    <div class="atc-hero__actions"><a class="bs-btn" href="#brunch">{t('看早午餐', 'See brunch', 'ブランチを見る')}</a><a class="bs-btn bs-btn--line" href="{reserve}">{book}</a></div>
+    <div class="atc-hero__actions"><a class="bs-btn" href="#brunch">{t('看商業午餐', 'See lunch', 'ランチを見る')}</a><a class="bs-btn bs-btn--line" href="{reserve}">{book}</a></div>
   </div>
   <div class="atc-hero__media">
     <figure class="atc-hero__main"><picture>{atc_img('vinyl-wall', brunch_alt, '(max-width: 760px) 100vw, 50vw', eager=True)}</picture></figure>
@@ -405,7 +449,7 @@ def page_cafe():
     facts_rows = [
         (t('地址', 'Address', '住所'), t('台北市中正區重慶南路一段 11 號（台北車站站前地下街 Z10 出口斜對面）', 'No. 11, Sec. 1, Chongqing S. Rd., Zhongzheng Dist., Taipei (across from Exit Z10, Taipei Main Station underground mall)', '台北市中正区重慶南路一段11号（台北駅地下街 Z10 出口の斜め向かい）')),
         (t('營業時間', 'Hours', '営業時間'), t(f'每日 {ATC_OPEN}–{ATC_CLOSE}，餐點最後點餐 17:00、飲品 17:30', f'Daily {ATC_OPEN}–{ATC_CLOSE}; food last order 17:00, drinks 17:30', f'毎日 {ATC_OPEN}–{ATC_CLOSE}、フードLO 17:00・ドリンク 17:30')),
-        (t('價位', 'Prices', '価格帯'), t('早午餐套餐 NT$200–400（含飲品）・咖啡 NT$150–190・單點 NT$80–320', 'Brunch sets NT$200–400 incl. drink · coffee NT$150–190 · à la carte NT$80–320', 'ブランチセット NT$200–400（ドリンク付き）・コーヒー NT$150–190・単品 NT$80–320')),
+        (t('價位', 'Prices', '価格帯'), t('早午餐套餐 NT$200–400（含飲品）・咖啡 NT$160–190・單點 NT$80–320', 'Brunch sets NT$200–400 incl. drink · coffee NT$160–190 · à la carte NT$80–320', 'ブランチセット NT$200–400（ドリンク付き）・コーヒー NT$160–190・単品 NT$80–320')),
         (t('內用', 'Dine-in', '店内利用'), t('平日低消每人一杯飲料，週六日每人低消 NT$300；平日不限時，假日客滿時內用限時 2 小時；內用另加 10% 服務費，外帶不收', 'One drink each on weekdays, NT$300 minimum each on weekends; no time limit on weekdays; on weekends, dine-in is limited to 2 hours when the café is full; plus a 10% service charge for dine-in, none for takeaway', '平日はお一人様1ドリンク、土日はお一人様 NT$300 から。平日は時間制限なし、土日は満席時、店内利用は2時間です。店内飲食は10%のサービス料（お持ち帰りは除く）')),
         (t('外帶', 'Takeaway', 'テイクアウト'), t('飲品與餐點都可外帶（外帶窗口）', 'Drinks and food to go from the takeaway window', 'ドリンク・料理ともにテイクアウト窓口で')),
     ]
@@ -419,25 +463,23 @@ def page_cafe():
 </div></section>
 '''
 
-    # —— 早午餐：三個套餐卡＋單點 ——
+    # —— 商業午餐（12/20 起取代原「早午餐」區塊；錨點沿用 #brunch，舊連結不壞） ——
     set_sizes = '(max-width: 640px) 82vw, (max-width: 1100px) 50vw, 25vw'
     cards = ''.join(
         f'<article class="atc-set"><figure>{atc_img(img, t(*name), set_sizes)}<span class="atc-set__tag" aria-hidden="true">NT${price}</span></figure>'
         f'<div class="atc-set__body"><h3>{e(t(*name))}</h3><p class="atc-set__price">NT${price}</p><p>{e(t(*body))}</p></div></article>'
-        for img, price, name, body in ATC_SETS)
-    alc = ''.join(
-        f'<li><figure>{atc_img(img, t(*name), "(max-width: 640px) 64vw, (max-width: 900px) 50vw, 25vw")}</figure><b>{e(t(*name))}</b><span>NT${price}</span></li>'
-        for img, price, name in ATC_ALC)
-    brunch_lede = t('平日早上，一份貝果套餐配美式剛好；週末就留給慢享早午餐。每個套餐都含一杯飲品。',
-                    'On weekdays a bagel set and an Americano are just right; keep the weekend for the Slow Brunch Set. Every set comes with a drink.',
-                    '平日の朝はベーグルセットとアメリカーノ、週末はスローブランチを。どのセットもドリンク付きです。')
-    drink_note = t('套餐飲品：美式、柚子／莓果／鳳梨氣泡，或換拿鐵（+30）。', 'Set drinks: Americano or yuzu / berry / pineapple sparkling; latte +30.', 'セットのドリンク：アメリカーノ、柚子／ベリー／パイナップルのスパークリング、ラテは +30。')
+        for img, price, _solo, name, body in ATC_LUNCH)
+    lunch_lede = t('每天 11:00–13:00 供應商業午餐，兩款日式定食都附白飯、味噌湯與小菜；白飯可加購。',
+                   'Business lunch is served daily 11:00–13:00. Both Japanese set meals come with rice, miso soup and a side; extra rice available.',
+                   '毎日 11:00–13:00 はビジネスランチ。和風定食2種はご飯・味噌汁・小鉢付き、ご飯の追加もできます。')
+    solo = '、'.join(f'{t(*name)} NT${sp}' for _img, _p, sp, name, _b in ATC_LUNCH)
+    solo_en = ', '.join(f'{name[1]} NT${sp}' for _img, _p, sp, name, _b in ATC_LUNCH)
+    solo_ja = '、'.join(f'{name[2]} NT${sp}' for _img, _p, sp, name, _b in ATC_LUNCH)
+    lunch_note = t(f'商業午餐時段以外為單點價：{solo}。', f'Outside lunch hours: {solo_en}.', f'ランチタイム以外の単品価格：{solo_ja}。')
     out += f'''<section class="bs-alt atc-brunch" id="brunch" aria-labelledby="brunch-h"><div class="wrap">
-  <div class="atc-brunch__head">{sec_h2('brunch-h', '早午餐', 'Brunch', 'ブランチ')}<p>{e(brunch_lede)}</p></div>
+  <div class="atc-brunch__head">{sec_h2('brunch-h', '商業午餐', 'Business Lunch', 'ビジネスランチ')}<p>{e(lunch_lede)}</p></div>
   <div class="atc-sets">{cards}</div>
-  <p class="atc-note">{e(drink_note)}</p>
-  <h3 class="atc-sub">{t('單點', 'À la carte', '単品')}</h3>
-  <ul class="atc-alc">{alc}</ul>
+  <p class="atc-note">{e(lunch_note)}</p>
   <p class="atc-note">{t('價格含稅，以下方菜單與現場為準；照片為實拍，擺盤以現場為準。', 'Prices include tax; the menu below and in store prevail. Real photos; plating may vary.', '税込。下のメニューと店頭が最新です。写真は実物、盛り付けは異なる場合があります。')}</p>
 </div></section>
 '''
@@ -455,7 +497,7 @@ def page_cafe():
     {sec_h2('coffee-h', '咖啡', 'Coffee', 'コーヒー')}
     <p class="atc-coffee__lede">{e(coffee_lede)}</p>
     <ul class="atc-coffee__list">{rows}</ul>
-    <p class="atc-note">{t('不喝咖啡：宇治抹茶牛乳 NT$220、紅烏龍牛乳 NT$250、氣泡飲 NT$160。', 'Not coffee: Uji matcha milk NT$220, red oolong milk NT$250, sparkling drinks NT$160.', 'コーヒー以外：宇治抹茶ミルク NT$220、紅烏龍ミルク NT$250、スパークリング NT$160。')}</p>
+    <p class="atc-note">{t('不喝咖啡：宇治抹茶牛乳 NT$220、紅烏龍牛乳 NT$250、氣泡飲 NT$170。', 'Not coffee: Uji matcha milk NT$220, red oolong milk NT$250, sparkling drinks NT$170.', 'コーヒー以外：宇治抹茶ミルク NT$220、紅烏龍ミルク NT$250、スパークリング NT$170。')}</p>
   </div>
 </div></section>
 '''
@@ -464,7 +506,7 @@ def page_cafe():
     day = [('09:00', t('第一杯拿鐵。趕車的人從外帶窗口拿了就走。', 'The first latte. Commuters grab it from the takeaway window and go.', '最初のラテ。急ぐ人はテイクアウト窓口で受け取って、そのまま駅へ。')),
            ('10:30', t('週末的早午餐時間。燻鮭魚開放式三明治和一杯美式。', 'Weekend brunch time: a smoked salmon open sandwich and an Americano.', '週末のブランチタイム。スモークサーモンのオープンサンドとアメリカーノ。')),
            ('13:00', t('有人打開筆電，點了一份飯糰套餐，說只待一下。', 'Someone opens a laptop, orders an onigiri set and says it’s just for a bit.', 'ノートパソコンを開いた人が、おにぎりセットを注文。「少しだけ」と言って。')),
-           ('17:30', t('飲品最後點餐。18:00 打烊。', 'Drinks last order. We close at 18:00.', 'ドリンクのラストオーダー。18:00閉店。'))]
+           ('17:30', t('飲品最後點餐。17:30 打烊。', 'Drinks last order. We close at 17:30.', 'ドリンクのラストオーダー。17:30閉店。'))]
     steps = ''.join(f'<li><time>{h}</time><p>{e(x)}</p></li>' for h, x in day)
     out += f'''<section class="bs-alt atc-day" id="day" aria-labelledby="day-h"><div class="wrap">
   {sec_h2('day-h', '在咖啡的一天', 'A day here', '在咖啡の一日')}
@@ -509,9 +551,9 @@ def page_cafe():
     out += visit([(t('營業時間', 'Hours', '営業時間'), t(f'每日 {ATC_OPEN}–{ATC_CLOSE}', f'Daily {ATC_OPEN}–{ATC_CLOSE}', f'毎日 {ATC_OPEN}–{ATC_CLOSE}')),
                   (t('最後點餐', 'Last orders', 'ラストオーダー'), t('餐點 17:00／飲品 17:30', 'Food 17:00 / drinks 17:30', 'フード17:00／ドリンク17:30'))], s)
     out += '</main>\n'
-    out += footer_html(s, [(t('早午餐', 'Brunch', 'ブランチ'), '#brunch'), (book, reserve)])
+    out += footer_html(s, [(t('商業午餐', 'Lunch', 'ランチ'), '#brunch'), (book, reserve)])
     # 捲動淡入：IntersectionObserver（不用 scroll 事件）；未支援或減少動態時直接顯示
-    out = out.replace('</body>', '''<script>(function(){var d=document.createElement("dialog"),lang=document.documentElement.lang,close=lang==="ja"?"閉じる":lang==="en"?"Close":"關閉",caption=lang==="ja"?"写真を閉じる":lang==="en"?"Close photo":"關閉照片",last;d.className="atc-lightbox";d.innerHTML='<figure class="atc-lightbox__frame"><img alt=""><button class="atc-lightbox__close" type="button" aria-label="'+close+'">×</button><figcaption class="atc-lightbox__caption"></figcaption></figure>';var img=d.querySelector("img"),cap=d.querySelector("figcaption");document.body.appendChild(d);function open(el){last=el;var pic=el.parentNode.tagName==="PICTURE"&&el.parentNode.querySelector("source"),ss=pic&&matchMedia(pic.media).matches?pic.getAttribute("srcset"):el.getAttribute("srcset");var sources=(ss||"").split(",");img.src=sources.length?sources[sources.length-1].trim().split(/\\s+/)[0]:(el.currentSrc||el.src);img.alt=el.alt;cap.textContent=el.alt;d.showModal()}function closeDialog(){d.close();if(last)last.focus()}document.addEventListener("click",function(e){var el=e.target.closest("img[data-atc-photo]");if(el)open(el)});document.addEventListener("keydown",function(e){var el=e.target.closest("img[data-atc-photo]");if(el&&(e.key==="Enter"||e.key===" ")){e.preventDefault();open(el)}});d.querySelector("button").addEventListener("click",closeDialog);d.addEventListener("click",function(e){if(e.target===d)closeDialog()});d.addEventListener("close",function(){if(last)last.focus()})})()</script>
+    out = out.replace('</body>', '''<script>(function(){var d=document.createElement("dialog"),lang=document.documentElement.lang,close=lang==="ko"?"닫기":lang==="ja"?"閉じる":lang==="en"?"Close":"關閉",caption=lang==="ko"?"사진 닫기":lang==="ja"?"写真を閉じる":lang==="en"?"Close photo":"關閉照片",last;d.className="atc-lightbox";d.innerHTML='<figure class="atc-lightbox__frame"><img alt=""><button class="atc-lightbox__close" type="button" aria-label="'+close+'">×</button><figcaption class="atc-lightbox__caption"></figcaption></figure>';var img=d.querySelector("img"),cap=d.querySelector("figcaption");document.body.appendChild(d);function open(el){last=el;var pic=el.parentNode.tagName==="PICTURE"&&el.parentNode.querySelector("source"),ss=pic&&matchMedia(pic.media).matches?pic.getAttribute("srcset"):el.getAttribute("srcset");var sources=(ss||"").split(",");img.src=sources.length?sources[sources.length-1].trim().split(/\\s+/)[0]:(el.currentSrc||el.src);img.alt=el.alt;cap.textContent=el.alt;d.showModal()}function closeDialog(){d.close();if(last)last.focus()}document.addEventListener("click",function(e){var el=e.target.closest("img[data-atc-photo]");if(el)open(el)});document.addEventListener("keydown",function(e){var el=e.target.closest("img[data-atc-photo]");if(el&&(e.key==="Enter"||e.key===" ")){e.preventDefault();open(el)}});d.querySelector("button").addEventListener("click",closeDialog);d.addEventListener("click",function(e){if(e.target===d)closeDialog()});d.addEventListener("close",function(){if(last)last.focus()})})()</script>
 <script>(function(){var r=document.querySelectorAll(".reveal");if(!("IntersectionObserver" in window)||matchMedia("(prefers-reduced-motion: reduce)").matches){r.forEach(function(x){x.classList.add("is-in")});return}var o=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add("is-in");o.unobserve(x.target)}})},{rootMargin:"0px 0px -8% 0px",threshold:.12});r.forEach(function(x){o.observe(x)})})()</script>
 </body>''')
     return out
@@ -588,7 +630,7 @@ def page_3am():
       <p class="bs-hero__lede">{t('車站旁的日式餐酒館。晚餐、宵夜，或是下班後想好好吃一頓飯，都歡迎您來。我們以<span class="tam-keep">日式料理</span>為主，也備有清酒與梅酒，每天營業到凌晨三點。', 'A Japanese bistro by the station. Whether it is dinner, a late-night bite or a proper meal after work, you are welcome here. We serve Japanese-style dishes with sake and umeshu, open every day until 3 a.m.', '駅そばの和のビストロ。夕食にも夜食にも、仕事帰りにしっかり食べたい夜にも、どうぞお越しください。和の料理を中心に、日本酒や梅酒もご用意しています。毎日深夜3時まで営業しています。')}</p>
       <div class="bs-hero__actions"><a class="bs-btn cis-cta" href="{reserve}">{t('線上訂位', 'Book a table', 'オンライン予約')}</a><a class="bs-text-link" href="#menu">{t('看菜單與價格', 'See menu and prices', 'メニューと価格を見る')}</a></div>
     </div>
-    <p class="bs-hero__meta"><b>18:00–03:00</b><span>{t('每天 · 台北車站 Z10 出口斜對面', 'Daily · across from Exit Z10', '毎日 · Z10出口の斜め向かい')}</span></p>
+    <p class="bs-hero__meta"><b>18:00–03:00</b><span>{t('每天 · Z10 斜對面 · 餐點至 02:00，飲品至 02:30', 'Daily · Exit Z10 · Food until 02:00, drinks until 02:30', '毎日 · Z10出口 · 料理は翌2時、ドリンクは2時半まで')}</span></p>
   </div>
 </section>
 
@@ -648,7 +690,9 @@ def page_3am():
           (t('最後點餐', 'Last orders', 'ラストオーダー'), t('餐點 02:00、飲品 02:30', 'Food 02:00, drinks 02:30', 'お料理 02:00、お飲み物 02:30')),
           (t('酒類', 'Alcohol', 'アルコール'), t('未滿十八歲請勿飲酒；飲酒後請勿開車', 'Please no alcohol under 18, and no driving after drinking', '18 歳未満の方の飲酒、飲酒後の運転はご遠慮ください')),
           (t('結帳', 'Payment', 'お会計'), t('用餐後，請到櫃檯結帳', 'Please pay at the counter after your meal', 'お食事の後、カウンターでお会計をお願いします'))])}
-  {faq([(t('需要會員嗎？', 'Do I need a membership?', '会員でないと入れませんか？'),
+  {faq([(t('台北車站附近午夜後還能吃日式料理嗎？', 'Where can I eat after midnight near Taipei Main Station?', '台北駅の近くで深夜0時を過ぎても和食を注文できますか？'),
+         t('可以。從 Z10 出口斜對面進門就是三點水。每天 18:00 開門，餐點最後點餐 02:00，飲品 02:30，凌晨 03:00 打烊。', '3AM serves Japanese food across from Exit Z10. We open daily at 6 pm. Last orders are 2 am for food and 2:30 am for drinks. We close at 3 am.', 'はい。Z10出口の斜め向かいにある三點水は毎日18時に開店。料理は翌2時、ドリンクは2時半がラストオーダーで、3時に閉店します。')),
+        (t('需要會員嗎？', 'Do I need a membership?', '会員でないと入れませんか？'),
          t('不需要。任何人都可以直接來用餐。', 'No. Everyone is welcome to come in and dine.', 'いいえ。どなたでもそのままご来店いただけます。')),
         (t('一個人可以來嗎？', 'Can I come alone?', 'ひとりでも大丈夫ですか？'),
          t('當然可以。店內有小桌，一個人也能安心用餐。', 'Of course. We have small tables where you can dine comfortably on your own.', 'もちろんです。小さなテーブルがありますので、おひとりでもゆっくりお食事いただけます。')),
@@ -674,7 +718,7 @@ def page_3am():
 
 
 # ---------------------------------------------------------------- 等等空間
-# 包場場地費：KK 2026-11-04 核准 11/01 分區版（1 時段＝2 小時；包場享在咖啡／三點水餐飲 9\u00a0折，不與會員折扣併用）。
+# 包場場地費：KK 2026-11-04 核准 11/01 分區版（1 時段＝3 小時，Sam 12/21 由 2 小時改；包場享在咖啡／三點水餐飲 9\u00a0折，不與會員折扣併用）。
 # 人數只寫有桌椅人數（上限以消防與使用執照核定為準）；換場費、清潔費、取消規則待核准，不寫。
 SQ_ZONES = [
     ('A', ('靠窗、大投影幕', 'Window side, large screen', '窓際・大型スクリーン'), '10–15', 'NT$1,800'),
@@ -691,11 +735,11 @@ def sq_rates():
     rows = ''.join(f'<tr><th scope="row">{z}</th><td>{e(t(*d))}</td><td>{n}{per}</td><td>{p}</td></tr>' for z, d, n, p in SQ_ZONES)
     rows += ''.join(f'<tr><th scope="row">{z}</th><td>{t("組合", "Combined", "組合せ")}</td><td>{n}{per}</td><td>{p}</td></tr>' for z, n, p in SQ_COMBOS)
     rows += f'<tr><th scope="row">{t("全區", "Whole space", "全体")}</th><td>{t("A–E 與電話亭", "A–E and phone booth", "A–E と電話ブース")}</td><td>44–59{per}</td><td>NT$6,400</td></tr>'
-    notes = [t('價格以每時段（2 小時）計，含投影或螢幕、Wi-Fi 與自助吧基本飲品；不因人數加價。', 'Prices are per two-hour slot and include the screen, Wi-Fi and basic drinks from the self-serve bar; no per-person charge.', '料金は1枠（2時間）ごと。スクリーン、Wi-Fi、セルフサービスバーの基本ドリンク込み。人数による追加料金はありません。'),
+    notes = [t('價格以每時段（3 小時，含場地佈置與復原）計，含投影或螢幕、Wi-Fi 與自助吧基本飲品；不因人數加價。', 'Prices are per three-hour slot (including setup and restoration) and include the screen, Wi-Fi and basic drinks from the self-serve bar; no per-person charge.', '料金は1枠（3時間、会場設営・原状回復を含む）ごと。スクリーン、Wi-Fi、セルフサービスバーの基本ドリンク込み。人数による追加料金はありません。'),
              t('加購 buffet 或套餐（全體人數）即免場地費；自帶外食酌收清潔費每人 NT$100。', 'Add a buffet or set meal for the whole group and the venue fee is waived; bringing outside food adds a NT$100 per person cleaning fee.', 'ビュッフェかセットメニューを全員分追加すると会場費は無料。飲食の持ち込みは清掃費 1名 NT$100。'),
              t('平日 09:00–18:00 只開放單區與 A+B；三區以上與全區限平日 18:00 後與假日。', 'Weekdays 09:00–18:00: single areas and A+B only. Three or more areas, or the whole space, on weekday evenings after 18:00 and weekends.', '平日 09:00–18:00 は単独エリアと A+B のみ。3エリア以上・全体は平日18:00以降と休日。'),
              t('人數為有桌椅的人數，實際上限以場地核定為準。', 'Capacities are seated with tables; the actual limit follows the approved occupancy.', '人数はテーブル・椅子ありの目安。上限は認可された収容人数に従います。')]
-    return (f'<table class="sq-rates"><caption>{t("包場場地費（每時段 2 小時）", "Venue hire fees (per two-hour slot)", "貸切料金（1枠2時間）")}</caption>'
+    return (f'<table class="sq-rates"><caption>{t("包場場地費（每時段 3 小時，含場地佈置與復原）", "Venue hire fees (per three-hour slot, including setup and restoration)", "貸切料金（1枠3時間、会場設営・原状回復を含む）")}</caption>'
             f'<thead><tr><th scope="col">{t("區域", "Area", "エリア")}</th><th scope="col">{t("特色", "Features", "特徴")}</th><th scope="col">{t("人數", "Seats", "人数")}</th><th scope="col">{t("場地費", "Fee", "料金")}</th></tr></thead>'
             f'<tbody>{rows}</tbody></table><ul class="sq-rates__notes">' + ''.join(f'<li>{e(x)}</li>' for x in notes) + '</ul>')
 
@@ -769,7 +813,7 @@ def sq_membership():
 
 def sq_venue():
     """首頁包場區塊：只放摘要，完整介紹與預約在 /venue（KK 11/29）。"""
-    pts = [t('A–E 五個區域，可單區或組合包場；每時段 2 小時。', 'Five areas, A–E, hired alone or combined; each slot is two hours.', 'A〜Eの5エリア。単独でも組み合わせでも貸切可、1枠2時間。'),
+    pts = [t('A–E 五個區域，可單區或組合包場；每時段 3 小時，含場地佈置與復原。', 'Five areas, A–E, hired alone or combined; each slot is three hours, including setup and restoration.', 'A〜Eの5エリア。単独でも組み合わせでも貸切可、1枠3時間（会場設営・原状回復を含む）。'),
            t('線上查空檔，選人數、區域與需要的設備。', 'Check availability online and choose your group size, area and equipment.', 'オンラインで空きを確認し、人数・エリア・機材を選べます。'),
            t('加購 buffet 或套餐即免場地費。', 'Add a buffet or set meal and the venue fee is waived.', 'ビュッフェかセットメニューを追加すると会場費は無料。')]
     body=sq_lead('venue', 'Venue hire & events',t('把一段時間，\n留給一群人。','Give a stretch of time\nto a group.','ある時間を、\n一つの集まりへ。'),t('講座、工作坊、團隊討論或社群聚會，可依區域或整體空間包場。未租用區域仍保留給方案使用者。','For talks, workshops, team sessions or community gatherings, hire an area or the whole space. Areas not hired remain open to plan holders.','講座、ワークショップ、チームの話し合い、コミュニティの集まりに。エリア単位でも全体でも貸切できます。'),False)+f'<section class="sq-venueintro"><img src="/brand-sites/assets/stay/loft.webp" alt="" width="1594" height="987" loading="lazy"><div><ul class="sq-venuepts">{"".join(f"<li>{e(x)}</li>" for x in pts)}</ul><div class="sq-btns"><a class="sq-btn" href="{sq_path("venue")}">{e(t("查看區域並預約","See areas and book","エリアを見て予約"))}</a></div></div></section>'
@@ -823,7 +867,7 @@ def sq_combos():
              t('全體人數加購 buffet 或套餐，場地費全免；自帶外食收清潔費每人 NT$100。', 'Order a buffet or set meal for the whole group and the venue fee is waived. Bringing your own food adds NT$100 per person for cleaning.', '全員分のビュッフェかセットで会場費は無料。持ち込みは清掃費 1名 NT$100。')),
             (t('平日白天的組合限制', 'Weekday daytime limits', '平日日中の制限'),
              t('平日 09:00–18:00 只開放單區與 A+B；三區以上與整體空間限平日 18:00 後與假日。', 'Weekdays 09:00–18:00: single zones and A+B only. Three or more zones, or the whole space, are available after 18:00 and on weekends.', '平日 09:00–18:00 は単独エリアと A+B のみ。3エリア以上・全体は平日18:00以降と休日。')),
-            (t('每時段 2 小時', 'Two-hour slots', '1枠2時間'),
+            (t('每時段 3 小時（含場地佈置與復原）', 'Three-hour slots (including setup and restoration)', '1枠3時間（会場設営・原状回復を含む）'),
              t('含螢幕、Wi-Fi 與自助吧基本飲品，不因人數加價。人數為有桌椅人數，上限以場地核定為準。', 'Includes screens, Wi-Fi and basic drinks from the self-serve bar; no per-person charge. Capacities are seated; the approved occupancy applies.', 'スクリーン、Wi-Fi、セルフバーの基本ドリンク込み。人数による追加料金なし。人数は着席の目安です。'))]
     tip = ''.join(f'<li><b>{e(h)}</b><p>{e(x)}</p></li>' for h, x in tips)
     return (f'<div class="sq-combos"><h3>{e(t("組合包場", "Combined zones", "組み合わせ貸切"))}</h3><ul class="sq-combos__list">{rows}</ul></div>'
@@ -1466,7 +1510,7 @@ def page_booking(slug):
     else:  # stay-square
         venue_url = ('' if L == 'zh' else '/' + L) + '/venue'
         opts = [('#plan', t('方案', 'Plans', 'プラン'), t('單日或進駐，線上先付。', 'A day pass or the resident plan, paid online.', '1日利用かレジデント、オンラインで先払い。'), t('4 小時 NT$200 起', 'From NT$200 for 4 hours', '4時間 NT$200〜')),
-                ('#venue', t('包場與會議室', 'Venue hire & meeting room', '貸切・会議室'), t('A–E 區線上查空檔、加購餐飲、線上付款。', 'Check A–E availability, add food and pay online.', 'A〜Eエリアの空き確認、飲食追加、オンライン決済。'), t('每時段 2 小時 NT$600 起', 'From NT$600 per 2-hour slot', '1枠2時間 NT$600〜'))]
+                ('#venue', t('包場與會議室', 'Venue hire & meeting room', '貸切・会議室'), t('A–E 區線上查空檔、加購餐飲、線上付款。', 'Check A–E availability, add food and pay online.', 'A〜Eエリアの空き確認、飲食追加、オンライン決済。'), t('每時段 3 小時（含場地佈置與復原）NT$600 起', 'From NT$600 per 3-hour slot (including setup and restoration)', '1枠3時間（会場設営・原状回復を含む）NT$600〜'))]
         plans = sq_buy([('day_4h', t('單日 4 小時', 'Day pass · 4 hours', '1日 4時間'), 200), ('day_12h', t('單日 12 小時', 'Day pass · 12 hours', '1日 12時間'), 500),
                         ('resident', t('進駐方案｜年約月繳', 'Resident · monthly billing', 'レジデント｜月払い'), 3000)])
         body = bk_sec(1, 'plan', '方案', 'Plans', 'プラン',
@@ -1507,12 +1551,12 @@ def page_booking(slug):
 GEO = {'@type': 'GeoCoordinates', 'latitude': 25.046198, 'longitude': 121.51342}
 DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 BIZ = {  # schema 類型、營業時間（opens, closes；closes 小於 opens 表示跨夜）、og 圖
-    'at-cafe': (['CafeOrCoffeeShop'], ('09:00', '18:00'), 'brand-sites/assets/atcafe/latte-1080.webp'),
+    'at-cafe': (['CafeOrCoffeeShop'], ('09:00', '17:30'), 'brand-sites/assets/atcafe/latte-1080.webp'),
     '3am': (['BarOrPub', 'Restaurant'], ('18:00', '03:00'), 'brand-sites/assets/3am/spread-1440.webp'),
     'stay-square': (['LocalBusiness'], None, 'brand-sites/assets/stay-square-avatar.webp'),
     'rest-book': (['BookStore'], ('00:00', '23:59'), 'brand-sites/assets/rest-book-avatar.webp'),
 }
-HOURS_TXT = {'at-cafe': ('每日 09:00–18:00（餐點最後點餐 17:00、飲品最後點餐 17:30）', 'Daily 09:00–18:00 (food last order 17:00, drinks 17:30)'),
+HOURS_TXT = {'at-cafe': ('每日 09:00–17:30（餐點最後點餐 17:00、飲品最後點餐 17:30）', 'Daily 09:00–17:30 (food last order 17:00, drinks 17:30)'),
              '3am': ('每日 18:00–翌日 03:00', 'Daily 18:00–03:00 next day'),
              'stay-square': None,
              'rest-book': ('24 小時', '24 hours')}
@@ -1529,7 +1573,7 @@ def biz_ld(slug, html):
             'name': f"{b['zh']} {b['en']}", 'alternateName': [b['zh'], b['en']], 'url': page_url(b['host'], L),
             'description': desc, 'image': root + img, 'logo': f"{root}brand-sites/assets/{slug}-logo.webp",
             'telephone': TEL_HREF[4:], 'email': EMAIL[slug], 'hasMap': MAP, 'geo': GEO,
-            'address': {'@type': 'PostalAddress', 'streetAddress': {'zh': '重慶南路一段 11 號', 'en': 'No. 11, Sec. 1, Chongqing S. Rd.', 'ja': '重慶南路一段11号'}[L],
+            'address': {'@type': 'PostalAddress', 'streetAddress': {'zh': '重慶南路一段 11 號', 'en': 'No. 11, Sec. 1, Chongqing S. Rd.', 'ja': '重慶南路一段11号', 'ko': '충칭남로 1단 11번지'}[L],
                         'addressLocality': t('中正區', 'Zhongzheng Dist.', '中正区'), 'addressRegion': t('台北市', 'Taipei', '台北市'), 'postalCode': '100', 'addressCountry': 'TW'},
             'inLanguage': HTML_LANG[L],
             'parentOrganization': {'@type': 'Organization', '@id': WWW + '/#org', 'name': PARENT[L], 'url': WWW + '/'}}
@@ -1580,6 +1624,9 @@ def llms_txt(slug, pages):
     lines += [f"- 電話 Phone：{TEL_TEXT}｜Email：{EMAIL[slug]}"]
     if b['ig']:
         lines.append(f"- Instagram：https://www.instagram.com/{b['ig']}")
+    if slug == 'stay-square':
+        lines.append('- 轉車空檔可用自由席，6 小時 NT$250、12 小時 NT$400。單次票 08:00 至午夜前首次入場。')
+        lines.append('- Work between trains at Taipei Main Station. Open seat NT$250 for 6 hours or NT$400 for 12 hours. First entry from 08:00 until before midnight. Monthly members have 24-hour access. No lodging.')
     lines.append(f"- 線上預約 Book online：https://{b['host']}/book")
     if slug in HIRE:
         lines.append(f"- 線上付費包場 Private hire：https://{b['host']}/#hire")
@@ -1630,6 +1677,17 @@ def build():
             pages['stay-square'][L].append((page_url(BRANDS['stay-square']['host'], L), page))
             print('wrote', d / f'stay-square-{SUB}.html')
         SUB = ''
+    # Korean is deliberately limited to the cafe; other brands remain unchanged.
+    L, CUR = 'ko', 'at-cafe'
+    d = OUT / 'ko'
+    d.mkdir(parents=True, exist_ok=True)
+    for SUB, fn, filename in (('', page_cafe, 'at-cafe.html'), (BOOK_SUB, lambda: page_booking('at-cafe'), 'at-cafe-book.html')):
+        page = with_seo('at-cafe', fn())
+        (d / filename).write_text(page, encoding='utf-8')
+        print('wrote', d / filename)
+    if KO_MISSING:
+        raise ValueError('Korean translations missing:\n - ' + '\n - '.join(sorted(KO_MISSING)))
+    SUB, L = '', 'zh'
     llms_dir = OUT / 'llms'
     llms_dir.mkdir(exist_ok=True)
     for slug in BRANDS:
