@@ -207,9 +207,9 @@
     <div class="vl-hero__copy">
       <p class="vl-hero__brand">言文字｜台湾タレントハブ</p>
       <h1>生活には、<span class="keep">もう<span class="swash">一ページ</span>を。</span></h1>
-      <p class="vl-hero__lead">一杯のコーヒー、ひとつの出会い、集中する時間。喫茶、深夜食堂、仕事と読書の空間。それぞれが独立して営み、ひとつの街区に集まっています。</p>
+      <p class="vl-hero__lead">台北駅そばの喫茶、深夜食堂、仕事と読書の空間。それぞれが独立して営み、ひとつの街区に集まっています。一杯のコーヒー、ひとつの出会い、集中する時間。</p>
       <div class="vl-hero__actions">
-        <a class="btn btn--solid" href="/ja/reserve" data-cta="home-reserve">予約する<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+        <a class="btn btn--solid" href="/ja/reserve" data-cta="home-reserve">店を選んで予約<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
         <a class="vl-hero__loc" href="/ja/access"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>台北駅 Z10 出口の斜め向かい</a>
       </div>
     </div>
@@ -224,6 +224,27 @@
 </section>
 
 <!--FEATURED_EVENT-->
+<!-- ===== お知らせ／イベント（サーバー側で描画。空なら非表示） ===== -->
+<section id="news" hidden style="padding:54px 0">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">News &amp; Events</span>
+      <h2>ハブの近況</h2>
+      <p style="color:var(--muted);font-size:1rem;margin-top:.6rem">イベント名は翻訳公開まで中国語で表示される場合があります。</p>
+    </div>
+    <div class="vl-agenda">
+      <div id="news-events" hidden>
+        <h3>近日のイベント</h3>
+        <a class="vl-agenda__all" href="/ja/events">イベント一覧 <span aria-hidden="true">→</span></a>
+        <div id="news-events-list"></div>
+      </div>
+      <div id="news-updates" hidden>
+        <h3>最新のお知らせ</h3>
+        <div id="news-updates-list"></div>
+      </div>
+    </div>
+  </div>
+</section>
 <!-- ===== 進駐品牌 ===== -->
 <section class="vl-tenants" id="brands">
   <div class="wrap">
@@ -282,28 +303,6 @@
       <p>講座・ワークショップ・コミュニティイベントを共に開催する企業と団体。</p>
     </div>
     <div id="our-partners-list" class="partner-grid"></div>
-  </div>
-</section>
-
-<!-- ===== お知らせ／イベント（サーバー側で描画。空なら非表示） ===== -->
-<section id="news" hidden style="padding:54px 0">
-  <div class="wrap">
-    <div class="sec-head reveal">
-      <span class="eyebrow">News &amp; Events</span>
-      <h2>ハブの<span class="swash">近況</span></h2>
-      <p style="color:var(--muted);font-size:1rem;margin-top:.6rem">イベント名は翻訳公開まで中国語で表示される場合があります。</p>
-    </div>
-    <div class="vl-agenda">
-      <div id="news-events" hidden>
-        <h3>近日のイベント</h3>
-        <a class="vl-agenda__all" href="/ja/events">イベント一覧 <span aria-hidden="true">→</span></a>
-        <div id="news-events-list"></div>
-      </div>
-      <div id="news-updates" hidden>
-        <h3>最新のお知らせ</h3>
-        <div id="news-updates-list"></div>
-      </div>
-    </div>
   </div>
 </section>
 

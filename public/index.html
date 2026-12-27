@@ -201,9 +201,9 @@
     <div class="vl-hero__copy">
       <p class="vl-hero__brand"><span class="keep">言文字｜台灣人才聚落</span> <span class="keep">Taiwan Talent Hub</span></p>
       <h1>生活，值得<span class="keep"><span class="swash">多寫一頁</span>。</span></h1>
-      <p class="vl-hero__lead">一杯咖啡、一場相遇、一段專注的時間。<span>咖啡館、深夜食堂、工作與閱讀空間，</span>各自獨立經營，聚在同一個街區。</p>
+      <p class="vl-hero__lead">台北車站旁的咖啡館、深夜食堂、<span class="keep">工作與閱讀空間</span>，各自獨立經營，聚在同一個街區。一杯咖啡、一場相遇、一段專注的時間。</p>
       <div class="vl-hero__actions">
-        <a class="btn btn--solid" href="/reserve" data-cta="home-reserve">立即預約<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+        <a class="btn btn--solid" href="/reserve" data-cta="home-reserve">選店家預約<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
         <a class="vl-hero__loc" href="/access"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>台北車站 Z10 出口斜對面</a>
       </div>
     </div>
@@ -218,6 +218,26 @@
 </section>
 
 <!--FEATURED_EVENT-->
+<!-- ===== 最新消息／近期活動（後台可管理；伺服器端渲染，無資料則整區隱藏） ===== -->
+<section id="news" hidden style="padding:54px 0">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">News &amp; Events</span>
+      <h2>聚落近況</h2>
+    </div>
+    <div class="vl-agenda">
+      <div id="news-events" hidden>
+        <h3>近期活動</h3>
+        <a class="vl-agenda__all" href="/events">所有活動 <span aria-hidden="true">→</span></a>
+        <div id="news-events-list"></div>
+      </div>
+      <div id="news-updates" hidden>
+        <h3>最新消息</h3>
+        <div id="news-updates-list"></div>
+      </div>
+    </div>
+  </div>
+</section>
 <!-- ===== 進駐品牌 ===== -->
 <section class="vl-tenants" id="brands">
   <div class="wrap">
@@ -271,28 +291,6 @@
       <p>與我們合作舉辦講座、工作坊與社群活動的企業與組織。</p>
     </div>
     <div id="our-partners-list" class="partner-grid"></div>
-  </div>
-</section>
-
-
-<!-- ===== 最新消息／近期活動（後台可管理；伺服器端渲染，無資料則整區隱藏） ===== -->
-<section id="news" hidden style="padding:54px 0">
-  <div class="wrap">
-    <div class="sec-head reveal">
-      <span class="eyebrow">News &amp; Events</span>
-      <h2>聚落<span class="swash">近況</span></h2>
-    </div>
-    <div class="vl-agenda">
-      <div id="news-events" hidden>
-        <h3>近期活動</h3>
-        <a class="vl-agenda__all" href="/events">所有活動 <span aria-hidden="true">→</span></a>
-        <div id="news-events-list"></div>
-      </div>
-      <div id="news-updates" hidden>
-        <h3>最新消息</h3>
-        <div id="news-updates-list"></div>
-      </div>
-    </div>
   </div>
 </section>
 

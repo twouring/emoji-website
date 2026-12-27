@@ -202,9 +202,9 @@
     <div class="vl-hero__copy">
       <p class="vl-hero__brand">emoji — Taiwan Talent Hub</p>
       <h1>Make room for <span class="keep"><span class="swash">everyday stories</span>.</span></h1>
-      <p class="vl-hero__lead">A coffee, a meeting, a stretch of focused time. A café, a late-night diner, and a work and reading space, each run on its own, gathered on one block.</p>
+      <p class="vl-hero__lead">A café, a late-night diner, and a work and reading space by Taipei Main Station, each run on its own, gathered on one block. A coffee, a meeting, a stretch of focused time.</p>
       <div class="vl-hero__actions">
-        <a class="btn btn--solid" href="/en/reserve" data-cta="home-reserve">Book now<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+        <a class="btn btn--solid" href="/en/reserve" data-cta="home-reserve">Choose where to book<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
         <a class="vl-hero__loc" href="/en/access"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>Taipei Main Station · Exit Z10</a>
       </div>
     </div>
@@ -219,6 +219,27 @@
 </section>
 
 <!--FEATURED_EVENT-->
+<!-- ===== News & Events (admin-managed; server-rendered, hidden when empty) ===== -->
+<section id="news" hidden style="padding:54px 0">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">News &amp; Events</span>
+      <h2>What's happening</h2>
+      <p style="color:var(--muted);font-size:1rem;margin-top:.6rem">Event titles may appear in Chinese until translations are published.</p>
+    </div>
+    <div class="vl-agenda">
+      <div id="news-events" hidden>
+        <h3>Upcoming</h3>
+        <a class="vl-agenda__all" href="/en/events">All events <span aria-hidden="true">→</span></a>
+        <div id="news-events-list"></div>
+      </div>
+      <div id="news-updates" hidden>
+        <h3>Latest updates</h3>
+        <div id="news-updates-list"></div>
+      </div>
+    </div>
+  </div>
+</section>
 <!-- ===== 進駐品牌 ===== -->
 <section class="vl-tenants" id="brands">
   <div class="wrap">
@@ -288,28 +309,6 @@
       <p>Companies and communities that run talks, workshops and meetups with us.</p>
     </div>
     <div id="our-partners-list" class="partner-grid"></div>
-  </div>
-</section>
-
-<!-- ===== News & Events (admin-managed; server-rendered, hidden when empty) ===== -->
-<section id="news" hidden style="padding:54px 0">
-  <div class="wrap">
-    <div class="sec-head reveal">
-      <span class="eyebrow">News &amp; Events</span>
-      <h2>What's <span class="swash">happening</span></h2>
-      <p style="color:var(--muted);font-size:1rem;margin-top:.6rem">Event titles may appear in Chinese until translations are published.</p>
-    </div>
-    <div class="vl-agenda">
-      <div id="news-events" hidden>
-        <h3>Upcoming</h3>
-        <a class="vl-agenda__all" href="/en/events">All events <span aria-hidden="true">→</span></a>
-        <div id="news-events-list"></div>
-      </div>
-      <div id="news-updates" hidden>
-        <h3>Latest updates</h3>
-        <div id="news-updates-list"></div>
-      </div>
-    </div>
   </div>
 </section>
 

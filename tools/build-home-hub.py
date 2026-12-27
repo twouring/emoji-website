@@ -34,9 +34,9 @@ T = {
   og_alt='言文字｜台北車站旁的人才聚落',
   ld_desc='言文字｜台灣人才聚落位於台北車站 Z10 出口斜對面，由在咖啡（at cafe）、三點水（3AM）與等等空間（Stay Square）組成；咖啡、深夜食堂、工作與閱讀各自經營、比鄰而居，並有社群活動與新創支援。',
   brand='<span class="keep">言文字｜台灣人才聚落</span> <span class="keep">Taiwan Talent Hub</span>',
-  reserve='立即預約', station='台北車站 Z10 出口斜對面', photo='在咖啡的吧台與靠牆座位',
+  reserve='選店家預約', station='台北車站 Z10 出口斜對面', photo='在咖啡的吧台與靠牆座位',
   h1='生活，值得<span class="keep"><span class="swash">多寫一頁</span>。</span>',
-  lead='一杯咖啡、一場相遇、一段專注的時間。<span>咖啡館、深夜食堂、工作與閱讀空間，</span>各自獨立經營，聚在同一個街區。',
+  lead='台北車站旁的咖啡館、深夜食堂、<span class="keep">工作與閱讀空間</span>，各自獨立經營，聚在同一個街區。一杯咖啡、一場相遇、一段專注的時間。',
   dir_label='聚落案內', dir_sub='Directory',
   note='在城市裡，留一點空白給生活。',
   roles={'cafe': '日式簡餐與工作咖啡', 'bar': '深夜食堂與餐酒館', 'stay': '工作、閱讀與公共區'},
@@ -65,9 +65,9 @@ T = {
   og_alt='emoji — a talent hub by Taipei Main Station',
   ld_desc='emoji — Taiwan Talent Hub sits across from Exit Z10 of Taipei Main Station. It is a hub of three independently run brands — at cafe, 3AM and Stay Square — for coffee, late-night food, work and reading, with community events and startup support.',
   brand='emoji — Taiwan Talent Hub',
-  reserve='Book now', station='Taipei Main Station · Exit Z10', photo='The counter and seats inside at cafe',
+  reserve='Choose where to book', station='Taipei Main Station · Exit Z10', photo='The counter and seats inside at cafe',
   h1='Make room for <span class="keep"><span class="swash">everyday stories</span>.</span>',
-  lead='A coffee, a meeting, a stretch of focused time. A café, a late-night diner, and a work and reading space, each run on its own, gathered on one block.',
+  lead='A café, a late-night diner, and a work and reading space by Taipei Main Station, each run on its own, gathered on one block. A coffee, a meeting, a stretch of focused time.',
   dir_label='Directory', dir_sub='',
   note='Leave a little blank for living.',
   roles={'cafe': 'Laptop-friendly brunch café', 'bar': 'Late-night diner & bistro', 'stay': 'Work, reading and shared areas'},
@@ -96,9 +96,9 @@ T = {
   og_alt='言文字｜台北駅そばの人材の集落',
   ld_desc='言文字｜台湾タレントハブは台北駅Z10出口の斜め向かいにある、在咖啡（at cafe）、三點水（3AM）、等等空間（Stay Square）の3ブランドからなる集落です。コーヒー、深夜食堂、仕事と読書をそれぞれが営み、コミュニティイベントやスタートアップ支援も行っています。',
   brand='言文字｜台湾タレントハブ',
-  reserve='予約する', station='台北駅 Z10 出口の斜め向かい', photo='在咖啡のカウンターとテーブル席',
+  reserve='店を選んで予約', station='台北駅 Z10 出口の斜め向かい', photo='在咖啡のカウンターとテーブル席',
   h1='生活には、<span class="keep">もう<span class="swash">一ページ</span>を。</span>',
-  lead='一杯のコーヒー、ひとつの出会い、集中する時間。喫茶、深夜食堂、仕事と読書の空間。それぞれが独立して営み、ひとつの街区に集まっています。',
+  lead='台北駅そばの喫茶、深夜食堂、仕事と読書の空間。それぞれが独立して営み、ひとつの街区に集まっています。一杯のコーヒー、ひとつの出会い、集中する時間。',
   dir_label='集落案内', dir_sub='Directory',
   note='街のなかに、暮らしの空白を残す。',
   roles={'cafe': '和定食とワーキングコーヒー', 'bar': '深夜食堂・ビストロ', 'stay': '仕事・読書・共用エリア'},
@@ -293,7 +293,16 @@ def main():
         t = T[lang]
         a = s.index('<!-- HUB:START')
         b = s.index('<!-- HUB:END -->', a) + len('<!-- HUB:END -->')
-        s = s[:a] + block(t, lang).rstrip() + s[b:]
+        # 近期活動（#news，伺服器端渲染）移到首屏之後、品牌介紹之前：限時活動不能埋在第 7 屏（2026-12-27 人設模擬審查）
+        nm = re.search(r'\n*(<!-- =+ [^\n]*-->\n)?<section id="news"[\s\S]*?</section>\n*', s)
+        assert nm, rel
+        # 緊接 hero，CIS「黃每屏至多一次」：近況標題不再用 swash（h1 已用）
+        news = re.sub(r'<span class="swash">([^<]*)</span>', r'\1', nm.group(0).strip())
+        s = s[:nm.start()] + '\n\n' + s[nm.end():]
+        a = s.index('<!-- HUB:START')
+        b = s.index('<!-- HUB:END -->', a) + len('<!-- HUB:END -->')
+        hub = block(t, lang).rstrip().replace('<!--FEATURED_EVENT-->', '<!--FEATURED_EVENT-->\n' + news, 1)
+        s = s[:a] + hub + s[b:]
         s = head_meta(s, t)
         s = json_ld(s, t)
         if '/hub.css' not in s:
