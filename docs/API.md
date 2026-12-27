@@ -293,7 +293,7 @@ Google 授權回呼，簽發會員 token 並導回。
 更正包場區域（總公司管理員；品牌子帳號 403）。body `{ zone }`（`venue-fees` 的 `HIRE_ZONES`：A–E、AB、ABC、ABCD、ALL＝等等空間，LOUNGE＝約書旅交誼廳，CAFE、BAR）。只限 `visibility='private'`；同步改 `venue` 與活動 `location`，不重算／補收場地費、不寄信。回 `{ ok, application, location }`。
 
 ### POST /api/admin/event-applications/:id/review
-審核待審申請。body：`{ status: "approved" | "rejected", review_note, expected_status: "pending", publish_public? }`，回 `{ ok, application, event? }`。回覆必填、最多 2000 字，申請人可見。活動在送件時已建立；審核只更新該活動的 `review_status`，通過時依 `visibility`、`registration_mode` 同一交易把它由草稿翻成對外狀態：公開 `native` 為 `報名中`、`external` 為外部連結預告、私人 `closed` 僅顯示占用時段且 API 禁止報名。舊申請未填 `visibility` 時才使用 `publish_public`：true 公開為預告，false 維持草稿由主辦人自行發布。未通過一律維持草稿不公開。回應的 `event` 只在本次有公開時回傳。私人活動場地費未付（`deposit_twd>0` 且無 `deposit_paid_at`）不可通過，回 409。公開外部售票通過時同一交易把 `deposit_twd` 設為 150×預估人數，通知信附付款說明。一樓私人包場通過時，同一交易把活動時段（台北時間 30 分鐘格，凌晨歸前一天）從 POS「不可訂位設定」的特定日期移除（`site_content.reservation_hours`），回應含 `reservations_closed: { 'YYYY-MM-DD': [時段] }`，並寄信給 `NOTIFY_EMAIL` 請店長排班；既有已成立訂位不會自動取消。不存在回 404；已審核或其他管理員先完成時回 409，不覆蓋既有結果。保存審核者與時間。審核通過仍不代表場地已保留或完成收費；檔期、費用與合作條件仍須書面確認。
+審核待審申請。body：`{ status: "approved" | "rejected", review_note, expected_status: "pending", publish_public? }`，回 `{ ok, application, event? }`。回覆必填、最多 2000 字，申請人可見。活動在送件時已建立；審核只更新該活動的 `review_status`，通過時依 `visibility`、`registration_mode` 同一交易把它由草稿翻成對外狀態：公開 `native` 為 `報名中`、`external` 為外部連結預告、私人 `closed` 僅顯示占用時段且 API 禁止報名。舊申請未填 `visibility` 時才使用 `publish_public`：true 公開為預告，false 維持草稿由主辦人自行發布。未通過一律維持草稿不公開。回應的 `event` 只在本次有公開時回傳。私人活動場地費未付（`deposit_twd>0` 且無 `deposit_paid_at`）不可通過，回 409。公開外部售票通過時同一交易把 `deposit_twd` 設為 150×預估人數，通知信附付款說明。一樓私人包場通過前，同一交易檢查包場時段內（用餐 2 小時重疊）有無成立的訂位（new／confirmed／arrived），有就回 409 `{ error, conflicts:[訂位] }`，須先聯絡客人改期或取消；通過時回應含 `reservations_blocked: true` 並寄信給 `NOTIFY_EMAIL` 請店長排班。包場時段的訂位封鎖不寫入「不可訂位設定」，而是由訂位 API 即時依占用判斷（`lib/resv-occupancy.js`），活動取消或改時間自動重開。不存在回 404；已審核或其他管理員先完成時回 409，不覆蓋既有結果。保存審核者與時間。審核通過仍不代表場地已保留或完成收費；檔期、費用與合作條件仍須書面確認。
 審核結果通知與狀態變更在同一交易寫入進度紀錄，之後立即寄給申請人；寄失敗自動退避重試，回應的 `application.updates` 可看寄送狀態。
 
 ### POST /api/admin/event-applications/:id/updates
@@ -981,7 +981,7 @@ POS 監視器解鎖（只有店長或管理員能看，KK 11/29）。超級管�
 
 同 `POST /api/admin/sales/linepay/claim`，對象是中信刷卡交易（`ctbc_transactions`）。body `{ id, release?, reason? }`；規則同 LINE Pay：只有本店開帳的時段 409、別店開帳時段或兩店重疊時段必填 reason、已被別店認領 409。回 `{ ok, id, claim_venue }`。
 ### GET /api/reservations/slots
-客人端某天可訂的時段（`/reserve` 與會員 App 換日期時呼叫；免登入）。query `date=YYYY-MM-DD`。回 `{ ok, date, slots[] }`（`'HH:MM'`，沒設定＝全部 30 分鐘時段）。依 `GET /api/admin/reservation-hours` 的設定：特定日期優先於每週設定，空陣列＝該日公休。客席上限：全店 17 桌、每桌 2 人，每筆訂位佔 ceil(人數/2) 桌、用餐 2 小時（在咖啡截到 17:00）；前後兩小時內已無空桌的時段不列，另回 `tables_left:{'HH:MM':剩餘桌數}` 與 `seats_per_table`。`POST /api/reservations`、`/api/me/reservations`、`/api/admin/reservations`（含 PATCH 改時段／人數）桌數不足回 409。`Cache-Control: no-store`；每 IP 每小時 300 次。
+客人端某天可訂的時段（`/reserve` 與會員 App 換日期時呼叫；免登入）。query `date=YYYY-MM-DD`。回 `{ ok, date, slots[] }`（`'HH:MM'`，沒設定＝全部 30 分鐘時段）。依 `GET /api/admin/reservation-hours` 的設定：特定日期優先於每週設定，空陣列＝該日公休。客席上限：全店 17 桌、每桌 2 人，每筆訂位佔 ceil(人數/2) 桌、用餐 2 小時（在咖啡截到 17:00）；前後兩小時內已無空桌的時段不列，另回 `tables_left:{'HH:MM':剩餘桌數}` 與 `seats_per_table`。`POST /api/reservations`、`/api/me/reservations`、`/api/admin/reservations`（含 PATCH 改時段／人數）桌數不足回 409。活動與包場（KK 12/27，`lib/resv-occupancy.js`）：一樓公開活動依人數扣桌（ceil(人數/2)，人數不明以 20 人計）；一樓私人包場（已通過或已付款）整段不能訂，上述四條訂位路徑（含櫃檯登記）回 409 包場訊息。`Cache-Control: no-store`；每 IP 每小時 300 次。
 
 ### GET /api/admin/reservation-hours
 可訂位時間設定：`{ ok, all[], weekly:{ "0".."6": slots[] }, dates:{ "YYYY-MM-DD": slots[] } }`（`0`＝週日）。沒列出的星期／日期＝全天開放。

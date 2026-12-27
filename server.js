@@ -2661,6 +2661,17 @@ async function insertWithRequestId(run) {
 const reservationAdminUrl = r => `${ADMIN_BASE}/admin/${tableOrders.reservationVenue(r.time) === 'CAFE' ? 'cafe' : 'bar'}/reservations`;
 const reservationHours = require('./lib/reservation-hours');
 const reservationBuyouts = require('./lib/reservation-buyouts');
+const resvOccupancy = require('./lib/resv-occupancy');
+/* 一樓活動／包場占用（KK 12/27）：營業日 03:00 起 24 小時內重疊的場地申請與沒有申請單的活動，每次即時算；查不到不擋訂位以外的流程 */
+const OCC_APP_SQL = `SELECT a.id,a.venue,a.zone,a.visibility,a.status,a.title,a.attendees,a.starts_at,a.ends_at,a.deposit_twd,a.deposit_paid_at,e.status AS event_status
+  FROM event_applications a LEFT JOIN events e ON e.id=a.event_id WHERE a.status<>'rejected' AND a.starts_at<$2 AND a.ends_at>$1`;
+const OCC_EVENT_SQL = `SELECT id,title,location,starts_at,ends_at,capacity,status,visibility FROM events e WHERE status IN ('預告','報名中') AND starts_at IS NOT NULL
+  AND starts_at<$2 AND COALESCE(ends_at,starts_at+interval '2 hours')>$1 AND NOT EXISTS (SELECT 1 FROM event_applications a WHERE a.event_id=e.id)`;
+async function loadOccupancy(bizDay, db = { query: q }) {
+  const from = new Date(Date.parse(bizDay + 'T03:00:00+08:00') - 3 * 3600e3).toISOString(), to = new Date(Date.parse(bizDay + 'T03:00:00+08:00') + 27 * 3600e3).toISOString();
+  const [a, e] = await Promise.all([db.query(OCC_APP_SQL, [from, to]), db.query(OCC_EVENT_SQL, [from, to])]);
+  return resvOccupancy.occupancies(a.rows, e.rows);
+}
 const loadReservationHours = async () => reservationHours.parse(await contentValue('reservation_hours'));
 const CAFE_HOLIDAY_TAKEN_SQL = `SELECT COALESCE(SUM(party_size),0)::int AS n FROM dining_reservations WHERE reserve_date=$1 AND reserve_time=$2 AND period='在咖啡' AND deleted_at IS NULL AND status IN ('new','confirmed')`;
 async function assertCafeHolidayCap(r) {
@@ -2677,9 +2688,12 @@ const RESV_LOAD_SQL = `SELECT to_char(reserve_date,'YYYY-MM-DD') AS reserve_date
 const resvOfBizDay = (bizDay, exceptId = '') => q(RESV_LOAD_SQL, [bizDay, exceptId || '']).then(x => x.rows);
 async function assertTableCap(r, exceptId = '') {
   const day = reservations.businessDate(r.date, r.time);
-  const left = reservations.tablesLeft(await resvOfBizDay(day, exceptId), day, r.time);
-  if (reservations.tablesFor(r.partySize) <= left) return;
+  const occ = await loadOccupancy(day);
   const t = reservations.MESSAGES[r.lang] || reservations.MESSAGES.zh;
+  { const m = Number(r.time.slice(0, 2)) * 60 + Number(r.time.slice(3, 5)), s = m < 180 ? m + 1440 : m;   /* 包場：整段不能訂（含櫃檯登記，KK 12/27） */
+    if (resvOccupancy.buyoutIn(occ, day, s, s + reservations.DINE_MINUTES)) throw Object.assign(new Error(t.buyout), { status: 409, code: 'buyout' }); }
+  const left = reservations.tablesLeft(await resvOfBizDay(day, exceptId), day, r.time, occ);
+  if (reservations.tablesFor(r.partySize) <= left) return;
   throw Object.assign(new Error(left ? t.tablesFew.replace('{n}', left).replace('{p}', left * reservations.SEATS_PER_TABLE) : t.tablesFull), { status: 409 });
 }
 async function assertCapacity(r, exceptId = '') { await assertCafeHolidayCap(r); await assertTableCap(r, exceptId); }
@@ -2693,8 +2707,8 @@ app.get('/api/reservations/slots', rateLimit({ max: 300, windowMs: 3600000 }), r
     const used = Object.fromEntries((await q(`SELECT reserve_time, COALESCE(SUM(party_size),0)::int AS n FROM dining_reservations WHERE reserve_date=$1 AND period='在咖啡' AND deleted_at IS NULL AND status IN ('new','confirmed') GROUP BY reserve_time`, [date])).rows.map(x => [x.reserve_time, x.n]));
     slots = slots.filter(t => reservations.SLOTS.get(t) !== '在咖啡' || reservations.CAFE_HOLIDAY_CAP - (used[t] || 0) > 0);
   }
-  const booked = await resvOfBizDay(date), tablesLeft = {};
-  slots = slots.filter(t => (tablesLeft[t] = reservations.tablesLeft(booked, date, t)) > 0);
+  const booked = await resvOfBizDay(date), occ = await loadOccupancy(date), tablesLeft = {};   /* 活動扣桌、包場整段不開（KK 12/27） */
+  slots = slots.filter(t => (tablesLeft[t] = reservations.tablesLeft(booked, date, t, occ)) > 0);
   for (const k of Object.keys(tablesLeft)) if (!slots.includes(k)) delete tablesLeft[k];
   res.json({ ok: true, date, slots, tables_left: tablesLeft, seats_per_table: reservations.SEATS_PER_TABLE });
 }));
@@ -3714,6 +3728,12 @@ app.post('/api/event-applications', auth, requireDb, wrap(async (req, res) => {
         return res.status(409).json({ error: '這個時段所選區域已有預約，請改選其他時段或區域。' });
       }
     }
+    // 一樓包場（KK 12/27）：同時段已有通過或已付款的一樓包場就不收件
+    if (v.visibility === 'private' && resvOccupancy.isOneF(v)) {
+      await client.query(`SELECT pg_advisory_xact_lock(hashtext('1f-hire'))`);
+      const busy = (await client.query(OCC_APP_SQL, [v.starts_at, v.ends_at])).rows.map(resvOccupancy.fromApplication).filter(o => o && o.kind === 'buyout');
+      if (busy.length) { await client.query('ROLLBACK'); return res.status(409).json({ error: '這個時段一樓已有包場，請改選其他時段。' }); }
+    }
     const application = (await client.query(
       `INSERT INTO event_applications
        (id,user_id,request_id,request_hash,community_name,contact_name,contact_email,contact_phone,
@@ -3860,13 +3880,16 @@ app.post('/api/admin/event-applications/:id/review', auth, adminOnly, requireDb,
       application = (await client.query(`UPDATE event_applications SET deposit_twd=$2 WHERE id=$1 AND deposit_paid_at IS NULL RETURNING ${APPLICATION_FIELDS}`, [application.id, dueAfterApproval])).rows[0];
       feeNote = `\n\n場地茶飲費：NT$${dueAfterApproval.toLocaleString('en-US')}（NT$150 × 預估 ${application.attendees} 人），請登入後於申請紀錄線上付款；當天實到超過的人數，請在櫃檯每人補 NT$150。`;
     }
-    // 在咖啡／三點水餐飲空間包場：審核通過即關閉該時段的訂位（POS「不可訂位設定」的特定日期），同一交易寫入，避免客人訂到包場時段。
-    if (b.status === 'approved' && application.venue === '1F' && application.visibility === 'private') {
-      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,3))', ['reservation_hours']);
-      const current = reservationHours.parse((await client.query("SELECT value FROM site_content WHERE key='reservation_hours'")).rows[0]?.value || '');
-      const result = reservationHours.closeRange(current, application.starts_at, application.ends_at);
-      await client.query(`INSERT INTO site_content (key,value,updated_at) VALUES ('reservation_hours',$1,now()) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value, updated_at=now()`, [JSON.stringify(result.cfg)]);
-      buyoutClosed = result.closed;
+    // 在咖啡／三點水包場（KK 12/27）：時段內已有成立的訂位就不能通過，先請店內聯絡客人改期或取消；通過後訂位由占用即時擋下，不再寫「不可訂位設定」。
+    if (b.status === 'approved' && application.visibility === 'private' && resvOccupancy.isOneF(application)) {
+      const d0 = new Date(Date.parse(application.starts_at) - 86400e3).toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' }), d1 = new Date(Date.parse(application.ends_at) + 86400e3).toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' });
+      const rows = (await client.query(`SELECT request_id,to_char(reserve_date,'YYYY-MM-DD') AS reserve_date,reserve_time,party_size,name,phone FROM dining_reservations WHERE reserve_date BETWEEN $1::date AND $2::date AND deleted_at IS NULL AND status IN ('new','confirmed','arrived') ORDER BY reserve_date,reserve_time`, [d0, d1])).rows;
+      const hit = resvOccupancy.reservationsDuring(rows, application.starts_at, application.ends_at, reservations.DINE_MINUTES);
+      if (hit.length) {
+        await client.query('ROLLBACK');
+        return res.status(409).json({ error: `包場時段內已有 ${hit.length} 筆訂位，請先到 POS 訂位頁聯絡客人改期或取消，再審核通過。`, conflicts: hit });
+      }
+      buyoutClosed = true;
     }
     // 審核、公開預告與通知佇列同一交易完成，不會出現只有部分成功的狀態。
     const publicLink=event?`\n\n活動資訊：${SITE_BASE}/events/${encodeURIComponent(event.slug)}`:'';
@@ -3875,13 +3898,12 @@ app.post('/api/admin/event-applications/:id/review', auth, adminOnly, requireDb,
   } catch (err) { await client.query('ROLLBACK'); throw err; }
   finally { client.release(); }
   if (buyoutClosed) {
-    const slots = Object.entries(buyoutClosed).map(([date, times]) => `${date}：${times[0]}–${times.at(-1)}（${times.length} 個時段）`).join('\n') || '（該時段原本就不開放訂位）';
     sendMailQuietly({ to: NOTIFY_EMAIL, subject: `[包場] 在咖啡／三點水餐飲空間包場活動已通過：${application.title}（${fmtTaipei(application.starts_at)}）——請排班`,
-      text: `在咖啡／三點水餐飲空間包場已審核通過，當天停止對外營業，請店長安排排班。\n\n活動：${application.title}\n時段：${fmtTaipei(application.starts_at)} – ${fmtTaipei(application.ends_at)}\n人數：${application.attendees}\n聯絡：${application.contact_name} ${application.contact_email} ${application.contact_phone || ''}\n場地費：NT$${Number(application.deposit_twd).toLocaleString('en-US')}（可全額折抵當場餐飲，含酒水、不折現）\n\n已自動關閉的訂位時段（POS 訂位 → 不可訂位設定）：\n${slots}\n\n既有已成立的訂位不會自動取消，請到 POS 訂位頁確認是否需要聯絡客人改期。`, replyTo: application.contact_email });
+      text: `在咖啡／三點水餐飲空間包場已審核通過，當天停止對外營業，請店長安排排班。\n\n活動：${application.title}\n時段：${fmtTaipei(application.starts_at)} – ${fmtTaipei(application.ends_at)}\n人數：${application.attendees}\n聯絡：${application.contact_name} ${application.contact_email} ${application.contact_phone || ''}\n場地費：NT$${Number(application.deposit_twd).toLocaleString('en-US')}（可全額折抵當場餐飲，含酒水、不折現）\n\n包場時段已自動停止線上與櫃檯訂位（活動取消或改時間會自動重開），審核時已確認時段內沒有成立的訂位。`, replyTo: application.contact_email });
   }
   await attachApplicationUpdates([application], { admin: true });
   drainApplicationMail();
-  res.json({ ok: true, application, event, venue_fee: applicationVenueQuote(application), reservations_closed: buyoutClosed || undefined });
+  res.json({ ok: true, application, event, venue_fee: applicationVenueQuote(application), reservations_blocked: buyoutClosed || undefined });
 }));
 
 // 其他進度更新（補件、檔期／費用確認、場地安排…）：寫入紀錄並寄信通知申請者，任何狀態皆可。
