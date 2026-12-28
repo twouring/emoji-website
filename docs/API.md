@@ -548,7 +548,7 @@ POS 用點數兌換空間時數。body `{ plan: day_4h|day_12h, user_id, operato
 櫃檯改未結帳品項。body `{ qty? }` 改數量（1–20），或 `{ free: true, reason }` 標記贈送（單價變 0、原價留在 `regular_price`、記 `comp_reason`，日結另列贈送件數）、`{ free: false }` 取消贈送，或 `{ note }`（160 字內，空字串＝清空）補／改這個品項的特別需求備註——任何品項（不只加點當下）都能補或改備註，可與 `qty`/`free` 同時送。已結帳品項回 409；品牌子帳號只能改自己店別的品項（403）。回更新後的場。
 
 ### POST /api/admin/orders/sessions/:id/move
-換桌／併桌。body `{ table_no }`。把這桌的未結帳品項與已結帳的單全部搬到目標桌：目標桌沒開就直接改桌號（換桌），已開著就接到目標桌後面並關掉來源桌（併桌）。`W01`–`W99` 外帶單號不能直接當 `table_no`（400）；要把內用單移到外帶區改送 `{ takeout: true }`，伺服器自動取最小空號 W01–W99（不併單；已是外帶單回 400、號碼用完回 409）。反過來外帶單（W 號）也能當來源送 `{ table_no }` 轉內用：空桌改桌號，已開的桌併進去。來源或目標含其他品牌品項時品牌子帳號回 403。回 `{ ok, from, table, merged, takeout, id }`。
+換桌／併桌。body `{ table_no }`。把這桌的未結帳品項與已結帳的單全部搬到目標桌：目標桌沒開就直接改桌號（換桌），已開著就接到目標桌後面並關掉來源桌（併桌）。`W01`–`W99` 外帶單號不能直接當 `table_no`（400）；要把內用單移到外帶區改送 `{ takeout: true }`，伺服器自動取最小空號 W01–W99（不併單；已是外帶單回 400、號碼用完回 409）。反過來外帶單（W 號）也能當來源送 `{ table_no }` 轉內用：空桌改桌號，已開的桌併進去。來源或目標含其他品牌品項時品牌子帳號回 403。空間情境入場單（`space` 不為空，KK 12/28）只能換到「營業情境」設定的空席位（等等空間＝固定位 S1–S10）：需要席位的方案（指定席、靜讀室）才能換、公共位（自由席）不能換進固定位、目標使用中不併單、不能轉外帶，皆回 409；換位同步改 `space.seat`。回 `{ ok, from, table, merged, takeout, id }`。
 
 ### POST /api/admin/orders/sessions/:id/party
 POS 改來客人數。body `{ party_size, kids?, foreign? }`（1–20；`kids` 小孩數、`foreign` 外國人數（含小孩，0–總人數），不帶就保留原值）。存在 `table_sessions.party_votes.__pos`／`__kids`／`__foreign`；開桌 `POST /api/admin/orders/sessions` 也收同樣三個欄位。客人端不填人數，桌況 `sessions[].party_size`／`kids`／`foreign` 只來自這裡（未設定為 `null`）。回 `{ ok, party_size, kids, foreign }`；超出範圍 400，桌不存在或已結束 404。
@@ -601,7 +601,7 @@ POS 營業情境（KK 11/15，`lib/pos-space.js`）：讀取品牌的情境設�
 修改營業情境設定（需店長識別碼 `X-Manager-Pin`，超管免）。Body 任選：`mode`、`grace_min`（寬限分，0–120，預設 15）、`unit_min`（超時計費單位分，預設 60）、`max_hours`（連續使用上限，0＝不限）、`warn_min`（到時前提醒分）、`capacity`（在場人數上限，0＝不限）、`seats`（指定席號清單，陣列或以逗號分隔）、`seat_cats`（要指定席號的方案分類，例 `["QUIET"]`）、`wifi_ssid`／`wifi_pass`（印在入場單上的 Wi-Fi，預設 emoji／meetfriends；名稱留白＝不印）。從空間切回餐飲時，還有未離場的入場單回 409。
 
 ### POST /api/admin/orders/space/entries
-空間情境開入場單：Body `{venue,item_id,headcount,seat?,operator_id}`。`item_id` 必須是 `space_role:'plan'` 的方案品項；`seat_cats` 內的分類要帶 `seat`（一席一人，使用中 409）。沒有席號自動編 E01–E99。會加上方案品項（數量＝人數、未付），回 `{id,table,seat,headcount,item,amount}`。**收款（checkout）當下開始計時**（寫 `space.in_at`，checkout 回應附 `space_started:{in_at,due_at,seat,headcount,plan}` 供印入場單）；客人按離場前結清也不清單。超過 `capacity` 409。
+空間情境開入場單：Body `{venue,item_id,headcount,seat?,operator_id}`。`item_id` 必須是 `space_role:'plan'` 的方案品項；`seat_cats` 內的分類，以及等等空間指定席方案（`m_stay_space_assigned_*`，坐固定位 S1–S10，KK 12/28）要帶 `seat`（一席一人，使用中 409）。沒有席號自動編 E01–E99。會加上方案品項（數量＝人數、未付），回 `{id,table,seat,headcount,item,amount}`。**收款（checkout）當下開始計時**（寫 `space.in_at`，checkout 回應附 `space_started:{in_at,due_at,seat,headcount,plan}` 供印入場單）；客人按離場前結清也不清單。超過 `capacity` 409。
 
 ### POST /api/admin/orders/sessions/:id/space/extend
 延長：在入場單加一個計時方案（每人一份，未付），預計離場時間往後推。延長後方案總時數超過 `max_hours` 回 400（請先離場再重新入場）。已離場 409。
@@ -614,10 +614,10 @@ POS 營業情境（KK 11/15，`lib/pos-space.js`）：讀取品牌的情境設�
 
 
 ### POST /api/admin/orders/space/scan
-掃碼進出查詢（空間情境品牌 POS）。Body `{ token, venue? }`，token＝會員 App「會員卡」QR（`yan-card`，120 秒有效）。本支只查不寫入。回 `action`：`inside`（已在場內，`{id,table,member,in_at,plan}`，前端確認後接 `/space/leave`）；`checkin`（線上已付還沒入場，`{id,table,member,need_seat,plan}`，前端確認後接 `/space/checkin`）；`enter`（等等空間有效或待啟用會籍，`{member,plan,plan_label,pending}`，前端確認後接 `/space/enter`）。無效 QR 400、沒有方案 403／404、餐飲情境 409。
+掃碼進出查詢（空間情境品牌 POS）。Body `{ token, venue? }`，token＝會員 App「會員卡」QR（`yan-card`，120 秒有效）。本支只查不寫入。回 `action`：`inside`（已在場內，`{id,table,member,in_at,plan}`，前端確認後接 `/space/leave`）；`checkin`（線上已付還沒入場，`{id,table,member,need_seat,plan}`，前端確認後接 `/space/checkin`）；`enter`（等等空間有效或待啟用會籍，`{member,plan,plan_label,pending,need_seat}`，`need_seat`＝指定席會籍要選固定位，前端確認後接 `/space/enter`）。無效 QR 400、沒有方案 403／404、餐飲情境 409。
 
 ### POST /api/admin/orders/space/enter
-掃碼確認入場（等等空間）。Body `{ token, venue?, operator_id? }`。開 0 元「會員入場」單並開始計時；待首次進場的會籍同時啟用、寫 `access_scans`。201 回 `{action:'entered',id,table,member,plan,activated,space_started}`。已在場內或有線上已付未入場 409、沒有會籍 403、容量滿 409。約書旅請走 `/space/checkin`。
+掃碼確認入場（等等空間）。Body `{ token, venue?, seat?, operator_id? }`。開 0 元「會員入場」單並開始計時；指定席會籍（`assigned_*`）要帶 `seat`＝空的固定位（入場單號＝席號、`space.assigned=true`、不佔公共位容量，缺席號 400、使用中 409），其餘編 E01 起；待首次進場的會籍同時啟用、寫 `access_scans`。201 回 `{action:'entered',id,table,member,plan,activated,space_started}`。已在場內或有線上已付未入場 409、沒有會籍 403、容量滿 409。約書旅請走 `/space/checkin`。
 
 ### POST /api/admin/orders/sessions/:id/space/checkin
 會員 App 線上已付（`space.prepaid`）的入場單到場入場：開始計時（`in_at`＝現在）。靜讀室等需指定席號的分類要帶 `{ seat }`，入場單號改成席號（訂單同步改桌號）。回 `{ ok, id, table, space_started }`；不是線上已付未入場的單 404、席位使用中 409。

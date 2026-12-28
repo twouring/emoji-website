@@ -1328,6 +1328,16 @@ async function seedMenuContent() {
         console.log('[menu-seed] 指定席尖峰／月票 POS 品項：' + n + ' 項。');
       }
     } catch (e) { console.warn('[menu-seed] 指定席尖峰品項略過：', e && e.message); }
+    try {   // 一次性（KK 12/28）：等等空間 POS 補「其他」（現場輸入金額），與在咖啡／三點水一致；只補缺的
+      const done = (await q(`SELECT 1 FROM site_content WHERE key='menu_stay_other_v1'`)).rows.length;
+      if (!done) {
+        const doc = JSON.parse(await menuJson());
+        const n = posSpace.planBackfill(doc.items || (doc.items = []));
+        if (n > 0) await menuReplace(JSON.stringify(doc));
+        await q(`INSERT INTO site_content (key,value,updated_at) VALUES ('menu_stay_other_v1',$1,now()) ON CONFLICT (key) DO NOTHING`, [String(n)]);
+        console.log('[menu-seed] 等等空間「其他」品項：' + n + ' 項。');
+      }
+    } catch (e) { console.warn('[menu-seed] 等等空間其他品項略過：', e && e.message); }
     try {   // 一次性：把已付、還沒入 POS 帳的等等空間 Stripe 會籍補成查單／入場單（KK 11/17 官網付款 POS 看不到）
       const done = (await q(`SELECT 1 FROM site_content WHERE key='online_plan_pos_v1'`)).rows.length;
       if (!done) {
@@ -7657,6 +7667,11 @@ app.post('/api/admin/orders/sessions/:id/move',auth,adminOnly,requireDb,wrap(asy
     await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`,[toTakeout?'table:'+table:tableLock(table,srcVenue)]);
     const dst=pickVenueSession((await client.query("SELECT * FROM table_sessions WHERE table_no=$1 AND status='open' ORDER BY created_at DESC FOR UPDATE",[table])).rows,srcVenue);
     if(dst&&!tableOrders.sessionClosableByVenues(dst,venues)){await client.query('ROLLBACK');return res.status(403).json({error:'目標桌含有其他品牌品項，請由言文字管理員併桌。'});}
+    if(posSpace.isSpaceSession(src)){   /* 空間入場單換位只能換到桌況上的空席位（KK 12/28） */
+      const why=posSpace.moveCheck(src,table,{cfg:await spaceSettingsOf(srcVenue),venue:srcVenue,dst,toTakeout});
+      if(why){await client.query('ROLLBACK');return res.status(409).json({error:why});}
+      await client.query('UPDATE table_sessions SET space=$2 WHERE id=$1',[src.id,JSON.stringify({...src.space,seat:table})]);
+    }
     if(dst){
       await client.query('UPDATE table_sessions SET items=$2,pay_requests=$3,updated_at=now() WHERE id=$1',[dst.id,JSON.stringify(tableOrders.mergeItems(dst.items,src.items)),JSON.stringify([...(Array.isArray(dst.pay_requests)?dst.pay_requests:[]),...(Array.isArray(src.pay_requests)?src.pay_requests:[])].slice(-tableOrders.PAY_REQUEST_MAX))]);
       await client.query('UPDATE table_orders SET session_id=$2,table_no=$3 WHERE session_id=$1',[src.id,dst.id,table]);
@@ -9624,7 +9639,7 @@ app.post('/api/admin/orders/space/entries',auth,adminOnly,requireDb,wrap(async(r
   const it=menuAll.get(wantId)||menuAll.get(String(req.body?.item_id||''));
   if(!it||it.space_role!=='plan')return spaceErr(res,400,'請選一個入場方案。');
   const headcount=Math.floor(Number(req.body?.headcount||1));if(!(headcount>=1&&headcount<=20))return spaceErr(res,400,'人數須為 1–20。');
-  const needSeat=cfg.seat_cats.includes(it.cat)&&cfg.seats.length>0;
+  const needSeat=posSpace.seatRequired(cfg,v,it);   // 約書旅靜讀室、等等空間指定席（固定位，KK 12/28）
   let seat=needSeat?String(req.body?.seat||'').trim().toUpperCase():'';
   if(needSeat&&!cfg.seats.includes(seat))return spaceErr(res,400,`「${tableOrders.MenuLib.CAT_LABEL[it.cat]?.zh||it.cat}」要指定席號。`);
   if(needSeat&&headcount!==1)return spaceErr(res,400,'指定席位一席一人，多人請分開入場。');
@@ -9732,11 +9747,11 @@ app.post('/api/admin/orders/space/scan',auth,adminOnly,requireDb,wrap(async(req,
   const inside=mine.find(s=>s.space.in_at&&!s.space.out_at);
   if(inside)return res.json({ok:true,action:'inside',id:inside.id,table:inside.table_no,member:who,in_at:inside.space.in_at,plan:posSpace.planLines(inside.items).map(l=>l.zh).join('、')});
   const pass=mine.find(s=>!s.space.in_at&&s.space.prepaid===true);
-  if(pass){const cat=(posSpace.planLines(pass.items)[0]||{}).cat;return res.json({ok:true,action:'checkin',id:pass.id,table:pass.table_no,member:who,need_seat:cfg.seat_cats.includes(cat)&&cfg.seats.length>0,plan:posSpace.planLines(pass.items).map(l=>l.zh).join('、')});}
+  if(pass){const cat=(posSpace.planLines(pass.items)[0]||{}).cat;return res.json({ok:true,action:'checkin',id:pass.id,table:pass.table_no,member:who,need_seat:posSpace.seatRequired(cfg,v,posSpace.planLines(pass.items)[0]),plan:posSpace.planLines(pass.items).map(l=>l.zh).join('、')});}
   if(v!=='STAY')return spaceErr(res,404,`${who} 沒有已購買、還沒使用的方案。請客人在 App「貴賓室」購買，或按「＋ 入場」現場收款。`);
   const now=new Date(),ent=pickEntitlementForQr(await persistLazyActivations(await loadEntitlements(user.id),now),now);
   if(!ent)return spaceErr(res,403,`${who} 沒有有效會籍。請客人在 App「共享空間」購買，或按「＋ 入場」現場收款。`);
-  res.json({ok:true,action:'enter',member:who,plan:ent.plan,plan_label:PLAN_LABEL[ent.plan]||ent.plan,pending:!ent.activated_at&&ent.plan!=='founding'});
+  res.json({ok:true,action:'enter',member:who,plan:ent.plan,plan_label:PLAN_LABEL[ent.plan]||ent.plan,pending:!ent.activated_at&&ent.plan!=='founding',need_seat:ASSIGNED_PLANS.includes(ent.plan)&&cfg.seats.length>0});
 }));
 /* 掃碼確認入場後才寫入（等等空間有效會籍＝0 元會員入場）。token 再驗一次，避免確認前狀態已變。 */
 app.post('/api/admin/orders/space/enter',auth,adminOnly,requireDb,wrap(async(req,res)=>{
@@ -9764,12 +9779,16 @@ app.post('/api/admin/orders/space/enter',auth,adminOnly,requireDb,wrap(async(req
     if(v==='STAY'){
       const hireOn=(await stayBusy(client,new Date(),new Date(Date.now()+60e3))).length>0;
       const cap=hireOn?10:50, n=posSpace.occupancyOpen(here,{pending:true});
-      if(n+1>cap){await client.query('ROLLBACK');return spaceErr(res,409,hireOn?`三樓包場中，自由席上限 10 人（目前 ${n} 人）。`:`自由席已滿（上限 50 人，目前 ${n} 人）。`);}
+      if(!ASSIGNED_PLANS.includes(ent.plan)&&n+1>cap){await client.query('ROLLBACK');return spaceErr(res,409,hireOn?`三樓包場中，自由席上限 10 人（目前 ${n} 人）。`:`自由席已滿（上限 50 人，目前 ${n} 人）。`);}
     } else if(cfg.capacity&&posSpace.occupancy(here,{pending:true})+1>cfg.capacity){await client.query('ROLLBACK');return spaceErr(res,409,`已達容量上限 ${cfg.capacity} 人（目前 ${posSpace.occupancy(here,{pending:true})} 人）。`);}
-    const table=posSpace.nextEntryNo(new Set(open.map(r=>r.table_no)));if(!table){await client.query('ROLLBACK');return spaceErr(res,409,'入場單號已用完（E01–E99），請先讓離場的客人結清。');}
+    const seatNeed=ASSIGNED_PLANS.includes(ent.plan)&&cfg.seats.length>0;   /* 指定席會籍坐固定位（KK 12/28） */
+    const seat=seatNeed?String(req.body?.seat||'').trim().toUpperCase():'';
+    if(seatNeed&&!cfg.seats.includes(seat)){await client.query('ROLLBACK');return spaceErr(res,400,'指定席會員要選固定位。');}
+    if(seat&&here.some(r=>r.table_no===seat)){await client.query('ROLLBACK');return spaceErr(res,409,`固定位 ${seat} 使用中，請選別的席位。`);}
+    const table=seat||posSpace.nextEntryNo(new Set(open.map(r=>r.table_no)));if(!table){await client.query('ROLLBACK');return spaceErr(res,409,'入場單號已用完（E01–E99），請先讓離場的客人結清。');}
     const orderId=uid('to_'),sid=uid('ts_'),inAt=new Date().toISOString();
     const items=tableOrders.posAddLine([],menuAll,{item_id:it.id,qty:1,device_name:device?.label||'後台'}).map(l=>({...l,order_id:orderId}));
-    const space={seat:'',headcount:1,in_at:inAt,out_at:null,member_id:user.id,member_name:user.name||'',entitlement:ent.id};
+    const space={seat,headcount:1,in_at:inAt,out_at:null,member_id:user.id,member_name:user.name||'',entitlement:ent.id,assigned:seatNeed||undefined};
     await client.query('INSERT INTO table_sessions(id,table_no,opened_by_staff_id,opened_by_staff_name,party_votes,venue,items,space,user_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',[sid,table,operator?.id||null,operator?.name||null,JSON.stringify(tableOrders.partySetByPos({},1)),v,JSON.stringify(items),JSON.stringify(space),user.id]);
     await client.query(`INSERT INTO table_orders(id,session_id,table_no,items,amount,payer,invoice,status,done_at,user_id) VALUES($1,$2,$3,$4,0,$5,'{}','done',now(),$6)`,[orderId,sid,table,JSON.stringify(items),JSON.stringify({method:'cash',received:0,change:0,member:true,member_id:user.id,name:user.name||'',member_entry:true,staff:actorOf(req.auth)||''}),user.id]);
     let activated=false;
@@ -9792,7 +9811,7 @@ app.post('/api/admin/orders/sessions/:id/space/checkin',auth,adminOnly,requireDb
     if(!s||s.status!=='open'||!s.space||s.space.in_at||s.space.prepaid!==true){await client.query('ROLLBACK');return spaceErr(res,404,'找不到線上已付、還沒入場的入場單。');}
     const venues=tableOrders.visibleVenues(req.auth.brands);if(venues&&!venues.includes(s.venue)){await client.query('ROLLBACK');return spaceErr(res,403,'只能操作自己品牌的入場單。');}
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))',['space:'+s.venue]);
-    const cfg=await spaceSettingsOf(s.venue),cat=(posSpace.planLines(s.items)[0]||{}).cat,needSeat=cfg.seat_cats.includes(cat)&&cfg.seats.length>0;
+    const cfg=await spaceSettingsOf(s.venue),cat=(posSpace.planLines(s.items)[0]||{}).cat,needSeat=posSpace.seatRequired(cfg,s.venue,posSpace.planLines(s.items)[0]);
     const open=(await client.query("SELECT table_no,items,space,venue FROM table_sessions WHERE status='open' AND id<>$1",[s.id])).rows;
     if(s.venue==='STAY'){
       const here=open.filter(r=>r.venue==='STAY');

@@ -35,6 +35,8 @@ const DATA = {
     sess('STAY', 'E05', { inMin: null, plans: [plan('m_stay_space_entry_12_hours', 720, false)] }),
     sess('STAY', 'E06', { inMin: 400, out: 0, plans: [plan('m_stay_space_entry_4_hours', 240, true, 2)], headcount: 2, unpaidOt: 6 }),
     sess('STAY', 'E07', { inMin: 30, plans: [plan('m_stay_space_member_entry', 0, true)] }),
+    sess('STAY', 'S2', { inMin: 45, plans: [plan('m_stay_space_assigned_6_hours', 360, true)] }),   // 固定位（KK 12/28）
+    sess('STAY', 'S5', { inMin: 200, plans: [plan('m_stay_space_assigned_12_hours', 720, true)] }),
   ], summary: { entries: 9, people: 11, inside: 8, avg_stay_min: 263, overtime_amount: 150, overtime_entries: 2, plan_amount: 2400 } },
   REST: { sessions: [
     sess('REST', 'Q2', { inMin: 90, plans: [plan('m_rest_space_quiet_room_4_hours', 240, true)] }),
@@ -100,6 +102,9 @@ await shot('rest-seat-dialog', 'REST', '', 1180, 820, p => p.evaluate(() => docu
 await shot('rest-q5-limit', 'REST', '/table/Q5', 1180, 820);
 await shot('stay-board-390', 'STAY', '', 390, 844);
 await shot('stay-e02-bar-1180', 'STAY', '/table/E02', 1180, 820);
+await shot('stay-s2-move-dialog', 'STAY', '/table/S2', 1180, 820, p => p.evaluate(() => document.querySelector('#pos-move').click()));
+await shot('stay-e01-move-public', 'STAY', '/table/E01', 1180, 820, p => p.evaluate(() => document.querySelector('#pos-move').click()));
+await shot('stay-s1-enter', 'STAY', '', 1180, 820, p => p.evaluate(() => document.querySelector('[data-space-seat="S1"]').click()));
 await shot('stay-board-scroll', 'STAY', '', 1180, 820, p => p.evaluate(() => { document.querySelectorAll('.op-overlay').forEach(o => o.remove()); const b = document.querySelector('.sp-board'); b.scrollTop = b.scrollHeight; }));
 console.log(errs.length ? 'ERR ' + errs.join(' | ') : 'no-errors');
 await browser.close();

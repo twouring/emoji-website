@@ -2471,6 +2471,7 @@ function paintPos(){
     opsThen(()=>api('/admin/orders/sessions/'+cur.id+'/notice',{method:'POST',body:n}),out=>`已通知 ${out.table}：${out.text}`,reload);
   };
   const mv=host.querySelector('#pos-move');if(mv)mv.onclick=()=>{
+    if(SPACE_ON&&cur.space&&typeof spaceMove==='function')return spaceMove(cur,reload);   /* 空間情境換位只列桌況上的席位（KK 12/28） */
     const doMove=table=>opsThen(()=>api('/admin/orders/sessions/'+cur.id+'/move',{method:'POST',body:{table_no:table}}),out=>out.merged?`已併到 ${out.table}`:`已換到 ${out.table}`,out=>{POS_TABLE=out.table;POS_PICK=null;return reload();});
     // 用選的：固定桌號＋目前已開的加開桌，點一下就換桌（目標桌已開＝併桌）；真的要別的桌號才用「其他桌號」打字
     const TBL=posTables();const names=[...TBL,...sessions.filter(s=>!s.takeout&&!TBL.includes(s.table)).map(s=>s.table)].filter(t=>t!==cur.table);
