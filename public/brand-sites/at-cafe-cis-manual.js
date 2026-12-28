@@ -317,6 +317,6 @@ if('IntersectionObserver' in window){
   document.querySelectorAll('section.chap').forEach(s=>io2.observe(s));
 }else{document.querySelectorAll('.rv').forEach(el=>el.classList.add('in'));document.querySelectorAll('[data-type]').forEach(typeIt)}
 /* last-order countdown (Taipei time) */
-function tick(){const now=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Taipei'}));const t=new Date(now);t.setHours(17,30,0,0);const d=t-now;const el=$('cd');if(d<=0){el.textContent=D.ui.closed;return}const h=Math.floor(d/3.6e6),m=Math.floor(d%3.6e6/6e4),s=Math.floor(d%6e4/1e3);el.textContent=[h,m,s].map(v=>String(v).padStart(2,'0')).join(':')}
+function tick(){const now=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Taipei'}));const t=new Date(now);t.setHours(17,0,0,0);const d=t-now;const el=$('cd');if(d<=0){el.textContent=D.ui.closed;return}const h=Math.floor(d/3.6e6),m=Math.floor(d%3.6e6/6e4),s=Math.floor(d%6e4/1e3);el.textContent=[h,m,s].map(v=>String(v).padStart(2,'0')).join(':')}
 tick();setInterval(tick,1000);
 })();

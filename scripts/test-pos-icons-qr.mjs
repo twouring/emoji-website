@@ -23,7 +23,7 @@ test('單桌 QR 直接走 384-dot mPOP 並保留 QR 留白，不開錢櫃或重�
   assert.doesNotMatch(fn,/drawer|checkout|window\.open|api\(/);
 });
 test('桌號 QR 店名依點餐時段：在咖啡／三點水，非時段印兩店名，都不印言文字',async()=>{
-  for(const [venue,want] of [['CAFE','在咖啡'],['BAR','三點水'],[null,'在咖啡、三點水']]){
+  for(const [venue,want] of [['CAFE','在咖啡・17:30 打烊 / Closes 17:30'],['BAR','三點水'],[null,'在咖啡、三點水']]){
     const {context,texts}=qrContext({venue});
     assert.equal(await context.printTableQr('A1','https://example.test/order?t=A1'),true);
     assert.equal(texts[0],want);assert.ok(!texts.includes('言文字'));
@@ -90,8 +90,8 @@ test('桌號 QR 單：不印桌號（KK 11/14）；印人數、單號、開桌�
     assert.ok(!texts.some(t=>t.includes('低消')||t.includes('服務費')),'11/1 前不印低消、服務費');}
   {const {context,texts}=mk('CAFE');await context.printTableQr('A1','url',{party_size:2});
     assert.ok(texts.includes('用餐時間 平日不限時／假日 2 小時'),texts.join('|'));
-    assert.ok(texts.includes('最後點餐 餐點 17:00／飲品 17:30'));assert.ok(texts.includes('低消每人一杯飲料・餐具水自取'),texts.join('|'));assert.ok(!texts.some(t=>t.includes('服務費')),'在咖啡服務費暫停（12/1 起）不印');assert.ok(!texts.some(t=>t.includes('自助回收')),'自助回收已拔（12/8）');
-    assert.ok(texts.includes('大人 2　・　小孩 0'));}
+    assert.ok(texts.includes('最後點餐 餐點 16:45／飲品 17:00'));assert.ok(texts.includes('低消每人一杯飲料・餐具水自取'),texts.join('|'));assert.ok(!texts.some(t=>t.includes('服務費')),'在咖啡服務費暫停（12/1 起）不印');assert.ok(!texts.some(t=>t.includes('自助回收')),'自助回收已拔（12/8）');
+    assert.ok(texts.includes('禁止攜帶外食'));assert.ok(texts.includes('大人 2　・　小孩 0'));}
 });
 
 test('桌號 QR 單印 Wi-Fi 名稱與密碼（KK 11/1），字級最小 16 點、QR 至少 224 點（28mm）',async()=>{
@@ -111,9 +111,13 @@ test('在咖啡 QR 單印自助規則：餐具、水自取；不印自助回收�
 
 test('在咖啡 QR 單（低消生效＋鼓勵小語）：整張仍壓在 90mm 內',async()=>{
   const r=qrContext({venue:'CAFE'});
-  r.context.MenuLib={orderWindow:()=>({venue:'CAFE'}),barPolicyActive:()=>false,cafePolicyActive:()=>true,CAFE_MIN_SPEND:300,SERVICE_RATE:0.1,cafeMinimumOf:n=>({type:'amount',people:n,per:300,total:300*n,weekend:true})};
-  await r.context.printTableQr('A12','https://example.test/order?s=1&k=x',{people:4,opened_at:'2026-11-30T03:00:00Z'});
+  r.context.MenuLib={orderWindow:()=>({venue:'CAFE'}),barPolicyActive:()=>false,cafePolicyActive:()=>true,cafeServiceActive:()=>true,CAFE_MIN_SPEND:300,SERVICE_RATE:0.1,cafeMinimumOf:n=>({type:'amount',people:n,per:300,total:300*n,weekend:true})};
+  await r.context.printTableQr('A12','https://example.test/order?s=1&k=x',{party_size:4,opened_at:'2026-12-27T03:00:00Z'});
   assert.ok(!r.texts.some(t=>t.includes('自助回收')));
+  assert.ok(r.texts.includes('禁止攜帶外食・加收 10% 服務費'));
+  assert.ok(r.texts.includes('No outside food · 10% service charge'));
+  assert.ok(r.texts.includes('Last order 16:45 food · 17:00 drinks'));
+  assert.ok(r.texts.some(t=>t.includes('17:30 打烊')));
   const out=r.canvases.at(-1);assert.ok(out.height-200<=720,'留白以下 '+(out.height-200)+' 點超過 90mm');
 });
 

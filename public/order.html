@@ -228,7 +228,7 @@ input.f{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:
       <button class="song-card hidden" type="button" id="tip-open"><svg class="ico lg" aria-hidden="true"><use href="#i-gift"></use></svg><span class="n"><b data-i18n="tip_title">打賞</b><small id="tip-card-sub"></small><small class="tip-card-st" id="tip-card-st" hidden></small></span></button>
       <div id="menu"></div>
       <p class="notice" id="bar-policy-notice" data-i18n="bar_policy" hidden>三點水低消每人週日至週四 NT$300、週五週六 NT$600，另加 10% 服務費（外帶不收）。</p>
-      <p class="notice" id="cafe-policy-notice" data-i18n="cafe_policy" hidden>在咖啡內用：平日每人低消一杯飲料（餐點不算低消）；週六日每人低消 NT$300；平日不限時、假日限時 2 小時；另加 10% 服務費（外帶不收）。</p>
+      <p class="notice" id="cafe-policy-notice" data-i18n="cafe_policy" hidden>在咖啡內用：平日每人低消一杯飲料（餐點不算低消）；週六日每人低消 NT$300；平日不限時、假日限時 2 小時。營業至 17:30。禁止攜帶外食，內用加收 10% 服務費（外帶不收）。</p>
       <p class="notice" id="alcohol-notice" data-i18n="alcohol" hidden>未滿十八歲禁止飲酒。禁止酒駕。</p>
       <div class="card install-card" id="install-card" hidden><b data-i18n="inst_title">把言文字 App 加到主畫面</b><p data-i18n="inst_sub">會員卡、點數、訂位都在這裡，下次點餐也從這裡開。</p><div class="row inst-actions"><button class="btn y" type="button" id="inst-go"><span data-i18n="inst_btn">加到主畫面</span></button><button class="btn ghost" type="button" id="inst-later"><span data-i18n="inst_later">稍後</span></button></div></div>
     </div>
@@ -322,8 +322,8 @@ input.f{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:
   <div class="row sheet-actions"><button class="btn ghost with-icon" type="button" data-close><svg class="ico" aria-hidden="true"><use href="#i-back"></use></svg><span data-i18n="back_step">上一步</span></button><button class="btn y" id="detail-add" type="button" data-i18n="add_to_cart">加入已點清單</button></div>
 </div></div>
 
-<script src="/menu-lib.js"></script>
-<script src="/order-lib.js"></script>
+<script src="/menu-lib.js?cafe=1645-1700"></script>
+<script src="/order-lib.js?cafe=1645-1700"></script>
 <script src="/line-handoff.js"></script>
 <script src="/sso-client.js"></script>
 <script>
@@ -420,9 +420,9 @@ input.f{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:
 
   /* 最後點餐常駐提醒：營業中一律顯示該店最後點餐時間；餐點已停時改「只剩飲品／酒水」；離該段截止 30 分內轉橘色；店家暫停時顯示暫停文案 */
   function renderShift(){
-    var W2=MenuLib.orderWindow(),v=W2.venue,d=new Date(),nowM=((d.getUTCHours()+8)%24)*60+d.getUTCMinutes();
-    var cut=v==='CAFE'?(W2.food?960:990):v==='BAR'?(W2.food?120:150):null,left=cut==null?null:(cut-nowM+1440)%1440;
-    var msg=PAUSED?PAUSED:!v?tr('closed_message'):v==='CAFE'?tr(W2.food?'cafe_last_order':'cafe_food_closed'):tr(W2.food?'bar_last_order':'bar_food_closed');
+    var d=new Date(),W2=MenuLib.orderWindow(d),v=W2.venue,nowM=((d.getUTCHours()+8)%24)*60+d.getUTCMinutes();
+    var cut=v==='CAFE'?(W2.food?MenuLib.CAFE_LAST_ORDER.food:MenuLib.CAFE_LAST_ORDER.drink):v==='BAR'?(W2.food?120:150):null,left=cut==null?null:(cut-nowM+1440)%1440;
+    var msg=PAUSED?PAUSED:!v?tr(MenuLib.guestVenue(d)==='CAFE'?'cafe_orders_closed':'closed_message'):v==='CAFE'?tr(W2.food?'cafe_last_order':'cafe_food_closed'):tr(W2.food?'bar_last_order':'bar_food_closed');
     $('#menu-shift-title').textContent=tr(PAUSED?'current_menu':v?'last_order':'closed');
     $('#menu-hours').textContent=msg;
     $('#menu-shift').classList.toggle('paused',!!PAUSED);
@@ -430,9 +430,9 @@ input.f{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:
     $('#menu-shift').hidden=false;
   }
   /* 時段鍵：點餐時段＋各品項每日供應時段是否開著（KK 11/22）；變了才整頁重繪菜單 */
-  function menuKey(){var on=((MENU_DOC&&MENU_DOC.items)||[]).filter(MenuLib.hasServiceHours).map(function(it){return it.id+(MenuLib.inServiceHours(it)?'1':'0');});return JSON.stringify([MenuLib.orderWindow(),on]);}
+  function menuKey(){var on=((MENU_DOC&&MENU_DOC.items)||[]).filter(MenuLib.hasServiceHours).map(function(it){return it.id+(MenuLib.inServiceHours(it)?'1':'0');});return JSON.stringify([MenuLib.orderWindow(),MenuLib.guestVenue(),on]);}
   function renderMenu(){
-    var WIN=MenuLib.orderWindow();VENUE=WIN.venue;WIN_KEY=menuKey();
+    var WIN=MenuLib.orderWindow();VENUE=WIN.venue||MenuLib.guestVenue();WIN_KEY=menuKey();
     // 估清／供應期間每次重繪都重算：店家按「今日估清」後，客人下一次更新菜單就點不到
     MENU=MENU_DOC?MenuLib.orderableOnly(MENU_DOC):[];
     var venueLabel=MenuLib.VENUE_LABEL[VENUE]||{zh:'言文字',en:'Emoji',ja:'言文字'};
@@ -449,7 +449,7 @@ input.f{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:
       if(!next||MenuLib.shownCat(next)!==cat){html+='</div>';}
     });
     if(venue)html+='</div>';
-    $('#menu').innerHTML=html||'<p class="muted">'+esc(VENUE?tr('menu_unavailable'):tr('closed_message'))+'</p>';
+    $('#menu').innerHTML=html||'<p class="muted">'+esc(tr(WIN.venue?'menu_unavailable':VENUE==='CAFE'?'cafe_orders_closed':'closed_message'))+'</p>';
     $('#alcohol-notice').hidden=!items.some(function(i){return i.alcohol;});
     $('#bar-policy-notice').hidden=!(VENUE==='BAR'&&MenuLib.barPolicyActive&&MenuLib.barPolicyActive());
     $('#cafe-policy-notice').hidden=!(VENUE==='CAFE'&&MenuLib.cafePolicyActive&&MenuLib.cafePolicyActive());
@@ -939,7 +939,7 @@ input.f{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:
   if(!DEMO&&(!K||(!SID&&!T)))return fail('請掃描桌上或服務人員給的點餐 QR。 / Please scan the order QR.');
   if(endedId())showThanks();
   else Promise.all([api('/orders/config'),fetch('/api/public').then(function(r){return r.json();}),load(),api('/orders/pause').catch(function(){return {};})]).then(bootApp).catch(function(err){fail(err.message);});
-  setInterval(function(){if(!S)return;if(menuKey()!==WIN_KEY)renderMenu();else renderShift();},30000); // 16:00／16:30／02:00／02:30／08:00 換時段；品項每日供應時段（11:00 開、14:00 停）也在這裡切
+  setInterval(function(){if(!S)return;if(menuKey()!==WIN_KEY)renderMenu();else renderShift();},30000); // 末點、打烊、換店別；品項每日供應時段（11:00 開、14:00 停）也在這裡切
   setInterval(function(){if(S)loadPause();},30000);setInterval(function(){if(S)loadMenuDoc();},60000);   // 暫停點餐、估清／特餐隨店家設定更新
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&S){refresh();if(!ES||ES.readyState===2)live();}});
 })();

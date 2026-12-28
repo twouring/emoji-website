@@ -72,23 +72,28 @@
     const v = venue && CAT_LABEL_VENUE[String(venue).toUpperCase()];
     return (v && v[cat]) || CAT_LABEL[cat] || null;
   }
-  /* 當下營業品牌（台北時間，UTC+8 無日光節約）：09:00–18:00 在咖啡、18:00–翌日 03:00 三點水、其餘 null。
-   * ponytail：只看整點時段，不處理最後加點（17:30／02:30）；要擋再加分鐘判斷。 */
+  /* POS 班別以台北時間整點切換。桌邊點餐與店內服務另依下方分鐘時段判斷。 */
   function activeVenue(now) {
     const h = (new Date(now ?? Date.now()).getUTCHours() + 8) % 24;
     return h >= 9 && h < 18 ? 'CAFE' : (h >= 18 || h < 3) ? 'BAR' : null;
   }
-  /* 掃碼點餐時段（台北時間）：與 POS 的 activeVenue 分開——
-   *   09:00–17:00 在咖啡（餐點＋飲品）、17:00–17:30 在咖啡只剩飲品；
-   *   17:30–18:00 不開放點餐，18:00 起換三點水菜單，02:00 後只剩酒水、02:30 後停止點餐，到 09:00 在咖啡開門。
-   * 回 { venue, food, drink }；非點餐時段 venue＝null。飲品／酒水＝BAR_CATS（吧檯出），其餘（含套餐）算餐點。 */
+  /* 掃碼點餐與截止提醒共用台北時間。飲品／酒水依 BAR_CATS，其餘（含套餐）算餐點。 */
+  const CAFE_LAST_ORDER = Object.freeze({ food: 16 * 60 + 45, drink: 17 * 60 });
+  function taipeiMinutes(now) {
+    const d = new Date(now ?? Date.now());
+    return ((d.getUTCHours() + 8) % 24) * 60 + d.getUTCMinutes();
+  }
   function orderWindow(now) {
-    const d = new Date(now ?? Date.now()), m = ((d.getUTCHours() + 8) % 24) * 60 + d.getUTCMinutes();
-    if (m >= 540 && m < 1020) return { venue: 'CAFE', food: true, drink: true };
-    if (m >= 1020 && m < 1050) return { venue: 'CAFE', food: false, drink: true };
+    const m = taipeiMinutes(now);
+    if (m >= 9 * 60 && m < CAFE_LAST_ORDER.drink) return { venue: 'CAFE', food: m < CAFE_LAST_ORDER.food, drink: true };
     if (m >= 1080 || m < 120) return { venue: 'BAR', food: true, drink: true };
     if (m < 150) return { venue: 'BAR', food: false, drink: true };
     return { venue: null, food: false, drink: false };
+  }
+  /* 在咖啡停止點餐後仍營業至 17:30。保留桌邊點歌、打賞和用餐須知。 */
+  function guestVenue(now = Date.now()) {
+    const m = taipeiMinutes(now);
+    return m >= CAFE_LAST_ORDER.drink && m < 17 * 60 + 30 ? 'CAFE' : orderWindow(now).venue;
   }
   function orderableInWindow(item, w) {
     if (!item || !w || !w.venue || !inVenue(item, w.venue)) return false;
@@ -655,7 +660,7 @@
   }
 
   global.MenuLib = {
-    CATS, VENUES, ITEM_VENUES, CAT_LABEL, CAT_LABEL_VENUE, catLabelOf, VENUE_LABEL, BAR_CATS, BAR_STATION_CATS, MEMBER_RATE, HUB_PRICE_ON, BAR_POLICY_FROM, CAFE_POLICY_FROM, CAFE_SERVICE_FROM, CAFE_SERVICE_UNTIL, CAFE_SERVICE_RESUME, SERVICE_RATE, MIN_SPEND, CAFE_MIN_SPEND, CAFE_EXTRA_HOLIDAYS, cafeHoliday, barPolicyActive, cafePolicyActive, cafeServiceActive, minSpendOf, cafeMinimumOf, serviceCharge, memberPrice, activeVenue, orderWindow, orderableInWindow, businessDay, stationOf, uid, normalizeItem, parseMenuDoc, validateDoc,
+    CATS, VENUES, ITEM_VENUES, CAT_LABEL, CAT_LABEL_VENUE, catLabelOf, VENUE_LABEL, BAR_CATS, BAR_STATION_CATS, MEMBER_RATE, HUB_PRICE_ON, BAR_POLICY_FROM, CAFE_POLICY_FROM, CAFE_SERVICE_FROM, CAFE_SERVICE_UNTIL, CAFE_SERVICE_RESUME, SERVICE_RATE, MIN_SPEND, CAFE_MIN_SPEND, CAFE_EXTRA_HOLIDAYS, cafeHoliday, barPolicyActive, cafePolicyActive, cafeServiceActive, minSpendOf, cafeMinimumOf, serviceCharge, memberPrice, activeVenue, CAFE_LAST_ORDER, orderWindow, guestVenue, orderableInWindow, businessDay, stationOf, uid, normalizeItem, parseMenuDoc, validateDoc,
     normalizeCombo, comboTarget, linkCombo, NONE_CHOICE, isNoneChoice, comboToText, comboFromText, normalizeOptions, optionsToText, optionsFromText, optionChoiceText, optionInvNames, optionChoiceOff, assertOptionSoldOut, optionAddonUsages, optionAdd, upsertItem, removeItem, publishedOnly, orderableOnly, isOrderable, comboChoiceOk, comboOffChoices, comboAvailable, isShop, SPACE_CATS, isBook, isRetail, normalizeIsbn, ISBN13_RE, isShared, isStoreItem, inVenue, forVenue, SHARED_CATS, soldOutToday, stockLeft, shownCat, hasServiceHours, inServiceHours, serviceHoursText, STOCK_MAX, fromSeedRows, stringifyDoc, sortItems, touch, renderMenuHtml, accelImage,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

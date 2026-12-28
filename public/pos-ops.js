@@ -1472,9 +1472,11 @@ async function printTableQr(table,url,info={}){
   // 自動換行：英文以單字切、中文以字切；maxW 預設整張寬
   const wrap=(t,size,bold,maxW=W-16,x=W/2,gap=4)=>{font(size,bold);const parts=/\s/.test(t)?t.split(/(\s+)/):[...t];let cur='';const fit=s=>!g.measureText||g.measureText(s).width<=maxW;for(const p of parts){if(cur&&!fit(cur+p)){line(cur.trim(),size,bold,gap,x);cur=p.trimStart();}else cur+=p;}if(cur.trim())line(cur.trim(),size,bold,gap,x);};
   const rule=(h=2,pad=14)=>{y+=pad-6;g.fillRect(M,y,W-2*M,h);y+=h+pad;};
-  // 店名依掃碼點餐時段（MenuLib.orderWindow：16:30 起換三點水菜單）決定，與客人掃到的菜單一致；非點餐時段才印兩店名。不印母公司言文字
-  const qv=typeof MenuLib!=='undefined'&&MenuLib.orderWindow?MenuLib.orderWindow().venue:null;
-  line((qv&&typeof BRAND_LABEL!=='undefined'&&BRAND_LABEL[qv])||'在咖啡、三點水',22,true,6);
+  // 在咖啡 17:00 停止點餐後仍營業至 17:30，與客人掃到的桌邊店名一致。
+  const qv=typeof MenuLib!=='undefined'&&MenuLib.orderWindow?(MenuLib.guestVenue?MenuLib.guestVenue():MenuLib.orderWindow().venue):null;
+  const brand=(qv&&typeof BRAND_LABEL!=='undefined'&&BRAND_LABEL[qv])||'在咖啡、三點水';
+  if(qv==='CAFE')line(brand+'・17:30 打烊 / Closes 17:30',19,true,6);
+  else line(brand,22,true,6);
   /* KK 11/14：QR 單不印桌號 */
   // 人數（開桌時在 POS 選的）；桌次、開桌時間屬系統資訊，放最底
   const n=Number(info.party_size)||0,kids=Math.max(0,Number(info.kids)||0);
@@ -1483,7 +1485,8 @@ async function printTableQr(table,url,info={}){
   const QS=224;g.drawImage(q,(W-QS)/2,y,QS,QS);y+=QS+4;
   line('掃碼點餐 Scan to order',24,true,6);
   // 付款方式：桌邊點餐先吃後付，用餐完再結帳（KK 11/2：取代原本「按送出點餐」步驟說明）
-  wrap('用餐完結帳',20,false,W-2*M,W/2,2);wrap('Pay after your meal',17,false,W-2*M,W/2,2);
+  if(qv==='CAFE')line('用餐完結帳 · Pay after your meal',18,false,2);
+  else{wrap('用餐完結帳',20,false,W-2*M,W/2,2);wrap('Pay after your meal',17,false,W-2*M,W/2,2);}
   // Wi-Fi 單行：Wi-Fi 名稱 ＋ 密碼（黑底白字反白）；寬度不夠時自動縮字，不換行
   rule(1,8);{let fs=24;const lab=18,parts=()=>{font(lab,false);const a=g.measureText?g.measureText('Wi-Fi ').width:52,c=g.measureText?g.measureText('  密碼 ').width:60;font(fs,true);const b=g.measureText?g.measureText(WIFI.ssid).width:60,d=g.measureText?g.measureText(WIFI.pass).width:150;return [a,b,c,d];};
     let w=parts();while(fs>18&&w.reduce((x,v)=>x+v,0)+12>W-2*M){fs--;w=parts();}
@@ -1502,17 +1505,21 @@ async function printTableQr(table,url,info={}){
   /* 在咖啡低消：90mm 已滿（KK 10/27 上限），與「餐具、水自取」併成一條，見下方 cafeMinNote */
   const cafeMin=qv==='CAFE'&&typeof MenuLib!=='undefined'&&MenuLib.cafePolicyActive&&MenuLib.cafePolicyActive();
   const cafeCm=cafeMin&&n&&MenuLib.cafeMinimumOf?MenuLib.cafeMinimumOf(n):null;
-  const cafeSvc=cafeMin&&MenuLib.cafeServiceActive&&MenuLib.cafeServiceActive(),svcZh=cafeSvc?'・另加 10% 服務費':'',svcEn=cafeSvc?' + 10% service':'';
-  const cafeMinNote=cafeMin?(cafeCm&&cafeCm.type==='amount'?[`低消每人 ${cafeCm.per}${svcZh}`,`Min. NT$${cafeCm.per} pp${svcEn}`]:cafeCm?['低消每人一杯飲料'+svcZh,'Min. 1 drink pp'+svcEn]:[`低消 平日一杯／六日 ${MenuLib.CAFE_MIN_SPEND}${svcZh}`,`Min. 1 drink / NT$${MenuLib.CAFE_MIN_SPEND} wknd${svcEn}`]):null;
-  if(qv==='CAFE')notes.push(['用餐時間 平日不限時／假日 2 小時','Weekdays unlimited · 2h on holidays']);
-  if(qv==='CAFE')notes.push(['最後點餐 餐點 17:00／飲品 17:30','Last order 17:00 food · 17:30 drinks']);
+  const cafeSvc=cafeMin&&MenuLib.cafeServiceActive&&MenuLib.cafeServiceActive();
+  const cafeMinNote=cafeMin?(cafeCm&&cafeCm.type==='amount'?[`低消每人 ${cafeCm.per}`,`Min. NT$${cafeCm.per} pp`]:cafeCm?['低消每人一杯飲料','Min. 1 drink pp']:[`低消 平日一杯／六日 ${MenuLib.CAFE_MIN_SPEND}`,`Min. 1 drink / NT$${MenuLib.CAFE_MIN_SPEND} wknd`]):null;
+  if(qv==='CAFE'){
+    notes.push(['用餐時間 平日不限時／假日 2 小時','Weekdays unlimited · 2h on holidays']);
+    notes.push(['最後點餐 餐點 16:45／飲品 17:00','Last order 16:45 food · 17:00 drinks']);
+    notes.push(cafeSvc?['禁止攜帶外食・加收 10% 服務費','No outside food · 10% service charge']:['禁止攜帶外食','No outside food']);
+  }
   /* 在咖啡自助（KK 11/2）：餐具與水自取；自助回收已拔（12/8） */
   if(cafeMinNote)notes.push([cafeMinNote[0]+'・餐具水自取',cafeMinNote[1]+' · self-serve']);
   else if(qv==='CAFE')notes.push(['餐具、水自取','Self-serve cutlery, water']);
   if(qv==='BAR')notes.push(['最後點餐 餐點 02:00／酒水 02:30','Last order 02:00 food · 02:30 drinks']);
-  // 左對齊＋懸掛縮排：方塊符號在 M，文字從 M+16 起；同一條中英間 4、條與條之間空 12
+  // 在咖啡共四條規則，縮小行距和字級，保留 QR 尺寸與帳本夾留白。
   if(notes.length){rule(1,8);g.textAlign='left';const tx=M+16,tw=W-tx-M;
-    notes.forEach(([zh,en,big],i)=>{if(i)y+=8;const zs=big||20;g.fillRect(M+2,y+Math.round(zs/2)-3,7,7);wrap(zh,zs,true,tw,tx,2);wrap(en,big?20:17,!!big,tw,tx,2);});
+    const cafe=qv==='CAFE';
+    notes.forEach(([zh,en],i)=>{if(i)y+=cafe?4:8;const zs=cafe?18:20;g.fillRect(M+2,y+Math.round(zs/2)-3,7,7);wrap(zh,zs,true,tw,tx,2);wrap(en,cafe?16:17,false,tw,tx,2);});
     g.textAlign='center';y+=2;}
   const enc=typeof PosEncouragement!=='undefined'&&PosEncouragement.pick?PosEncouragement.pick():null;
   if(enc){rule(1,8);

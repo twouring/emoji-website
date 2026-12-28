@@ -305,12 +305,12 @@
     marquee.className = 'atc-marquee';
     marquee.setAttribute('aria-label', document.documentElement.lang === 'ja' ? '在咖啡の案内' : document.documentElement.lang === 'en' ? 'at cafe information' : document.documentElement.lang.startsWith('ko') ? '在咖啡 안내' : '在咖啡資訊');
     const copy = document.documentElement.lang === 'ja'
-      ? '台北駅 Z10出口の斜め向かい　・　09:00–17:30　・　フード 17:00 L.O.　・　ドリンク 17:30 L.O.　・　予約・貸切はオンラインで'
+      ? '台北駅 Z10出口の斜め向かい　・　09:00–17:30　・　フード 16:45 L.O.　・　ドリンク 17:00 L.O.　・　予約・貸切はオンラインで'
       : document.documentElement.lang === 'en'
-        ? 'OPPOSITE TAIPEI MAIN STATION Z10 EXIT　・　09:00–17:30　・　FOOD LAST ORDER 17:00　・　DRINKS LAST ORDER 17:30　・　BOOK A TABLE OR PRIVATE HIRE ONLINE'
+        ? 'OPPOSITE TAIPEI MAIN STATION Z10 EXIT　・　09:00–17:30　・　FOOD LAST ORDER 16:45　・　DRINKS LAST ORDER 17:00　・　BOOK A TABLE OR PRIVATE HIRE ONLINE'
         : document.documentElement.lang.startsWith('ko')
-          ? '타이베이역 Z10 출구 대각선 맞은편　・　09:00–17:30　・　음식 주문 마감 17:00　・　음료 주문 마감 17:30　・　온라인 좌석 예약 및 대관'
-          : '台北車站 Z10 出口斜對面　・　09:00–17:30　・　餐點最後點餐 17:00　・　飲品最後點餐 17:30　・　線上訂位與包場';
+          ? '타이베이역 Z10 출구 대각선 맞은편　・　09:00–17:30　・　음식 주문 마감 16:45　・　음료 주문 마감 17:00　・　온라인 좌석 예약 및 대관'
+          : '台北車站 Z10 出口斜對面　・　09:00–17:30　・　餐點最後點餐 16:45　・　飲品最後點餐 17:00　・　線上訂位與包場';
     const track = document.createElement('div');
     track.className = 'atc-marquee__track';
     [copy, copy].forEach((text) => {

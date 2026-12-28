@@ -12,7 +12,8 @@ test('掃碼點餐依台北時間切換供應品牌，但不標示白天或晚�
   assert.doesNotMatch(html, /Day menu/);
   assert.doesNotMatch(html, /Evening menu/);
   assert.match(html, /MenuLib\.orderWindow\(\)/);
-  assert.match(html, /16:00／16:30／02:00／02:30／08:00 換時段/);
+  assert.match(html, /function menuKey\(\)[^\n]*MenuLib\.orderWindow\(\),MenuLib\.guestVenue\(\)/, '停止點餐和打烊都需重新整理菜單');
+  assert.match(html, /if\(menuKey\(\)!==WIN_KEY\)renderMenu\(\)/);
 });
 
 test('桌邊點餐沒有結帳鍵：客人到櫃檯告知，現場人員在 POS 結帳', () => {

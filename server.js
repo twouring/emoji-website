@@ -7351,7 +7351,7 @@ async function loadSession(id){
 // 不外露各行的 guest 識別碼（否則同桌可互刪）；帶 ?g= 或 body.guest 時只標記 mine
 const publicSession=(s,guest)=>{const mine=guest?tableOrders.prunePayRequests(s.pay_requests,s.items).find(r=>r.guest===guest):null;return {id:s.id,table:s.table_no,venue:s.venue||null,status:s.status,items:s.items.map(({guest:g,...l})=>({...l,mine:!!guest&&g===guest})),orders:s.orders.map(o=>({id:o.id,amount:o.amount,status:o.status,paid_at:o.paid_at,ready_at:o.ready_at,lines:o.items.map(l=>l.line)})),total_unpaid:tableOrders.sum(tableOrders.unpaid(s.items)),need_party:s.status==='open'&&!s.opened_by_staff_name&&!tableOrders.partySize(s.party_votes)&&!s.batch_hold,batch:s.batch_hold?{label:s.batch_label||''}:null,pay_request:mine?{scope:mine.scope,lines:mine.lines,people:mine.people||undefined,at:mine.at}:null,notices:guestNotices.publicView(s.notices)};};
 const contentValue=async key=>key===menuBrands.LEGACY_KEY?await menuJson():(await q('SELECT value FROM site_content WHERE key=$1',[key])).rows[0]?.value||'';   // 'menu'＝各品牌菜單合併
-/* 客人掃碼點餐的菜單：依點餐時段（MenuLib.orderWindow）——在咖啡 16:00 停餐點、16:30 停飲品並換三點水；三點水 02:00 停餐點、02:30 停酒水 */
+/* 客人掃碼點餐的菜單：依點餐時段（MenuLib.orderWindow）——在咖啡 16:45 停餐點、17:00 停飲品；18:00 換三點水；三點水 02:00 停餐點、02:30 停酒水 */
 async function currentMenu(opt){const w=tableOrders.MenuLib.orderWindow(),m=tableOrders.menuIndex(await contentValue('menu'),w.venue,opt);for(const [k,it] of m)if(!tableOrders.MenuLib.orderableInWindow(it,w))m.delete(k);return m;}
 /* 最後點餐：送單時還沒送出的品項若已過該類最後點餐時間，整筆擋下（客人先移除再送） */
 function assertLinesInWindow(items){const w=tableOrders.MenuLib.orderWindow(),late=items.filter(l=>!l.order_id&&!l.placed_at&&!tableOrders.MenuLib.orderableInWindow(l,w));if(late.length)throw Object.assign(Error('已過最後點餐時間：'+late.map(l=>l.zh).join('、')+'，請從已點清單移除後再送出。'),{status:409});}
@@ -7361,11 +7361,11 @@ async function menuHoursMap(){const doc=tableOrders.MenuLib.parseMenuDoc(await c
 function hoursOffItem(hours,id,now){const it=hours.get(String(id||''));return it&&!tableOrders.MenuLib.inServiceHours(it,now)?it:null;}
 function assertLinesInHours(items,hours,now){const late=items.filter(l=>!l.order_id&&!l.placed_at&&hoursOffItem(hours,l.item_id,now));if(late.length)throw Object.assign(Error('已過供應時間：'+late.map(l=>l.zh+'（'+tableOrders.MenuLib.serviceHoursText(hours.get(String(l.item_id)))+'）').join('、')+'，請從已點清單移除後再送出。'),{status:423});}
 // 暫停點餐（公休、最後點餐、包場）：客人加菜前擋下，回店家設定的文案
-async function assertNotPaused(){const msg=tableOrders.pauseFor(await contentValue('ordering_pause'),tableOrders.MenuLib.orderWindow().venue);if(msg)throw Object.assign(Error(msg),{status:423});}
+async function assertNotPaused(){const msg=tableOrders.pauseFor(await contentValue('ordering_pause'),tableOrders.MenuLib.guestVenue());if(msg)throw Object.assign(Error(msg),{status:423});}
 
 app.get('/api/orders/config',(req,res)=>{const tp=tableOrders.tappayConfig(),push=eventChannels.pushConfig();res.json({tappay:tp?{app_id:tp.appId,app_key:tp.appKey,env:tp.mode}:null,vapid_public_key:push?.publicKey||null,review_urls:require('./lib/review-links').reviewUrls()});});
 // 客人端輪詢用：目前營業品牌是否暫停點餐（文案由店家設定）
-app.get('/api/orders/pause',requireDb,wrap(async(req,res)=>{res.set('Cache-Control','no-store');const venue=tableOrders.MenuLib.orderWindow().venue;res.json({venue,paused:tableOrders.pauseFor(await contentValue('ordering_pause'),venue)});}));
+app.get('/api/orders/pause',requireDb,wrap(async(req,res)=>{res.set('Cache-Control','no-store');const venue=tableOrders.MenuLib.guestVenue();res.json({venue,paused:tableOrders.pauseFor(await contentValue('ordering_pause'),venue)});}));
 
 // 掃帳本夾上的單次 QR（2026-10-26 起）：外場在 POS 開桌時印出，QR 綁這一場（s=場次 id、k=簽章），結帳清桌後即失效。
 // 桌上固定 QR（t/k）一律 403，客人不能自己開桌——避免離店後或店外拿舊 QR 惡意點餐。回這一場（已結束也回，前端顯示感謝頁）
@@ -10076,7 +10076,7 @@ app.post('/api/songs/buy',rateLimit({max:20}),requireDb,wrap(async(req,res)=>{
   const b=req.body||{},n=Math.round(Number(b.n));
   if(!/^[a-z0-9]{8,32}$/.test(String(b.guest||'')))return res.status(400).json({error:'缺少來賓識別。'});
   try{const s=await songGuestSession(b);await assertNotPaused();
-    const venue=tableOrders.MenuLib.orderWindow().venue;if(!venue)return res.status(423).json({error:'目前非營業時段，暫不開放點歌。'});
+    const venue=tableOrders.MenuLib.guestVenue();if(!venue)return res.status(423).json({error:'目前非營業時段，暫不開放點歌。'});
     const settings=await songSettings();if(!settings.enabled)return res.status(423).json({error:'點歌目前沒有開放。'});
     if(!(n>=1&&n<=settings.max_per_table))return res.status(400).json({error:`一次可買 1–${settings.max_per_table} 首。`});
     const out=await withSongs(async client=>{
@@ -10560,7 +10560,7 @@ app.post('/api/tips',rateLimit({max:20}),requireDb,wrap(async(req,res)=>{
   const b=req.body||{};
   if(!/^[a-z0-9]{8,32}$/.test(String(b.guest||'')))return res.status(400).json({error:'缺少來賓識別。'});
   try{const s=await songGuestSession(b);await assertNotPaused();
-    const venue=tableOrders.MenuLib.orderWindow().venue;if(!venue)return res.status(423).json({error:'目前非營業時段，暫不開放打賞。'});
+    const venue=tableOrders.MenuLib.guestVenue();if(!venue)return res.status(423).json({error:'目前非營業時段，暫不開放打賞。'});
     const settings=await tipSettings(venue);if(!settings.enabled)return res.status(423).json({error:'打賞目前沒有開放。'});
     const t=tips.parseTip(b,settings),by=tableOrders.cleanText(b.by,20)||'客人';
     const r=await tipTx(client=>withTipKey('tip_events',client,async raw=>{const o=tips.createRequest(tips.normalizeEvents(raw),{session_id:s.id,table:s.table_no,guest:b.guest,by,amount:t.amount,sfx:t.sfx,performer:settings.performer,venue});return {state:o.state,out:o.request};}));
