@@ -78,7 +78,7 @@ test('客人端：別人加／移除品項吐司提示並閃該行；送出只�
   assert.match(html, /someone_added/); assert.match(html, /someone_removed/);
   assert.match(html, /\.line\.fresh\{animation:line-in/);
   assert.match(html, /\.line\.others-pending\{background:#fff6c2/);
-  assert.match(html, /!l\.mine&&!l\.placed_at\?' others-pending'/);
+  assert.match(html, /!l\.mine&&!l\.placed_at&&!l\.held_at\?' others-pending'/);
   assert.match(html, /placeText=tr\('place_n',\{count:mp\.length\}\)/);   // 送出鈕單行，只算自己的
   assert.match(html, /hint\.textContent=op\.length\?tr\('others_unsent',\{others:othersSummary\(op\)\}\)/);
   assert.match(html, /#cart \.sheet-actions \.btn,\.bar \.btn\{white-space:nowrap\}/);

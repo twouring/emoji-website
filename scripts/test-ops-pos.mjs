@@ -438,7 +438,7 @@ test('點餐頁：自己未送出的品項有「修改」，詳情頁預帶並�
   const html = fs.readFileSync(new URL('../public/order.html', import.meta.url), 'utf8');
   const lib = fs.readFileSync(new URL('../public/order-lib.js', import.meta.url), 'utf8');
   const srv = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
-  assert.match(html, /l\.mine&&!l\.placed_at&&!l\.app_redeem&&!l\.song&&!l\.tip\?'<button type="button" class="edit-l" data-edit=/);
+  assert.match(html, /l\.mine&&!l\.placed_at&&!l\.held_at&&!l\.app_redeem&&!l\.song&&!l\.tip\?'<button type="button" class="edit-l" data-edit=/);
   assert.match(html, /function prefillEdit\(l,groups\)/);
   assert.match(html, /'\/items\/'\+el\.line\+'\/edit'/);
   assert.match(srv, /app\.post\('\/api\/orders\/:id\/items\/:line\/edit'/);

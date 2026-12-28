@@ -1469,6 +1469,18 @@ Twilio 訊息狀態 callback。以 `X-Twilio-Signature` 驗證請求，將 accep
 
 會員活動結束後，排程 `event-settlements`（每小時 15 分；Cloud Scheduler 模式由 `/internal/cron/tick` 分派）自動建立一筆 `kind='auto'` 的待撥款（`scheduled`，`created_by='system'`，每場活動只建一次），金額扣除管理員已排定／已撥金額，並扣抵同一主辦人尚未扣款的取消手續費；有退款處理中的報名時延後。實際匯款仍由管理員執行後以 PATCH 登錄。
 
+### GET /api/admin/events/:id/revenue-share
+活動票款分潤設定（KK 2026-12-28，`lib/revenue-share.js`）。活動管理者可讀。回 `{ set, revenue_share:{host_pct,deduct_dining_credit,payout,invoice_required,note}, fee_rate:0.1, examples:[{ticket_id,name,price_twd,dining_credit_twd,host_per_ticket_twd}] }`。沒設定時 `host_pct=100`、不扣餐飲額度、`payout='bank'`，等同既有公式（票價實收−退款）×90%。
+
+### POST /api/admin/events/:id/revenue-share
+只限言文字平台管理員（品牌子帳號 403）。body `{ host_pct (0–100，最多兩位小數), deduct_dining_credit?, payout?: 'bank'|'wallet', invoice_required?, note? }`，傳 `null` 清除。撥款＝Σ（票價實收−已退票價−餐飲額度〔`deduct_dining_credit` 且未退款才扣〕）×90%×`host_pct`%，無條件捨去到元。例：379 元票、附 200 元額度、50% →（379−200）×0.9×0.5＝80.55／人。設定後活動結束由排程 `event-settlements` 自動建立待撥款（平台自辦活動也適用）；`payout='wallet'` 時管理員把結算標記已撥款，金額同步入活動負責人會員錢包（`wallet_ledger` kind `topup`、`ref_type='settlement'`、冪等）。`GET /payments` 另回 `revenue_share` 與 `ticket_ledger.dining_credit_twd`／`shareable_twd`／`fee_twd`。
+
+### POST /api/admin/events/:id/batch-table
+活動統一點餐桌（KK 2026-12-28）。活動管理者可用。body `{ table?: 英數 1–8 字（預設 EV+活動月日）, venue?: 'CAFE'|'BAR'（預設依活動開始時段） }`。同桌號已開就沿用並轉成統一點餐。回 `{ ok, session_id, table, venue, qr_url }`。這桌（`table_sessions.batch_hold=true`）的客人在點餐頁按「送出」只標記 `held_at`（已確認，不進廚房、不能自行修改刪除）；POS 這桌按「出餐」才把所有已確認品項整批送單、印成一張出餐單，未確認的購物車不送。POS 桌況卡顯示「統一點餐・已確認 N 項／M 人」，並 LINE 通知員工。
+
+#### 票種當日餐飲額度（`tickets[].dining_credit_twd`）
+`POST /api/admin/events/:id/tickets` 每張票可帶 `dining_credit_twd`（0–10000 整數，預設 0）。報名成立（`registered`）的參加者，由排程 `event-credits`（每 5 分鐘，`lib/event-credits.js`）在活動開始前 3 小時把「額度×張數」存入買票人的會員錢包（`wallet_ledger` kind `event_credit`、`ref_id=報名id:v票券版本`、`expires_at`），可在 POS 以「會員錢包」付款；結帳先扣活動額度再扣一般餘額。可用至活動當天台北 23:59（活動結束較晚則至結束後 1 小時），到期收回剩餘（`event_credit_expire`）；退票／取消／活動取消收回剩餘（`event_credit_void`），收回不會讓錢包變負數。以報名當下的票種快照為準。
+
 ### POST /api/admin/events/:id/settlements
 
 僅平台管理員可建立待結算紀錄。body：`{ amount_twd, due_on, note? }`。金額為正整數 TWD，且不可超過扣除成功退款、待結算及已結算後的尚可安排金額；`due_on` 為有效的 `YYYY-MM-DD`。建立紀錄不代表款項已撥出。

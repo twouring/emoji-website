@@ -75,7 +75,7 @@ test('接線：客人加點／送單／線上付款、POS 加點／送單都擋�
   assert.match(s, /const hours=await menuHoursMap\(\);return mutateItems\(req,res,items=>\{assertLinesInHours\(items,hours\);assertLinesInWindow\(items\);/);
   assert.match(s, /try\{assertLinesInHours\(lines,await menuHoursMap\(\)\);\}/);
   assert.match(s, /const hx=hoursOffItem\(await menuHoursMap\(\),req\.body\?\.item_id\);/);
-  assert.match(s, /assertLinesInHours\(items\.filter\(l=>tableOrders\.itemInVenues\(l,venues\)\),hours\);return tableOrders\.placeLines\(items,new Date\(\),venues\)\.items;/);
+  assert.match(s, /assertLinesInHours\(pick\.filter\(l=>tableOrders\.itemInVenues\(l,venues\)\),hours\);return tableOrders\.placeLines\(items,new Date\(\),venues,null,\{skipDrafts:batch\}\)\.items;/);   // 統一點餐桌只檢查／送出已確認品項
   const o = readFileSync(new URL('../public/order.html', import.meta.url), 'utf8');
   assert.match(o, /function menuKey\(\)\{[^}]*MenuLib\.inServiceHours/);
   assert.match(o, /if\(menuKey\(\)!==WIN_KEY\)renderMenu\(\)/);

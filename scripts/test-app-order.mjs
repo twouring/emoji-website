@@ -48,7 +48,7 @@ test('開桌 QR、補印、取餐推播的網址依店別分網域（KK 11/4：a
   const s = read('server.js');
   assert.equal((s.match(/sessionUrl\(SITE_BASE/g) || []).length, 0);
   assert.equal((s.match(/sessionUrl\(APP_BASE/g) || []).length, 0);
-  assert.equal((s.match(/sessionUrl\(tableOrders\.orderBase\(/g) || []).length, 3);
+  assert.equal((s.match(/sessionUrl\(tableOrders\.orderBase\(/g) || []).length, 4);   // 開桌、補印、取餐推播、活動統一點餐桌（KK 12/28）
   assert.doesNotMatch(s, /tableUrl\(/, '桌上固定 QR 已停用（KK 11/5 所有品牌動態 QR）');
 });
 

@@ -30,6 +30,8 @@ const {normalizeTickets,selectTicket,ticketPrice,publicTickets,normalizeCoupons,
 const {eventCalendar,eventsCalendar,googleCalendarUrl} = require('./lib/event-calendar');
 const {refundTotals}=require('./lib/event-refunds');
 const {EVENT_TYPES:EVENT_WEBHOOK_TYPES,normalizeWebhook,sendWebhook}=require('./lib/event-webhooks');
+const eventCredits=require('./lib/event-credits');
+const revenueShare=require('./lib/revenue-share');
 const {oauthUrl,meetingRequest,meetingResult}=require('./lib/event-meetings');
 const eventWallets=require('./lib/event-wallets');
 const eventCrypto=require('./lib/event-crypto');
@@ -1076,6 +1078,12 @@ async function migrate() {
     actor TEXT NOT NULL DEFAULT '',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
   )`);
+  // 活動當日餐飲額度（lib/event-credits.js）：event_credit 入帳／event_credit_expire 到期收回／event_credit_void 退票收回
+  await q(`ALTER TABLE wallet_ledger DROP CONSTRAINT IF EXISTS wallet_ledger_kind_check`);
+  await q(`ALTER TABLE wallet_ledger ADD CONSTRAINT wallet_ledger_kind_check CHECK (kind IN ('topup','adjust','spend','void_spend','refund','event_credit','event_credit_expire','event_credit_void'))`);
+  await q(`ALTER TABLE wallet_ledger ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ`);
+  // 活動統一點餐（KK 12/28）：桌開「統一送單」後，客人送出＝確認（held_at），櫃檯按「整批送出」才進廚房
+  await q(`ALTER TABLE table_sessions ADD COLUMN IF NOT EXISTS batch_hold BOOLEAN NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS batch_label TEXT NOT NULL DEFAULT ''`);
   await q(`CREATE INDEX IF NOT EXISTS wallet_ledger_user_idx ON wallet_ledger(user_id, created_at)`);
   await q(`CREATE UNIQUE INDEX IF NOT EXISTS wallet_ledger_kind_ref_uidx ON wallet_ledger(kind, ref_id)`);
   await q(`ALTER TABLE table_orders ADD COLUMN IF NOT EXISTS user_id TEXT`);
@@ -4137,20 +4145,16 @@ app.post('/api/admin/events', auth, requireDb, eventEditor, wrap(async (req, res
 /** 會員活動票款帳（規格 §4.7）：逐筆付款拆出票價、場地茶飲費、稅金與已退款；撥款基數只算票價。
  *  退款先沖票價（保守，不會多撥）；整張已退（含自行退票扣手續費後退完）的票不計入撥款。金額單位：元。 */
 async function eventTicketLedger(client,eventId){
- const rows=(await client.query(`SELECT r.amount_paid AS paid,r.venue_fee_twd AS venue,r.refund_fee_twd AS kept,COALESCE((r.tax_snapshot->>'tax_twd')::int,0) AS tax,
+ const rows=(await client.query(`SELECT r.amount_paid AS paid,r.venue_fee_twd AS venue,r.refund_fee_twd AS kept,COALESCE((r.tax_snapshot->>'tax_twd')::int,0) AS tax,r.ticket_snapshot AS snap,r.quantity AS qty,r.id AS rid,
    COALESCE((SELECT SUM(f.amount) FROM event_refunds f WHERE f.payment_intent=r.stripe_payment_intent_id AND f.status='succeeded'),0)::bigint/100 AS refunded
    FROM event_regs r WHERE r.event_id=$1 AND r.amount_paid>0 AND r.stripe_payment_intent_id IS NOT NULL
-  UNION ALL SELECT o.amount_paid,o.venue_fee_twd,0,COALESCE((o.tax_snapshot->>'tax_twd')::int,0),
+  UNION ALL SELECT o.amount_paid,o.venue_fee_twd,0,COALESCE((o.tax_snapshot->>'tax_twd')::int,0),o.ticket_snapshot,o.quantity,r.id,
    COALESCE((SELECT SUM(f.amount) FROM event_refunds f WHERE f.payment_intent=o.stripe_payment_intent_id AND f.status='succeeded'),0)::bigint/100
    FROM event_ticket_orders o JOIN event_regs r ON r.id=o.registration_id WHERE r.event_id=$1 AND o.amount_paid>0 AND o.stripe_payment_intent_id IS NOT NULL`,[eventId])).rows;
- const out={ticket_gross_twd:0,ticket_refunded_twd:0,venue_fee_twd:0,tax_twd:0,refund_fee_kept_twd:0,refunded_twd:0};
- for(const row of rows){
-  const paid=Number(row.paid),venue=Number(row.venue),tax=Number(row.tax),kept=Number(row.kept),refunded=Number(row.refunded),ticket=Math.max(0,paid-venue-tax);
-  out.ticket_gross_twd+=ticket;out.venue_fee_twd+=venue;out.tax_twd+=tax;out.refunded_twd+=refunded;out.refund_fee_kept_twd+=kept;
-  out.ticket_refunded_twd+=refunded+kept>=paid?ticket:Math.min(ticket,refunded);
- }
- out.settlement_twd=venueFees.settlementAmount({gross:out.ticket_gross_twd,refunded:out.ticket_refunded_twd});
- return out;
+ // 分潤（lib/revenue-share.js）：沒設定＝主辦 100%、不扣餐飲額度，結果與舊公式（票價實收−退款）×90% 相同
+ const ev=(await client.query('SELECT tickets,registration_settings FROM events WHERE id=$1',[eventId])).rows[0]||{};
+ const share=revenueShare.shareOf(ev.registration_settings);
+ return revenueShare.ledger(rows.map(row=>({paid:row.paid,venue:row.venue,tax:row.tax,kept:row.kept,refunded:row.refunded,credit:eventCredits.creditFor({ticket_snapshot:row.snap,quantity:row.qty},ev.tickets)})),share);
 }
 
 /** 活動結束後自動建立待撥款（scheduled，due_on＝結束日隔天起算第 10 個工作日）。只處理會員活動，冪等：每場活動只有一筆 kind='auto'。
@@ -4165,7 +4169,7 @@ async function closeEndedEvents(){
 }
 const autoEndEvents=cronJobs.createLazyReloader({reload:()=>closeEndedEvents().catch(e=>console.error('[event-auto-end]',e.message)),ttlMs:60000});
 async function scheduleEndedEventSettlements(){
- const due=(await q(`SELECT e.id FROM events e WHERE e.review_status IS NOT NULL AND e.status<>'已取消' AND e.ends_at<=now() AND e.ends_at>now()-interval '120 days'
+ const due=(await q(`SELECT e.id FROM events e WHERE (e.review_status IS NOT NULL OR e.registration_settings ? 'revenue_share') AND e.status<>'已取消' AND e.ends_at<=now() AND e.ends_at>now()-interval '120 days'
    AND NOT EXISTS(SELECT 1 FROM event_settlements s WHERE s.event_id=e.id AND s.kind='auto')
    AND EXISTS(SELECT 1 FROM event_regs r WHERE r.event_id=e.id AND r.amount_paid>0) ORDER BY e.ends_at LIMIT 50`)).rows;
  let created=0;
@@ -4177,7 +4181,7 @@ async function scheduleEndedEventSettlements(){
    // 退款處理中就先不結算，下次排程再看
    if((await client.query("SELECT 1 FROM event_regs WHERE event_id=$1 AND status='refund_pending' LIMIT 1",[id])).rowCount){await client.query('ROLLBACK');continue;}
    const ledger=await eventTicketLedger(client,id),manual=Number((await client.query("SELECT COALESCE(SUM(amount_twd),0)::bigint AS n FROM event_settlements WHERE event_id=$1 AND status IN ('scheduled','paid')",[id])).rows[0].n);
-   let amount=ledger.settlement_twd-manual;const notes=[`自動結算：票價實收 NT$${ledger.ticket_gross_twd}－已退款 NT$${ledger.ticket_refunded_twd}，×90%＝NT$${ledger.settlement_twd}`];
+   let amount=ledger.settlement_twd-manual;const notes=[ledger.host_pct!==100||ledger.deduct_dining_credit?`自動結算（分潤）：票價實收 NT$${ledger.ticket_gross_twd}－已退款 NT$${ledger.ticket_refunded_twd}${ledger.dining_credit_twd?`－餐飲額度 NT$${ledger.dining_credit_twd}`:''}＝NT$${ledger.shareable_twd}，×90%×主辦 ${ledger.host_pct}%＝NT$${ledger.settlement_twd}；撥款方式：${ledger.payout==='wallet'?'累積到主辦人會員錢包':'匯款'}${ledger.invoice_required?'（需主辦方開立發票）':''}`:`自動結算：票價實收 NT$${ledger.ticket_gross_twd}－已退款 NT$${ledger.ticket_refunded_twd}，×90%＝NT$${ledger.settlement_twd}`];
    if(manual)notes.push(`扣除已排定／已撥 NT$${manual}`);
    const charges=event.owner_id?(await client.query("SELECT id,amount_twd,event_id FROM event_host_charges WHERE user_id=$1 AND status='pending' AND event_id<>$2 ORDER BY created_at FOR UPDATE",[event.owner_id,id])).rows:[],deducted=[];
    for(const c of charges)if(c.amount_twd<amount){amount-=c.amount_twd;deducted.push(c);notes.push(`扣抵手續費 NT$${c.amount_twd}（活動 ${c.event_id} 取消）`);}
@@ -4190,6 +4194,49 @@ async function scheduleEndedEventSettlements(){
   }catch(e){await client.query('ROLLBACK');if(e.code!=='23505')console.error('[event-settlements]',id,e.message);}finally{client.release();}
  }
  return created;
+}
+
+
+/* ---- 活動當日餐飲額度（lib/event-credits.js，KK 2026-12-28）----
+   排程 event-credits 每 5 分鐘：
+   1) 活動開始前 3 小時起，替 registered 報名入帳（kind=event_credit，ref＝報名id:v票券版本，冪等）
+   2) 已入帳但報名已退票／取消／逾期 → 收回剩餘（event_credit_void）
+   3) 過了可用期限 → 收回剩餘（event_credit_expire）
+   寫入一律鎖會員（與結帳扣款同一把 advisory lock），金額由流水重播算出，不另存餘額。 */
+async function grantOrCloseCredit({userId,reg,event,mode,now}){
+ const client=await pool.connect();
+ try{await client.query('BEGIN');await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,3))',[userId]);
+  const before=await walletRowsFor(client,userId);let rec=null;
+  if(mode==='grant'){const amount=eventCredits.creditFor(reg,event.tickets);const win=eventCredits.creditWindow(event);rec=eventCredits.applyGrant(before,{userId,reg,amount,eventTitle:event.title,at:now});if(rec)rec.expires_at=win?.expires_at||null;}
+  else rec=eventCredits.applyClose(before,{userId,ref:eventCredits.creditRef(reg),kind:mode==='void'?'event_credit_void':'event_credit_expire',eventTitle:event.title,at:now});
+  if(rec)await client.query(`INSERT INTO wallet_ledger(id,user_id,kind,delta,brand,ref_type,ref_id,reason,operator_id,operator_name,actor,created_at,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,[rec.id,rec.user_id,rec.kind,rec.delta,'',rec.ref_type,rec.ref_id,rec.reason,null,'',rec.actor,rec.created_at,rec.expires_at||null]);
+  await client.query('COMMIT');return rec;
+ }catch(e){await client.query('ROLLBACK').catch(()=>{});if(e.code==='23505')return null;throw e;}finally{client.release();}
+}
+async function syncEventCredits(now=new Date()){
+ const out={granted:0,voided:0,expired:0};
+ // 1) 入帳：活動有任何票種設了額度、開始前 3 小時內到期限前、報名 registered、還沒入過這個票券版本
+ const due=(await q(`SELECT r.id,r.user_id,r.quantity,r.ticket_version,r.ticket_snapshot,e.id AS event_id,e.title,e.starts_at,e.ends_at,e.tickets
+   FROM event_regs r JOIN events e ON e.id=r.event_id
+   WHERE r.status='registered' AND r.user_id IS NOT NULL AND e.status<>'已取消' AND e.starts_at IS NOT NULL
+   AND e.starts_at-interval '3 hours'<=$1 AND e.starts_at>$1-interval '2 days'
+   AND EXISTS(SELECT 1 FROM jsonb_array_elements(e.tickets) t WHERE COALESCE((t->>'dining_credit_twd')::int,0)>0)
+   AND NOT EXISTS(SELECT 1 FROM wallet_ledger w WHERE w.kind='event_credit' AND w.ref_id=r.id||':v'||GREATEST(1,COALESCE(r.ticket_version,1)))
+   ORDER BY e.starts_at LIMIT 300`,[now])).rows;
+ for(const row of due){const event={id:row.event_id,title:row.title,starts_at:row.starts_at,ends_at:row.ends_at,tickets:row.tickets};const win=eventCredits.creditWindow(event);if(!win||Date.parse(win.expires_at)<=+now)continue;
+  try{if(await grantOrCloseCredit({userId:row.user_id,reg:row,event,mode:'grant',now}))out.granted++;}catch(e){console.error('[event-credits] 入帳失敗',row.id,e.message);}}
+ // 2) 退票收回、3) 到期收回：找出已入帳、尚未收回的額度
+ const toClose=(await q(`SELECT w.user_id,w.ref_id,w.expires_at,r.id,r.status,r.ticket_version,e.title FROM wallet_ledger w
+   JOIN event_regs r ON r.id=split_part(w.ref_id,':',1) JOIN events e ON e.id=r.event_id
+   WHERE w.kind='event_credit' AND NOT EXISTS(SELECT 1 FROM wallet_ledger x WHERE x.kind IN ('event_credit_expire','event_credit_void') AND x.ref_id=w.ref_id)
+   AND (r.status<>'registered' OR w.ref_id<>r.id||':v'||GREATEST(1,COALESCE(r.ticket_version,1)) OR w.expires_at<=$1 OR e.status='已取消') LIMIT 300`,[now])).rows;
+ for(const row of toClose){
+  const expired=row.expires_at&&Date.parse(row.expires_at)<=+now;
+  const mode=expired?'expire':'void';
+  const reg={id:row.ref_id.split(':')[0],ticket_version:Number(row.ref_id.split(':v')[1])||1};
+  try{if(await grantOrCloseCredit({userId:row.user_id,reg,event:{title:row.title},mode,now}))out[mode==='void'?'voided':'expired']++;}catch(e){console.error('[event-credits] 收回失敗',row.ref_id,e.message);}
+ }
+ return out;
 }
 
 /** 主辦人撥款帳戶：本人只看得到末 4 碼；完整帳號只回給平台管理員。 */
@@ -4260,12 +4307,51 @@ app.get('/api/admin/events/:id/payments',auth,requireDb,eventEditor,wrap(async(r
   const settlement_summary=await eventSettlementSummary({query:q},req.params.id);
   // 會員活動：代收金流手續費 10%、預計撥款（金額與日期）、撥款帳戶是否已設定、主辦人手續費扣款
   const feeEvent=(await q('SELECT owner_id,ends_at,review_status FROM events WHERE id=$1',[req.params.id])).rows[0];
-  const member=feeEvent?.review_status!=null,ledger=member?await eventTicketLedger({query:q},req.params.id):null;
-  const payout=member?{fee_rate:venueFees.FEE_RATE,ticket_ledger:ledger,estimated_payout_twd:ledger.settlement_twd,
+  const shareSet=!!(await q("SELECT 1 FROM events WHERE id=$1 AND registration_settings ? 'revenue_share'",[req.params.id])).rowCount;
+  const member=feeEvent?.review_status!=null||shareSet,ledger=member?await eventTicketLedger({query:q},req.params.id):null;
+  const payout=member?{fee_rate:venueFees.FEE_RATE,ticket_ledger:ledger,revenue_share:{host_pct:ledger.host_pct,deduct_dining_credit:ledger.deduct_dining_credit,payout:ledger.payout,invoice_required:ledger.invoice_required},estimated_payout_twd:ledger.settlement_twd,
     expected_payout_on:feeEvent.ends_at?venueFees.taiwanBusinessDayAfter(feeEvent.ends_at,venueFees.PAYOUT_BUSINESS_DAYS):null,
     payout_account_set:await hasPayoutAccount(feeEvent.owner_id),
     host_charges:(await q('SELECT id,kind,amount_twd,status,note,created_at FROM event_host_charges WHERE event_id=$1 ORDER BY created_at',[req.params.id])).rows}:{};
   res.json({...payout,collector:'言文字',currency:'TWD',can_refund:req.auth.role==='admin',can_manage_settlement:req.auth.role==='admin',settlement_status:settlements.some(row=>row.status==='scheduled')?'scheduled':settlements.some(row=>row.status==='paid')?'paid':'none',settlement_summary,settlements,payments:[...payments,...historical,...additional]});
+}));
+
+
+
+/* 活動統一點餐桌（KK 12/28，sciwork）：管理員或活動主辦替活動開一張「統一送單」的桌，回點餐 QR 網址給主辦轉發給參加者。
+   參加者掃 QR 登入會員點餐，按送出＝確認；櫃檯在 POS 這桌按「出餐」整批送進廚房、一次出餐；結帳時各自用會員錢包（含活動餐飲額度）付款。
+   body { table（英數 1–8 字，預設 EV+日期）, venue（CAFE｜BAR，預設依時段）}；同桌號已開就沿用並轉成統一點餐。 */
+app.post('/api/admin/events/:id/batch-table',auth,requireDb,eventEditor,wrap(async(req,res)=>{
+ const ev=(await q('SELECT id,title,starts_at FROM events WHERE id=$1',[req.params.id])).rows[0];if(!ev)return res.status(404).json({error:'找不到活動。'});
+ const day=ev.starts_at?new Date(Date.parse(ev.starts_at)+8*3600e3).toISOString().slice(5,10).replace('-',''):'';
+ const table=String(req.body?.table||('EV'+day)).trim().toUpperCase();if(!/^[A-Z0-9-]{1,8}$/.test(table))return res.status(400).json({error:'桌號只能用英數字與 -，最長 8 字。'});
+ const venue=['CAFE','BAR'].includes(req.body?.venue)?req.body.venue:tableOrders.orderVenueOf(null,ev.starts_at?new Date(ev.starts_at):new Date());
+ const label=String(ev.title||'').slice(0,80);
+ const client=await pool.connect();let s;
+ try{await client.query('BEGIN');await client.query('SELECT pg_advisory_xact_lock(hashtext($1))',['table:'+table]);
+  s=(await client.query("SELECT id,table_no,created_at FROM table_sessions WHERE table_no=$1 AND status='open' ORDER BY created_at DESC LIMIT 1",[table])).rows[0];
+  if(s)await client.query('UPDATE table_sessions SET batch_hold=true,batch_label=$2,updated_at=now() WHERE id=$1',[s.id,label]);
+  else s=(await client.query('INSERT INTO table_sessions(id,table_no,opened_by_staff_name,party_votes,venue,batch_hold,batch_label) VALUES($1,$2,$3,$4,$5,true,$6) RETURNING id,table_no,created_at',[uid('ts_'),table,'活動統一點餐',JSON.stringify(tableOrders.partySetByPos({},1)),venue,label])).rows[0];
+  await client.query("INSERT INTO event_activity(event_id,actor_id,action) VALUES($1,$2,'batch_table_opened')",[ev.id,req.auth.sub||null]);
+  await client.query('COMMIT');
+ }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
+ lineService.notifyStaff(`🍽️ 活動統一點餐桌 ${s.table_no} 已開（${label}）：客人送出的品項不會直接進廚房，請在 POS 這桌按「出餐」整批送出`);
+ res.json({ok:true,session_id:s.id,table:s.table_no,venue,qr_url:tableOrders.sessionUrl(tableOrders.orderBase(venue,s.created_at),s.id,SECRET)});
+}));
+
+/* 分潤設定（lib/revenue-share.js）：只限平台管理員，屬金流承諾；body { host_pct, deduct_dining_credit, payout:'bank'|'wallet', invoice_required, note } 或 null 清除 */
+app.get('/api/admin/events/:id/revenue-share',auth,requireDb,eventEditor,wrap(async(req,res)=>{
+ const ev=(await q('SELECT tickets,registration_settings FROM events WHERE id=$1',[req.params.id])).rows[0];if(!ev)return res.status(404).json({error:'找不到活動。'});
+ const share=revenueShare.shareOf(ev.registration_settings),set=!!ev.registration_settings?.revenue_share;
+ const examples=(ev.tickets||[]).filter(t=>t.active).map(t=>({ticket_id:t.id,name:t.name,price_twd:t.price_twd,dining_credit_twd:t.dining_credit_twd||0,host_per_ticket_twd:revenueShare.perTicket({price:t.price_twd,credit:t.dining_credit_twd||0,share})}));
+ res.json({set,revenue_share:share,fee_rate:revenueShare.FEE_RATE,examples});
+}));
+app.post('/api/admin/events/:id/revenue-share',auth,adminOnly,requireDb,wrap(async(req,res)=>{
+ if(req.auth.brands)return res.status(403).json({error:'分潤只限言文字平台管理員設定。'});
+ let share;try{share=revenueShare.normalizeShare(req.body?.revenue_share===undefined?req.body:req.body.revenue_share);}catch(e){return res.status(400).json({error:e.message});}
+ const sql=share?"UPDATE events SET registration_settings=COALESCE(registration_settings,'{}'::jsonb)||jsonb_build_object('revenue_share',$2::jsonb) WHERE id=$1":"UPDATE events SET registration_settings=COALESCE(registration_settings,'{}'::jsonb)-'revenue_share' WHERE id=$1 AND $2::jsonb IS NULL";
+ const r=await eventMutation(req,req.params.id,'revenue_share_updated',sql,[req.params.id,share?JSON.stringify(share):null]);if(!r.rowCount)return res.status(404).json({error:'找不到活動。'});
+ res.json({ok:true,revenue_share:share});
 }));
 
 app.post('/api/admin/events/:id/settlements',auth,adminOnly,requireDb,wrap(async(req,res)=>{
@@ -4285,6 +4371,11 @@ app.patch('/api/admin/events/:id/settlements/:settlementId',auth,adminOnly,requi
   const current=(await client.query('SELECT * FROM event_settlements WHERE id=$1 AND event_id=$2 FOR UPDATE',[req.params.settlementId,req.params.id])).rows[0];if(!current){await client.query('ROLLBACK');return res.status(404).json({error:'找不到結算紀錄。'});}
   if(current.status!== 'scheduled'){await client.query('ROLLBACK');return res.status(409).json({error:'只有待結算紀錄可以核銷或取消。'});}
   await client.query("UPDATE event_settlements SET status=$3,reference=$4,paid_at=CASE WHEN $3='paid' THEN now() ELSE NULL END,updated_at=now() WHERE id=$1 AND event_id=$2",[current.id,req.params.id,status,reference]);
+  // 分潤撥款方式＝累積到會員錢包：核銷時把金額入主辦人錢包（ref＝結算 id，冪等），之後社群在店內消費可直接折抵
+  if(status==='paid'){const ev=(await client.query('SELECT owner_id,title,registration_settings FROM events WHERE id=$1',[req.params.id])).rows[0];
+   if(ev&&revenueShare.shareOf(ev.registration_settings).payout==='wallet'){if(!ev.owner_id){await client.query('ROLLBACK');return res.status(409).json({error:'這場活動沒有負責人，無法撥入會員錢包。'});}
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,3))',[ev.owner_id]);
+    await client.query(`INSERT INTO wallet_ledger(id,user_id,kind,delta,brand,ref_type,ref_id,reason,operator_id,operator_name,actor) VALUES($1,$2,'topup',$3,'','settlement',$4,$5,NULL,'',$6) ON CONFLICT DO NOTHING`,[uid('wl_'),ev.owner_id,current.amount_twd,current.id,`活動分潤：${String(ev.title||'').slice(0,150)}`,actorOf(req.auth)||'']);}}
   await client.query('INSERT INTO event_activity(event_id,actor_id,action) VALUES($1,$2,$3)',[req.params.id,req.auth.sub||null,'settlement_'+status]);await client.query('COMMIT');res.json({ok:true,status});
  }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
 }));
@@ -7258,7 +7349,7 @@ async function loadSession(id){
   s.orders=(await q('SELECT id,items,amount,status,paid_at,ready_at,done_at FROM table_orders WHERE session_id=$1 ORDER BY paid_at',[id])).rows;return s;
 }
 // 不外露各行的 guest 識別碼（否則同桌可互刪）；帶 ?g= 或 body.guest 時只標記 mine
-const publicSession=(s,guest)=>{const mine=guest?tableOrders.prunePayRequests(s.pay_requests,s.items).find(r=>r.guest===guest):null;return {id:s.id,table:s.table_no,venue:s.venue||null,status:s.status,items:s.items.map(({guest:g,...l})=>({...l,mine:!!guest&&g===guest})),orders:s.orders.map(o=>({id:o.id,amount:o.amount,status:o.status,paid_at:o.paid_at,ready_at:o.ready_at,lines:o.items.map(l=>l.line)})),total_unpaid:tableOrders.sum(tableOrders.unpaid(s.items)),need_party:s.status==='open'&&!s.opened_by_staff_name&&!tableOrders.partySize(s.party_votes),pay_request:mine?{scope:mine.scope,lines:mine.lines,people:mine.people||undefined,at:mine.at}:null,notices:guestNotices.publicView(s.notices)};};
+const publicSession=(s,guest)=>{const mine=guest?tableOrders.prunePayRequests(s.pay_requests,s.items).find(r=>r.guest===guest):null;return {id:s.id,table:s.table_no,venue:s.venue||null,status:s.status,items:s.items.map(({guest:g,...l})=>({...l,mine:!!guest&&g===guest})),orders:s.orders.map(o=>({id:o.id,amount:o.amount,status:o.status,paid_at:o.paid_at,ready_at:o.ready_at,lines:o.items.map(l=>l.line)})),total_unpaid:tableOrders.sum(tableOrders.unpaid(s.items)),need_party:s.status==='open'&&!s.opened_by_staff_name&&!tableOrders.partySize(s.party_votes)&&!s.batch_hold,batch:s.batch_hold?{label:s.batch_label||''}:null,pay_request:mine?{scope:mine.scope,lines:mine.lines,people:mine.people||undefined,at:mine.at}:null,notices:guestNotices.publicView(s.notices)};};
 const contentValue=async key=>key===menuBrands.LEGACY_KEY?await menuJson():(await q('SELECT value FROM site_content WHERE key=$1',[key])).rows[0]?.value||'';   // 'menu'＝各品牌菜單合併
 /* 客人掃碼點餐的菜單：依點餐時段（MenuLib.orderWindow）——在咖啡 16:00 停餐點、16:30 停飲品並換三點水；三點水 02:00 停餐點、02:30 停酒水 */
 async function currentMenu(opt){const w=tableOrders.MenuLib.orderWindow(),m=tableOrders.menuIndex(await contentValue('menu'),w.venue,opt);for(const [k,it] of m)if(!tableOrders.MenuLib.orderableInWindow(it,w))m.delete(k);return m;}
@@ -7314,7 +7405,7 @@ async function mutateItems(req,res,fn,resolve){
   try{await client.query('BEGIN');
     const s=resolve?await resolve(client):(await client.query('SELECT * FROM table_sessions WHERE id=$1 FOR UPDATE',[req.params.id])).rows[0];
     if(!s||s.status!=='open'){await client.query('ROLLBACK');return res.status(s?409:404).json({error:s?'這桌已結束，請重新掃描 QR。':'找不到這桌的點餐。'});}
-    const items=await fn(s.items);
+    const items=s.__hold?tableOrders.holdLines(s.items,s.__hold).items:await fn(s.items);
     await refundAppRedeems(client,s.items.filter(l=>l.app_redeem&&!l.order_id&&!items.some(x=>x.line===l.line)));
     await client.query('UPDATE table_sessions SET items=$2,updated_at=now() WHERE id=$1',[s.id,JSON.stringify(items)]);
     const previousTickets=new Set(s.items.map(l=>l.ticket).filter(Boolean));
@@ -7335,7 +7426,7 @@ app.post('/api/orders/:id/items',rateLimit({max:60}),requireDb,wrap(async(req,re
 app.post('/api/orders/:id/items/:line/edit',rateLimit({max:60}),requireDb,wrap(async(req,res)=>{if(!ORDER_ID_RE.test(req.params.id))return res.status(404).json({error:'找不到這桌的點餐。'});try{await assertNotPaused();}catch(e){return res.status(e.status||423).json({error:e.message});}const menu=await currentMenu();return mutateItems(req,res,items=>{const t=items.find(l=>l.line===String(req.params.line));if(t&&!t.placed_at&&!menu.has(String(t.item_id)))throw Object.assign(Error('這個品項目前無法供應，請移除後改點其他品項。'),{status:409});return tableOrders.guestEditLine(items,menu,String(req.params.line),{...(req.body||{}),venue:tableOrders.MenuLib.orderWindow().venue});});}));   /* 客人修改自己未送出的品項（KK 11/9） */
 app.delete('/api/orders/:id/items/:line',requireDb,wrap(async(req,res)=>{if(!ORDER_ID_RE.test(req.params.id))return res.status(404).json({error:'找不到這桌的點餐。'});return mutateItems(req,res,items=>tableOrders.removeLine(items,String(req.params.line),String(req.body?.guest||'')));}));
 // 送出點餐：購物車裡還沒送的品項一起進出餐看板（未結帳，用餐完再到櫃檯結）；暫停點餐（最後點餐）時一樣擋
-app.post('/api/orders/:id/place',rateLimit({max:60}),requireDb,wrap(async(req,res)=>{if(!ORDER_ID_RE.test(req.params.id))return res.status(404).json({error:'找不到這桌的點餐。'});try{await assertNotPaused();}catch(e){return res.status(e.status||423).json({error:e.message});}const guest=String(req.body?.guest||'');if(!/^[a-z0-9]{8,32}$/.test(guest))return res.status(400).json({error:'缺少來賓識別。'});const hours=await menuHoursMap();return mutateItems(req,res,items=>{assertLinesInHours(items,hours);assertLinesInWindow(items);return tableOrders.placeLines(items,new Date(),null,guest).items;});}));   /* 只送自己點的（KK 11/9） */
+app.post('/api/orders/:id/place',rateLimit({max:60}),requireDb,wrap(async(req,res)=>{if(!ORDER_ID_RE.test(req.params.id))return res.status(404).json({error:'找不到這桌的點餐。'});try{await assertNotPaused();}catch(e){return res.status(e.status||423).json({error:e.message});}const guest=String(req.body?.guest||'');if(!/^[a-z0-9]{8,32}$/.test(guest))return res.status(400).json({error:'缺少來賓識別。'});const hours=await menuHoursMap();return mutateItems(req,res,items=>{assertLinesInHours(items,hours);assertLinesInWindow(items);return tableOrders.placeLines(items,new Date(),null,guest).items;},async client=>{const s=(await client.query('SELECT * FROM table_sessions WHERE id=$1 FOR UPDATE',[req.params.id])).rows[0];if(s&&s.batch_hold)s.__hold=guest;return s;});}));   /* 只送自己點的（KK 11/9）；統一點餐桌只標已確認 */
 
 // 結帳需求：客人在手機上選好「全部付款／各付各的／平均分攤」按「通知櫃檯」，POS 桌號畫面列成一顆按鈕，一點就把那幾項勾好再收款（不經過付款碼／掃描）
 app.post('/api/orders/:id/pay-request',rateLimit({max:20}),requireDb,wrap(async(req,res)=>{
@@ -7465,7 +7556,7 @@ app.get('/api/admin/orders',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   for(const o of orders)o.can_void=tableOrders.voidLedgerEligible(o,ledgerRows,{display:true});
   // 桌況：每桌未付品項明細（櫃檯結帳用）＋ 狀態（空桌／點餐中／準備中／可取餐）
   const live=(await q("SELECT id,session_id,status FROM table_orders WHERE status IN ('paid','ready')")).rows;
-  let rows=(await q("SELECT id,table_no,venue,space,items,created_at,updated_at,opened_by_staff_name,handling_staff_id,handling_staff_name,pay_requests,pickup_at,pickup_note,pickup_placed_at,party_votes,members,notices FROM table_sessions WHERE status='open' ORDER BY table_no")).rows;
+  let rows=(await q("SELECT id,table_no,venue,space,items,batch_hold,batch_label,created_at,updated_at,opened_by_staff_name,handling_staff_id,handling_staff_name,pay_requests,pickup_at,pickup_note,pickup_placed_at,party_votes,members,notices FROM table_sessions WHERE status='open' ORDER BY table_no")).rows;
   const spaceCfg=venues&&venues.length===1?await spaceSettingsOf(venues[0]):null;   // 單一品牌 POS 才有營業情境
   // 外帶單（W01–W99）結完帳且取餐完成就自動收掉，號碼釋出給下一位；內用桌留「待清桌」給人員確認客人離開
   const doneTakeout=rows.filter(s=>tableOrders.isTakeout(s.table_no)&&tableOrders.takeoutFinished(s,live)).map(s=>s.id);
@@ -7474,7 +7565,7 @@ app.get('/api/admin/orders',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   if(ghost.length){await q("UPDATE table_sessions SET status='closed',updated_at=now() WHERE id=ANY($1) AND status='open' AND items='[]'::jsonb",[ghost]);rows=rows.filter(s=>!ghost.includes(s.id));}
   if(doneTakeout.length){await q("UPDATE table_sessions SET status='closed',updated_at=now() WHERE id=ANY($1) AND status='open'",[doneTakeout]);rows=rows.filter(s=>!doneTakeout.includes(s.id));}
   const own=venues?new Set(rows.filter(s=>s.venue&&venues.includes(s.venue)).map(s=>s.table_no)):null;   // 同桌號兩店都開著：品牌頁只列自己那場
-  const sessions=rows.filter(s=>sessionInVenues(s,venues)&&!(own&&s.venue&&!venues.includes(s.venue)&&own.has(s.table_no))).map(s=>{const lines=tableOrders.unpaid(s.items).filter(line=>tableOrders.itemInVenues(line,venues)).map(({guest,...l})=>l);/* 已結帳的品項（只結這組後的下一組）也算低消，POS 結帳把關用（KK 11/7） */const paid_lines=s.items.filter(l=>l.order_id&&!l.cancelled&&!l.credit_of&&!l.prepay&&tableOrders.itemInVenues(l,venues)).map(l=>({line:l.line,venue:l.venue,cat:l.cat,price:l.price,qty:l.qty,comp_reason:l.comp_reason||undefined,tip:l.tip?true:undefined}));return{id:s.id,paid_lines,table:s.table_no,takeout:tableOrders.isTakeout(s.table_no),handling:s.handling_staff_id?{id:s.handling_staff_id,name:s.handling_staff_name||''}:null,pickup_at:s.pickup_at||null,pickup_note:s.pickup_note||'',pickup_placed:!!s.pickup_placed_at,unpaid:lines.length,unpaid_amount:tableOrders.sum(lines),lines,other_lines:tableOrders.otherVenueLines(s.items,venues),mixed:!tableOrders.sessionClosableByVenues(s,venues),state:tableOrders.tableStatus(s,live),updated_at:s.updated_at,created_at:s.created_at,operator:s.opened_by_staff_name||null,party_size:tableOrders.partySize(s.party_votes),kids:tableOrders.partyKids(s.party_votes),foreign:tableOrders.partyForeign(s.party_votes),members:tableOrders.joinMember(s.members),last_notice:(()=>{const n=guestNotices.normalize(s.notices).slice(-1)[0];return n?{kind:n.kind,at:n.at,text:guestNotices.textOf(n),by:n.by}:null;})(),pay_requests:tableOrders.payRequestsView(s.pay_requests,s.items).map(r=>({...r,lines:r.lines.filter(l=>lines.some(x=>x.line===l))})).filter(r=>r.lines.length),space:s.space?posSpace.view(s,spaceCfg||posSpace.normalizeSettings({},sessionVenueOf(s))):undefined};});
+  const sessions=rows.filter(s=>sessionInVenues(s,venues)&&!(own&&s.venue&&!venues.includes(s.venue)&&own.has(s.table_no))).map(s=>{const lines=tableOrders.unpaid(s.items).filter(line=>tableOrders.itemInVenues(line,venues)).map(({guest,...l})=>l);/* 已結帳的品項（只結這組後的下一組）也算低消，POS 結帳把關用（KK 11/7） */const paid_lines=s.items.filter(l=>l.order_id&&!l.cancelled&&!l.credit_of&&!l.prepay&&tableOrders.itemInVenues(l,venues)).map(l=>({line:l.line,venue:l.venue,cat:l.cat,price:l.price,qty:l.qty,comp_reason:l.comp_reason||undefined,tip:l.tip?true:undefined}));return{id:s.id,paid_lines,batch:s.batch_hold?{label:s.batch_label||'',held:s.items.filter(l=>l.held_at&&!l.placed_at&&!l.order_id&&!l.cancelled).length,guests:new Set(s.items.filter(l=>l.held_at&&!l.placed_at).map(l=>l.guest)).size}:null,table:s.table_no,takeout:tableOrders.isTakeout(s.table_no),handling:s.handling_staff_id?{id:s.handling_staff_id,name:s.handling_staff_name||''}:null,pickup_at:s.pickup_at||null,pickup_note:s.pickup_note||'',pickup_placed:!!s.pickup_placed_at,unpaid:lines.length,unpaid_amount:tableOrders.sum(lines),lines,other_lines:tableOrders.otherVenueLines(s.items,venues),mixed:!tableOrders.sessionClosableByVenues(s,venues),state:tableOrders.tableStatus(s,live),updated_at:s.updated_at,created_at:s.created_at,operator:s.opened_by_staff_name||null,party_size:tableOrders.partySize(s.party_votes),kids:tableOrders.partyKids(s.party_votes),foreign:tableOrders.partyForeign(s.party_votes),members:tableOrders.joinMember(s.members),last_notice:(()=>{const n=guestNotices.normalize(s.notices).slice(-1)[0];return n?{kind:n.kind,at:n.at,text:guestNotices.textOf(n),by:n.by}:null;})(),pay_requests:tableOrders.payRequestsView(s.pay_requests,s.items).map(r=>({...r,lines:r.lines.filter(l=>lines.some(x=>x.line===l))})).filter(r=>r.lines.length),space:s.space?posSpace.view(s,spaceCfg||posSpace.normalizeSettings({},sessionVenueOf(s))):undefined};});
   // 共用座位（KK 11/16）：別的品牌開著的內用桌，品牌 POS 桌位圖標「使用中」、不能開桌／帶位
   const occupied=tableOrders.occupiedByOthers(rows,venues,sessionVenueOf);
   // 其他店的預約取餐（未送單）：只回摘要給外帶欄提醒，不能操作、不放寬桌況隔離（t_e489acc0）
@@ -7627,7 +7718,8 @@ app.post('/api/admin/orders/sessions/:id/place',auth,adminOnly,requireDb,wrap(as
   if(!ORDER_ID_RE.test(req.params.id))return res.status(404).json({error:'找不到這桌。'});
   const venues=tableOrders.visibleVenues(req.auth.brands);
   const hours=await menuHoursMap();
-  return mutateItems(req,res,items=>{assertLinesInHours(items.filter(l=>tableOrders.itemInVenues(l,venues)),hours);return tableOrders.placeLines(items,new Date(),venues).items;});   // 混桌只送自己品牌的品項；時段外的未送出品項擋下（每日供應時段）
+  let batch=false;
+  return mutateItems(req,res,items=>{const pick=batch?items.filter(l=>!tableOrders.isDraft(l)):items;assertLinesInHours(pick.filter(l=>tableOrders.itemInVenues(l,venues)),hours);return tableOrders.placeLines(items,new Date(),venues,null,{skipDrafts:batch}).items;},async client=>{const s=(await client.query('SELECT * FROM table_sessions WHERE id=$1 FOR UPDATE',[req.params.id])).rows[0];batch=!!s?.batch_hold;return s;});   // 混桌只送自己品牌的品項；時段外的未送出品項擋下（每日供應時段）；統一點餐桌只送客人已確認的
 }));
 app.delete('/api/admin/orders/sessions/:id/items/:line',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   if(!ORDER_ID_RE.test(req.params.id))return res.status(404).json({error:'找不到這桌。'});
@@ -10719,6 +10811,7 @@ cronRunner.define('pickup', async () => ({ ...(await placeDuePickups()), shop_ex
 // 會員活動結束後自動建立待撥款（冪等，每小時檢查）
 cronRunner.define('event-auto-end', () => closeEndedEvents(), { onError: e => console.error('[event-auto-end]', e.message) });
 cronRunner.define('event-settlements', () => scheduleEndedEventSettlements(), { onError: e => console.error('[event-settlements]', e.message) });
+cronRunner.define('event-credits', () => syncEventCredits(), { onError: e => console.error('[event-credits]', e.message) });
 // LINE 訂位前一日提醒：一筆只提醒一次
 cronRunner.define('line-reminders', () => lineService.sendReminders(), { onError: e => console.error('[line] 提醒失敗：', e.message) });
 cronRunner.define('line-invites', () => lineService.sendInvites(), { onError: e => console.error('[line] 邀請失敗：', e.message) });
@@ -10797,6 +10890,8 @@ async function boot() {
     cron.schedule('*/5 * * * *', () => cronRunner.run('event-auto-end'));
     // 會員活動自動待撥款：每小時 15 分
     cron.schedule('15 * * * *', () => cronRunner.run('event-settlements'), { timezone: 'Asia/Taipei' });
+    // 活動當日餐飲額度：入帳／收回，每 5 分鐘
+    cron.schedule('*/5 * * * *', () => cronRunner.run('event-credits'));
     // LINE 訂位前一日提醒：每天 18:00（台北）
     cron.schedule('0 18 * * *', () => cronRunner.run('line-reminders'), { timezone: 'Asia/Taipei' });
     // LINE 依問卷標籤的不定時邀請：11／14／18 點（台北），每人 7–10 天最多一則
