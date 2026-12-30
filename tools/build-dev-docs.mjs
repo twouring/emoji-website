@@ -18,6 +18,7 @@ const marked = markedMod.marked || markedMod;
 const SITE = 'https://www.emoji.tw';
 const MCP_ORIGIN = 'https://emoji.tw';
 const MCP_URL = MCP_ORIGIN + '/mcp';
+const POS_MCP_URL = 'https://pos.emoji.tw/mcp';
 
 /* 不需金鑰也能用、且對外部開發者有意義的端點 */
 const PUBLIC = new Set([
@@ -116,12 +117,13 @@ const T = {
     h1: '開發者 API', lead: '用 REST API 或 MCP（給 AI 代理）串接言文字｜台灣人才聚落：查活動與場地空檔、報名、管理自己主辦的活動、申請場地與訂位。',
     toc: '目錄',
     intro: `
-## 三種接法 {#ways}
+## 選擇串接方式 {#ways}
 
 | 用途 | 怎麼接 | 憑證 |
 |---|---|---|
 | 一般程式串接 | REST API，Base URL \`${SITE}\`，JSON 進出 | 會員個人 API 金鑰 \`emk_…\` |
-| AI 代理（Claude、ChatGPT、Hermes、Cursor…） | MCP \`${MCP_URL}\`（Streamable HTTP） | 公開查詢免金鑰，其他工具依會員或門市身分授權 |
+| AI 代理（Claude、ChatGPT、Hermes、Cursor…） | MCP \`${MCP_URL}\`（Streamable HTTP） | 公開查詢免金鑰，會員功能用個人金鑰 |
+| 門市 POS | MCP \`${POS_MCP_URL}\` | 員工專用 OAuth |
 | 單場活動對接（售票平台、簽到 App） | 活動整合金鑰 \`evk_…\`＋Webhook | 活動管理頁「API 整合」產生 |
 
 ## 快速開始 {#quickstart}
@@ -139,18 +141,17 @@ curl "${SITE}/api/events?lang=zh"            # 公開資料不必帶金鑰
 
 ## 接上 MCP {#mcp}
 
-請直接連到 **\`${MCP_URL}\`**。會員與門市 POS 共用這個網址，設定一個 MCP 伺服器即可。
+官網和門市 POS 各有一個 MCP 入口。需要兩種功能時，請在用戶端分別建立連線。
 
-| 連線身分 | 請求標頭 | 可用工具 |
+| 連線 | 授權方式 | 可用工具 |
 |---|---|---|
-| 訪客 | 不帶金鑰 | 6 項公開查詢，涵蓋活動、場地與訂位時段 |
-| 會員 | \`Authorization: Bearer <個人金鑰>\` | 19 項，含公開查詢、報名、主辦管理、場地申請與訂位 |
-| 授權門市 | \`Authorization: Bearer <門市金鑰>\` | 26 項，含 6 項公開查詢與該門市的 20 項 POS 工具 |
-| 同時使用兩種身分 | 保留門市標頭，另加 \`X-Emoji-Dev-Key: <個人金鑰>\` | 全部 39 項，限本人專用連線 |
+| 官網 \`${MCP_URL}\` | 不帶金鑰 | 6 項公開查詢，涵蓋活動、場地與訂位時段 |
+| 官網 \`${MCP_URL}\` | \`Authorization: Bearer <個人金鑰>\` | 19 項，含公開查詢、報名、主辦管理、場地申請與訂位 |
+| 門市 \`${POS_MCP_URL}\` | POS OAuth | 20 項門市工具，依員工現職授權 |
 
-**請勿把個人金鑰放進共用設定。** 會員與門市分別驗證權限。門市可查營收、桌況、訂單與庫存，修改菜單或員工資料仍須驗證員工身分及職務。用 \`tools/list\` 查詢目前連線的工具。
+**綁定門市 POS** 時，請在用戶端選擇 OAuth，登入言文字，在授權頁確認門市並輸入本人四位數員工識別碼。每次綁定都要驗證，之後操作時系統會重新核對職務。請勿將識別碼貼到對話、工具參數或用戶端設定。
 
-連線使用無狀態 JSON-RPC 2.0，支援 MCP 協定版本 2025-06-18、2025-03-26、2024-11-05。以下設定範例使用個人金鑰。
+請用 \`tools/list\` 查詢各連線的工具。請勿將個人憑證放進共用設定。以下範例使用官網會員金鑰。
 
 Claude Desktop／Cursor 等支援遠端 MCP 的用戶端：
 
@@ -194,7 +195,7 @@ curl -s ${MCP_URL} -H 'Content-Type: application/json' \\
 - 請合理使用：請求過於頻繁會被擋（429），批次作業請自行間隔。
 - 給 AI／爬蟲的站台摘要：[llms.txt](${SITE}/llms.txt)；機器可讀規格：[openapi.json](${SITE}/developers/openapi.json)。
 `,
-    toolsH: 'MCP 公開與會員工具', toolsNote: '下表列出 6 項公開查詢與 13 項需個人金鑰的工具。授權門市可在同一端點用 tools/list 查閱另外 20 項 POS 工具。', needKey: '個人金鑰', open: '公開',
+    toolsH: 'MCP 公開與會員工具', toolsNote: '下表列出 6 項公開查詢與 13 項需個人金鑰的工具。門市工具請在 POS 連線使用 tools/list 查閱。', needKey: '個人金鑰', open: '公開',
     refH: 'API 參考', refNote: '以下說明由言文字系統文件自動產生，與正式站程式同步。路徑中的 `:id`、`:slug` 代入實際值。',
     contact: '問題或要開更多 API：寫信到 <a href="mailto:contact@emoji.tw">contact@emoji.tw</a>。', other: 'English', otherHref: '/en/developers',
   },
@@ -204,12 +205,13 @@ curl -s ${MCP_URL} -H 'Content-Type: application/json' \\
     h1: 'Developer API', lead: 'Integrate with emoji — Taiwan Talent Hub (next to Taipei Main Station) using the REST API or MCP for AI agents: browse events and venue availability, register, manage the events you organize, book the venue and reserve tables.',
     toc: 'Contents',
     intro: `
-## Three ways to integrate {#ways}
+## Choose an integration {#ways}
 
 | Use case | How | Credential |
 |---|---|---|
 | Apps and scripts | REST API, base URL \`${SITE}\`, JSON | Personal API key \`emk_…\` |
-| AI agents (Claude, ChatGPT, Hermes, Cursor…) | MCP at \`${MCP_URL}\` (Streamable HTTP) | Public queries need no key. Other tools require member or store access. |
+| AI agents (Claude, ChatGPT, Hermes, Cursor…) | MCP at \`${MCP_URL}\` (Streamable HTTP) | Public queries need no key. Member tools require a personal key. |
+| Store POS | MCP at \`${POS_MCP_URL}\` | Staff OAuth |
 | One event ↔ ticketing / check-in app | Event integration key \`evk_…\` + webhooks | Created on the event's "API integration" page |
 
 ## Quick start {#quickstart}
@@ -227,18 +229,17 @@ curl "${SITE}/api/events?lang=en"            # public data needs no key
 
 ## Connect via MCP {#mcp}
 
-Connect directly to **\`${MCP_URL}\`**. Configure one MCP server for both member and store POS tools.
+Use a separate MCP connection for each service. To work with both, add both URLs to your client.
 
-| Access | Request headers | Available tools |
+| Connection | Authorization | Available tools |
 |---|---|---|
-| Guest | No key | 6 public queries for events, venues and reservation slots |
-| Member | \`Authorization: Bearer <personal key>\` | 19 tools including public queries, registration, event management, venue booking and reservations |
-| Authorized store | \`Authorization: Bearer <store key>\` | 26 tools including 6 public queries and 20 POS tools for that store |
-| Both | Keep the store header and add \`X-Emoji-Dev-Key: <personal key>\` | All 39 tools on a private, single-user connection |
+| Website \`${MCP_URL}\` | No key | 6 public queries for events, venues and reservation slots |
+| Website \`${MCP_URL}\` | \`Authorization: Bearer <personal key>\` | 19 tools including public queries, registration, event management, venue booking and reservations |
+| Store \`${POS_MCP_URL}\` | POS OAuth | 20 POS tools subject to your current staff role |
 
-**Never put a personal key in a shared configuration.** Member and store permissions are checked separately. Store tools cover sales, tables, orders and inventory. Changes to menus or staff records still require staff verification and the appropriate role. Use \`tools/list\` to see the tools for your connection.
+**To connect a store**, choose OAuth in your client and sign in to emoji. Confirm your store and enter your four-digit staff PIN on the authorization page. Each new connection requires verification. The service checks your current role on every request. Keep your PIN out of chats, tool arguments and client settings.
 
-The endpoint uses stateless JSON-RPC 2.0 and supports MCP protocol versions 2025-06-18, 2025-03-26 and 2024-11-05. The configuration examples below use a personal key.
+Use \`tools/list\` to see each connection’s tools. Keep personal credentials out of shared configurations. The examples below use a personal key for the website.
 
 Claude Desktop, Cursor and other clients with remote MCP support:
 
@@ -282,7 +283,7 @@ curl -s ${MCP_URL} -H 'Content-Type: application/json' \\
 - Be reasonable with request rates; space out batch jobs.
 - Site summary for AI crawlers: [llms.txt](${SITE}/llms.txt). Machine-readable spec: [openapi.json](${SITE}/developers/openapi.json).
 `,
-    toolsH: 'Public and member MCP tools', toolsNote: 'This table lists 6 public queries and 13 tools that require a personal key. Authorized stores can use tools/list at the same endpoint to discover the 20 additional POS tools. Tool descriptions are in Traditional Chinese.', needKey: 'Personal key', open: 'Public',
+    toolsH: 'Public and member MCP tools', toolsNote: 'This table lists 6 public queries and 13 tools that require a personal key. Use tools/list on the POS connection to see store tools. Tool descriptions are in Traditional Chinese.', needKey: 'Personal key', open: 'Public',
     refH: 'API reference', refNote: 'Generated from emoji\'s internal API documentation and kept in sync with production. Endpoint descriptions are in Traditional Chinese. Replace `:id` / `:slug` with real values.',
     contact: 'Questions or need more endpoints? Email <a href="mailto:contact@emoji.tw">contact@emoji.tw</a>.', other: '中文', otherHref: '/developers',
   },
@@ -372,7 +373,7 @@ function openapi(list) {
   // REST 與 MCP 使用不同主機，直接傳送要求以保留 Authorization 標頭。
   const mcp = paths['/mcp'];
   mcp.servers = [{ url: MCP_ORIGIN }];
-  mcp.post.security = [{}, { memberKey: [] }, { storeKey: [] }, { storeKey: [], personalKeyHeader: [] }];
+  mcp.post.security = [{}, { memberKey: [] }];
   mcp.post.requestBody = {
     required: true,
     content: { 'application/json': {
@@ -391,9 +392,11 @@ function openapi(list) {
     components: { securitySchemes: {
       memberKey: { type: 'http', scheme: 'bearer', description: '會員個人 API 金鑰 emk_…（會員 App「我的 → 開發者 API 金鑰」產生）' },
       eventKey: { type: 'http', scheme: 'bearer', description: '單場活動整合金鑰 evk_…（活動管理頁「API 整合」產生）' },
-      storeKey: { type: 'http', scheme: 'bearer', description: '限該門市的 POS 金鑰' },
-      personalKeyHeader: { type: 'apiKey', in: 'header', name: 'X-Emoji-Dev-Key', description: '搭配門市金鑰使用的個人開發者金鑰，限本人專用連線，勿存入共用設定。' },
     } },
+    'x-pos-mcp': {
+      url: POS_MCP_URL, scope: 'pos', authorizationServer: 'https://sso.emoji.tw',
+      resourceMetadata: 'https://pos.emoji.tw/.well-known/oauth-protected-resource/mcp',
+    },
     paths,
   };
 }

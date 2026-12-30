@@ -32,7 +32,7 @@
 <article class="dev-body">
 <h1>Developer API</h1>
 <p class="dev-lead">Integrate with emoji — Taiwan Talent Hub (next to Taipei Main Station) using the REST API or MCP for AI agents: browse events and venue availability, register, manage the events you organize, book the venue and reserve tables.</p>
-<h2 id="ways">Three ways to integrate</h2>
+<h2 id="ways">Choose an integration</h2>
 <table>
 <thead>
 <tr>
@@ -49,7 +49,12 @@
 <tr>
 <td>AI agents (Claude, ChatGPT, Hermes, Cursor…)</td>
 <td>MCP at <code>https://emoji.tw/mcp</code> (Streamable HTTP)</td>
-<td>Public queries need no key. Other tools require member or store access.</td>
+<td>Public queries need no key. Member tools require a personal key.</td>
+</tr>
+<tr>
+<td>Store POS</td>
+<td>MCP at <code>https://pos.emoji.tw/mcp</code></td>
+<td>Staff OAuth</td>
 </tr>
 <tr>
 <td>One event ↔ ticketing / check-in app</td>
@@ -70,38 +75,33 @@ curl &quot;https://www.emoji.tw/api/events?lang=en&quot;            # public dat
 <li>Revoke keys you no longer use on the same screen; revocation is immediate. Up to 5 active keys per member.</li>
 </ol>
 <h2 id="mcp">Connect via MCP</h2>
-<p>Connect directly to <strong><code>https://emoji.tw/mcp</code></strong>. Configure one MCP server for both member and store POS tools.</p>
+<p>Use a separate MCP connection for each service. To work with both, add both URLs to your client.</p>
 <table>
 <thead>
 <tr>
-<th>Access</th>
-<th>Request headers</th>
+<th>Connection</th>
+<th>Authorization</th>
 <th>Available tools</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>Guest</td>
+<td>Website <code>https://emoji.tw/mcp</code></td>
 <td>No key</td>
 <td>6 public queries for events, venues and reservation slots</td>
 </tr>
 <tr>
-<td>Member</td>
+<td>Website <code>https://emoji.tw/mcp</code></td>
 <td><code>Authorization: Bearer &lt;personal key&gt;</code></td>
 <td>19 tools including public queries, registration, event management, venue booking and reservations</td>
 </tr>
 <tr>
-<td>Authorized store</td>
-<td><code>Authorization: Bearer &lt;store key&gt;</code></td>
-<td>26 tools including 6 public queries and 20 POS tools for that store</td>
-</tr>
-<tr>
-<td>Both</td>
-<td>Keep the store header and add <code>X-Emoji-Dev-Key: &lt;personal key&gt;</code></td>
-<td>All 39 tools on a private, single-user connection</td>
+<td>Store <code>https://pos.emoji.tw/mcp</code></td>
+<td>POS OAuth</td>
+<td>20 POS tools subject to your current staff role</td>
 </tr>
 </tbody></table>
-<p><strong>Never put a personal key in a shared configuration.</strong> Member and store permissions are checked separately. Store tools cover sales, tables, orders and inventory. Changes to menus or staff records still require staff verification and the appropriate role. Use <code>tools/list</code> to see the tools for your connection.</p>
-<p>The endpoint uses stateless JSON-RPC 2.0 and supports MCP protocol versions 2025-06-18, 2025-03-26 and 2024-11-05. The configuration examples below use a personal key.</p>
+<p><strong>To connect a store</strong>, choose OAuth in your client and sign in to emoji. Confirm your store and enter your four-digit staff PIN on the authorization page. Each new connection requires verification. The service checks your current role on every request. Keep your PIN out of chats, tool arguments and client settings.</p>
+<p>Use <code>tools/list</code> to see each connection’s tools. Keep personal credentials out of shared configurations. The examples below use a personal key for the website.</p>
 <p>Claude Desktop, Cursor and other clients with remote MCP support:</p>
 <pre><code class="language-json">{
   &quot;mcpServers&quot;: {
@@ -137,7 +137,7 @@ curl &quot;https://www.emoji.tw/api/events?lang=en&quot;            # public dat
 </ul>
 
 <h2 id="tools">Public and member MCP tools</h2>
-<p>This table lists 6 public queries and 13 tools that require a personal key. Authorized stores can use tools/list at the same endpoint to discover the 20 additional POS tools. Tool descriptions are in Traditional Chinese.</p>
+<p>This table lists 6 public queries and 13 tools that require a personal key. Use tools/list on the POS connection to see store tools. Tool descriptions are in Traditional Chinese.</p>
 <div class="dev-tbl"><table><thead><tr><th>Tool</th><th>Name</th><th>Auth</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>whoami</code></td><td>目前身分</td><td>Personal key</td><td>這把金鑰代表哪位會員（姓名、Email）、是否為活動主辦人。</td></tr>
 <tr><td><code>events_list</code></td><td>活動列表</td><td>Public</td><td>公開的近期活動（預告與報名中），含日期、地點、票價、名額與已報名數。</td></tr>
@@ -666,9 +666,9 @@ curl &quot;https://www.emoji.tw/api/events?lang=en&quot;            # public dat
 </article>
 <article class="dev-ep" id="post-mcp">
 <h4><span class="dev-m dev-m--post">POST</span> <code>https://emoji.tw/mcp</code> <span class="dev-auth dev-auth--mcp">Depends on tool</span></h4>
-<p>言文字 MCP 統一入口為 <code>https://emoji.tw/mcp</code>，請直接使用這個網址。支援無狀態 Streamable HTTP 與 JSON-RPC 2.0，可送出單筆或批次請求。方法包括 <code>initialize</code>、<code>ping</code>、<code>tools/list</code>、<code>tools/call</code>。僅含通知時回 202。</p>
+<p>言文字官網 MCP 位於 <code>https://emoji.tw/mcp</code>，提供公開與會員工具。支援無狀態 Streamable HTTP 與 JSON-RPC 2.0，可送出單筆或批次請求。方法包括 <code>initialize</code>、<code>ping</code>、<code>tools/list</code>、<code>tools/call</code>。僅含通知時回 202。</p>
 <p>不帶金鑰可查詢活動、場地與訂位時段，共 6 項公開工具。用 <code>Authorization: Bearer emk_…</code> 帶入個人開發者金鑰，可使用含公開查詢在內的 19 項會員工具。付款時會提供 Stripe 網址，請由本人開啟付款。</p>
-<p>授權門市改用門市金鑰作為 Bearer 憑證，可使用 6 項公開查詢與該門市的 20 項 POS 工具。POS 寫入仍須驗證員工身分與職務。若要在同一條私人連線使用全部 39 項工具，請另以 <code>X-Emoji-Dev-Key</code> 傳入本人的開發者金鑰。會員與門市權限分別驗證。請勿在共用設定中存放個人金鑰。</p>
+<p>門市員工請另外連線到 <code>https://pos.emoji.tw/mcp</code>，以 OAuth 授權 20 項 POS 工具。在言文字登入畫面選擇或確認門市，輸入本人四位數員工識別碼完成綁定。每次操作依當下的門市和職務核對權限。識別碼只在綁定畫面輸入，請勿傳到聊天、工具參數或用戶端設定。兩個入口各自驗證憑證，請勿將個人金鑰放入共用設定。</p>
 </article>
 <article class="dev-ep" id="get-mcp">
 <h4><span class="dev-m dev-m--get">GET</span> <code>https://emoji.tw/mcp</code> <span class="dev-auth dev-auth--public">No key</span></h4>

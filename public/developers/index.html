@@ -32,7 +32,7 @@
 <article class="dev-body">
 <h1>開發者 API</h1>
 <p class="dev-lead">用 REST API 或 MCP（給 AI 代理）串接言文字｜台灣人才聚落：查活動與場地空檔、報名、管理自己主辦的活動、申請場地與訂位。</p>
-<h2 id="ways">三種接法</h2>
+<h2 id="ways">選擇串接方式</h2>
 <table>
 <thead>
 <tr>
@@ -49,7 +49,12 @@
 <tr>
 <td>AI 代理（Claude、ChatGPT、Hermes、Cursor…）</td>
 <td>MCP <code>https://emoji.tw/mcp</code>（Streamable HTTP）</td>
-<td>公開查詢免金鑰，其他工具依會員或門市身分授權</td>
+<td>公開查詢免金鑰，會員功能用個人金鑰</td>
+</tr>
+<tr>
+<td>門市 POS</td>
+<td>MCP <code>https://pos.emoji.tw/mcp</code></td>
+<td>員工專用 OAuth</td>
 </tr>
 <tr>
 <td>單場活動對接（售票平台、簽到 App）</td>
@@ -70,38 +75,33 @@ curl &quot;https://www.emoji.tw/api/events?lang=zh&quot;            # 公開資�
 <li>不用的金鑰隨時在同一頁撤銷，撤銷後立即失效。每位會員最多 5 把有效金鑰。</li>
 </ol>
 <h2 id="mcp">接上 MCP</h2>
-<p>請直接連到 <strong><code>https://emoji.tw/mcp</code></strong>。會員與門市 POS 共用這個網址，設定一個 MCP 伺服器即可。</p>
+<p>官網和門市 POS 各有一個 MCP 入口。需要兩種功能時，請在用戶端分別建立連線。</p>
 <table>
 <thead>
 <tr>
-<th>連線身分</th>
-<th>請求標頭</th>
+<th>連線</th>
+<th>授權方式</th>
 <th>可用工具</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>訪客</td>
+<td>官網 <code>https://emoji.tw/mcp</code></td>
 <td>不帶金鑰</td>
 <td>6 項公開查詢，涵蓋活動、場地與訂位時段</td>
 </tr>
 <tr>
-<td>會員</td>
+<td>官網 <code>https://emoji.tw/mcp</code></td>
 <td><code>Authorization: Bearer &lt;個人金鑰&gt;</code></td>
 <td>19 項，含公開查詢、報名、主辦管理、場地申請與訂位</td>
 </tr>
 <tr>
-<td>授權門市</td>
-<td><code>Authorization: Bearer &lt;門市金鑰&gt;</code></td>
-<td>26 項，含 6 項公開查詢與該門市的 20 項 POS 工具</td>
-</tr>
-<tr>
-<td>同時使用兩種身分</td>
-<td>保留門市標頭，另加 <code>X-Emoji-Dev-Key: &lt;個人金鑰&gt;</code></td>
-<td>全部 39 項，限本人專用連線</td>
+<td>門市 <code>https://pos.emoji.tw/mcp</code></td>
+<td>POS OAuth</td>
+<td>20 項門市工具，依員工現職授權</td>
 </tr>
 </tbody></table>
-<p><strong>請勿把個人金鑰放進共用設定。</strong> 會員與門市分別驗證權限。門市可查營收、桌況、訂單與庫存，修改菜單或員工資料仍須驗證員工身分及職務。用 <code>tools/list</code> 查詢目前連線的工具。</p>
-<p>連線使用無狀態 JSON-RPC 2.0，支援 MCP 協定版本 2025-06-18、2025-03-26、2024-11-05。以下設定範例使用個人金鑰。</p>
+<p><strong>綁定門市 POS</strong> 時，請在用戶端選擇 OAuth，登入言文字，在授權頁確認門市並輸入本人四位數員工識別碼。每次綁定都要驗證，之後操作時系統會重新核對職務。請勿將識別碼貼到對話、工具參數或用戶端設定。</p>
+<p>請用 <code>tools/list</code> 查詢各連線的工具。請勿將個人憑證放進共用設定。以下範例使用官網會員金鑰。</p>
 <p>Claude Desktop／Cursor 等支援遠端 MCP 的用戶端：</p>
 <pre><code class="language-json">{
   &quot;mcpServers&quot;: {
@@ -137,7 +137,7 @@ curl &quot;https://www.emoji.tw/api/events?lang=zh&quot;            # 公開資�
 </ul>
 
 <h2 id="tools">MCP 公開與會員工具</h2>
-<p>下表列出 6 項公開查詢與 13 項需個人金鑰的工具。授權門市可在同一端點用 tools/list 查閱另外 20 項 POS 工具。</p>
+<p>下表列出 6 項公開查詢與 13 項需個人金鑰的工具。門市工具請在 POS 連線使用 tools/list 查閱。</p>
 <div class="dev-tbl"><table><thead><tr><th>工具</th><th>名稱</th><th>權限</th><th>說明</th></tr></thead><tbody>
 <tr><td><code>whoami</code></td><td>目前身分</td><td>個人金鑰</td><td>這把金鑰代表哪位會員（姓名、Email）、是否為活動主辦人。</td></tr>
 <tr><td><code>events_list</code></td><td>活動列表</td><td>公開</td><td>公開的近期活動（預告與報名中），含日期、地點、票價、名額與已報名數。</td></tr>
@@ -666,9 +666,9 @@ curl &quot;https://www.emoji.tw/api/events?lang=zh&quot;            # 公開資�
 </article>
 <article class="dev-ep" id="post-mcp">
 <h4><span class="dev-m dev-m--post">POST</span> <code>https://emoji.tw/mcp</code> <span class="dev-auth dev-auth--mcp">依工具授權</span></h4>
-<p>言文字 MCP 統一入口為 <code>https://emoji.tw/mcp</code>，請直接使用這個網址。支援無狀態 Streamable HTTP 與 JSON-RPC 2.0，可送出單筆或批次請求。方法包括 <code>initialize</code>、<code>ping</code>、<code>tools/list</code>、<code>tools/call</code>。僅含通知時回 202。</p>
+<p>言文字官網 MCP 位於 <code>https://emoji.tw/mcp</code>，提供公開與會員工具。支援無狀態 Streamable HTTP 與 JSON-RPC 2.0，可送出單筆或批次請求。方法包括 <code>initialize</code>、<code>ping</code>、<code>tools/list</code>、<code>tools/call</code>。僅含通知時回 202。</p>
 <p>不帶金鑰可查詢活動、場地與訂位時段，共 6 項公開工具。用 <code>Authorization: Bearer emk_…</code> 帶入個人開發者金鑰，可使用含公開查詢在內的 19 項會員工具。付款時會提供 Stripe 網址，請由本人開啟付款。</p>
-<p>授權門市改用門市金鑰作為 Bearer 憑證，可使用 6 項公開查詢與該門市的 20 項 POS 工具。POS 寫入仍須驗證員工身分與職務。若要在同一條私人連線使用全部 39 項工具，請另以 <code>X-Emoji-Dev-Key</code> 傳入本人的開發者金鑰。會員與門市權限分別驗證。請勿在共用設定中存放個人金鑰。</p>
+<p>門市員工請另外連線到 <code>https://pos.emoji.tw/mcp</code>，以 OAuth 授權 20 項 POS 工具。在言文字登入畫面選擇或確認門市，輸入本人四位數員工識別碼完成綁定。每次操作依當下的門市和職務核對權限。識別碼只在綁定畫面輸入，請勿傳到聊天、工具參數或用戶端設定。兩個入口各自驗證憑證，請勿將個人金鑰放入共用設定。</p>
 </article>
 <article class="dev-ep" id="get-mcp">
 <h4><span class="dev-m dev-m--get">GET</span> <code>https://emoji.tw/mcp</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>

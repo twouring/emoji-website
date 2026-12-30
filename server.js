@@ -22,6 +22,7 @@ const { isAdminApiKey, ADMIN_API_KEY_MIN } = require('./lib/admin-key');
 const posMcp = require('./lib/pos-mcp');
 const unifiedMcp = require('./lib/unified-mcp');
 const posMember = require('./lib/pos-member');
+const posOauth = require('./lib/pos-oauth');
 const devKeys = require('./lib/dev-keys');   // 會員個人 API 金鑰 emk_（KK 12/30）
 const devMcp = require('./lib/dev-mcp');     // 開發者 MCP /api/dev/mcp（KK 12/30）
 const menuContent = require('./lib/menu-content');   // 內容管理員：POS／MCP 改菜單品項與照片（KK 11/15）   // 品牌 AI 代理串接 POS（MCP，KK 11/5）
@@ -950,6 +951,7 @@ async function migrate() {
   await q(`DROP INDEX IF EXISTS pos_staff_pin_idx`);
   await q(`CREATE INDEX IF NOT EXISTS pos_staff_pin_lookup_idx ON pos_staff(pin) WHERE active`);
   await posMember.init(q);
+  await posOauth.init(q);
   // 裝置綁定：店長在店內 iPad 用管理員帳號登入一次完成綁定，之後該裝置才能用四位數密碼登入；未綁定的裝置不給 PIN 登入
   await q(`CREATE TABLE IF NOT EXISTS pos_devices (
     device_id TEXT PRIMARY KEY, bound_by TEXT NOT NULL DEFAULT '', bound_by_email TEXT NOT NULL DEFAULT '', label TEXT NOT NULL DEFAULT '', bound_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
@@ -2169,7 +2171,7 @@ app.use((req, res, next) => {
   res.redirect(302, SITE_BASE + req.originalUrl);
 });
 // sso.emoji.tw（單一登入）：只提供登入頁（/、/login、/callback 都回 public/sso.html 由前端分流）、/authorize、/logout、API、OAuth 與靜態資源；其餘導回首頁
-const SSO_HOST_OWN = /^\/(api\/|auth\/|authorize$|logout$|vendor\/|cis\/assets\/|fonts?\/|[^/]+\.(css|js|svg|png|jpe?g|webp|ico|woff2?)$)/;
+const SSO_HOST_OWN = /^\/(api\/|auth\/|oauth\/pos\/|\.well-known\/oauth-authorization-server$|authorize$|logout$|vendor\/|cis\/assets\/|fonts?\/|[^/]+\.(css|js|svg|png|jpe?g|webp|ico|woff2?)$)/;
 app.use((req, res, next) => {
   if (!isSsoHost(req)) return next();
   res.set('X-Robots-Tag', 'noindex');
@@ -2421,12 +2423,13 @@ async function auth(req, res, next) {
   /* 品牌 MCP 金鑰（pmk_…）：等同該品牌的 POS 帳號（brands:[品牌]），只放行 POS API（FOOD_API，KK 11/5 全功能開放） */
   const mcpVenue = t.startsWith('pmk_') ? posMcp.venueOfKey(t, SECRET, POS_MCP_KEY_VERSION) : null;
   if (mcpVenue) {
-    const mcpRequest = req.method === 'POST' && (req.path === '/api/mcp' || isMcpPath(req.path));
+    const mcpRequest = req.method === 'POST' && req.path === '/api/mcp';
     if (!mcpRequest && !posMcp.allowed(req.method, req.path, FOOD_API)) return res.status(403).json({ error: 'MCP 金鑰只能使用 POS 功能。' });
     req.auth = { role: 'admin', super: false, sub: null, mcp: mcpVenue, brands: [mcpVenue], name: `POS MCP（${posMcp.LABEL[mcpVenue]}）` };
     // A linked member is always a POS employee, never the member's web admin role.
     // The expected staff id only pins the earlier selection. It cannot authorize a call.
-    const linked = req.get('x-emoji-member') !== undefined || req.get('x-pos-staff') !== undefined;
+    if (req.get('x-emoji-member') !== undefined) return res.status(403).json({ error: '請另外綁定言文字 POS MCP。' });
+    const linked = req.get('x-pos-access') !== undefined || req.get('x-pos-staff') !== undefined;
     if (!mcpRequest && (linked || (req.method !== 'GET' && req.method !== 'HEAD'))) {
       try {
         if (!pool || !dbReady) return requireDb(req, res, next);
@@ -2434,10 +2437,10 @@ async function auth(req, res, next) {
         if (linked) {
           if (req.get('x-staff-pin') || req.get('x-manager-pin') || req.body?.operator_pin)
             return res.status(400).json({ error: '同一筆操作不可混用配對帳號和識別碼。' });
-          const member = await posMemberSession(req);
-          if (!member) return res.status(401).json({ error: '請重新登入言文字服務帳號。' });
-          staff = await posMember.resolve(q, member.sub, mcpVenue);
-          if (!staff || staff.id !== req.get('x-pos-staff'))
+          const grant = await posOauth.authorize(q, SECRET, req.get('x-pos-access'));
+          if (!grant) return res.status(401).json({ error: '請重新綁定言文字 POS MCP。' });
+          staff = grant.staff;
+          if (grant.venue !== mcpVenue || staff.id !== req.get('x-pos-staff'))
             return res.status(403).json({ error: '本店員工配對已變更或失效，請重新確認。' });
           req.auth.linked_staff = { id: staff.id, name: staff.name, role: staff.role };
         } else {
@@ -2607,29 +2610,38 @@ const wrap = fn => (req, res) => fn(req, res).catch(e => {
     : { error: '伺服器處理失敗。' });
 });
 app.post('/api/twilio/events/status',express.urlencoded({extended:false,limit:'32kb'}),wrap(async(req,res)=>{const config=eventChannels.twilioConfig();if(!config)return res.sendStatus(503);const url=SITE_BASE+req.originalUrl;if(!eventChannels.verifyTwilioSignature(config.authToken,url,req.body,req.get('x-twilio-signature')))return res.sendStatus(401);const sid=String(req.body.MessageSid||''),status=String(req.body.MessageStatus||'');if(!/^SM[A-Za-z0-9]{20,64}$/.test(sid)||!['accepted','queued','sending','sent','delivered','undelivered','failed','read'].includes(status))return res.sendStatus(400);const state=['delivered','read'].includes(status)?'delivered':['undelivered','failed'].includes(status)?'failed':'accepted';await q('UPDATE event_deliveries SET state=$2,last_error=CASE WHEN $2=\'failed\' THEN $3 ELSE NULL END WHERE provider_id=$1',[sid,state,String(req.body.ErrorMessage||req.body.ErrorCode||'').slice(0,500)]);await q('INSERT INTO event_delivery_events(id,provider_id,event_type,occurred_at) VALUES($1,$2,$3,now()) ON CONFLICT DO NOTHING',['twilio_'+sid+'_'+status,sid,'text.'+status]);res.sendStatus(204);}));
+posOauth.register({ app, q, SECRET, ssoUser, staffByPin, wrap, requireDb });
 
-/* ---- POS MCP（lib/pos-mcp.js，KK 11/5）：子租戶 AI 代理用品牌金鑰串接自己品牌的 POS ----
- * Streamable HTTP 無狀態：POST 收 JSON-RPC（單筆或批次）回 JSON；GET 不提供 SSE（405）。
- * 工具以同一把金鑰呼叫本機既有 API，權限與品牌隔離完全沿用 auth()／posScope。 */
-async function posMemberSession(req) {
-  const token = req.get('x-emoji-member');
-  const claim = verifyToken(token);
-  if (!claim || claim.operator_staff_id) return null;
-  // Resolve membership on every request without importing any admin or website grants.
-  return (await q('SELECT id AS sub FROM users WHERE id=$1', [claim.sub])).rows[0] || null;
+/* ---- POS MCP：官網會員、舊版品牌金鑰和 POS 員工授權不可合併使用。 ---- */
+function mixedMcpHeaders(req) {
+  return ['x-emoji-member', 'x-emoji-dev-key', 'x-pos-staff', 'x-pos-access', 'x-operator-ticket',
+    'x-staff-pin', 'x-manager-pin'].some(h => req.get(h) !== undefined);
 }
-
-// No model-callable enrollment tool. Hermes submits the private pairing form directly.
-app.post('/api/mcp/staff-link', requireDb, wrap(async (req, res) => {
-  res.set('Cache-Control', 'no-store');
-  const bearer = req.get('authorization') || '';
-  const venue = bearer.startsWith('Bearer ') && posMcp.venueOfKey(bearer.slice(7), SECRET, POS_MCP_KEY_VERSION);
-  if (!venue || venue !== req.body?.venue) return res.status(403).json({ error: '請核對 POS 品牌。' });
-  const member = await posMemberSession(req);
-  if (!member) return res.status(401).json({ error: '請重新登入言文字服務帳號。' });
-  const { status, data } = await posMember.manage({ q, userId: member.sub, venue,
-    action: req.body.action, pin: req.get('x-staff-pin'), staffByPin });
-  res.status(status).json(data);
+function posChallenge(res) {
+  return res.set('WWW-Authenticate', 'Bearer resource_metadata="https://pos.emoji.tw/.well-known/oauth-protected-resource/mcp", scope="pos"')
+    .status(401).json({ error: '請在言文字 POS MCP 授權頁綁定員工。' });
+}
+function posAccess(req, res, next) {
+  return checkPosAccess(req, res, next).catch(next);
+}
+async function checkPosAccess(req, res, next) {
+  if (mixedMcpHeaders(req)) return res.status(400).json({ error: '請只使用 POS 專屬授權。' });
+  if (!pool || !dbReady) return requireDb(req, res, next);
+  const token = /^Bearer (\S+)$/i.exec(req.get('authorization') || '')?.[1];
+  const grant = await posOauth.authorize(q, SECRET, token);
+  if (!grant) return posChallenge(res);
+  req.posAccess = { grant, token };
+  next();
+}
+// Enrollment is only available in the browser on the authorization server.
+app.post('/api/mcp/staff-link', (req, res, next) => isPosHost(req) ? next() : res.sendStatus(404),
+  posAccess, wrap(async (req, res) => {
+    const { userId, venue } = req.posAccess.grant;
+    if (venue !== req.body?.venue) return res.status(403).json({ error: '請核對 POS 品牌。' });
+    const action = req.body.action;
+    if (!['status', 'unlink'].includes(action)) return res.status(400).json({ error: '請在授權頁綁定 POS。' });
+    const { status, data } = await posMember.manage({ q, userId, venue, action });
+    res.status(status).json(data);
 }));
 
 const posMcpCall = (token, identity = {}) => async (method, p, body, headers = {}) => {
@@ -2658,23 +2670,14 @@ async function sendMcp(body, res, handle) {
   return res.json(out);
 }
 
-function posMcpContext(req) {
-  const token = req.headers.authorization.slice(7);
-  const identity = {};
-  if (req.get('x-emoji-member') !== undefined || req.get('x-pos-staff') !== undefined) {
-    if (!req.auth.mcp || !req.get('x-emoji-member') || !req.get('x-pos-staff')) return null;
-    identity['X-Emoji-Member'] = req.get('x-emoji-member');
-    identity['X-Pos-Staff'] = req.get('x-pos-staff');
-  }
-  return { venue: req.auth.mcp || null, call: posMcpCall(token, identity), routes: posMcpRoutes };
-}
+// The legacy POS connection remains isolated from individual OAuth sessions.
 
 app.get('/api/mcp', mcpGet);
 app.delete('/api/mcp', mcpDelete);
 app.post('/api/mcp', auth, wrap(async (req, res) => {
   if (!req.auth.agent && !req.auth.mcp) return res.status(403).json({ error: '需要 POS MCP 金鑰。' });
-  const pos = posMcpContext(req);
-  if (!pos) return res.status(403).json({ error: '員工配對不完整。' });
+  if (mixedMcpHeaders(req)) return res.status(400).json({ error: '請只使用一種授權。' });
+  const pos = { venue: req.auth.mcp || null, call: posMcpCall(req.headers.authorization.slice(7)), routes: posMcpRoutes };
   return sendMcp(req.body, res, msg => posMcp.handle(msg, pos));
 }));
 /* ---- POS MCP end ---- */
@@ -2708,28 +2711,27 @@ app.post('/api/dev/mcp', devMcpAuth, wrap(async (req, res) => {
   return sendMcp(req.body, res, msg => devMcp.handle(msg, ctx));
 }));
 
-// 同一入口，依本次請求的授權列出工具。員工配對只用於 POS，不授予會員權限。
+// Choose the service before authentication. A credential never changes the tool family.
 app.get('/mcp', mcpGet);
 app.delete('/mcp', mcpDelete);
-app.post('/mcp', devMcpAuth, wrap(async (req, res) => {
-  const hasPos = !!(req.auth?.mcp || req.auth?.agent);
-  const pos = hasPos ? posMcpContext(req) : null;
-  if ((hasPos && !pos) || (!hasPos && (req.get('x-emoji-member') !== undefined || req.get('x-pos-staff') !== undefined)))
-    return res.status(403).json({ error: '請核對 POS 金鑰與員工配對。' });
-
-  let memberToken = '';
-  const personalKey = req.get('x-emoji-dev-key');
-  if (personalKey !== undefined) {
-    if (!hasPos) return res.status(400).json({ error: '單獨使用會員金鑰時請用 Authorization。' });
-    if (!pool || !dbReady) return requireDb(req, res);
-    if (!devKeys.KEY_RE.test(personalKey) || !await devKeyAuth(personalKey))
-      return res.status(401).json({ error: '會員 API 金鑰無效或已撤銷。' });
-    memberToken = personalKey;
-  } else if (!hasPos && req.auth?.sub && !req.auth.operator_staff_id) {
-    memberToken = req.headers.authorization.slice(7);
+app.post('/mcp', (req, res, next) => {
+  const origin = req.get('origin');
+  if (origin && !WEB_ORIGINS.includes(origin)) return res.sendStatus(403);
+  if (isPosHost(req)) return posAccess(req, res, next);
+  if (mixedMcpHeaders(req)) return res.status(400).json({ error: '請只使用官網會員授權。' });
+  return devMcpAuth(req, res, next);
+}, wrap(async (req, res) => {
+  if (req.posAccess) {
+    const { grant: { venue, staff }, token } = req.posAccess;
+    const key = posMcp.keyFor(venue, SECRET, POS_MCP_KEY_VERSION);
+    const call = posMcpCall(key, { 'X-Pos-Access': token, 'X-Pos-Staff': staff.id });
+    return sendMcp(req.body, res, unifiedMcp.staffHandler({ venue, call, routes: posMcpRoutes }));
   }
-  const dev = { member: !!memberToken, call: devMcpCall(memberToken), uuid: () => crypto.randomUUID() };
-  return sendMcp(req.body, res, unifiedMcp.createHandler(dev, pos));
+  if (req.auth && (!req.auth.sub || req.auth.mcp || req.auth.agent || req.auth.operator_staff_id))
+    return res.status(403).json({ error: '官網只接受會員授權。' });
+  const token = req.auth ? req.headers.authorization.slice(7) : '';
+  const dev = { member: !!token, call: devMcpCall(token), uuid: () => crypto.randomUUID() };
+  return sendMcp(req.body, res, unifiedMcp.websiteHandler(dev));
 }));
 /* ---- 開發者 API end ---- */
 app.get('/api/health', (req, res) =>

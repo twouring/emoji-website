@@ -104,11 +104,12 @@ input{font:inherit;font-size:1rem;min-height:48px;padding:0 14px;border:1.5px so
     var tok=h.get('token'),target=okUrl(q.get('r')||'')||SELF+'/';
     try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
     if(!tok)return login(target);
+    var posGrant=new URL(target).origin===SELF&&new URL(target).pathname==='/oauth/pos/authorize';
     app.innerHTML=MARK+'<h1>'+esc(T.done)+'</h1>';
     fetch('/api/sso/session',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({token:tok})})
-      .then(function(x){if(!x.ok)throw 0;location.replace(authorize(target));})
+      .then(function(x){if(!x.ok)throw 0;location.replace(posGrant?target:authorize(target));})
       // cookie 種不起來（如瀏覽器擋 cookie）：至少把這次登入帶回原站，不讓使用者卡住
-      .catch(function(){location.replace(target+'#token='+encodeURIComponent(tok));});
+      .catch(function(){if(posGrant){login(target);return;}location.replace(target+'#token='+encodeURIComponent(tok));});
   }
 
   // 帳號頁：顯示目前登入身分、常用入口與全站登出

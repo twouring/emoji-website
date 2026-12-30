@@ -82,11 +82,11 @@ Star mPOP POP10CI 只有 USB、不支援 CloudPRNT，伺服器無法直接送到
 撤銷自己的一把金鑰，立即失效。找不到回 404。只接受會員 App 登入 token。
 
 ### POST /mcp
-言文字 MCP 統一入口為 `https://emoji.tw/mcp`，請直接使用這個網址。支援無狀態 Streamable HTTP 與 JSON-RPC 2.0，可送出單筆或批次請求。方法包括 `initialize`、`ping`、`tools/list`、`tools/call`。僅含通知時回 202。
+言文字官網 MCP 位於 `https://emoji.tw/mcp`，提供公開與會員工具。支援無狀態 Streamable HTTP 與 JSON-RPC 2.0，可送出單筆或批次請求。方法包括 `initialize`、`ping`、`tools/list`、`tools/call`。僅含通知時回 202。
 
 不帶金鑰可查詢活動、場地與訂位時段，共 6 項公開工具。用 `Authorization: Bearer emk_…` 帶入個人開發者金鑰，可使用含公開查詢在內的 19 項會員工具。付款時會提供 Stripe 網址，請由本人開啟付款。
 
-授權門市改用門市金鑰作為 Bearer 憑證，可使用 6 項公開查詢與該門市的 20 項 POS 工具。POS 寫入仍須驗證員工身分與職務。若要在同一條私人連線使用全部 39 項工具，請另以 `X-Emoji-Dev-Key` 傳入本人的開發者金鑰。會員與門市權限分別驗證。請勿在共用設定中存放個人金鑰。
+門市員工請另外連線到 `https://pos.emoji.tw/mcp`，以 OAuth 授權 20 項 POS 工具。在言文字登入畫面選擇或確認門市，輸入本人四位數員工識別碼完成綁定。每次操作依當下的門市和職務核對權限。識別碼只在綁定畫面輸入，請勿傳到聊天、工具參數或用戶端設定。兩個入口各自驗證憑證，請勿將個人金鑰放入共用設定。
 
 ### GET /mcp
 只接受 POST 傳送 MCP 請求。GET 回 405，不提供 SSE。
@@ -167,19 +167,27 @@ PY
 ### GET /api/version
 回目前部署的版本號 `{ version }`，格式為台北日期＋當日流水號（如 `20261018-03`）；由 CI 部署時寫入 `VERSION`，本機開發為 `dev`。POS 左上角「POS」下方顯示同一個值。
 
-### POST /api/mcp
-POS MCP 伺服器（Model Context Protocol，Streamable HTTP 無狀態模式，JSON-RPC 2.0，單筆或批次；回 `application/json`，通知回 202）。給各品牌（子租戶）的 AI 代理串接自己品牌的 POS。`Authorization: Bearer <金鑰>`：品牌金鑰 `pmk_<cafe|bar|stay|rest>_…`（由 `APP_SECRET`＋`POS_MCP_KEY_VERSION` 衍生，產生方式 `node scripts/pos-mcp-keys.mjs`；換版本＝全部作廢）等同該品牌的 POS 帳號（`brands:[品牌]`），可用 POS 全部功能（`FOOD_API`＋抽屜事件，SSE `orders/live` 除外），POS 以外的 API 一律 403；工具的 `venue` 一律被鎖成自己品牌。`ADMIN_API_KEY` 也可用，需自帶 `venue`。**員工登入（KK 11/5）**：查詢（GET）只要品牌金鑰；未配對會員時，寫入需帶 `X-Staff-Pin`（工具參數 `staff_pin`，員工 4 位數識別碼），伺服器以 `staffByPin(pin, 品牌)` 驗證，通過＝等同平板上用 PIN 登入的那位員工（`operator_staff_id`），body 的 `operator_id` 會被覆寫成該員工防冒名，操作紀錄 actor 記 `pos-mcp:<品牌>:<員工名>`；員工管理（新增／修改／停用員工、修正出勤）與重開帳本等店長功能：`X-Staff-Pin` 那位員工職稱含「店長」即可（`managerOrAdmin`／`superOrManagerPin`，不必另帶 `X-Manager-Pin`），範圍限自己品牌；非店長 403（KK 12/1）。缺碼或錯碼 403 `{need_staff_pin:true}`；同品牌 15 分鐘錯 10 次鎖 15 分鐘（429）。店長功能另帶 `X-Manager-Pin`（`manager_pin`）。方法：`initialize`、`ping`、`tools/list`、`tools/call`。常用工具：`pos_staff_list`、`pos_staff_add`、`pos_staff_update`、`pos_attendance`、`pos_attendance_fix`（員工與出勤，寫入需店長身分）、`pos_status`、`pos_tables`、`pos_sales`、`pos_orders`、`pos_analytics`、`pos_reservations`、`pos_menu`、`pos_inventory`、`pos_feedback`、`pos_set_sold_out`；全功能：`pos_endpoints`（列出執行中 Express 實際註冊、符合 `FOOD_API` 的路由，附 `lib/pos-mcp-catalog.json` 說明，可用 `keyword` 篩）＋`pos_call {method,path,query,body,manager_pin}`（呼叫任一 POS API，`manager_pin` 轉成 `X-Manager-Pin`）。POS 新增 API 自動出現在 `pos_endpoints`；說明目錄要跑 `node scripts/build-pos-mcp-catalog.mjs` 同步（`test-pos-mcp` 會擋未同步或缺說明）。工具結果放 `content[0].text`（JSON，超過 200KB 截斷）與 `structuredContent`；失敗回 `isError:true`。
+## 門市 POS MCP
 
-Hermes 已配對的操作由後端在每次請求附上品牌金鑰、`X-Emoji-Member` 會員登入憑證及 `X-Pos-Staff` 預期員工 ID。伺服器重新核對有效會員、本店配對、在職狀態和職務，依照原有 POS 權限執行並記錄經手人。不接受同時指定其他經手人識別碼。會員的網站管理員權限不會用於 POS。
+員工連線使用 `https://pos.emoji.tw/mcp`。支援無狀態 Streamable HTTP，提供 20 項門市工具。透過 `tools/list` 取得工具清單。僅接受 POS OAuth 存取憑證，官網會員登入及開發者金鑰無法授權門市操作。每次請求都會再核對配對、店別與現職，員工權限以門市為準。改菜單內容須為內容管理員或店長，員工管理及出勤修正須為店長，操作紀錄保留實際經手人。
+
+### 連線與授權
+
+1. 從 `https://pos.emoji.tw/.well-known/oauth-protected-resource/mcp` 取得受保護資源資訊。授權伺服器為 `https://sso.emoji.tw`，探索網址為 `https://sso.emoji.tw/.well-known/oauth-authorization-server`。
+2. 遠端公開用戶端可向授權伺服器 `POST /oauth/pos/register` 登記完整 HTTPS 回調網址。授權請求使用 `GET /oauth/pos/authorize`、`response_type=code`、`scope=pos`、`resource=https://pos.emoji.tw/mcp` 和 PKCE S256。可用 `venue` 預選 CAFE、BAR、STAY 或 REST。
+3. 在言文字登入後，確認應用程式及門市。每次綁定都須在授權頁輸入本人四位數員工識別碼。用戶端只收到授權碼及原始 state。
+4. 在 `POST /oauth/pos/token` 以授權碼、登記的回調網址、用戶端 ID 和 `code_verifier` 換取存取與更新憑證。存取憑證有效一小時，後續用 `grant_type=refresh_token` 和同一用戶端 ID 更新，須一併保存新核發的兩個憑證。撤銷個別應用程式授權請使用 `POST /oauth/pos/revoke`，送出 `client_id` 和 `token`。
+
+### POST /api/mcp
+門市主機以既有品牌金鑰連線 `https://pos.emoji.tw/api/mcp`，用於初始化與探索工具。品牌金鑰不代表操作員身分。員工使用上方 POS OAuth 入口執行操作。
 
 ### POST /api/mcp/staff-link
-供 Hermes 後端查詢或管理目前會員與本店 POS 員工的配對。每次使用本店的 `Authorization: Bearer <品牌金鑰>` 和 `X-Emoji-Member` 會員登入憑證。JSON 內容包含 `venue` 和 `action`。店別須與金鑰相符。
+在 `https://pos.emoji.tw/api/mcp/staff-link` 帶入 `Authorization: Bearer <POS 存取憑證>`。JSON 內容包含該店 `venue` 與下列其中一個 `action`。
 
-- `status` 查詢本人的配對狀態。
-- `link` 僅限首次配對，另以 `X-Staff-Pin` 提交本人在該店的四位識別碼。請使用密碼欄位，不要在聊天輸入。既有配對不可直接換人。
-- `unlink` 移除本會員在本店的配對。員工停用、變更識別碼或調店時，自動清除該員工的配對。
+- `status` 查詢本店配對及目前菜單編輯權限。
+- `unlink` 解除本會員在本店的配對，同時撤銷依賴此配對的授權。停用員工、變更識別碼或調整所屬門市時也會清除配對。
 
-回傳 `{linked,id,can_edit,venue}`，尚未配對時 `id` 為 null。職務異動直接依新職務判斷。會員登入失效回 401，店別或身分不符回 403，配對衝突回 409，識別碼錯誤達上限回 429。
+回傳 `{linked,id,can_edit,venue}`。新增配對請走 POS OAuth。此端點不接受識別碼。
 
 ### GET /api/mcp
 固定回 405（本伺服器不提供 SSE 串流，只收 POST）。
@@ -561,7 +569,7 @@ POS 手動給點。body `{ user_id, points (1–1000 整數), reason (必填 2�
 會員錢包（現金點數，KK 12/10；`lib/wallet.js`，表 `wallet_ledger`，與消費點數 `yan_ledger` 完全分開）。`auth`＋`adminOnly`、`no-store`。1 點＝NT$1、無到期日、四品牌通用，不可兌現或轉讓。query `{ limit?:50 }`（1–200）。回 `{ ok, member:{id,name}, balance, ledger:[{id,kind,delta,brand,ref_type,ref_id,reason,operator_name,created_at}] }`，新到舊；`kind`＝`topup` 入金｜`adjust` 調整｜`spend` 結帳折抵｜`void_spend` 作廢退回｜`refund` 取消品項退回；`ref_id` 只在結帳類回單號，`reason` 只在手動入金／調整。找不到 404。
 
 ### POST /api/admin/yan/wallet
-錢包入金／調整。`auth`＋`adminOnly`＋店長識別碼（`X-Manager-Pin`，超管／`ADMIN_API_KEY` 免；MCP 的 `staff_pin` 是店長即可），每分鐘 30 次。body `{ user_id, kind?: topup|adjust, amount, reason, member_token, operator_id, request_key? }`：一般管理員的 `member_token` 必須是未過期且 sub＝`user_id` 的會員卡 QR；超管或 `ADMIN_API_KEY` 免卡時僅可 `topup`，仍須提供有效在職員工的 `operator_id`，並必填 `request_key`（8–100 字元，英數、底線或減號）。同一會員同鍵重送且金額、原因、經手人相同回 `duplicate:true` 且不重複入帳；內容不同回 409。每次不同的業務入帳必須使用不同鍵；跨會員不共用去重範圍。`topup` 金額 1–100000 整數，`adjust` 可正可負（±1–100000，扣減不得超過餘額）；`reason` 必填 2–200 字。帳本記 `operator_id`／`operator_name` 與 `actor`，並寫進 POS 操作紀錄「錢包入金／調整」。回 `{ ok, kind, delta, balance, operator }`；找不到會員 404。一般店員不可呼叫（403 `need_manager_pin`）。
+錢包入金／調整。`auth`＋`adminOnly`＋店長識別碼（`X-Manager-Pin`，超管／`ADMIN_API_KEY` 免；POS MCP 依已綁定員工的店長職務驗證），每分鐘 30 次。body `{ user_id, kind?: topup|adjust, amount, reason, member_token, operator_id, request_key? }`：一般管理員的 `member_token` 必須是未過期且 sub＝`user_id` 的會員卡 QR；超管或 `ADMIN_API_KEY` 免卡時僅可 `topup`，仍須提供有效在職員工的 `operator_id`，並必填 `request_key`（8–100 字元，英數、底線或減號）。同一會員同鍵重送且金額、原因、經手人相同回 `duplicate:true` 且不重複入帳；內容不同回 409。每次不同的業務入帳必須使用不同鍵；跨會員不共用去重範圍。`topup` 金額 1–100000 整數，`adjust` 可正可負（±1–100000，扣減不得超過餘額）；`reason` 必填 2–200 字。帳本記 `operator_id`／`operator_name` 與 `actor`，並寫進 POS 操作紀錄「錢包入金／調整」。回 `{ ok, kind, delta, balance, operator }`；找不到會員 404。一般店員不可呼叫（403 `need_manager_pin`）。
 
 結帳折抵：`POST /api/admin/orders/sessions/:id/checkout` 傳 `wallet_amount`（非負整數，不得超過折扣與服務費後應付總額）；錢包不是付款方式，餘額另選付款方式，全額折抵不傳 `method`；須掃會員卡／桌邊登入驗證身分（只報手機 400），金額由伺服器依 payer 算、餘額不足 400 整筆不成立；同一交易寫 `wallet_ledger` `spend`（`ref_id`＝單號，冪等）、`payer.wallet_paid`，回 `wallet:{debited,balance}`。預收（部分付款／平均分攤前幾人）不能用錢包。整單作廢（含空間預付退單）自動退回剩餘實扣（`void_spend`）；取消品項退該品項金額、不超過實扣（`refund`，`ref_id`＝單號:行號，`payer.wallet_refunds`）。錢包付款的單不能用「更正付款方式」（409，請作廢重收）。日結：`by_method.wallet` 另列為 `summary.wallet_paid`，不開錢櫃、不進帳戶核對、關帳收款總額扣除。
 
@@ -857,7 +865,7 @@ POS 每 5 秒輪詢。回 `{ pending:[{id,session_id,table,by,amount,sfx,perform
 內容管理員 Email（系統設定 `CONTENT_MANAGER_EMAILS`，逗號分隔，KK 11/22）：該 Email 的會員登入 token（含遊遊愛馬仕 OAuth 服務帳號換到的 token）可呼叫 `/api/admin/menu/items*`（查詢、新增、修改、照片），範圍四品牌，其他後台 API 仍回 403。
 
 ### POST /api/admin/menu/items
-新增菜單品項（內容管理員）。body `{ zh（必填）, cat, price, emo, points, en, ja, ko, note, note_en, note_ja, note_ko, published, sort, available_from, available_to, hours_from, hours_to, display_cat, combo_only, alcohol, pos_only, custom_price, combo_text, options_text, auto_options, venue }`。`hours_from`／`hours_to`＝每日供應時段（台北時間 HH:MM，KK 11/22）：`hours_from` 起開放、`hours_to` 起停售、隔天自動恢復；兩個要同時給、不可相同，都給空字串＝不限，可跨午夜。`display_cat`＝顯示分類（KK 11/23）：只改官網、點餐頁、App、POS 的菜單分組與排序（例：`COMBO` 排進套餐區），計價、選項、出餐站、低消、會員價仍依 `cat`；空字串＝同 `cat`，套餐／商店／書籍／空間方案不適用。時段外客人掃碼點餐看不到、加點／送單／線上付款與 POS 加點／送單都回 409。`options_text`＝自訂選項（KK 11/18）：每行一組「辣度：不辣、小辣、大辣」「加料：不加、加蛋+20」，第一個為預設；名稱最多 6 字、每組 2–12 個選項、最多 6 組，看不懂的行回 400；客人與 POS 點餐時單選，加價由伺服器依備註計算（會員價只折本價），套餐不適用。`auto_options:false`＝不套系統預設選項。品牌帳號固定新增到自己品牌（`venue` 只有言文字管理員要帶）；新增預設不上架。不能新增書籍（走約書旅書冊）。POS 識別碼登入的員工職稱要含「內容管理員」或「店長」，否則 403 `need_content_role`；MCP 金鑰看 `X-Staff-Pin` 那位員工的職稱。回 `{ ok, created:true, item }`，官網快取立即失效，記入 POS 操作紀錄。 `combo_only:true`＝只當套餐內容（不單獨出現在菜單與 POS 加點格，套餐照樣選得到）；`combo_text` 的選擇欄可寫「不加購」（不出品項、不加價，例「飲品：不加購、美式咖啡+80」）。
+新增菜單品項（內容管理員）。body `{ zh（必填）, cat, price, emo, points, en, ja, ko, note, note_en, note_ja, note_ko, published, sort, available_from, available_to, hours_from, hours_to, display_cat, combo_only, alcohol, pos_only, custom_price, combo_text, options_text, auto_options, venue }`。`hours_from`／`hours_to`＝每日供應時段（台北時間 HH:MM，KK 11/22）：`hours_from` 起開放、`hours_to` 起停售、隔天自動恢復；兩個要同時給、不可相同，都給空字串＝不限，可跨午夜。`display_cat`＝顯示分類（KK 11/23）：只改官網、點餐頁、App、POS 的菜單分組與排序（例：`COMBO` 排進套餐區），計價、選項、出餐站、低消、會員價仍依 `cat`；空字串＝同 `cat`，套餐／商店／書籍／空間方案不適用。時段外客人掃碼點餐看不到、加點／送單／線上付款與 POS 加點／送單都回 409。`options_text`＝自訂選項（KK 11/18）：每行一組「辣度：不辣、小辣、大辣」「加料：不加、加蛋+20」，第一個為預設；名稱最多 6 字、每組 2–12 個選項、最多 6 組，看不懂的行回 400；客人與 POS 點餐時單選，加價由伺服器依備註計算（會員價只折本價），套餐不適用。`auto_options:false`＝不套系統預設選項。品牌帳號固定新增到自己品牌（`venue` 只有言文字管理員要帶）；新增預設不上架。不能新增書籍（走約書旅書冊）。POS 識別碼登入的員工職稱要含「內容管理員」或「店長」，否則 403 `need_content_role`；POS MCP 依已綁定員工的現職判斷。回 `{ ok, created:true, item }`，官網快取立即失效，記入 POS 操作紀錄。 `combo_only:true`＝只當套餐內容（不單獨出現在菜單與 POS 加點格，套餐照樣選得到）；`combo_text` 的選擇欄可寫「不加購」（不出品項、不加價，例「飲品：不加購、美式咖啡+80」）。
 
 ### PATCH /api/admin/menu/items/:id
 修改菜單品項（內容管理員，部分更新：只改有帶的欄位）。欄位同新增；估清、剩餘份數不會被這支改到（用 `/menu/sold-out`、`/menu/stock`）。只能改自己品牌的品項，兩店共用品項（甜點、商店）要言文字管理員改。權限同新增。回 `{ ok, created:false, item }`。
@@ -943,7 +951,7 @@ POS 每 5 秒輪詢。回 `{ pending:[{id,session_id,table,by,amount,sfx,perform
 LINE Pay 與中信刷卡同步都依開關帳時間歸屬店別，保留品牌篩選、分店明細與 CSV。兩者保留為參考與原操作，不自動當作逐項已確認實收。關帳後該品牌當日不可再結帳與記臨時收支。
 
 ### POST /api/admin/registers/:id/reopen
-重開補單：超級管理員，或帶店長識別碼（`X-Manager-Pin`；MCP 的 staff_pin 是店長即可，KK 12/1）。關帳紀錄保留，以留存金為零用金另開一本新帳接著記；當日任何品牌還有開著的帳回 409（另一品牌開著時訊息會說要先關誰）。回 `{ ok, id, day, venue, opening_cash }`（201）。
+重開補單：超級管理員，或帶店長識別碼（`X-Manager-Pin`；POS MCP 須綁定店長身分）。關帳紀錄保留，以留存金為零用金另開一本新帳接著記；當日任何品牌還有開著的帳回 409（另一品牌開著時訊息會說要先關誰）。回 `{ ok, id, day, venue, opening_cash }`（201）。
 
 ### GET /api/admin/payment-methods
 收款帳戶清單（管理員與品牌子帳號皆可讀）。query `venue=`（品牌 POS 自動帶）→ 只回該品牌所屬組的自訂帳戶；不帶＝全部。回 `{ groups:{FNB,SPACE}, payment_methods[]{ code, label, group?, active, builtin } }`。自訂帳戶分兩組共用（KK 11/5）：`FNB`＝在咖啡＋三點水、`SPACE`＝等等空間＋約書旅；內建付款方式（`builtin:true`）全部品牌共用、沒有 `group`。
@@ -961,7 +969,7 @@ POS 監視器解鎖（只有店長或管理員能看，KK 11/29）。超級管�
 員工名單（排班與打卡用）。員工不綁登入帳號，每位一組不重複的 4 位數識別碼，在共用平板打卡時輸入。query `venue=`。回 `{ staff[]{ id, name, venues（null＝在咖啡與三點水都可）, role, note, active, pin? }, count }`；`pin` 只有言文字管理員看得到，品牌子帳號只看到店別含自己品牌（或不限店別）的員工。停用（`active:false`）的員工排在後面。
 
 ### POST /api/admin/staff
-新增員工。body `{ name, pin?, venues?:['CAFE'|'BAR'], role?, note? }`。識別碼不填由系統抽一組沒人用的（避開 0000／1234 之類）；自填須 4 位數且未被使用中的員工占用（409）。品牌子帳號只能建自己店別的員工（403）。Email 登入的管理員；識別碼身分（平板 PIN 登入／MCP `X-Staff-Pin`）只有職稱含「店長」可新增，店別鎖自己品牌，且不能新增「店長」職稱（403，店長人事由後台管理員處理）；非店長 403 `need_manager_pin`（KK 12/1）。回 `{ ok, id, name, pin, venues, role, active }`（201）。
+新增員工。body `{ name, pin?, venues?:['CAFE'|'BAR'], role?, note? }`。識別碼不填由系統抽一組沒人用的（避開 0000／1234 之類）；自填須 4 位數且未被使用中的員工占用（409）。品牌子帳號只能建自己店別的員工（403）。Email 登入的管理員；員工身分（平板登入或 POS MCP 授權）只有職稱含「店長」可新增，店別鎖自己品牌，且不能新增「店長」職稱（403，店長人事由後台管理員處理）；非店長 403 `need_manager_pin`（KK 12/1）。回 `{ ok, id, name, pin, venues, role, active }`（201）。
 
 ### PATCH /api/admin/staff/:id
 編輯員工（部分更新）。body `{ name?, pin?, venues?, role?, note?, active? }`；`active:false`＝停用（離職），識別碼釋出可給新人；重新啟用時若原識別碼已被占用回 409，請同時指定新識別碼。店長（識別碼身分）只能改只屬於自己品牌的員工，跨品牌／不限店別的員工、店長本人、改成店長職稱回 403（KK 12/1）。回 `{ ok, id, name, pin?, venues, role, note, active }`。
@@ -1006,7 +1014,7 @@ POS 監視器解鎖（只有店長或管理員能看，KK 11/29）。超級管�
 出勤紀錄依品牌過濾；品牌帳號只能看本品牌，言文字管理員可看全部。query `from=`／`to=`（營業日，預設最近 7 天，最多 93 天）、`staff_id=`。回 `{ from, to, rows[]{ id, staff_id, name, day, venue:'TTH'|'CAFE'|'BAR'|'STAY'|'REST', shift_id, shift_start, shift_end, clock_in, clock_out, minutes, breaks[], break_minutes, on_break, break_since, continuous_minutes, needs_break, late_minutes, early_minutes, note, edited_by }, working[]（目前還在上班中的，不限區間）, summary[]{ staff_id, name, shifts, minutes, hours, break_minutes, late, open, days }, csv[][] }`；`minutes`／`hours` 已扣休息；上班中的 `continuous_minutes` 是從上班（或上次休息結束）起連續工作幾分鐘，滿 240 分鐘 `needs_break:true`（平板「上班中」名單標紅）。`csv` 為每筆出勤一列（含休息分鐘）＋每人合計（總工時、遲到次數、未打下班卡），直接交會計算時薪。`PATCH /api/admin/attendance/:id` 另可帶 `break_minutes` 修正休息分鐘，工時跟著重算。
 
 ### PATCH /api/admin/attendance/:id
-修正出勤（補打卡／忘了下班）。body `{ clock_in?, clock_out?（null＝清掉）, note? }`，ISO 時間；下班須晚於上班且一班不超過 24 小時。營業日依新的上班時間重算，記修改人。識別碼身分（平板 PIN／MCP staff_pin）只有職稱含「店長」可修正自己品牌的出勤，且不能改自己的（403）；非店長 403 `need_manager_pin`（KK 12/1）。回 `{ ok, id, day, clock_in, clock_out, minutes, hours, note }`。
+修正出勤（補打卡／忘了下班）。body `{ clock_in?, clock_out?（null＝清掉）, note? }`，ISO 時間；下班須晚於上班且一班不超過 24 小時。營業日依新的上班時間重算，記修改人。員工身分（平板登入或 POS MCP 授權）只有職稱含「店長」可修正自己品牌的出勤，且不能改自己的（403）；非店長 403 `need_manager_pin`（KK 12/1）。回 `{ ok, id, day, clock_in, clock_out, minutes, hours, note }`。
 
 ### DELETE /api/admin/attendance/:id
 刪一筆誤打的出勤。權限同 PATCH（店長可刪自己品牌、不能刪自己的）。回 `{ ok, id }`。

@@ -71,20 +71,21 @@ test('實際 MCP 與 REST middleware 保持會員、品牌與員工一致，每�
     throw Error('unexpected test query');
   };
   const ctx = {
-    app, q, posMcp, posMember, menuContent, SECRET: secret, POS_MCP_KEY_VERSION: 'v1',
+    app, q, posMcp, posMember, posOauth: { authorize: async (_q, _s, token) =>
+      token === 'pos-access' && staff.active ? { venue, staff, userId } : null }, menuContent, SECRET: secret, POS_MCP_KEY_VERSION: 'v1',
     isAdminApiKey: adminKey.isAdminApiKey, ADMIN_API_KEY: '', pool: {}, dbReady: true, PORT: 1234,
     requireDb() {}, wrap: fn => fn, sessionAuth: async () => null,
     verifyToken: token => security.verifyToken(token, secret),
     staffByPin: async () => { throw Error('linked staff must not fall back to PIN'); },
   };
-  const mcp = src.slice(src.indexOf('async function posMemberSession('), src.indexOf('/* ---- POS MCP end ----'));
+  const mcp = src.slice(src.indexOf('function mixedMcpHeaders('), src.indexOf('/* ---- POS MCP end ----'));
   vm.runInNewContext([src.match(/^const isMcpPath = .*;$/m)[0], src.match(/^const FOOD_API = .*;$/m)[0], extract('auth'), extract('contentEditor'),
     extract('managerOrAdmin'), mcp].join('\n'), ctx);
   const session = (fields, options) => security.signToken({ sub: userId, role: 'admin', super: true, ...fields }, secret, options);
   const brand = v => 'Bearer ' + posMcp.keyFor(v, secret);
-  const headers = { authorization: brand(venue), 'x-emoji-member': session(), 'x-pos-staff': staff.id };
+  const headers = { authorization: brand(venue), 'x-pos-access': 'pos-access', 'x-pos-staff': staff.id };
   const run = async (path, h, body = {}) => {
-    const req = { path, headers: h, method: 'POST', get: name => h[name.toLowerCase()], body };
+    const req = { path, posAccess: { grant: { userId, venue } }, headers: h, method: 'POST', get: name => h[name.toLowerCase()], body };
     const res = { code: 200, set() { return this; }, status(n) { this.code = n; return this; }, json(d) { this.data = d; } };
     const next = err => { if (err) throw err; };
     if (path !== '/api/mcp/staff-link') await ctx.auth(req, res, next);
@@ -95,13 +96,14 @@ test('實際 MCP 與 REST middleware 保持會員、品牌與員工一致，每�
     return { status: res.code, data: res.data, req };
   };
   const path = '/api/admin/menu/items';
-  const link = (args, h = headers) => run('/api/mcp/staff-link', h, { action: 'status', venue, ...args });
+  const link = args => run('/api/mcp/staff-link', {}, { action: 'status', venue, ...args });
+  // Exercise the link handler after the POS bearer middleware.
   assert.equal((await link()).data.id, 'staff-a');
   assert.equal((await link({ venue: 'BAR' })).status, 403);
-  assert.equal((await link({}, { ...headers, authorization: 'Bearer invalid' })).status, 403);
+  assert.equal((await link({ action: 'link' })).status, 400);
   for (const token of [undefined, 'invalid', session({}, { now: 1 }), session({}, { purpose: 'sso' }),
     session({ operator_staff_id: staff.id }), session({ sub: 'deleted' })]) {
-    assert.equal((await run(path, { ...headers, 'x-emoji-member': token })).status, 401);
+    assert.equal((await run(path, { ...headers, 'x-pos-access': token })).status, 401);
   }
   for (const other of [{ authorization: brand('BAR') }, { 'x-emoji-member': session({ sub: 'member-b' }) },
     { 'x-pos-staff': 'staff-b' }, { 'x-pos-staff': undefined }]) {
@@ -131,10 +133,12 @@ test('實際 MCP 與 REST middleware 保持會員、品牌與員工一致，每�
     if (r.status === 200) writes.push([r.req.auth.operator_staff_id, r.req.body.venue]);
     return { status: r.status, json: async () => r.data || { ok: true } };
   };
-  const photo = async args => (await run('/api/mcp', headers, {
+  const call = vm.runInNewContext("posMcpCall(key, { 'X-Pos-Access': 'pos-access', 'X-Pos-Staff': 'staff-a' })",
+    Object.assign(ctx, { key: posMcp.keyFor(venue, secret) }));
+  const photo = async args => (await posMcp.handle({
     id: 1, jsonrpc: '2.0', method: 'tools/call', params: { name: 'pos_menu_photo',
-      arguments: { venue: 'BAR', item_id: 'tea', image_base64: 'fixture', ...args } },
-  })).data.result;
+      arguments: { item_id: 'tea', image_base64: 'fixture', ...args } },
+  }, { call, venue })).result;
   assert.ok(!(await photo()).isError);
   assert.equal((await photo({ staff_pin: '0123' })).isError, true);
   staff.role = '店員';

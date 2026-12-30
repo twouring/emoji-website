@@ -19,7 +19,8 @@ const admin = 'test-only-admin-key-for-unified-mcp';
 const cafe = pos.keyFor('CAFE', secret);
 const member = devKeys.newKey();
 const bearer = key => ({ Authorization: 'Bearer ' + key });
-const both = { ...bearer(cafe), 'X-Emoji-Dev-Key': member };
+const access = 'epos_a_' + 'a'.repeat(43);
+const store = { Host: 'pos.emoji.tw', ...bearer(access) };
 const rpc = (method, params = {}, id = 1) => ({ jsonrpc: '2.0', id, method, params });
 const tool = (name, args = {}, id) => rpc('tools/call', { name, arguments: args }, id);
 const note = { jsonrpc: '2.0', method: 'notifications/initialized' };
@@ -43,6 +44,8 @@ async function server(t) {
   };
   const context = vm.createContext({
     require(name) {
+      if (name === './lib/pos-oauth') return { ...require(name), authorize: async (_q, _s, token) =>
+        token === access ? { venue: 'CAFE', userId: user.id, staff: { id: 'staff-1' } } : null };
       if (name === 'pg') return { Pool: class { query = query; } };
       if (name === 'stripe') return class {};
       return require(name);
@@ -110,89 +113,61 @@ test('emoji.tw/mcp 直接處理握手、通知與批次，其他路徑保留 www
   assert.equal(batch.data[1].result.tools.length, 6);
 });
 
-test('工具目錄逐次依憑證決定，匿名 6、會員 19、品牌或總公司 26、雙憑證 39', async t => {
-  const { send } = await server(t);
-  const publicNames = ['events_list', 'event_get', 'venue_schedule', 'stay_availability', 'venue_fee_quote', 'reservation_slots'];
-  const memberNames = dev.TOOLS.map(x => x.name);
-  const posNames = pos.TOOLS.map(x => x.name);
-  for (const [headers, count, expected] of [
-    [bearer(member), 19, memberNames],
-    [bearer(cafe), 26, [...publicNames, ...posNames]],
-    [bearer(admin), 26, [...publicNames, ...posNames]],
-    [both, 39, [...memberNames, ...posNames]],
-    [{}, 6, publicNames],
-  ]) {
-    const { status, data } = await send(rpc('tools/list'), headers);
-    assert.equal(status, 200);
-    assert.equal(data.result.tools.length, count);
-    assert.deepEqual(data.result.tools.map(x => x.name).sort(), [...expected].sort());
+test('官網只提供公開或會員工具，POS 必須獨立授權', async t => {
+  const { send, calls } = await server(t);
+  const list = rpc('tools/list');
+  const web = (await send(list, bearer(member))).data.result.tools;
+  assert.deepEqual(web.map(t => t.name), dev.TOOLS.map(t => t.name));
+  const staff = (await send(list, store)).data.result.tools;
+  assert.deepEqual(staff.map(t => t.name), pos.TOOLS.map(t => t.name));
+  assert.doesNotMatch(JSON.stringify(staff), /staff_pin|manager_pin|輸入識別碼/);
+  assert.equal((await send(rpc('initialize'), store)).data.result.serverInfo.name, 'emoji-pos');
+  for (const key of [cafe, member, admin, null]) {
+    const r = await send(list, { Host: store.Host, ...(key && bearer(key)) });
+    assert.equal(r.status, 401);
+    assert.match(r.headers['www-authenticate'], /pos\.emoji\.tw\/\.well-known\/oauth-protected-resource\/mcp/);
   }
+  for (const key of [cafe, admin, access]) assert.ok([401, 403].includes((await send(list, bearer(key))).status));
+  for (const h of [store, bearer(member)]) {
+    for (const k of ['X-Emoji-Dev-Key', 'X-Emoji-Member', 'X-Pos-Staff', 'X-Staff-Pin'])
+      assert.equal((await send(list, { ...h, [k]: 'invalid' })).status, 400);
+    const mix = [tool(h === store ? web[0].name : 'pos_status'), note, tool('constructor', {}, 2)];
+    assert.deepEqual((await send(mix, h)).data.map(r => r.error.code), [-32602, -32602]);
+  }
+  assert.equal(calls.length, 0);
 });
 
-test('錯誤憑證、錯置會員金鑰及不完整員工配對都拒絕，不能直接呼叫未授權工具', async t => {
+test('OAuth discovery 在正確子網域，POS 只轉送本店已驗證身分', async t => {
   const { send, calls } = await server(t);
-  for (const [headers, status] of [
-    [bearer(devKeys.newKey()), 401],
-    [bearer(pos.keyFor('CAFE', 'different-test-secret')), 401],
-    [{ ...bearer(cafe), 'X-Emoji-Dev-Key': devKeys.newKey() }, 401],
-    [{ 'X-Emoji-Dev-Key': member }, 400],
-    [{ ...bearer(member), 'X-Emoji-Dev-Key': member }, 400],
-    [{ ...bearer(cafe), 'X-Emoji-Member': 'member-session' }, 403],
-    [{ ...bearer(cafe), 'X-Pos-Staff': 'staff-1' }, 403],
-  ]) assert.equal((await send(rpc('tools/list'), headers)).status, status);
-  for (const [headers, name] of [
-    [{}, 'whoami'], [bearer(member), 'pos_sales'], [bearer(cafe), 'my_reservations'], [bearer(admin), 'whoami'],
-  ]) {
-    const { data } = await send(tool(name, { venue: 'CAFE' }), headers);
-    assert.equal(data.error.code, -32602);
-  }
-  assert.deepEqual(calls, []);
-});
-
-test('混合批次的會員與 POS 請求分開帶憑證，品牌金鑰鎖定原店', async t => {
-  const { send, calls } = await server(t);
-  const { data } = await send([tool('whoami'), tool('pos_sales', { venue: 'BAR' }, 2)], both);
-  assert.equal(data[0].result.structuredContent.ok, true);
-  assert.equal(data[1].result.structuredContent.venue, 'CAFE');
-  assert.equal(calls.length, 2);
-  const web = calls.find(c => c.pathname === '/api/auth/session');
-  const sale = calls.find(c => c.pathname === '/api/admin/sales');
-  assert.equal(web.headers.get('authorization'), 'Bearer ' + member);
-  assert.equal(sale.headers.get('authorization'), 'Bearer ' + cafe);
-  assert.equal(sale.searchParams.get('venue'), 'CAFE');
-  for (const { headers } of calls) assert.equal(headers.has('x-emoji-dev-key'), false);
-});
-
-test('員工配對限指定品牌的 POS 操作，不得用於會員查詢或帶到公開 API', async t => {
-  const { send, calls } = await server(t);
-  const identity = { 'X-Emoji-Member': 'member-session', 'X-Pos-Staff': 'staff-1' };
-  const paired = { ...bearer(cafe), ...identity };
-  const { data } = await send([tool('events_list'), tool('pos_sales', {}, 2), tool('whoami', {}, 3)], paired);
-  assert.equal(data[0].result.structuredContent.count, 0);
-  assert.equal(data[1].result.structuredContent.venue, 'CAFE');
-  assert.equal(data[2].error.code, -32602);
-  assert.equal(calls.length, 2);
-  const web = calls.find(c => c.pathname === '/api/events');
-  const sale = calls.find(c => c.pathname === '/api/admin/sales');
-  assert.equal(web.headers.has('authorization'), false);
-  for (const [header, value] of Object.entries(identity)) {
-    assert.equal(web.headers.has(header), false);
-    assert.equal(sale.headers.get(header), value);
-  }
-  for (const key of [admin, member])
-    assert.equal((await send(rpc('tools/list'), { ...bearer(key), ...identity })).status, 403);
+  const meta = await send(undefined, { Host: store.Host }, '/.well-known/oauth-protected-resource/mcp', 'GET');
+  assert.equal(meta.data.resource, 'https://pos.emoji.tw/mcp');
+  const auth = await send(undefined, { Host: 'sso.emoji.tw' }, '/.well-known/oauth-authorization-server', 'GET');
+  assert.equal(auth.data.authorization_endpoint, 'https://sso.emoji.tw/oauth/pos/authorize');
+  const invalid = [tool('pos_status', { venue: 'BAR' }), tool('pos_menu_save', { staff_pin: '0123' }),
+    tool('pos_call', { method: 'POST', path: '/api/admin/staff', body: { operator_pin: '0000' } }),
+    tool('pos_call', { method: 'GET', path: '/api/admin/staff/verify' })];
+  for (const r of (await send(invalid, store)).data) assert.equal(r.error.code, -32602);
+  assert.equal(calls.length, 0);
+  const r = await send(tool('pos_call', { method: 'GET', path: '/api/admin/menu/items' }), store);
+  assert.ok(!r.data.result.isError);
+  assert.equal(calls[0].headers.get('authorization'), bearer(cafe).Authorization);
+  assert.equal(calls[0].headers.get('x-pos-access'), access);
+  assert.equal(calls[0].headers.get('x-pos-staff'), 'staff-1');
+  assert.equal(calls[0].searchParams.get('venue'), 'CAFE');
+  assert.equal((await send({ action: 'link', venue: 'CAFE' }, store, '/api/mcp/staff-link')).status, 400);
+  assert.equal((await send({ action: 'status', venue: 'BAR' }, store, '/api/mcp/staff-link')).status, 403);
 });
 
 test('MCP 菜單照片超過一般 JSON 限制仍可傳送，超過 8 MiB 的請求拒絕', async t => {
   const { send, calls } = await server(t);
-  const photo = size => tool('pos_menu_photo', { item_id: 'tea', staff_pin: '1234', image_base64: 'A'.repeat(size) });
-  const accepted = await send(photo(512 * 1024), bearer(cafe));
+  const photo = size => tool('pos_menu_photo', { item_id: 'tea', image_base64: 'A'.repeat(size) });
+  const accepted = await send(photo(512 * 1024), store);
   assert.equal(accepted.status, 200);
   assert.equal(accepted.data.result.structuredContent.ok, true);
   assert.equal(calls[0].pathname, '/api/admin/menu/items/tea/photo');
   assert.equal(calls[0].body.image_base64.length, 512 * 1024);
-  assert.equal(calls[0].headers.get('x-staff-pin'), '1234');
-  assert.equal((await send(photo(8 * 1024 * 1024), bearer(cafe))).status, 413);
+  assert.equal(calls[0].headers.get('x-staff-pin') || '', '');
+  assert.equal((await send(photo(8 * 1024 * 1024), store)).status, 413);
   assert.equal(calls.length, 1);
 });
 

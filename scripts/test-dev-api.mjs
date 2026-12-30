@@ -153,16 +153,19 @@ test('會員 App：「我的」有開發者 API 金鑰入口、三語字串、�
   assert.match(fn, /post\('\/api\/me\/api-keys\/'\+encodeURIComponent\(b\.dataset\.dkDel\),null,'DELETE'\)/);
 });
 
-test('中英開發者文件、OpenAPI 與站台摘要只公布同一個 MCP 入口', () => {
+test('中英開發者文件、OpenAPI 與站台摘要分列官網會員和 POS OAuth 入口', () => {
   for (const file of ['public/llms.txt', 'public/llms-full.txt', 'public/developers/index.html', 'public/en/developers/index.html', 'public/developers/openapi.json']) {
     const s = read(file);
     assert.ok(s.includes('https://www.emoji.tw/developers'), file);
     assert.ok(s.includes('https://emoji.tw/mcp'), file);
-    assert.doesNotMatch(s, /\/api\/(dev\/)?mcp|https:\/\/(www|pos)\.emoji\.tw\/mcp/, file);
+    assert.ok(s.includes('https://pos.emoji.tw/mcp'), file);
+    assert.ok(s.includes('OAuth'), file);
+    assert.doesNotMatch(s, /\/api\/(dev\/)?mcp|https:\/\/www\.emoji\.tw\/mcp|X-Emoji-(Dev-Key|Member)|staff_pin|personalKeyHeader|storeKey/i, file);
     if (file.endsWith('.html')) {
-      assert.ok(s.includes('X-Emoji-Dev-Key'), file);
       const access = s.slice(s.indexOf('<h2 id="mcp">'), s.indexOf('<h2 id="auth">'));
-      for (const n of [6, 19, 20, 26, 39]) assert.ok(access.includes(n + ' '), file + ' ' + n);
+      for (const n of [6, 19, 20]) assert.ok(access.includes(n + ' '), file + ' ' + n);
+      assert.doesNotMatch(access, /(?:26|39) (?:tools|項)/, file);
+      assert.match(access, /四位數員工識別碼|four-digit staff PIN/, file);
     }
   }
   const spec = JSON.parse(read('public/developers/openapi.json'));
@@ -170,7 +173,10 @@ test('中英開發者文件、OpenAPI 與站台摘要只公布同一個 MCP 入�
   const mcp = spec.paths['/mcp'];
   assert.deepEqual(mcp.servers, [{ url: 'https://emoji.tw' }]);
   assert.ok(mcp.post.description.includes('tools/list') && mcp.post.description.includes('tools/call'));
-  assert.deepEqual(mcp.post.security, [{}, { memberKey: [] }, { storeKey: [] }, { storeKey: [], personalKeyHeader: [] }]);
-  assert.equal(spec.components.securitySchemes.personalKeyHeader.name, 'X-Emoji-Dev-Key');
+  assert.deepEqual(mcp.post.security, [{}, { memberKey: [] }]);
+  assert.deepEqual(spec['x-pos-mcp'], {
+    url: 'https://pos.emoji.tw/mcp', scope: 'pos', authorizationServer: 'https://sso.emoji.tw',
+    resourceMetadata: 'https://pos.emoji.tw/.well-known/oauth-protected-resource/mcp',
+  });
   assert.ok(mcp.post.responses[202] && mcp.get.responses[405] && mcp.delete.responses[204]);
 });

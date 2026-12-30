@@ -58,19 +58,14 @@
         "type": "http",
         "scheme": "bearer",
         "description": "單場活動整合金鑰 evk_…（活動管理頁「API 整合」產生）"
-      },
-      "storeKey": {
-        "type": "http",
-        "scheme": "bearer",
-        "description": "限該門市的 POS 金鑰"
-      },
-      "personalKeyHeader": {
-        "type": "apiKey",
-        "in": "header",
-        "name": "X-Emoji-Dev-Key",
-        "description": "搭配門市金鑰使用的個人開發者金鑰，限本人專用連線，勿存入共用設定。"
       }
     }
+  },
+  "x-pos-mcp": {
+    "url": "https://pos.emoji.tw/mcp",
+    "scope": "pos",
+    "authorizationServer": "https://sso.emoji.tw",
+    "resourceMetadata": "https://pos.emoji.tw/.well-known/oauth-protected-resource/mcp"
   },
   "paths": {
     "/api/me/api-keys": {
@@ -189,8 +184,8 @@
     "/mcp": {
       "post": {
         "operationId": "post-mcp",
-        "summary": "言文字 MCP 統一入口為 https://emoji.tw/mcp，請直接使用這個網址。支援無狀態 Streamable HTTP 與 JSON-RPC 2.0，可送出單筆或批次請求。方法包括 initialize、ping、tools/",
-        "description": "言文字 MCP 統一入口為 `https://emoji.tw/mcp`，請直接使用這個網址。支援無狀態 Streamable HTTP 與 JSON-RPC 2.0，可送出單筆或批次請求。方法包括 `initialize`、`ping`、`tools/list`、`tools/call`。僅含通知時回 202。\n\n不帶金鑰可查詢活動、場地與訂位時段，共 6 項公開工具。用 `Authorization: Bearer emk_…` 帶入個人開發者金鑰，可使用含公開查詢在內的 19 項會員工具。付款時會提供 Stripe 網址，請由本人開啟付款。\n\n授權門市改用門市金鑰作為 Bearer 憑證，可使用 6 項公開查詢與該門市的 20 項 POS 工具。POS 寫入仍須驗證員工身分與職務。若要在同一條私人連線使用全部 39 項工具，請另以 `X-Emoji-Dev-Key` 傳入本人的開發者金鑰。會員與門市權限分別驗證。請勿在共用設定中存放個人金鑰。",
+        "summary": "言文字官網 MCP 位於 https://emoji.tw/mcp，提供公開與會員工具。支援無狀態 Streamable HTTP 與 JSON-RPC 2.0，可送出單筆或批次請求。方法包括 initialize、ping、tools/l",
+        "description": "言文字官網 MCP 位於 `https://emoji.tw/mcp`，提供公開與會員工具。支援無狀態 Streamable HTTP 與 JSON-RPC 2.0，可送出單筆或批次請求。方法包括 `initialize`、`ping`、`tools/list`、`tools/call`。僅含通知時回 202。\n\n不帶金鑰可查詢活動、場地與訂位時段，共 6 項公開工具。用 `Authorization: Bearer emk_…` 帶入個人開發者金鑰，可使用含公開查詢在內的 19 項會員工具。付款時會提供 Stripe 網址，請由本人開啟付款。\n\n門市員工請另外連線到 `https://pos.emoji.tw/mcp`，以 OAuth 授權 20 項 POS 工具。在言文字登入畫面選擇或確認門市，輸入本人四位數員工識別碼完成綁定。每次操作依當下的門市和職務核對權限。識別碼只在綁定畫面輸入，請勿傳到聊天、工具參數或用戶端設定。兩個入口各自驗證憑證，請勿將個人金鑰放入共用設定。",
         "tags": [
           "keys"
         ],
@@ -198,13 +193,6 @@
           {},
           {
             "memberKey": []
-          },
-          {
-            "storeKey": []
-          },
-          {
-            "storeKey": [],
-            "personalKeyHeader": []
           }
         ],
         "responses": {
