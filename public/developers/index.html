@@ -28,7 +28,7 @@
 <!--SITE_HEADER-->
 <main id="content" class="dev-page">
 <div class="dev-wrap">
-<nav class="dev-toc" aria-label="目錄"><p class="dev-toc__h">目錄</p><ol><li><a href="#ways">三種接法</a></li><li><a href="#quickstart">快速開始</a></li><li><a href="#mcp">MCP</a></li><li><a href="#auth">權限與限制</a></li><li><a href="#tools">MCP 工具</a></li><li><a href="#reference">API 參考</a></li><li class="sub"><a href="#ref-public">公開資料（免金鑰）</a></li><li class="sub"><a href="#ref-events">活動：瀏覽與報名</a></li><li class="sub"><a href="#ref-organizer">活動管理（主辦人）</a></li><li class="sub"><a href="#ref-integration">活動整合金鑰與 Webhook</a></li><li class="sub"><a href="#ref-venue">場地申請與包場</a></li><li class="sub"><a href="#ref-reservations">一般訂位</a></li><li class="sub"><a href="#ref-member">會員資料</a></li><li class="sub"><a href="#ref-keys">金鑰與 MCP</a></li></ol><p class="dev-toc__lang"><a href="/en/developers" hreflang="en">English</a></p></nav>
+<nav class="dev-toc" aria-label="目錄"><p class="dev-toc__h">目錄</p><ol><li><a href="#ways">三種接法</a></li><li><a href="#quickstart">快速開始</a></li><li><a href="#mcp">MCP</a></li><li><a href="#auth">權限與限制</a></li><li><a href="#tools">MCP 公開與會員工具</a></li><li><a href="#reference">API 參考</a></li><li class="sub"><a href="#ref-public">公開資料（免金鑰）</a></li><li class="sub"><a href="#ref-events">活動：瀏覽與報名</a></li><li class="sub"><a href="#ref-organizer">活動管理（主辦人）</a></li><li class="sub"><a href="#ref-integration">活動整合金鑰與 Webhook</a></li><li class="sub"><a href="#ref-venue">場地申請與包場</a></li><li class="sub"><a href="#ref-reservations">一般訂位</a></li><li class="sub"><a href="#ref-member">會員資料</a></li><li class="sub"><a href="#ref-keys">金鑰與 MCP</a></li></ol><p class="dev-toc__lang"><a href="/en/developers" hreflang="en">English</a></p></nav>
 <article class="dev-body">
 <h1>開發者 API</h1>
 <p class="dev-lead">用 REST API 或 MCP（給 AI 代理）串接言文字｜台灣人才聚落：查活動與場地空檔、報名、管理自己主辦的活動、申請場地與訂位。</p>
@@ -48,8 +48,8 @@
 </tr>
 <tr>
 <td>AI 代理（Claude、ChatGPT、Hermes、Cursor…）</td>
-<td>MCP：<code>https://www.emoji.tw/api/dev/mcp</code>（Streamable HTTP）</td>
-<td>同上；不帶金鑰也能用公開工具</td>
+<td>MCP <code>https://emoji.tw/mcp</code>（Streamable HTTP）</td>
+<td>公開查詢免金鑰，其他工具依會員或門市身分授權</td>
 </tr>
 <tr>
 <td>單場活動對接（售票平台、簽到 App）</td>
@@ -70,13 +70,44 @@ curl &quot;https://www.emoji.tw/api/events?lang=zh&quot;            # 公開資�
 <li>不用的金鑰隨時在同一頁撤銷，撤銷後立即失效。每位會員最多 5 把有效金鑰。</li>
 </ol>
 <h2 id="mcp">接上 MCP</h2>
-<p>MCP 端點：<code>https://www.emoji.tw/api/dev/mcp</code>（JSON-RPC 2.0、無狀態，支援協定 2025-06-18／2025-03-26／2024-11-05）。</p>
+<p>請直接連到 <strong><code>https://emoji.tw/mcp</code></strong>。會員與門市 POS 共用這個網址，設定一個 MCP 伺服器即可。</p>
+<table>
+<thead>
+<tr>
+<th>連線身分</th>
+<th>請求標頭</th>
+<th>可用工具</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>訪客</td>
+<td>不帶金鑰</td>
+<td>6 項公開查詢，涵蓋活動、場地與訂位時段</td>
+</tr>
+<tr>
+<td>會員</td>
+<td><code>Authorization: Bearer &lt;個人金鑰&gt;</code></td>
+<td>19 項，含公開查詢、報名、主辦管理、場地申請與訂位</td>
+</tr>
+<tr>
+<td>授權門市</td>
+<td><code>Authorization: Bearer &lt;門市金鑰&gt;</code></td>
+<td>26 項，含 6 項公開查詢與該門市的 20 項 POS 工具</td>
+</tr>
+<tr>
+<td>同時使用兩種身分</td>
+<td>保留門市標頭，另加 <code>X-Emoji-Dev-Key: &lt;個人金鑰&gt;</code></td>
+<td>全部 39 項，限本人專用連線</td>
+</tr>
+</tbody></table>
+<p><strong>請勿把個人金鑰放進共用設定。</strong> 會員與門市分別驗證權限。門市可查營收、桌況、訂單與庫存，修改菜單或員工資料仍須驗證員工身分及職務。用 <code>tools/list</code> 查詢目前連線的工具。</p>
+<p>連線使用無狀態 JSON-RPC 2.0，支援 MCP 協定版本 2025-06-18、2025-03-26、2024-11-05。以下設定範例使用個人金鑰。</p>
 <p>Claude Desktop／Cursor 等支援遠端 MCP 的用戶端：</p>
 <pre><code class="language-json">{
   &quot;mcpServers&quot;: {
     &quot;emoji&quot;: {
       &quot;type&quot;: &quot;http&quot;,
-      &quot;url&quot;: &quot;https://www.emoji.tw/api/dev/mcp&quot;,
+      &quot;url&quot;: &quot;https://emoji.tw/mcp&quot;,
       &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer emk_xxxxxxxx&quot; }
     }
   }
@@ -85,19 +116,19 @@ curl &quot;https://www.emoji.tw/api/events?lang=zh&quot;            # 公開資�
 <p>Hermes Agent（<code>config.yaml</code>）：</p>
 <pre><code class="language-yaml">mcp_servers:
   emoji:
-    url: https://www.emoji.tw/api/dev/mcp
+    url: https://emoji.tw/mcp
     headers:
       Authorization: Bearer ${EMOJI_API_KEY}
 </code></pre>
 <p>用 curl 測試：</p>
-<pre><code class="language-bash">curl -s https://www.emoji.tw/api/dev/mcp -H &#39;Content-Type: application/json&#39; \
+<pre><code class="language-bash">curl -s https://emoji.tw/mcp -H &#39;Content-Type: application/json&#39; \
   -d &#39;{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;tools/list&quot;}&#39;
 </code></pre>
 <h2 id="auth">權限與限制</h2>
 <ul>
 <li>個人金鑰＝<strong>你自己的會員身分</strong>：可以報名、訂位、申請場地，並管理你是負責人或共同管理者的活動。看不到別人的資料。</li>
-<li>金鑰<strong>不會</strong>有任何後台權限：就算你的帳號是管理員，用金鑰也只有一般會員＋自己活動的權限。</li>
-<li>金鑰不能：產生或撤銷金鑰、修改撥款帳戶、轉讓會籍、換綁 Email／LINE、更換活動整合金鑰、設定分潤與結算。這些請在網站上登入操作。</li>
+<li>個人金鑰不含後台或門市 POS 權限，即使你是管理員也一樣。</li>
+<li>產生或撤銷金鑰、修改撥款帳戶、轉讓會籍、換綁 Email／LINE、更換活動整合金鑰、設定分潤與結算等操作，請登入網站辦理。</li>
 <li>付款一律回 Stripe Checkout 網址（<code>url</code>／<code>checkout_url</code>），由使用者自己在瀏覽器付款；API 不能代付。</li>
 <li>金額單位新台幣元（整數）；時間為台北時間（UTC+8），回應多為 ISO 8601。</li>
 <li>錯誤：非 2xx 一律回 <code>{&quot;error&quot;:&quot;中文訊息&quot;}</code>；401＝金鑰無效或已撤銷，403＝沒有權限或金鑰不能用這個功能，404＝找不到或不是你可管理的資源，409＝狀態衝突（名額、時段、重複），429＝太頻繁，503＝服務暫時不可用。</li>
@@ -105,28 +136,28 @@ curl &quot;https://www.emoji.tw/api/events?lang=zh&quot;            # 公開資�
 <li>給 AI／爬蟲的站台摘要：<a href="https://www.emoji.tw/llms.txt">llms.txt</a>；機器可讀規格：<a href="https://www.emoji.tw/developers/openapi.json">openapi.json</a>。</li>
 </ul>
 
-<h2 id="tools">MCP 工具</h2>
-<p>標「需金鑰」的工具要帶個人金鑰；其餘公開可用。</p>
+<h2 id="tools">MCP 公開與會員工具</h2>
+<p>下表列出 6 項公開查詢與 13 項需個人金鑰的工具。授權門市可在同一端點用 tools/list 查閱另外 20 項 POS 工具。</p>
 <div class="dev-tbl"><table><thead><tr><th>工具</th><th>名稱</th><th>權限</th><th>說明</th></tr></thead><tbody>
-<tr><td><code>whoami</code></td><td>目前身分</td><td>需金鑰</td><td>這把金鑰代表哪位會員（姓名、Email）、是否為活動主辦人。</td></tr>
+<tr><td><code>whoami</code></td><td>目前身分</td><td>個人金鑰</td><td>這把金鑰代表哪位會員（姓名、Email）、是否為活動主辦人。</td></tr>
 <tr><td><code>events_list</code></td><td>活動列表</td><td>公開</td><td>公開的近期活動（預告與報名中），含日期、地點、票價、名額與已報名數。</td></tr>
 <tr><td><code>event_get</code></td><td>活動詳情</td><td>公開</td><td>用 slug 或 id 讀單場活動：說明、票種、報名表題目、地點；登入時另回自己的報名狀態。</td></tr>
-<tr><td><code>event_register</code></td><td>報名活動</td><td>需金鑰</td><td>以這位會員身分報名活動。免費票直接成立；付費票回 Stripe 付款網址（checkout_url），請把網址交給使用者自行付款。報名前先用 event_get 看票種與必填題目，並跟使用者確認。</td></tr>
-<tr><td><code>my_registrations</code></td><td>我的報名</td><td>需金鑰</td><td>這位會員近期已報名或待付款的活動。</td></tr>
-<tr><td><code>my_events</code></td><td>我主辦的活動</td><td>需金鑰</td><td>這位會員是負責人或共同管理者的活動，以及自己送出的場地申請與審核進度。</td></tr>
-<tr><td><code>event_update</code></td><td>更新活動內容</td><td>需金鑰</td><td>更新自己主辦的活動（只改有帶的欄位以外會沿用原值）。審核通過前不能改時間地點或公開。改名稱、時間、地點會通知已報名來賓，先跟使用者確認。</td></tr>
-<tr><td><code>event_tickets_set</code></td><td>設定票種</td><td>需金鑰</td><td>整份覆寫活動票種（最多 30 種）。每張：id、name、description、price_twd、capacity、active、opens_at、closes_at。付費票需先在 App 設定撥款帳戶。先用 event_get 讀現值再改。</td></tr>
-<tr><td><code>event_registrations</code></td><td>報名名單</td><td>需金鑰</td><td>自己主辦活動的報名名單：姓名、Email、票券狀態、付款與簽到時間。含個資，只在使用者需要時讀，不要外傳。</td></tr>
-<tr><td><code>event_checkin</code></td><td>簽到</td><td>需金鑰</td><td>幫來賓簽到：帶票券 QR 內容（token）或報名 id（registration_id）。重複簽到回 duplicate。</td></tr>
+<tr><td><code>event_register</code></td><td>報名活動</td><td>個人金鑰</td><td>以這位會員身分報名活動。免費票直接成立；付費票回 Stripe 付款網址（checkout_url），請把網址交給使用者自行付款。報名前先用 event_get 看票種與必填題目，並跟使用者確認。</td></tr>
+<tr><td><code>my_registrations</code></td><td>我的報名</td><td>個人金鑰</td><td>這位會員近期已報名或待付款的活動。</td></tr>
+<tr><td><code>my_events</code></td><td>我主辦的活動</td><td>個人金鑰</td><td>這位會員是負責人或共同管理者的活動，以及自己送出的場地申請與審核進度。</td></tr>
+<tr><td><code>event_update</code></td><td>更新活動內容</td><td>個人金鑰</td><td>更新自己主辦的活動（只改有帶的欄位以外會沿用原值）。審核通過前不能改時間地點或公開。改名稱、時間、地點會通知已報名來賓，先跟使用者確認。</td></tr>
+<tr><td><code>event_tickets_set</code></td><td>設定票種</td><td>個人金鑰</td><td>整份覆寫活動票種（最多 30 種）。每張：id、name、description、price_twd、capacity、active、opens_at、closes_at。付費票需先在 App 設定撥款帳戶。先用 event_get 讀現值再改。</td></tr>
+<tr><td><code>event_registrations</code></td><td>報名名單</td><td>個人金鑰</td><td>自己主辦活動的報名名單：姓名、Email、票券狀態、付款與簽到時間。含個資，只在使用者需要時讀，不要外傳。</td></tr>
+<tr><td><code>event_checkin</code></td><td>簽到</td><td>個人金鑰</td><td>幫來賓簽到：帶票券 QR 內容（token）或報名 id（registration_id）。重複簽到回 duplicate。</td></tr>
 <tr><td><code>venue_schedule</code></td><td>場地已排定時段</td><td>公開</td><td>未來 90 天各樓層已排定的包場與公開活動，用來判斷哪天比較空。</td></tr>
 <tr><td><code>stay_availability</code></td><td>等等空間包場空檔</td><td>公開</td><td>等等空間（3F）分區包場某天起 1–14 天的佔用時段。</td></tr>
 <tr><td><code>venue_fee_quote</code></td><td>場地費試算</td><td>公開</td><td>依樓層、公開／私人、人數試算主辦人要付的場地費。</td></tr>
-<tr><td><code>venue_apply</code></td><td>申請場地／建立活動</td><td>需金鑰</td><td>送出場地申請（社群活動或企業包場）；送出即建立一場待審草稿活動，這位會員是負責人。私人包場要付場地費，回傳後可用 venue_deposit_checkout 取得付款網址。欄位與限制見 https://www.emoji.tw/developers#venue-apply 。送出前一定要跟使用者確認內容。</td></tr>
-<tr><td><code>venue_deposit_checkout</code></td><td>場地費付款網址</td><td>需金鑰</td><td>替自己尚未付款的場地申請建立 Stripe 付款網址，交給使用者自行付款。</td></tr>
+<tr><td><code>venue_apply</code></td><td>申請場地／建立活動</td><td>個人金鑰</td><td>送出場地申請（社群活動或企業包場）；送出即建立一場待審草稿活動，這位會員是負責人。私人包場要付場地費，回傳後可用 venue_deposit_checkout 取得付款網址。欄位與限制見 https://www.emoji.tw/developers#venue-apply 。送出前一定要跟使用者確認內容。</td></tr>
+<tr><td><code>venue_deposit_checkout</code></td><td>場地費付款網址</td><td>個人金鑰</td><td>替自己尚未付款的場地申請建立 Stripe 付款網址，交給使用者自行付款。</td></tr>
 <tr><td><code>reservation_slots</code></td><td>可訂位時段</td><td>公開</td><td>一樓（在咖啡 08:00–16:30、三點水 17:00–02:30）某天可訂的 30 分鐘時段與剩餘桌數。</td></tr>
-<tr><td><code>reservation_create</code></td><td>訂位</td><td>需金鑰</td><td>以這位會員身分訂位（姓名電話沒帶就用會員資料）。先用 reservation_slots 確認時段，並跟使用者確認日期、時間、人數。</td></tr>
-<tr><td><code>my_reservations</code></td><td>我的訂位</td><td>需金鑰</td><td>這位會員的訂位紀錄與狀態。</td></tr>
-<tr><td><code>reservation_cancel</code></td><td>取消訂位</td><td>需金鑰</td><td>取消自己的一筆訂位。先跟使用者確認。</td></tr>
+<tr><td><code>reservation_create</code></td><td>訂位</td><td>個人金鑰</td><td>以這位會員身分訂位（姓名電話沒帶就用會員資料）。先用 reservation_slots 確認時段，並跟使用者確認日期、時間、人數。</td></tr>
+<tr><td><code>my_reservations</code></td><td>我的訂位</td><td>個人金鑰</td><td>這位會員的訂位紀錄與狀態。</td></tr>
+<tr><td><code>reservation_cancel</code></td><td>取消訂位</td><td>個人金鑰</td><td>取消自己的一筆訂位。先跟使用者確認。</td></tr>
 </tbody></table></div>
 <h2 id="reference">API 參考</h2>
 <p>以下說明由言文字系統文件自動產生，與正式站程式同步。路徑中的 <code>:id</code>、<code>:slug</code> 代入實際值。</p>
@@ -633,17 +664,19 @@ curl &quot;https://www.emoji.tw/api/events?lang=zh&quot;            # 公開資�
 <h4><span class="dev-m dev-m--delete">DELETE</span> <code>/api/me/api-keys/:id</code> <span class="dev-auth dev-auth--session">App 登入</span></h4>
 <p>撤銷自己的一把金鑰，立即失效。找不到回 404。只接受會員 App 登入 token。</p>
 </article>
-<article class="dev-ep" id="post-api-dev-mcp">
-<h4><span class="dev-m dev-m--post">POST</span> <code>/api/dev/mcp</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
-<p>開發者 MCP 伺服器（Streamable HTTP 無狀態、JSON-RPC 2.0，單筆或批次；通知回 202）。<code>Authorization: Bearer emk_…</code> 時權限＝該會員；不帶憑證只能用公開工具（<code>events_list</code>、<code>event_get</code>、<code>venue_schedule</code>、<code>stay_availability</code>、<code>venue_fee_quote</code>、<code>reservation_slots</code>）。方法：<code>initialize</code>、<code>ping</code>、、。工具：活動列表／詳情／報名、我的報名、我主辦的活動、更新活動、設定票種、報名名單、簽到、場地已排定時段、等等空間空檔、場地費試算、申請場地、場地費付款網址、可訂位時段、訂位、我的訂位、取消訂位。付款類工具只回 Stripe 網址。工具結果放 <code>content[0].text</code> 與 <code>structuredContent</code>；失敗 <code>isError:true</code>。</p>
+<article class="dev-ep" id="post-mcp">
+<h4><span class="dev-m dev-m--post">POST</span> <code>https://emoji.tw/mcp</code> <span class="dev-auth dev-auth--mcp">依工具授權</span></h4>
+<p>言文字 MCP 統一入口為 <code>https://emoji.tw/mcp</code>，請直接使用這個網址。支援無狀態 Streamable HTTP 與 JSON-RPC 2.0，可送出單筆或批次請求。方法包括 <code>initialize</code>、<code>ping</code>、<code>tools/list</code>、<code>tools/call</code>。僅含通知時回 202。</p>
+<p>不帶金鑰可查詢活動、場地與訂位時段，共 6 項公開工具。用 <code>Authorization: Bearer emk_…</code> 帶入個人開發者金鑰，可使用含公開查詢在內的 19 項會員工具。付款時會提供 Stripe 網址，請由本人開啟付款。</p>
+<p>授權門市改用門市金鑰作為 Bearer 憑證，可使用 6 項公開查詢與該門市的 20 項 POS 工具。POS 寫入仍須驗證員工身分與職務。若要在同一條私人連線使用全部 39 項工具，請另以 <code>X-Emoji-Dev-Key</code> 傳入本人的開發者金鑰。會員與門市權限分別驗證。請勿在共用設定中存放個人金鑰。</p>
 </article>
-<article class="dev-ep" id="get-api-dev-mcp">
-<h4><span class="dev-m dev-m--get">GET</span> <code>/api/dev/mcp</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
-<p>回 405（只接受 POST，無 SSE）。</p>
+<article class="dev-ep" id="get-mcp">
+<h4><span class="dev-m dev-m--get">GET</span> <code>https://emoji.tw/mcp</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
+<p>只接受 POST 傳送 MCP 請求。GET 回 405，不提供 SSE。</p>
 </article>
-<article class="dev-ep" id="delete-api-dev-mcp">
-<h4><span class="dev-m dev-m--delete">DELETE</span> <code>/api/dev/mcp</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
-<p>無狀態，固定回 204。</p>
+<article class="dev-ep" id="delete-mcp">
+<h4><span class="dev-m dev-m--delete">DELETE</span> <code>https://emoji.tw/mcp</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
+<p>用戶端結束連線時回 204。</p>
 </article>
 </section>
 <p class="dev-contact">問題或要開更多 API：寫信到 <a href="mailto:contact@emoji.tw">contact@emoji.tw</a>。</p>

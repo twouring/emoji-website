@@ -3,7 +3,7 @@
   "info": {
     "title": "言文字開發者 API emoji Developer API",
     "version": "1.0.0",
-    "description": "言文字｜台灣人才聚落的公開 API。文件：https://www.emoji.tw/developers ；MCP：https://www.emoji.tw/api/dev/mcp",
+    "description": "言文字｜台灣人才聚落的公開 API。文件：https://www.emoji.tw/developers ；MCP：https://emoji.tw/mcp",
     "contact": {
       "email": "contact@emoji.tw"
     }
@@ -58,6 +58,17 @@
         "type": "http",
         "scheme": "bearer",
         "description": "單場活動整合金鑰 evk_…（活動管理頁「API 整合」產生）"
+      },
+      "storeKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "限該門市的 POS 金鑰"
+      },
+      "personalKeyHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Emoji-Dev-Key",
+        "description": "搭配門市金鑰使用的個人開發者金鑰，限本人專用連線，勿存入共用設定。"
       }
     }
   },
@@ -175,11 +186,11 @@
         }
       }
     },
-    "/api/dev/mcp": {
+    "/mcp": {
       "post": {
-        "operationId": "post-api-dev-mcp",
-        "summary": "開發者 MCP 伺服器（Streamable HTTP 無狀態、JSON-RPC 2.0，單筆或批次；通知回 202）。Authorization: Bearer emk_… 時權限＝該會員；不帶憑證只能用公開工具（events_list、",
-        "description": "開發者 MCP 伺服器（Streamable HTTP 無狀態、JSON-RPC 2.0，單筆或批次；通知回 202）。`Authorization: Bearer emk_…` 時權限＝該會員；不帶憑證只能用公開工具（`events_list`、`event_get`、`venue_schedule`、`stay_availability`、`venue_fee_quote`、`reservation_slots`）。方法：`initialize`、`ping`、、。工具：活動列表／詳情／報名、我的報名、我主辦的活動、更新活動、設定票種、報名名單、簽到、場地已排定時段、等等空間空檔、場地費試算、申請場地、場地費付款網址、可訂位時段、訂位、我的訂位、取消訂位。付款類工具只回 Stripe 網址。工具結果放 `content[0].text` 與 `structuredContent`；失敗 `isError:true`。",
+        "operationId": "post-mcp",
+        "summary": "言文字 MCP 統一入口為 https://emoji.tw/mcp，請直接使用這個網址。支援無狀態 Streamable HTTP 與 JSON-RPC 2.0，可送出單筆或批次請求。方法包括 initialize、ping、tools/",
+        "description": "言文字 MCP 統一入口為 `https://emoji.tw/mcp`，請直接使用這個網址。支援無狀態 Streamable HTTP 與 JSON-RPC 2.0，可送出單筆或批次請求。方法包括 `initialize`、`ping`、`tools/list`、`tools/call`。僅含通知時回 202。\n\n不帶金鑰可查詢活動、場地與訂位時段，共 6 項公開工具。用 `Authorization: Bearer emk_…` 帶入個人開發者金鑰，可使用含公開查詢在內的 19 項會員工具。付款時會提供 Stripe 網址，請由本人開啟付款。\n\n授權門市改用門市金鑰作為 Bearer 憑證，可使用 6 項公開查詢與該門市的 20 項 POS 工具。POS 寫入仍須驗證員工身分與職務。若要在同一條私人連線使用全部 39 項工具，請另以 `X-Emoji-Dev-Key` 傳入本人的開發者金鑰。會員與門市權限分別驗證。請勿在共用設定中存放個人金鑰。",
         "tags": [
           "keys"
         ],
@@ -187,11 +198,21 @@
           {},
           {
             "memberKey": []
+          },
+          {
+            "storeKey": []
+          },
+          {
+            "storeKey": [],
+            "personalKeyHeader": []
           }
         ],
         "responses": {
           "200": {
             "description": "OK（JSON）"
+          },
+          "202": {
+            "description": "已接收通知"
           },
           "default": {
             "description": "錯誤 {\"error\":\"訊息\"}",
@@ -205,15 +226,40 @@
                     }
                   }
                 }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/list"
               }
             }
           }
         }
       },
       "get": {
-        "operationId": "get-api-dev-mcp",
-        "summary": "回 405（只接受 POST，無 SSE）",
-        "description": "回 405（只接受 POST，無 SSE）。",
+        "operationId": "get-mcp",
+        "summary": "只接受 POST 傳送 MCP 請求。GET 回 405，不提供 SSE",
+        "description": "只接受 POST 傳送 MCP 請求。GET 回 405，不提供 SSE。",
         "tags": [
           "keys"
         ],
@@ -224,30 +270,15 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK（JSON）"
-          },
-          "default": {
-            "description": "錯誤 {\"error\":\"訊息\"}",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
+          "405": {
+            "description": "請用 POST 送出 MCP 請求"
           }
         }
       },
       "delete": {
-        "operationId": "delete-api-dev-mcp",
-        "summary": "無狀態，固定回 204",
-        "description": "無狀態，固定回 204。",
+        "operationId": "delete-mcp",
+        "summary": "用戶端結束連線時回 204",
+        "description": "用戶端結束連線時回 204。",
         "tags": [
           "keys"
         ],
@@ -258,26 +289,16 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK（JSON）"
-          },
-          "default": {
-            "description": "錯誤 {\"error\":\"訊息\"}",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
+          "204": {
+            "description": "連線已結束"
           }
         }
-      }
+      },
+      "servers": [
+        {
+          "url": "https://emoji.tw"
+        }
+      ]
     },
     "/api/health": {
       "get": {

@@ -54,7 +54,8 @@
 - 等等空間預約：https://staysquare.emoji.tw/book
 - 約書旅預約：https://restbook.emoji.tw/book
 - 企業識別 CIS：[中文](https://www.emoji.tw/cis/) · [English](https://www.emoji.tw/en/cis/) · [日本語](https://www.emoji.tw/ja/cis/)
-- 開發者 API（REST＋MCP，活動、場地、訂位）：[中文](https://www.emoji.tw/developers) · [English](https://www.emoji.tw/en/developers) · OpenAPI：https://www.emoji.tw/developers/openapi.json · MCP：https://www.emoji.tw/api/dev/mcp
+- 開發者 API（活動、場地、訂位）[中文](https://www.emoji.tw/developers) · [English](https://www.emoji.tw/en/developers) · [OpenAPI](https://www.emoji.tw/developers/openapi.json)
+- 言文字 MCP 統一入口 https://emoji.tw/mcp 支援公開查詢、會員與授權門市 POS 工具。請勿把個人金鑰放進共用設定。
 
 ## 聯絡
 

@@ -16,7 +16,8 @@ const markedMod = require(join(ROOT, 'public/vendor/marked.js'));
 const marked = markedMod.marked || markedMod;
 
 const SITE = 'https://www.emoji.tw';
-const MCP_URL = SITE + '/api/dev/mcp';
+const MCP_ORIGIN = 'https://emoji.tw';
+const MCP_URL = MCP_ORIGIN + '/mcp';
 
 /* 不需金鑰也能用、且對外部開發者有意義的端點 */
 const PUBLIC = new Set([
@@ -25,7 +26,7 @@ const PUBLIC = new Set([
   'POST /api/events/:id/register', 'POST /api/events/:id/quote', 'POST /api/events/:id/ticket-options', 'POST /api/events/:id/view',
   'POST /api/events/checkout/verify', 'GET /api/venue/schedule', 'GET /api/venue/notices', 'GET /api/venue-fee/quote',
   'GET /api/stay/availability', 'GET /api/reservations/slots', 'POST /api/reservations', 'GET /api/lounge/plans',
-  'POST /api/dev/mcp', 'GET /api/dev/mcp', 'DELETE /api/dev/mcp',
+  'POST /mcp', 'GET /mcp', 'DELETE /mcp',
 ]);
 /* 金鑰管理只能在 App 登入狀態做，但要讓開發者知道有這組 API */
 const EXTRA = new Set(['GET /api/me/api-keys', 'POST /api/me/api-keys', 'DELETE /api/me/api-keys/:id']);
@@ -38,7 +39,8 @@ const HIDE = new Set(['POST /api/admin/events/:id/revenue-share', 'POST /api/adm
 const sample = p => p.replace(/:[A-Za-z_]+(\.png)?/g, 'x');
 function include(method, path) {
   const k = `${method} ${path}`;
-  if (HIDE.has(k)) return false;
+  // 相容路由仍可使用，但新連線只公布 /mcp。
+  if (HIDE.has(k) || path === '/api/dev/mcp' || path === '/api/mcp') return false;
   if (PUBLIC.has(k) || EXTRA.has(k) || INTEGRATION.test(path)) return true;
   return devKeys.allowed(method, sample(path));
 }
@@ -51,7 +53,7 @@ const GROUPS = [
   { id: 'venue', zh: '場地申請與包場', en: 'Venue booking', test: (m, p) => /^\/api\/(event-applications|stay\/|me\/event-applications|me\/event-import|me\/payout-account)/.test(p) },
   { id: 'reservations', zh: '一般訂位', en: 'Table reservations', test: (m, p) => /reservations/.test(p) },
   { id: 'member', zh: '會員資料', en: 'Member', test: (m, p) => /^\/api\/(me|auth)\//.test(p) && !/api-keys/.test(p) },
-  { id: 'keys', zh: '金鑰與 MCP', en: 'Keys & MCP', test: (m, p) => /api-keys|\/dev\/mcp/.test(p) },
+  { id: 'keys', zh: '金鑰與 MCP', en: 'Keys & MCP', test: (m, p) => /api-keys/.test(p) || p === '/mcp' },
 ];
 
 /* 內部註記清掉：KK 日期、程式檔路徑 */
@@ -65,7 +67,7 @@ function clean(md) {
     .replace(/員工 LINE 群組/g, '店家')
     .replace(/[（(]\s*KK[^）)]*[）)]/g, '')
     .replace(/KK\s*\d{1,2}\/\d{1,2}[：:]?/g, '')
-    .replace(/`(?:lib|scripts|tools|docs)\/[^`]+`/g, '')
+    .replace(/`(?:lib|scripts|tools|docs)\/[^`]+`/g, code => ['`tools/list`', '`tools/call`'].includes(code) ? code : '')
     .replace(/`server\.js`/g, '')
     .replace(/（\s*[，、]?\s*）/g, '')
     .replace(/[ \t]+\n/g, '\n')
@@ -78,7 +80,7 @@ function parseDocs() {
   const out = [];
   let cur = null;
   for (const line of lines) {
-    const m = /^### (GET|POST|PUT|PATCH|DELETE) ((?:\/api)\S*)$/.exec(line);
+    const m = /^### (GET|POST|PUT|PATCH|DELETE) (\/api\/\S+|\/mcp)$/.exec(line);
     if (m) { cur = { method: m[1], path: m[2], body: [] }; out.push(cur); continue; }
     if (/^#{1,3} /.test(line)) { cur = null; continue; }
     if (cur) cur.body.push(line);
@@ -95,8 +97,8 @@ function parseDocs() {
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const anchor = e => (e.method + '-' + e.path).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const auth = e => PUBLIC.has(`${e.method} ${e.path}`) ? 'public' : INTEGRATION.test(e.path) ? 'evk' : EXTRA.has(`${e.method} ${e.path}`) ? 'session' : 'key';
-const AUTH_LABEL = { zh: { public: '免金鑰', key: '個人金鑰', evk: '活動金鑰', session: 'App 登入' }, en: { public: 'No key', key: 'Personal key', evk: 'Event key', session: 'App session' } };
+const auth = e => e.path === '/mcp' && e.method === 'POST' ? 'mcp' : PUBLIC.has(`${e.method} ${e.path}`) ? 'public' : INTEGRATION.test(e.path) ? 'evk' : EXTRA.has(`${e.method} ${e.path}`) ? 'session' : 'key';
+const AUTH_LABEL = { zh: { mcp: '依工具授權', public: '免金鑰', key: '個人金鑰', evk: '活動金鑰', session: 'App 登入' }, en: { mcp: 'Depends on tool', public: 'No key', key: 'Personal key', evk: 'Event key', session: 'App session' } };
 
 function grouped(list) {
   const used = new Set();
@@ -119,7 +121,7 @@ const T = {
 | 用途 | 怎麼接 | 憑證 |
 |---|---|---|
 | 一般程式串接 | REST API，Base URL \`${SITE}\`，JSON 進出 | 會員個人 API 金鑰 \`emk_…\` |
-| AI 代理（Claude、ChatGPT、Hermes、Cursor…） | MCP：\`${MCP_URL}\`（Streamable HTTP） | 同上；不帶金鑰也能用公開工具 |
+| AI 代理（Claude、ChatGPT、Hermes、Cursor…） | MCP \`${MCP_URL}\`（Streamable HTTP） | 公開查詢免金鑰，其他工具依會員或門市身分授權 |
 | 單場活動對接（售票平台、簽到 App） | 活動整合金鑰 \`evk_…\`＋Webhook | 活動管理頁「API 整合」產生 |
 
 ## 快速開始 {#quickstart}
@@ -137,7 +139,18 @@ curl "${SITE}/api/events?lang=zh"            # 公開資料不必帶金鑰
 
 ## 接上 MCP {#mcp}
 
-MCP 端點：\`${MCP_URL}\`（JSON-RPC 2.0、無狀態，支援協定 2025-06-18／2025-03-26／2024-11-05）。
+請直接連到 **\`${MCP_URL}\`**。會員與門市 POS 共用這個網址，設定一個 MCP 伺服器即可。
+
+| 連線身分 | 請求標頭 | 可用工具 |
+|---|---|---|
+| 訪客 | 不帶金鑰 | 6 項公開查詢，涵蓋活動、場地與訂位時段 |
+| 會員 | \`Authorization: Bearer <個人金鑰>\` | 19 項，含公開查詢、報名、主辦管理、場地申請與訂位 |
+| 授權門市 | \`Authorization: Bearer <門市金鑰>\` | 26 項，含 6 項公開查詢與該門市的 20 項 POS 工具 |
+| 同時使用兩種身分 | 保留門市標頭，另加 \`X-Emoji-Dev-Key: <個人金鑰>\` | 全部 39 項，限本人專用連線 |
+
+**請勿把個人金鑰放進共用設定。** 會員與門市分別驗證權限。門市可查營收、桌況、訂單與庫存，修改菜單或員工資料仍須驗證員工身分及職務。用 \`tools/list\` 查詢目前連線的工具。
+
+連線使用無狀態 JSON-RPC 2.0，支援 MCP 協定版本 2025-06-18、2025-03-26、2024-11-05。以下設定範例使用個人金鑰。
 
 Claude Desktop／Cursor 等支援遠端 MCP 的用戶端：
 
@@ -173,15 +186,15 @@ curl -s ${MCP_URL} -H 'Content-Type: application/json' \\
 ## 權限與限制 {#auth}
 
 - 個人金鑰＝**你自己的會員身分**：可以報名、訂位、申請場地，並管理你是負責人或共同管理者的活動。看不到別人的資料。
-- 金鑰**不會**有任何後台權限：就算你的帳號是管理員，用金鑰也只有一般會員＋自己活動的權限。
-- 金鑰不能：產生或撤銷金鑰、修改撥款帳戶、轉讓會籍、換綁 Email／LINE、更換活動整合金鑰、設定分潤與結算。這些請在網站上登入操作。
+- 個人金鑰不含後台或門市 POS 權限，即使你是管理員也一樣。
+- 產生或撤銷金鑰、修改撥款帳戶、轉讓會籍、換綁 Email／LINE、更換活動整合金鑰、設定分潤與結算等操作，請登入網站辦理。
 - 付款一律回 Stripe Checkout 網址（\`url\`／\`checkout_url\`），由使用者自己在瀏覽器付款；API 不能代付。
 - 金額單位新台幣元（整數）；時間為台北時間（UTC+8），回應多為 ISO 8601。
 - 錯誤：非 2xx 一律回 \`{"error":"中文訊息"}\`；401＝金鑰無效或已撤銷，403＝沒有權限或金鑰不能用這個功能，404＝找不到或不是你可管理的資源，409＝狀態衝突（名額、時段、重複），429＝太頻繁，503＝服務暫時不可用。
 - 請合理使用：請求過於頻繁會被擋（429），批次作業請自行間隔。
 - 給 AI／爬蟲的站台摘要：[llms.txt](${SITE}/llms.txt)；機器可讀規格：[openapi.json](${SITE}/developers/openapi.json)。
 `,
-    toolsH: 'MCP 工具', toolsNote: '標「需金鑰」的工具要帶個人金鑰；其餘公開可用。', needKey: '需金鑰', open: '公開',
+    toolsH: 'MCP 公開與會員工具', toolsNote: '下表列出 6 項公開查詢與 13 項需個人金鑰的工具。授權門市可在同一端點用 tools/list 查閱另外 20 項 POS 工具。', needKey: '個人金鑰', open: '公開',
     refH: 'API 參考', refNote: '以下說明由言文字系統文件自動產生，與正式站程式同步。路徑中的 `:id`、`:slug` 代入實際值。',
     contact: '問題或要開更多 API：寫信到 <a href="mailto:contact@emoji.tw">contact@emoji.tw</a>。', other: 'English', otherHref: '/en/developers',
   },
@@ -196,7 +209,7 @@ curl -s ${MCP_URL} -H 'Content-Type: application/json' \\
 | Use case | How | Credential |
 |---|---|---|
 | Apps and scripts | REST API, base URL \`${SITE}\`, JSON | Personal API key \`emk_…\` |
-| AI agents (Claude, ChatGPT, Hermes, Cursor…) | MCP at \`${MCP_URL}\` (Streamable HTTP) | Same key; public tools work without one |
+| AI agents (Claude, ChatGPT, Hermes, Cursor…) | MCP at \`${MCP_URL}\` (Streamable HTTP) | Public queries need no key. Other tools require member or store access. |
 | One event ↔ ticketing / check-in app | Event integration key \`evk_…\` + webhooks | Created on the event's "API integration" page |
 
 ## Quick start {#quickstart}
@@ -214,7 +227,18 @@ curl "${SITE}/api/events?lang=en"            # public data needs no key
 
 ## Connect via MCP {#mcp}
 
-Endpoint: \`${MCP_URL}\` (JSON-RPC 2.0, stateless; protocol versions 2025-06-18 / 2025-03-26 / 2024-11-05).
+Connect directly to **\`${MCP_URL}\`**. Configure one MCP server for both member and store POS tools.
+
+| Access | Request headers | Available tools |
+|---|---|---|
+| Guest | No key | 6 public queries for events, venues and reservation slots |
+| Member | \`Authorization: Bearer <personal key>\` | 19 tools including public queries, registration, event management, venue booking and reservations |
+| Authorized store | \`Authorization: Bearer <store key>\` | 26 tools including 6 public queries and 20 POS tools for that store |
+| Both | Keep the store header and add \`X-Emoji-Dev-Key: <personal key>\` | All 39 tools on a private, single-user connection |
+
+**Never put a personal key in a shared configuration.** Member and store permissions are checked separately. Store tools cover sales, tables, orders and inventory. Changes to menus or staff records still require staff verification and the appropriate role. Use \`tools/list\` to see the tools for your connection.
+
+The endpoint uses stateless JSON-RPC 2.0 and supports MCP protocol versions 2025-06-18, 2025-03-26 and 2024-11-05. The configuration examples below use a personal key.
 
 Claude Desktop, Cursor and other clients with remote MCP support:
 
@@ -250,15 +274,15 @@ curl -s ${MCP_URL} -H 'Content-Type: application/json' \\
 ## Permissions and limits {#auth}
 
 - A personal key acts as **you**: register for events, reserve tables, apply for the venue, and manage events where you are the owner or a co-host. It cannot see other members' data.
-- Keys **never** carry back-office rights, even if your account is a staff account.
-- Keys cannot create or revoke keys, change payout accounts, transfer memberships, rebind email/LINE, rotate event integration keys or set revenue sharing. Do these on the website.
+- Personal keys grant no back-office or POS access, even for administrators.
+- To create or revoke keys, change payout accounts, transfer memberships, rebind email/LINE, rotate event integration keys or set revenue sharing, sign in to the website.
 - Payments always return a Stripe Checkout URL (\`url\` / \`checkout_url\`) for the user to pay in a browser; the API never pays on anyone's behalf.
 - Amounts are integers in TWD. Times are Taipei time (UTC+8); responses are mostly ISO 8601.
 - Errors: any non-2xx returns \`{"error":"message"}\` (messages are in Traditional Chinese). 401 invalid/revoked key, 403 not permitted, 404 not found or not yours, 409 conflict (capacity, time slot, duplicate), 429 too many requests, 503 temporarily unavailable.
 - Be reasonable with request rates; space out batch jobs.
 - Site summary for AI crawlers: [llms.txt](${SITE}/llms.txt). Machine-readable spec: [openapi.json](${SITE}/developers/openapi.json).
 `,
-    toolsH: 'MCP tools', toolsNote: 'Tools marked "key" need a personal key; others are public. Tool descriptions are in Traditional Chinese (agents handle this fine).', needKey: 'key', open: 'public',
+    toolsH: 'Public and member MCP tools', toolsNote: 'This table lists 6 public queries and 13 tools that require a personal key. Authorized stores can use tools/list at the same endpoint to discover the 20 additional POS tools. Tool descriptions are in Traditional Chinese.', needKey: 'Personal key', open: 'Public',
     refH: 'API reference', refNote: 'Generated from emoji\'s internal API documentation and kept in sync with production. Endpoint descriptions are in Traditional Chinese. Replace `:id` / `:slug` with real values.',
     contact: 'Questions or need more endpoints? Email <a href="mailto:contact@emoji.tw">contact@emoji.tw</a>.', other: '中文', otherHref: '/developers',
   },
@@ -273,7 +297,7 @@ function md(s) {
 function page(lang, list) {
   const t = T[lang], groups = grouped(list);
   const toolRows = devMcp.TOOLS.map(x => `<tr><td><code>${esc(x.name)}</code></td><td>${esc(x.title)}</td><td>${devMcp.LOGIN.has(x.name) ? t.needKey : t.open}</td><td>${esc(x.description)}</td></tr>`).join('\n');
-  const ref = groups.map(g => `<section class="dev-group" id="ref-${g.id}">\n<h3>${esc(g[lang])}</h3>\n${g.items.map(e => `<article class="dev-ep" id="${anchor(e)}">\n<h4><span class="dev-m dev-m--${e.method.toLowerCase()}">${e.method}</span> <code>${esc(e.path)}</code> <span class="dev-auth dev-auth--${auth(e)}">${AUTH_LABEL[lang][auth(e)]}</span></h4>\n${md(e.text || '—')}</article>`).join('\n')}\n</section>`).join('\n');
+  const ref = groups.map(g => `<section class="dev-group" id="ref-${g.id}">\n<h3>${esc(g[lang])}</h3>\n${g.items.map(e => `<article class="dev-ep" id="${anchor(e)}">\n<h4><span class="dev-m dev-m--${e.method.toLowerCase()}">${e.method}</span> <code>${esc(e.path === '/mcp' ? MCP_URL : e.path)}</code> <span class="dev-auth dev-auth--${auth(e)}">${AUTH_LABEL[lang][auth(e)]}</span></h4>\n${md(e.text || '—')}</article>`).join('\n')}\n</section>`).join('\n');
   const toc = [['ways', lang === 'zh' ? '三種接法' : 'Ways to integrate'], ['quickstart', lang === 'zh' ? '快速開始' : 'Quick start'], ['mcp', 'MCP'], ['auth', lang === 'zh' ? '權限與限制' : 'Permissions'], ['tools', t.toolsH], ['reference', t.refH]]
     .map(([id, l]) => `<li><a href="#${id}">${esc(l)}</a></li>`).join('') + groups.map(g => `<li class="sub"><a href="#ref-${g.id}">${esc(g[lang])}</a></li>`).join('');
   const other = lang === 'zh' ? 'en' : 'zh';
@@ -345,6 +369,20 @@ function openapi(list) {
       responses: { 200: { description: 'OK（JSON）' }, default: { description: '錯誤 {"error":"訊息"}', content: { 'application/json': { schema: { type: 'object', properties: { error: { type: 'string' } } } } } } },
     };
   }
+  // REST 與 MCP 使用不同主機，直接傳送要求以保留 Authorization 標頭。
+  const mcp = paths['/mcp'];
+  mcp.servers = [{ url: MCP_ORIGIN }];
+  mcp.post.security = [{}, { memberKey: [] }, { storeKey: [] }, { storeKey: [], personalKeyHeader: [] }];
+  mcp.post.requestBody = {
+    required: true,
+    content: { 'application/json': {
+      schema: { oneOf: [{ type: 'object' }, { type: 'array', items: { type: 'object' } }] },
+      example: { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+    } },
+  };
+  mcp.post.responses[202] = { description: '已接收通知' };
+  mcp.get.responses = { 405: { description: '請用 POST 送出 MCP 請求' } };
+  mcp.delete.responses = { 204: { description: '連線已結束' } };
   return {
     openapi: '3.1.0',
     info: { title: '言文字開發者 API emoji Developer API', version: '1.0.0', description: `言文字｜台灣人才聚落的公開 API。文件：${SITE}/developers ；MCP：${MCP_URL}`, contact: { email: 'contact@emoji.tw' } },
@@ -353,6 +391,8 @@ function openapi(list) {
     components: { securitySchemes: {
       memberKey: { type: 'http', scheme: 'bearer', description: '會員個人 API 金鑰 emk_…（會員 App「我的 → 開發者 API 金鑰」產生）' },
       eventKey: { type: 'http', scheme: 'bearer', description: '單場活動整合金鑰 evk_…（活動管理頁「API 整合」產生）' },
+      storeKey: { type: 'http', scheme: 'bearer', description: '限該門市的 POS 金鑰' },
+      personalKeyHeader: { type: 'apiKey', in: 'header', name: 'X-Emoji-Dev-Key', description: '搭配門市金鑰使用的個人開發者金鑰，限本人專用連線，勿存入共用設定。' },
     } },
     paths,
   };

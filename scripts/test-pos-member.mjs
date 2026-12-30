@@ -78,7 +78,7 @@ test('實際 MCP 與 REST middleware 保持會員、品牌與員工一致，每�
     staffByPin: async () => { throw Error('linked staff must not fall back to PIN'); },
   };
   const mcp = src.slice(src.indexOf('async function posMemberSession('), src.indexOf('/* ---- POS MCP end ----'));
-  vm.runInNewContext([src.match(/^const FOOD_API = .*;$/m)[0], extract('auth'), extract('contentEditor'),
+  vm.runInNewContext([src.match(/^const isMcpPath = .*;$/m)[0], src.match(/^const FOOD_API = .*;$/m)[0], extract('auth'), extract('contentEditor'),
     extract('managerOrAdmin'), mcp].join('\n'), ctx);
   const session = (fields, options) => security.signToken({ sub: userId, role: 'admin', super: true, ...fields }, secret, options);
   const brand = v => 'Bearer ' + posMcp.keyFor(v, secret);

@@ -28,7 +28,7 @@
 <!--SITE_HEADER-->
 <main id="content" class="dev-page">
 <div class="dev-wrap">
-<nav class="dev-toc" aria-label="Contents"><p class="dev-toc__h">Contents</p><ol><li><a href="#ways">Ways to integrate</a></li><li><a href="#quickstart">Quick start</a></li><li><a href="#mcp">MCP</a></li><li><a href="#auth">Permissions</a></li><li><a href="#tools">MCP tools</a></li><li><a href="#reference">API reference</a></li><li class="sub"><a href="#ref-public">Public data (no key)</a></li><li class="sub"><a href="#ref-events">Events: browse &amp; register</a></li><li class="sub"><a href="#ref-organizer">Event management (organizers)</a></li><li class="sub"><a href="#ref-integration">Event integration keys &amp; webhooks</a></li><li class="sub"><a href="#ref-venue">Venue booking</a></li><li class="sub"><a href="#ref-reservations">Table reservations</a></li><li class="sub"><a href="#ref-member">Member</a></li><li class="sub"><a href="#ref-keys">Keys &amp; MCP</a></li></ol><p class="dev-toc__lang"><a href="/developers" hreflang="zh-Hant">中文</a></p></nav>
+<nav class="dev-toc" aria-label="Contents"><p class="dev-toc__h">Contents</p><ol><li><a href="#ways">Ways to integrate</a></li><li><a href="#quickstart">Quick start</a></li><li><a href="#mcp">MCP</a></li><li><a href="#auth">Permissions</a></li><li><a href="#tools">Public and member MCP tools</a></li><li><a href="#reference">API reference</a></li><li class="sub"><a href="#ref-public">Public data (no key)</a></li><li class="sub"><a href="#ref-events">Events: browse &amp; register</a></li><li class="sub"><a href="#ref-organizer">Event management (organizers)</a></li><li class="sub"><a href="#ref-integration">Event integration keys &amp; webhooks</a></li><li class="sub"><a href="#ref-venue">Venue booking</a></li><li class="sub"><a href="#ref-reservations">Table reservations</a></li><li class="sub"><a href="#ref-member">Member</a></li><li class="sub"><a href="#ref-keys">Keys &amp; MCP</a></li></ol><p class="dev-toc__lang"><a href="/developers" hreflang="zh-Hant">中文</a></p></nav>
 <article class="dev-body">
 <h1>Developer API</h1>
 <p class="dev-lead">Integrate with emoji — Taiwan Talent Hub (next to Taipei Main Station) using the REST API or MCP for AI agents: browse events and venue availability, register, manage the events you organize, book the venue and reserve tables.</p>
@@ -48,8 +48,8 @@
 </tr>
 <tr>
 <td>AI agents (Claude, ChatGPT, Hermes, Cursor…)</td>
-<td>MCP at <code>https://www.emoji.tw/api/dev/mcp</code> (Streamable HTTP)</td>
-<td>Same key; public tools work without one</td>
+<td>MCP at <code>https://emoji.tw/mcp</code> (Streamable HTTP)</td>
+<td>Public queries need no key. Other tools require member or store access.</td>
 </tr>
 <tr>
 <td>One event ↔ ticketing / check-in app</td>
@@ -70,13 +70,44 @@ curl &quot;https://www.emoji.tw/api/events?lang=en&quot;            # public dat
 <li>Revoke keys you no longer use on the same screen; revocation is immediate. Up to 5 active keys per member.</li>
 </ol>
 <h2 id="mcp">Connect via MCP</h2>
-<p>Endpoint: <code>https://www.emoji.tw/api/dev/mcp</code> (JSON-RPC 2.0, stateless; protocol versions 2025-06-18 / 2025-03-26 / 2024-11-05).</p>
+<p>Connect directly to <strong><code>https://emoji.tw/mcp</code></strong>. Configure one MCP server for both member and store POS tools.</p>
+<table>
+<thead>
+<tr>
+<th>Access</th>
+<th>Request headers</th>
+<th>Available tools</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Guest</td>
+<td>No key</td>
+<td>6 public queries for events, venues and reservation slots</td>
+</tr>
+<tr>
+<td>Member</td>
+<td><code>Authorization: Bearer &lt;personal key&gt;</code></td>
+<td>19 tools including public queries, registration, event management, venue booking and reservations</td>
+</tr>
+<tr>
+<td>Authorized store</td>
+<td><code>Authorization: Bearer &lt;store key&gt;</code></td>
+<td>26 tools including 6 public queries and 20 POS tools for that store</td>
+</tr>
+<tr>
+<td>Both</td>
+<td>Keep the store header and add <code>X-Emoji-Dev-Key: &lt;personal key&gt;</code></td>
+<td>All 39 tools on a private, single-user connection</td>
+</tr>
+</tbody></table>
+<p><strong>Never put a personal key in a shared configuration.</strong> Member and store permissions are checked separately. Store tools cover sales, tables, orders and inventory. Changes to menus or staff records still require staff verification and the appropriate role. Use <code>tools/list</code> to see the tools for your connection.</p>
+<p>The endpoint uses stateless JSON-RPC 2.0 and supports MCP protocol versions 2025-06-18, 2025-03-26 and 2024-11-05. The configuration examples below use a personal key.</p>
 <p>Claude Desktop, Cursor and other clients with remote MCP support:</p>
 <pre><code class="language-json">{
   &quot;mcpServers&quot;: {
     &quot;emoji&quot;: {
       &quot;type&quot;: &quot;http&quot;,
-      &quot;url&quot;: &quot;https://www.emoji.tw/api/dev/mcp&quot;,
+      &quot;url&quot;: &quot;https://emoji.tw/mcp&quot;,
       &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer emk_xxxxxxxx&quot; }
     }
   }
@@ -85,19 +116,19 @@ curl &quot;https://www.emoji.tw/api/events?lang=en&quot;            # public dat
 <p>Hermes Agent (<code>config.yaml</code>):</p>
 <pre><code class="language-yaml">mcp_servers:
   emoji:
-    url: https://www.emoji.tw/api/dev/mcp
+    url: https://emoji.tw/mcp
     headers:
       Authorization: Bearer ${EMOJI_API_KEY}
 </code></pre>
 <p>Test with curl:</p>
-<pre><code class="language-bash">curl -s https://www.emoji.tw/api/dev/mcp -H &#39;Content-Type: application/json&#39; \
+<pre><code class="language-bash">curl -s https://emoji.tw/mcp -H &#39;Content-Type: application/json&#39; \
   -d &#39;{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;tools/list&quot;}&#39;
 </code></pre>
 <h2 id="auth">Permissions and limits</h2>
 <ul>
 <li>A personal key acts as <strong>you</strong>: register for events, reserve tables, apply for the venue, and manage events where you are the owner or a co-host. It cannot see other members&#39; data.</li>
-<li>Keys <strong>never</strong> carry back-office rights, even if your account is a staff account.</li>
-<li>Keys cannot create or revoke keys, change payout accounts, transfer memberships, rebind email/LINE, rotate event integration keys or set revenue sharing. Do these on the website.</li>
+<li>Personal keys grant no back-office or POS access, even for administrators.</li>
+<li>To create or revoke keys, change payout accounts, transfer memberships, rebind email/LINE, rotate event integration keys or set revenue sharing, sign in to the website.</li>
 <li>Payments always return a Stripe Checkout URL (<code>url</code> / <code>checkout_url</code>) for the user to pay in a browser; the API never pays on anyone&#39;s behalf.</li>
 <li>Amounts are integers in TWD. Times are Taipei time (UTC+8); responses are mostly ISO 8601.</li>
 <li>Errors: any non-2xx returns <code>{&quot;error&quot;:&quot;message&quot;}</code> (messages are in Traditional Chinese). 401 invalid/revoked key, 403 not permitted, 404 not found or not yours, 409 conflict (capacity, time slot, duplicate), 429 too many requests, 503 temporarily unavailable.</li>
@@ -105,28 +136,28 @@ curl &quot;https://www.emoji.tw/api/events?lang=en&quot;            # public dat
 <li>Site summary for AI crawlers: <a href="https://www.emoji.tw/llms.txt">llms.txt</a>. Machine-readable spec: <a href="https://www.emoji.tw/developers/openapi.json">openapi.json</a>.</li>
 </ul>
 
-<h2 id="tools">MCP tools</h2>
-<p>Tools marked &quot;key&quot; need a personal key; others are public. Tool descriptions are in Traditional Chinese (agents handle this fine).</p>
+<h2 id="tools">Public and member MCP tools</h2>
+<p>This table lists 6 public queries and 13 tools that require a personal key. Authorized stores can use tools/list at the same endpoint to discover the 20 additional POS tools. Tool descriptions are in Traditional Chinese.</p>
 <div class="dev-tbl"><table><thead><tr><th>Tool</th><th>Name</th><th>Auth</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>whoami</code></td><td>目前身分</td><td>key</td><td>這把金鑰代表哪位會員（姓名、Email）、是否為活動主辦人。</td></tr>
-<tr><td><code>events_list</code></td><td>活動列表</td><td>public</td><td>公開的近期活動（預告與報名中），含日期、地點、票價、名額與已報名數。</td></tr>
-<tr><td><code>event_get</code></td><td>活動詳情</td><td>public</td><td>用 slug 或 id 讀單場活動：說明、票種、報名表題目、地點；登入時另回自己的報名狀態。</td></tr>
-<tr><td><code>event_register</code></td><td>報名活動</td><td>key</td><td>以這位會員身分報名活動。免費票直接成立；付費票回 Stripe 付款網址（checkout_url），請把網址交給使用者自行付款。報名前先用 event_get 看票種與必填題目，並跟使用者確認。</td></tr>
-<tr><td><code>my_registrations</code></td><td>我的報名</td><td>key</td><td>這位會員近期已報名或待付款的活動。</td></tr>
-<tr><td><code>my_events</code></td><td>我主辦的活動</td><td>key</td><td>這位會員是負責人或共同管理者的活動，以及自己送出的場地申請與審核進度。</td></tr>
-<tr><td><code>event_update</code></td><td>更新活動內容</td><td>key</td><td>更新自己主辦的活動（只改有帶的欄位以外會沿用原值）。審核通過前不能改時間地點或公開。改名稱、時間、地點會通知已報名來賓，先跟使用者確認。</td></tr>
-<tr><td><code>event_tickets_set</code></td><td>設定票種</td><td>key</td><td>整份覆寫活動票種（最多 30 種）。每張：id、name、description、price_twd、capacity、active、opens_at、closes_at。付費票需先在 App 設定撥款帳戶。先用 event_get 讀現值再改。</td></tr>
-<tr><td><code>event_registrations</code></td><td>報名名單</td><td>key</td><td>自己主辦活動的報名名單：姓名、Email、票券狀態、付款與簽到時間。含個資，只在使用者需要時讀，不要外傳。</td></tr>
-<tr><td><code>event_checkin</code></td><td>簽到</td><td>key</td><td>幫來賓簽到：帶票券 QR 內容（token）或報名 id（registration_id）。重複簽到回 duplicate。</td></tr>
-<tr><td><code>venue_schedule</code></td><td>場地已排定時段</td><td>public</td><td>未來 90 天各樓層已排定的包場與公開活動，用來判斷哪天比較空。</td></tr>
-<tr><td><code>stay_availability</code></td><td>等等空間包場空檔</td><td>public</td><td>等等空間（3F）分區包場某天起 1–14 天的佔用時段。</td></tr>
-<tr><td><code>venue_fee_quote</code></td><td>場地費試算</td><td>public</td><td>依樓層、公開／私人、人數試算主辦人要付的場地費。</td></tr>
-<tr><td><code>venue_apply</code></td><td>申請場地／建立活動</td><td>key</td><td>送出場地申請（社群活動或企業包場）；送出即建立一場待審草稿活動，這位會員是負責人。私人包場要付場地費，回傳後可用 venue_deposit_checkout 取得付款網址。欄位與限制見 https://www.emoji.tw/developers#venue-apply 。送出前一定要跟使用者確認內容。</td></tr>
-<tr><td><code>venue_deposit_checkout</code></td><td>場地費付款網址</td><td>key</td><td>替自己尚未付款的場地申請建立 Stripe 付款網址，交給使用者自行付款。</td></tr>
-<tr><td><code>reservation_slots</code></td><td>可訂位時段</td><td>public</td><td>一樓（在咖啡 08:00–16:30、三點水 17:00–02:30）某天可訂的 30 分鐘時段與剩餘桌數。</td></tr>
-<tr><td><code>reservation_create</code></td><td>訂位</td><td>key</td><td>以這位會員身分訂位（姓名電話沒帶就用會員資料）。先用 reservation_slots 確認時段，並跟使用者確認日期、時間、人數。</td></tr>
-<tr><td><code>my_reservations</code></td><td>我的訂位</td><td>key</td><td>這位會員的訂位紀錄與狀態。</td></tr>
-<tr><td><code>reservation_cancel</code></td><td>取消訂位</td><td>key</td><td>取消自己的一筆訂位。先跟使用者確認。</td></tr>
+<tr><td><code>whoami</code></td><td>目前身分</td><td>Personal key</td><td>這把金鑰代表哪位會員（姓名、Email）、是否為活動主辦人。</td></tr>
+<tr><td><code>events_list</code></td><td>活動列表</td><td>Public</td><td>公開的近期活動（預告與報名中），含日期、地點、票價、名額與已報名數。</td></tr>
+<tr><td><code>event_get</code></td><td>活動詳情</td><td>Public</td><td>用 slug 或 id 讀單場活動：說明、票種、報名表題目、地點；登入時另回自己的報名狀態。</td></tr>
+<tr><td><code>event_register</code></td><td>報名活動</td><td>Personal key</td><td>以這位會員身分報名活動。免費票直接成立；付費票回 Stripe 付款網址（checkout_url），請把網址交給使用者自行付款。報名前先用 event_get 看票種與必填題目，並跟使用者確認。</td></tr>
+<tr><td><code>my_registrations</code></td><td>我的報名</td><td>Personal key</td><td>這位會員近期已報名或待付款的活動。</td></tr>
+<tr><td><code>my_events</code></td><td>我主辦的活動</td><td>Personal key</td><td>這位會員是負責人或共同管理者的活動，以及自己送出的場地申請與審核進度。</td></tr>
+<tr><td><code>event_update</code></td><td>更新活動內容</td><td>Personal key</td><td>更新自己主辦的活動（只改有帶的欄位以外會沿用原值）。審核通過前不能改時間地點或公開。改名稱、時間、地點會通知已報名來賓，先跟使用者確認。</td></tr>
+<tr><td><code>event_tickets_set</code></td><td>設定票種</td><td>Personal key</td><td>整份覆寫活動票種（最多 30 種）。每張：id、name、description、price_twd、capacity、active、opens_at、closes_at。付費票需先在 App 設定撥款帳戶。先用 event_get 讀現值再改。</td></tr>
+<tr><td><code>event_registrations</code></td><td>報名名單</td><td>Personal key</td><td>自己主辦活動的報名名單：姓名、Email、票券狀態、付款與簽到時間。含個資，只在使用者需要時讀，不要外傳。</td></tr>
+<tr><td><code>event_checkin</code></td><td>簽到</td><td>Personal key</td><td>幫來賓簽到：帶票券 QR 內容（token）或報名 id（registration_id）。重複簽到回 duplicate。</td></tr>
+<tr><td><code>venue_schedule</code></td><td>場地已排定時段</td><td>Public</td><td>未來 90 天各樓層已排定的包場與公開活動，用來判斷哪天比較空。</td></tr>
+<tr><td><code>stay_availability</code></td><td>等等空間包場空檔</td><td>Public</td><td>等等空間（3F）分區包場某天起 1–14 天的佔用時段。</td></tr>
+<tr><td><code>venue_fee_quote</code></td><td>場地費試算</td><td>Public</td><td>依樓層、公開／私人、人數試算主辦人要付的場地費。</td></tr>
+<tr><td><code>venue_apply</code></td><td>申請場地／建立活動</td><td>Personal key</td><td>送出場地申請（社群活動或企業包場）；送出即建立一場待審草稿活動，這位會員是負責人。私人包場要付場地費，回傳後可用 venue_deposit_checkout 取得付款網址。欄位與限制見 https://www.emoji.tw/developers#venue-apply 。送出前一定要跟使用者確認內容。</td></tr>
+<tr><td><code>venue_deposit_checkout</code></td><td>場地費付款網址</td><td>Personal key</td><td>替自己尚未付款的場地申請建立 Stripe 付款網址，交給使用者自行付款。</td></tr>
+<tr><td><code>reservation_slots</code></td><td>可訂位時段</td><td>Public</td><td>一樓（在咖啡 08:00–16:30、三點水 17:00–02:30）某天可訂的 30 分鐘時段與剩餘桌數。</td></tr>
+<tr><td><code>reservation_create</code></td><td>訂位</td><td>Personal key</td><td>以這位會員身分訂位（姓名電話沒帶就用會員資料）。先用 reservation_slots 確認時段，並跟使用者確認日期、時間、人數。</td></tr>
+<tr><td><code>my_reservations</code></td><td>我的訂位</td><td>Personal key</td><td>這位會員的訂位紀錄與狀態。</td></tr>
+<tr><td><code>reservation_cancel</code></td><td>取消訂位</td><td>Personal key</td><td>取消自己的一筆訂位。先跟使用者確認。</td></tr>
 </tbody></table></div>
 <h2 id="reference">API reference</h2>
 <p>Generated from emoji&#39;s internal API documentation and kept in sync with production. Endpoint descriptions are in Traditional Chinese. Replace <code>:id</code> / <code>:slug</code> with real values.</p>
@@ -633,17 +664,19 @@ curl &quot;https://www.emoji.tw/api/events?lang=en&quot;            # public dat
 <h4><span class="dev-m dev-m--delete">DELETE</span> <code>/api/me/api-keys/:id</code> <span class="dev-auth dev-auth--session">App session</span></h4>
 <p>撤銷自己的一把金鑰，立即失效。找不到回 404。只接受會員 App 登入 token。</p>
 </article>
-<article class="dev-ep" id="post-api-dev-mcp">
-<h4><span class="dev-m dev-m--post">POST</span> <code>/api/dev/mcp</code> <span class="dev-auth dev-auth--public">No key</span></h4>
-<p>開發者 MCP 伺服器（Streamable HTTP 無狀態、JSON-RPC 2.0，單筆或批次；通知回 202）。<code>Authorization: Bearer emk_…</code> 時權限＝該會員；不帶憑證只能用公開工具（<code>events_list</code>、<code>event_get</code>、<code>venue_schedule</code>、<code>stay_availability</code>、<code>venue_fee_quote</code>、<code>reservation_slots</code>）。方法：<code>initialize</code>、<code>ping</code>、、。工具：活動列表／詳情／報名、我的報名、我主辦的活動、更新活動、設定票種、報名名單、簽到、場地已排定時段、等等空間空檔、場地費試算、申請場地、場地費付款網址、可訂位時段、訂位、我的訂位、取消訂位。付款類工具只回 Stripe 網址。工具結果放 <code>content[0].text</code> 與 <code>structuredContent</code>；失敗 <code>isError:true</code>。</p>
+<article class="dev-ep" id="post-mcp">
+<h4><span class="dev-m dev-m--post">POST</span> <code>https://emoji.tw/mcp</code> <span class="dev-auth dev-auth--mcp">Depends on tool</span></h4>
+<p>言文字 MCP 統一入口為 <code>https://emoji.tw/mcp</code>，請直接使用這個網址。支援無狀態 Streamable HTTP 與 JSON-RPC 2.0，可送出單筆或批次請求。方法包括 <code>initialize</code>、<code>ping</code>、<code>tools/list</code>、<code>tools/call</code>。僅含通知時回 202。</p>
+<p>不帶金鑰可查詢活動、場地與訂位時段，共 6 項公開工具。用 <code>Authorization: Bearer emk_…</code> 帶入個人開發者金鑰，可使用含公開查詢在內的 19 項會員工具。付款時會提供 Stripe 網址，請由本人開啟付款。</p>
+<p>授權門市改用門市金鑰作為 Bearer 憑證，可使用 6 項公開查詢與該門市的 20 項 POS 工具。POS 寫入仍須驗證員工身分與職務。若要在同一條私人連線使用全部 39 項工具，請另以 <code>X-Emoji-Dev-Key</code> 傳入本人的開發者金鑰。會員與門市權限分別驗證。請勿在共用設定中存放個人金鑰。</p>
 </article>
-<article class="dev-ep" id="get-api-dev-mcp">
-<h4><span class="dev-m dev-m--get">GET</span> <code>/api/dev/mcp</code> <span class="dev-auth dev-auth--public">No key</span></h4>
-<p>回 405（只接受 POST，無 SSE）。</p>
+<article class="dev-ep" id="get-mcp">
+<h4><span class="dev-m dev-m--get">GET</span> <code>https://emoji.tw/mcp</code> <span class="dev-auth dev-auth--public">No key</span></h4>
+<p>只接受 POST 傳送 MCP 請求。GET 回 405，不提供 SSE。</p>
 </article>
-<article class="dev-ep" id="delete-api-dev-mcp">
-<h4><span class="dev-m dev-m--delete">DELETE</span> <code>/api/dev/mcp</code> <span class="dev-auth dev-auth--public">No key</span></h4>
-<p>無狀態，固定回 204。</p>
+<article class="dev-ep" id="delete-mcp">
+<h4><span class="dev-m dev-m--delete">DELETE</span> <code>https://emoji.tw/mcp</code> <span class="dev-auth dev-auth--public">No key</span></h4>
+<p>用戶端結束連線時回 204。</p>
 </article>
 </section>
 <p class="dev-contact">Questions or need more endpoints? Email <a href="mailto:contact@emoji.tw">contact@emoji.tw</a>.</p>

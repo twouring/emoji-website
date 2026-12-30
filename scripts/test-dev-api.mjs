@@ -26,7 +26,7 @@ test('金鑰白名單：會員與自己的活動可用，後台／POS／金流�
   const ok = [['GET', '/api/events'], ['GET', '/api/events/abc'], ['POST', '/api/events/e1/register'], ['DELETE', '/api/events/e1/register'],
     ['GET', '/api/me/registrations'], ['POST', '/api/me/reservations'], ['DELETE', '/api/me/reservations/r1'], ['GET', '/api/organizer/state'],
     ['POST', '/api/admin/events'], ['GET', '/api/admin/events/e1/regs'], ['POST', '/api/admin/events/e1/check-in'], ['POST', '/api/admin/events/e1/tickets'],
-    ['POST', '/api/event-applications'], ['POST', '/api/event-applications/a1/deposit/checkout'], ['GET', '/api/stay/availability'], ['POST', '/api/dev/mcp'], ['GET', '/api/me/payout-account']];
+    ['POST', '/api/event-applications'], ['POST', '/api/event-applications/a1/deposit/checkout'], ['GET', '/api/stay/availability'], ['POST', '/api/dev/mcp'], ['POST', '/mcp'], ['GET', '/api/me/payout-account']];
   for (const [m, p] of ok) assert.ok(devKeys.allowed(m, p), `${m} ${p} 應放行`);
   const no = [['GET', '/api/state'], ['GET', '/api/admin/orders'], ['POST', '/api/admin/orders/sessions/x/checkout'], ['GET', '/api/admin/users'],
     ['POST', '/api/admin/system-settings'], ['GET', '/api/admin/sales'], ['POST', '/api/mcp'], ['GET', '/api/me/api-keys'], ['POST', '/api/me/api-keys'],
@@ -133,7 +133,7 @@ test('/developers 不外洩內部資訊與後台 API', () => {
     assert.doesNotMatch(s, /\/api\/admin\/events\/(\{id\}|:id)\/(revenue-share|settlements|integration\/key|regs\/[^/]+\/refund|orders\/[^/]+\/refund)/, f);
   }
   const zh = read('public/developers/index.html');
-  for (const k of ['/api/dev/mcp', 'emk_', 'POST /api/events/:id/register'.split(' ')[1], '/api/event-applications', '/api/stay/availability', 'app.emoji.tw'])
+  for (const k of ['https://emoji.tw/mcp', 'emk_', 'POST /api/events/:id/register'.split(' ')[1], '/api/event-applications', '/api/stay/availability', 'app.emoji.tw'])
     assert.ok(zh.includes(k), k);
   assert.match(zh, /<!--SITE_HEADER-->[\s\S]*<!--SITE_FOOTER-->/);
   assert.match(zh, /hreflang="en" href="https:\/\/www\.emoji\.tw\/en\/developers"/);
@@ -153,8 +153,24 @@ test('會員 App：「我的」有開發者 API 金鑰入口、三語字串、�
   assert.match(fn, /post\('\/api\/me\/api-keys\/'\+encodeURIComponent\(b\.dataset\.dkDel\),null,'DELETE'\)/);
 });
 
-test('llms.txt 有開發者入口', () => {
-  const l = read('public/llms.txt');
-  assert.match(l, /https:\/\/www\.emoji\.tw\/developers/);
-  assert.match(l, /https:\/\/www\.emoji\.tw\/api\/dev\/mcp/);
+test('中英開發者文件、OpenAPI 與站台摘要只公布同一個 MCP 入口', () => {
+  for (const file of ['public/llms.txt', 'public/llms-full.txt', 'public/developers/index.html', 'public/en/developers/index.html', 'public/developers/openapi.json']) {
+    const s = read(file);
+    assert.ok(s.includes('https://www.emoji.tw/developers'), file);
+    assert.ok(s.includes('https://emoji.tw/mcp'), file);
+    assert.doesNotMatch(s, /\/api\/(dev\/)?mcp|https:\/\/(www|pos)\.emoji\.tw\/mcp/, file);
+    if (file.endsWith('.html')) {
+      assert.ok(s.includes('X-Emoji-Dev-Key'), file);
+      const access = s.slice(s.indexOf('<h2 id="mcp">'), s.indexOf('<h2 id="auth">'));
+      for (const n of [6, 19, 20, 26, 39]) assert.ok(access.includes(n + ' '), file + ' ' + n);
+    }
+  }
+  const spec = JSON.parse(read('public/developers/openapi.json'));
+  assert.equal(spec.servers[0].url, 'https://www.emoji.tw');
+  const mcp = spec.paths['/mcp'];
+  assert.deepEqual(mcp.servers, [{ url: 'https://emoji.tw' }]);
+  assert.ok(mcp.post.description.includes('tools/list') && mcp.post.description.includes('tools/call'));
+  assert.deepEqual(mcp.post.security, [{}, { memberKey: [] }, { storeKey: [] }, { storeKey: [], personalKeyHeader: [] }]);
+  assert.equal(spec.components.securitySchemes.personalKeyHeader.name, 'X-Emoji-Dev-Key');
+  assert.ok(mcp.post.responses[202] && mcp.get.responses[405] && mcp.delete.responses[204]);
 });

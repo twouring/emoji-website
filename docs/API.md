@@ -81,6 +81,21 @@ Star mPOP POP10CI 只有 USB、不支援 CloudPRNT，伺服器無法直接送到
 ### DELETE /api/me/api-keys/:id
 撤銷自己的一把金鑰，立即失效。找不到回 404。只接受會員 App 登入 token。
 
+### POST /mcp
+言文字 MCP 統一入口為 `https://emoji.tw/mcp`，請直接使用這個網址。支援無狀態 Streamable HTTP 與 JSON-RPC 2.0，可送出單筆或批次請求。方法包括 `initialize`、`ping`、`tools/list`、`tools/call`。僅含通知時回 202。
+
+不帶金鑰可查詢活動、場地與訂位時段，共 6 項公開工具。用 `Authorization: Bearer emk_…` 帶入個人開發者金鑰，可使用含公開查詢在內的 19 項會員工具。付款時會提供 Stripe 網址，請由本人開啟付款。
+
+授權門市改用門市金鑰作為 Bearer 憑證，可使用 6 項公開查詢與該門市的 20 項 POS 工具。POS 寫入仍須驗證員工身分與職務。若要在同一條私人連線使用全部 39 項工具，請另以 `X-Emoji-Dev-Key` 傳入本人的開發者金鑰。會員與門市權限分別驗證。請勿在共用設定中存放個人金鑰。
+
+### GET /mcp
+只接受 POST 傳送 MCP 請求。GET 回 405，不提供 SSE。
+
+### DELETE /mcp
+用戶端結束連線時回 204。
+
+## 舊版會員 MCP 相容路由
+
 ### POST /api/dev/mcp
 開發者 MCP 伺服器（Streamable HTTP 無狀態、JSON-RPC 2.0，單筆或批次；通知回 202）。`Authorization: Bearer emk_…` 時權限＝該會員；不帶憑證只能用公開工具（`events_list`、`event_get`、`venue_schedule`、`stay_availability`、`venue_fee_quote`、`reservation_slots`）。方法：`initialize`、`ping`、`tools/list`、`tools/call`。工具：活動列表／詳情／報名、我的報名、我主辦的活動、更新活動、設定票種、報名名單、簽到、場地已排定時段、等等空間空檔、場地費試算、申請場地、場地費付款網址、可訂位時段、訂位、我的訂位、取消訂位。付款類工具只回 Stripe 網址。工具結果放 `content[0].text` 與 `structuredContent`；失敗 `isError:true`。
 
