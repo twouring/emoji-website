@@ -6755,7 +6755,8 @@ app.post('/api/admin/yan/activate-membership', rateLimit({max:12}), auth, adminO
   if (!card || card.plan !== 'yan-card' || card.sub !== userId) return res.status(400).json({ error: '請重新掃描這位會員的有效會員卡。' });
   const operator = await resolveOperator(req, b.operator_id);
   const pin = typeof b.operator_pin === 'string' && /^\d{4}$/.test(b.operator_pin) ? b.operator_pin : null;
-  if (!operator || !pin || !(await q('SELECT id FROM pos_staff WHERE id=$1 AND pin=$2 AND active', [operator.id,pin])).rows[0]) return res.status(400).json({ error: '請輸入經手人 4 位數識別碼。' });
+  const paired = req.auth.mcp && req.auth.linked_staff && req.auth.linked_staff.id === operator?.id;
+  if (!operator || (!paired && (!pin || !(await q('SELECT id FROM pos_staff WHERE id=$1 AND pin=$2 AND active', [operator.id,pin])).rows[0]))) return res.status(400).json({ error: '請輸入經手人 4 位數識別碼。' });
   // Validate even on retries. Client dates, names and payment fields are never consumed.
   prepareManualMembership(b, []);
   const actor = actorOf(req.auth) || '';
@@ -9289,6 +9290,7 @@ const staffingRow=r=>({venue:r.venue,start:r.start_time,end:r.end_time,headcount
 async function loadStaffing(venues){const rows=(await q('SELECT venue,start_time,end_time,headcount FROM pos_staffing ORDER BY venue,start_time')).rows.map(staffingRow);const list=rows.length?rows:posStaff.DEFAULT_STAFFING;return list.filter(s=>!venues||venues.includes(s.venue));}
 /* 操作人員：body 給的 staff_id 存在、在職、子帳號看得到才算數；查不到就當沒給（不擋原動作，只是少了歸屬） */
 async function resolveOperator(req, id, client) {
+  if (req.auth?.mcp && req.auth.linked_staff) id = req.auth.linked_staff.id;
   if (!id) return null;
   const venues = tableOrders.visibleVenues(req.auth.brands);
   const staff = staffRow((await (client||{query:q}).query(`SELECT ${STAFF_SEL} FROM pos_staff WHERE id=$1 AND active`, [String(id)])).rows[0]);
@@ -9333,7 +9335,7 @@ app.post('/api/admin/staff',auth,adminOnly,managerOrAdmin,requireDb,wrap(async(r
   let pin;try{pin=s.pin||posStaff.randomPin(posStaff.takenPins(s.venues,others));}catch(e){return res.status(e.status||400).json({error:e.message});}
   const id=uid('st_');
   await q('INSERT INTO pos_staff(id,name,pin,venues,role,note,active,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[id,s.name,pin,s.venues?s.venues.join(','):null,s.role,s.note,s.active,actorOf(req.auth)||'']);
-  res.status(201).json({ok:true,id,name:s.name,pin,venues:s.venues,role:s.role,active:s.active});
+  res.status(201).json({ok:true,id,name:s.name,pin:req.auth.linked_staff?undefined:pin,venues:s.venues,role:s.role,active:s.active});
 }));
 async function loadStaff(req,res){
   if(!ORDER_ID_RE.test(String(req.params.id||'')))return res.status(404).json({error:'找不到這位員工。'})&&null;
@@ -9448,10 +9450,10 @@ app.delete('/api/admin/shifts/:id',auth,adminOnly,requireDb,wrap(async(req,res)=
 /* 打卡：body { pin, type:'in'|'out'|'break_start'|'break_end', venue }；識別碼找人，上班開一筆、下班補 clock_out（工時已扣休息）；休息記在 breaks；配對當日排班算遲到／早退。防猜碼：每台每分鐘 12 次 */
 app.post('/api/admin/attendance/punch',rateLimit({max:12}),auth,adminOnly,requireDb,wrap(async(req,res)=>{
   const pin=String(req.body?.pin||'').trim();
-  if(!/^\d{4}$/.test(pin))return res.status(400).json({error:'請輸入 4 位數識別碼。'});
+  if(!req.auth.linked_staff&&!/^\d{4}$/.test(pin))return res.status(400).json({error:'請輸入 4 位數識別碼。'});
   const venue=pinVenue(req,req.body?.venue||req.query.venue);
   if(!venue)return res.status(400).json({error:'請指定打卡品牌。'});
-  const staff=await staffByPin(pin,venue);
+  const staff=req.auth.linked_staff||await staffByPin(pin,venue);
   const open=staff?(await q('SELECT id,staff_id,day,venue,shift_id,clock_in,breaks FROM pos_attendance WHERE staff_id=$1 AND clock_out IS NULL ORDER BY clock_in DESC LIMIT 1',[staff.id])).rows[0]||null:null;
   const today=tableOrders.MenuLib.businessDay();
   const shifts=staff?(await q('SELECT id,staff_id,day,venue,start_time,end_time FROM pos_shifts WHERE staff_id=$1 AND (day=$2 OR id=$3)',[staff.id,today,open?.shift_id||''])).rows.map(shiftRow):[];
@@ -9472,10 +9474,10 @@ app.post('/api/admin/attendance/punch',rateLimit({max:12}),auth,adminOnly,requir
    只能補自己、過去 7 天內、要寫原因、不能與自己既有出勤重疊；紀錄備註「補打卡：原因」、edited_by「補打卡：姓名」，管理員在後台看得到。防猜碼同打卡每分鐘 12 次 */
 app.post('/api/admin/attendance/makeup',rateLimit({max:12}),auth,adminOnly,requireDb,wrap(async(req,res)=>{
   const pin=String(req.body?.pin||'').trim();
-  if(!/^\d{4}$/.test(pin))return res.status(400).json({error:'請輸入 4 位數識別碼。'});
+  if(!req.auth.linked_staff&&!/^\d{4}$/.test(pin))return res.status(400).json({error:'請輸入 4 位數識別碼。'});
   const venue=pinVenue(req,req.body?.venue||req.query.venue);
   if(!venue)return res.status(400).json({error:'請指定打卡品牌。'});
-  const staff=await staffByPin(pin,venue);
+  const staff=req.auth.linked_staff||await staffByPin(pin,venue);
   if(!staff)return res.status(404).json({error:'識別碼不正確，請再試一次。'});
   const open=(await q('SELECT id,staff_id,day,venue,shift_id,clock_in,breaks FROM pos_attendance WHERE staff_id=$1 AND clock_out IS NULL ORDER BY clock_in DESC LIMIT 1',[staff.id])).rows[0]||null;
   const existing=(await q("SELECT id,clock_in,clock_out FROM pos_attendance WHERE staff_id=$1 AND clock_in>=now()-interval '10 days'",[staff.id])).rows;
