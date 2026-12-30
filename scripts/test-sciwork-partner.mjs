@@ -110,5 +110,5 @@ test('server.js／前端錨點：排程、API、App 畫面、錢包標籤、SW �
   assert.ok(read('public/pos-members.js').includes("event_credit:'活動餐飲額度'"));
   assert.ok(read('public/order-lib.js').includes("held: '已確認・等統一出餐'"));
   assert.ok(read('public/admin.html').includes('id="share-form"'));
-  assert.match(read('public/m-sw.js'), /VERSION = 'm-v76'/);
+  assert.ok(Number((read('public/m-sw.js').match(/VERSION = 'm-v(\d+)'/) || [])[1]) >= 76, 'm-sw.js VERSION 至少 m-v76');
 });

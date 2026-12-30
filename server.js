@@ -20,6 +20,8 @@ const {
 const { signAccessToken, verifyAccessToken } = require('./lib/access-token');
 const { isAdminApiKey, ADMIN_API_KEY_MIN } = require('./lib/admin-key');
 const posMcp = require('./lib/pos-mcp');
+const devKeys = require('./lib/dev-keys');   // 會員個人 API 金鑰 emk_（KK 12/30）
+const devMcp = require('./lib/dev-mcp');     // 開發者 MCP /api/dev/mcp（KK 12/30）
 const menuContent = require('./lib/menu-content');   // 內容管理員：POS／MCP 改菜單品項與照片（KK 11/15）   // 品牌 AI 代理串接 POS（MCP，KK 11/5）
 const { SSO_TTL_MS, safeEqual, signToken: signSession, verifyToken: verifySession,
   PUBLIC_CONTENT_KEYS, rateLimit } = require('./lib/security');
@@ -690,6 +692,7 @@ async function migrate() {
     device_id TEXT NOT NULL,provider TEXT NOT NULL DEFAULT 'apple' CHECK(provider='apple'),serial TEXT NOT NULL,push_token TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),last_notified_at TIMESTAMPTZ,
     PRIMARY KEY(device_id,serial),FOREIGN KEY(provider,serial) REFERENCES event_wallet_issues(provider,serial) ON DELETE CASCADE)`);
   await q(`CREATE INDEX IF NOT EXISTS event_apple_devices_serial_idx ON event_apple_devices(serial)`);
+  for (const sql of devKeys.DDL) await q(sql);
   await q(`CREATE TABLE IF NOT EXISTS event_api_keys (
     event_id TEXT PRIMARY KEY REFERENCES events(id) ON DELETE CASCADE,key_hash TEXT UNIQUE NOT NULL,key_prefix TEXT NOT NULL,
     created_by TEXT,created_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
@@ -2433,6 +2436,17 @@ async function auth(req, res, next) {
     }
     return next();
   }
+  /* 會員個人 API 金鑰（emk_…，KK 12/30）：權限＝該會員本人但不含任何後台權限，只放行 devKeys.allowed 的路徑 */
+  if (t.startsWith('emk_')) {
+    try {
+      if (!pool || !dbReady) return requireDb(req, res, next);
+      const p = await devKeyAuth(t);
+      if (!p) return res.status(401).json({ error: 'API 金鑰無效或已撤銷。' });
+      if (!devKeys.allowed(req.method, req.path)) return res.status(403).json({ error: 'API 金鑰不能使用這個功能，請改在網站上操作。' });
+      req.auth = p;
+      return next();
+    } catch (e) { return next(e); }
+  }
   try {
     const p = await sessionAuth(t);
     if (!p) return res.status(401).json({ error: '請先登入。' });
@@ -2457,7 +2471,19 @@ async function eventSessionOrKey(req,res,next){
 async function optionalAuth(req, _res, next) {
   const h = req.headers.authorization || '';
   const t = h.startsWith('Bearer ') ? h.slice(7) : '';
-  try { req.auth = await sessionAuth(t); next(); } catch (e) { next(e); }
+  try {
+    if (t.startsWith('emk_')) { req.auth = pool && dbReady && devKeys.allowed(req.method, req.path) ? await devKeyAuth(t) : null; return next(); }
+    req.auth = await sessionAuth(t); next();
+  } catch (e) { next(e); }
+}
+/* emk_ 金鑰 → 會員身分。刻意降級：管理員帳號的金鑰也不會有後台／建立活動權限；活動管理仍靠負責人／共同管理者逐場判斷 */
+async function devKeyAuth(t) {
+  const row = await devKeys.lookup(q, t);
+  if (!row) return null;
+  const user = (await q('SELECT id,name,email FROM users WHERE id=$1', [row.user_id])).rows[0];
+  if (!user) return null;
+  const host = (await q(`SELECT EXISTS(SELECT 1 FROM events WHERE owner_id=$1) OR EXISTS(SELECT 1 FROM event_hosts WHERE email=lower($2) AND can_manage=true) AS allowed`, [user.id, user.email || ''])).rows[0]?.allowed === true;
+  return { sub: user.id, email: user.email, name: user.name || '', super: false, brands: null, can_create_events: false, outreach_access: false, content_editor: false, role: host ? 'organizer' : 'invited', dev_key: row.id };
 }
 function doorAuth(req, res, next) {
   const h = req.headers.authorization || '';
@@ -2594,6 +2620,44 @@ app.post('/api/mcp', auth, wrap(async (req, res) => {
   res.json(out);
 }));
 /* ---- POS MCP end ---- */
+/* ---- 開發者 API（KK 12/30）：會員個人 API 金鑰＋開發者 MCP；文件 /developers（tools/build-dev-docs.mjs 由 docs/API.md 產生） ---- */
+const memberSessionOnly = (req, res, next) => (!req.auth.sub || req.auth.dev_key || req.auth.operator_staff_id) ? res.status(403).json({ error: '請在會員 App 登入後管理 API 金鑰。' }) : next();
+app.get('/api/me/api-keys', auth, requireDb, memberSessionOnly, wrap(async (req, res) => {
+  res.set('Cache-Control', 'no-store').json({ keys: await devKeys.list(q, req.auth.sub), max: devKeys.MAX_ACTIVE });
+}));
+app.post('/api/me/api-keys', auth, requireDb, memberSessionOnly, wrap(async (req, res) => {
+  try {
+    const out = await devKeys.create(q, req.auth.sub, req.body?.name, uid);
+    res.status(201).set('Cache-Control', 'no-store').json({ ok: true, key: out.key, item: out.item });
+  } catch (e) { if (e.status) return res.status(e.status).json({ error: e.message }); throw e; }
+}));
+app.delete('/api/me/api-keys/:id', auth, requireDb, memberSessionOnly, wrap(async (req, res) => {
+  if (!(await devKeys.revoke(q, req.auth.sub, req.params.id))) return res.status(404).json({ error: '找不到這把金鑰。' });
+  res.json({ ok: true });
+}));
+const devMcpCall = token => async (method, p, body) => {
+  const headers = { ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) };
+  const r = await fetch(`http://127.0.0.1:${PORT}${p}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  let data = null; try { data = await r.json(); } catch { data = null; }
+  return { status: r.status, data };
+};
+const devMcpAuth = (req, res, next) => (req.headers.authorization ? auth(req, res, next) : (req.auth = null, next()));
+app.get('/api/dev/mcp', (_req, res) => res.set('Allow', 'POST, DELETE').status(405).json({ error: 'MCP 只接受 POST（Streamable HTTP，無 SSE）。' }));
+app.delete('/api/dev/mcp', (_req, res) => res.status(204).end());
+app.post('/api/dev/mcp', devMcpAuth, wrap(async (req, res) => {
+  const token = req.auth ? String(req.headers.authorization || '').slice(7) : '';
+  const ctx = { member: !!(req.auth && req.auth.sub), call: devMcpCall(token), uuid: () => crypto.randomUUID() };
+  const body = req.body;
+  if (Array.isArray(body)) {
+    const out = (await Promise.all(body.map(m => devMcp.handle(m, ctx)))).filter(Boolean);
+    return out.length ? res.json(out) : res.status(202).end();
+  }
+  const out = await devMcp.handle(body, ctx);
+  if (!out) return res.status(202).end();
+  if (out.result && body.method === 'initialize') res.set('Mcp-Session-Id', crypto.randomBytes(12).toString('hex'));
+  res.json(out);
+}));
+/* ---- 開發者 API end ---- */
 app.get('/api/health', (req, res) =>
   res.json({ ok: true, db: dbReady, dbConfigured: !!pool }));
 
@@ -7161,6 +7225,12 @@ const PUB = path.join(__dirname, 'public');
 for (const pre of ['', '/en', '/ja']) app.get(pre + '/partner', (req, res) => res.redirect(301, pre + '/events#venue'));
 // 創始會員頁已下架：舊網址轉回對應語系首頁（促銷改在會員 App）
 for (const pre of ['', '/en', '/ja']) app.get(pre + '/fellow', (req, res) => res.redirect(301, pre + '/'));
+// 開發者文件（KK 12/30）：public/developers/index.html（中）＋ en/developers/index.html，由 tools/build-dev-docs.mjs 產生
+for (const pre of ['', 'en']) {
+  const parts = pre ? [pre, 'developers'] : ['developers'];
+  app.get('/' + parts.join('/'), (req, res) => sendPage(res, path.join(PUB, ...parts, 'index.html'), req.path));
+}
+app.get('/ja/developers', (req, res) => res.redirect(302, '/en/developers'));
 const PROGRAMS = ['startup'];
 for (const prog of PROGRAMS) {
   for (const pre of ['', 'en', 'ja']) {

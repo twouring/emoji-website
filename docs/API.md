@@ -68,6 +68,28 @@ Star mPOP POP10CI 只有 USB、不支援 CloudPRNT，伺服器無法直接送到
 
 櫃檯點餐完成後送出整桌尚未送出的未付款品項（body `{}`），建立 ticket 與列印工作但不收款；混合品牌須完整管理權限。回共用 session 格式；無待送品項回 400。結帳回呼只列印發票與收據明細，不重印出餐單；未先送單而直接付款的先結後做訂單仍由工作佇列補印一次。
 
+## 開發者 API（會員個人金鑰＋開發者 MCP）
+
+公開文件：`https://www.emoji.tw/developers`（英文 `/en/developers`，OpenAPI `/developers/openapi.json`），由本檔以 `tools/build-dev-docs.mjs` 產生，只收外部開發者用得到的端點。會員在 App「我的 → 開發者 API 金鑰」自助產生 `emk_…` 金鑰，權限＝該會員本人但沒有任何後台權限（管理員帳號的金鑰也一樣），只能打 `lib/dev-keys.js` `allowed()` 放行的路徑，其餘 403。資料表 `member_api_keys` 只存 SHA-256。
+
+### GET /api/me/api-keys
+列出自己的有效個人 API 金鑰（不含完整金鑰）。只接受會員 App 登入 token，用金鑰本身呼叫回 403。回 `{ keys:[{id,name,prefix,created_at,last_used_at}], max:5 }`。
+
+### POST /api/me/api-keys
+產生一把個人 API 金鑰。body `{ name? }`（60 字內）。回 `201 { ok, key:"emk_…", item }`，完整金鑰只在這次回應出現。每人最多 5 把有效金鑰，超過回 409。只接受會員 App 登入 token。
+
+### DELETE /api/me/api-keys/:id
+撤銷自己的一把金鑰，立即失效。找不到回 404。只接受會員 App 登入 token。
+
+### POST /api/dev/mcp
+開發者 MCP 伺服器（Streamable HTTP 無狀態、JSON-RPC 2.0，單筆或批次；通知回 202）。`Authorization: Bearer emk_…` 時權限＝該會員；不帶憑證只能用公開工具（`events_list`、`event_get`、`venue_schedule`、`stay_availability`、`venue_fee_quote`、`reservation_slots`）。方法：`initialize`、`ping`、`tools/list`、`tools/call`。工具：活動列表／詳情／報名、我的報名、我主辦的活動、更新活動、設定票種、報名名單、簽到、場地已排定時段、等等空間空檔、場地費試算、申請場地、場地費付款網址、可訂位時段、訂位、我的訂位、取消訂位。付款類工具只回 Stripe 網址。工具結果放 `content[0].text` 與 `structuredContent`；失敗 `isError:true`。
+
+### GET /api/dev/mcp
+回 405（只接受 POST，無 SSE）。
+
+### DELETE /api/dev/mcp
+無狀態，固定回 204。
+
 ## 認證
 
 三種身分，都走 `Authorization: Bearer <token>`：

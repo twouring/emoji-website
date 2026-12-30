@@ -1,0 +1,37 @@
+/* 開發者文件 /developers（KK 2026-12-30） */
+.dev-page{padding:clamp(88px,10vw,120px) clamp(16px,4vw,40px) 64px;background:var(--paper,#FAF8F3);color:var(--ink,#1B1A17)}
+.dev-wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:240px minmax(0,1fr);gap:40px;align-items:start}
+.dev-toc{position:sticky;top:88px;max-height:calc(100vh - 110px);overflow:auto;font-size:1rem;line-height:1.6;border-left:3px solid var(--yellow,#FFDE34);padding-left:16px}
+.dev-toc__h{font-weight:700;margin:0 0 8px}
+.dev-toc ol{list-style:none;margin:0;padding:0}
+.dev-toc li{margin:2px 0}
+.dev-toc li.sub{padding-left:14px;opacity:.8}
+.dev-toc a{color:inherit;text-decoration:none}
+.dev-toc a:hover{text-decoration:underline}
+.dev-toc__lang{margin-top:16px}
+.dev-body{min-width:0;font-size:1rem;line-height:1.75}
+.dev-body h1{font-family:'Noto Serif TC',serif;font-size:clamp(2rem,4vw,2.75rem);line-height:1.2;margin:0 0 12px}
+.dev-lead{font-size:1.125rem;margin:0 0 32px;max-width:60ch}
+.dev-body h2{font-size:1.5rem;margin:48px 0 12px;padding-top:12px;border-top:1px solid rgba(27,26,23,.12);scroll-margin-top:88px}
+.dev-body h3{font-size:1.25rem;margin:32px 0 12px;scroll-margin-top:88px}
+.dev-body h4{font-size:1.0625rem;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;word-break:break-all}
+.dev-body p,.dev-body li{max-width:75ch}
+.dev-body code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1rem;background:rgba(27,26,23,.06);padding:1px 5px;border-radius:4px;word-break:break-word}
+.dev-body pre{background:#1B1A17;color:#F4F1EA;padding:16px;border-radius:8px;overflow-x:auto;line-height:1.5}
+.dev-body pre code{background:none;padding:0;color:inherit;word-break:normal;white-space:pre}
+.dev-body table{border-collapse:collapse;width:100%;font-size:1rem}
+.dev-body th,.dev-body td{border:1px solid rgba(27,26,23,.15);padding:8px 10px;text-align:left;vertical-align:top}
+.dev-body th{background:rgba(27,26,23,.04)}
+.dev-tbl,.dev-body table{display:block;overflow-x:auto}
+.dev-tbl table{display:table}
+.dev-ep{border:1px solid rgba(27,26,23,.12);border-radius:10px;padding:16px 18px;margin:12px 0;background:#fff;scroll-margin-top:88px}
+.dev-ep>*:last-child{margin-bottom:0}
+.dev-m{font-family:ui-monospace,Menlo,monospace;font-size:1rem;font-weight:700;padding:2px 8px;border-radius:4px;background:#1B1A17;color:#fff}
+.dev-m--get{background:#2B4064}.dev-m--post{background:#3F6B3A}.dev-m--put,.dev-m--patch{background:#7A5A12}.dev-m--delete{background:#8A2E22}
+.dev-auth{font-size:1rem;font-weight:500;padding:1px 8px;border-radius:999px;border:1px solid currentColor;opacity:.75}
+.dev-contact{margin-top:48px}
+@media (max-width:860px){
+  .dev-wrap{grid-template-columns:1fr;gap:16px}
+  .dev-toc{position:static;max-height:none;border-left:0;padding:12px 14px;background:#fff;border-radius:10px;border:1px solid rgba(27,26,23,.12)}
+  .dev-toc li.sub{display:none}
+}

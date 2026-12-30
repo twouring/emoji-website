@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script>document.documentElement.className='js'</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1B1A17">
+<title>開發者 API · 言文字｜台灣人才聚落</title>
+<meta name="description" content="用 REST API 或 MCP 串接言文字：查活動、報名、主辦活動、申請場地、訂位。會員自助產生個人 API 金鑰。">
+<link rel="canonical" href="https://www.emoji.tw/developers">
+<link rel="alternate" hreflang="zh-Hant" href="https://www.emoji.tw/developers">
+<link rel="alternate" hreflang="en" href="https://www.emoji.tw/en/developers">
+<link rel="alternate" hreflang="x-default" href="https://www.emoji.tw/developers">
+<meta property="og:title" content="開發者 API · 言文字｜台灣人才聚落">
+<meta property="og:description" content="用 REST API 或 MCP 串接言文字：查活動、報名、主辦活動、申請場地、訂位。會員自助產生個人 API 金鑰。">
+<meta property="og:url" content="https://www.emoji.tw/developers">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/nav.css">
+<link rel="stylesheet" href="/developers/dev.css">
+<script defer src="/nav.js"></script>
+</head>
+<body>
+<!--SITE_HEADER-->
+<main id="content" class="dev-page">
+<div class="dev-wrap">
+<nav class="dev-toc" aria-label="目錄"><p class="dev-toc__h">目錄</p><ol><li><a href="#ways">三種接法</a></li><li><a href="#quickstart">快速開始</a></li><li><a href="#mcp">MCP</a></li><li><a href="#auth">權限與限制</a></li><li><a href="#tools">MCP 工具</a></li><li><a href="#reference">API 參考</a></li><li class="sub"><a href="#ref-public">公開資料（免金鑰）</a></li><li class="sub"><a href="#ref-events">活動：瀏覽與報名</a></li><li class="sub"><a href="#ref-organizer">活動管理（主辦人）</a></li><li class="sub"><a href="#ref-integration">活動整合金鑰與 Webhook</a></li><li class="sub"><a href="#ref-venue">場地申請與包場</a></li><li class="sub"><a href="#ref-reservations">一般訂位</a></li><li class="sub"><a href="#ref-member">會員資料</a></li><li class="sub"><a href="#ref-keys">金鑰與 MCP</a></li></ol><p class="dev-toc__lang"><a href="/en/developers" hreflang="en">English</a></p></nav>
+<article class="dev-body">
+<h1>開發者 API</h1>
+<p class="dev-lead">用 REST API 或 MCP（給 AI 代理）串接言文字｜台灣人才聚落：查活動與場地空檔、報名、管理自己主辦的活動、申請場地與訂位。</p>
+<h2 id="ways">三種接法</h2>
+<table>
+<thead>
+<tr>
+<th>用途</th>
+<th>怎麼接</th>
+<th>憑證</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>一般程式串接</td>
+<td>REST API，Base URL <code>https://www.emoji.tw</code>，JSON 進出</td>
+<td>會員個人 API 金鑰 <code>emk_…</code></td>
+</tr>
+<tr>
+<td>AI 代理（Claude、ChatGPT、Hermes、Cursor…）</td>
+<td>MCP：<code>https://www.emoji.tw/api/dev/mcp</code>（Streamable HTTP）</td>
+<td>同上；不帶金鑰也能用公開工具</td>
+</tr>
+<tr>
+<td>單場活動對接（售票平台、簽到 App）</td>
+<td>活動整合金鑰 <code>evk_…</code>＋Webhook</td>
+<td>活動管理頁「API 整合」產生</td>
+</tr>
+</tbody></table>
+<h2 id="quickstart">快速開始</h2>
+<ol>
+<li>用手機或電腦開 <a href="https://app.emoji.tw/">言文字會員 App</a>，登入後到「我的 → 開發者 API 金鑰」，按「產生金鑰」。<strong>完整金鑰只會顯示這一次</strong>，請存進密碼管理器或環境變數。</li>
+<li>每個請求帶 <code>Authorization: Bearer emk_…</code>：</li>
+</ol>
+<pre><code class="language-bash">export EMOJI_API_KEY=emk_xxxxxxxx
+curl -H &quot;Authorization: Bearer $EMOJI_API_KEY&quot; https://www.emoji.tw/api/me/registrations
+curl &quot;https://www.emoji.tw/api/events?lang=zh&quot;            # 公開資料不必帶金鑰
+</code></pre>
+<ol start="3">
+<li>不用的金鑰隨時在同一頁撤銷，撤銷後立即失效。每位會員最多 5 把有效金鑰。</li>
+</ol>
+<h2 id="mcp">接上 MCP</h2>
+<p>MCP 端點：<code>https://www.emoji.tw/api/dev/mcp</code>（JSON-RPC 2.0、無狀態，支援協定 2025-06-18／2025-03-26／2024-11-05）。</p>
+<p>Claude Desktop／Cursor 等支援遠端 MCP 的用戶端：</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;emoji&quot;: {
+      &quot;type&quot;: &quot;http&quot;,
+      &quot;url&quot;: &quot;https://www.emoji.tw/api/dev/mcp&quot;,
+      &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer emk_xxxxxxxx&quot; }
+    }
+  }
+}
+</code></pre>
+<p>Hermes Agent（<code>config.yaml</code>）：</p>
+<pre><code class="language-yaml">mcp_servers:
+  emoji:
+    url: https://www.emoji.tw/api/dev/mcp
+    headers:
+      Authorization: Bearer ${EMOJI_API_KEY}
+</code></pre>
+<p>用 curl 測試：</p>
+<pre><code class="language-bash">curl -s https://www.emoji.tw/api/dev/mcp -H &#39;Content-Type: application/json&#39; \
+  -d &#39;{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;tools/list&quot;}&#39;
+</code></pre>
+<h2 id="auth">權限與限制</h2>
+<ul>
+<li>個人金鑰＝<strong>你自己的會員身分</strong>：可以報名、訂位、申請場地，並管理你是負責人或共同管理者的活動。看不到別人的資料。</li>
+<li>金鑰<strong>不會</strong>有任何後台權限：就算你的帳號是管理員，用金鑰也只有一般會員＋自己活動的權限。</li>
+<li>金鑰不能：產生或撤銷金鑰、修改撥款帳戶、轉讓會籍、換綁 Email／LINE、更換活動整合金鑰、設定分潤與結算。這些請在網站上登入操作。</li>
+<li>付款一律回 Stripe Checkout 網址（<code>url</code>／<code>checkout_url</code>），由使用者自己在瀏覽器付款；API 不能代付。</li>
+<li>金額單位新台幣元（整數）；時間為台北時間（UTC+8），回應多為 ISO 8601。</li>
+<li>錯誤：非 2xx 一律回 <code>{&quot;error&quot;:&quot;中文訊息&quot;}</code>；401＝金鑰無效或已撤銷，403＝沒有權限或金鑰不能用這個功能，404＝找不到或不是你可管理的資源，409＝狀態衝突（名額、時段、重複），429＝太頻繁，503＝服務暫時不可用。</li>
+<li>請合理使用：請求過於頻繁會被擋（429），批次作業請自行間隔。</li>
+<li>給 AI／爬蟲的站台摘要：<a href="https://www.emoji.tw/llms.txt">llms.txt</a>；機器可讀規格：<a href="https://www.emoji.tw/developers/openapi.json">openapi.json</a>。</li>
+</ul>
+
+<h2 id="tools">MCP 工具</h2>
+<p>標「需金鑰」的工具要帶個人金鑰；其餘公開可用。</p>
+<div class="dev-tbl"><table><thead><tr><th>工具</th><th>名稱</th><th>權限</th><th>說明</th></tr></thead><tbody>
+<tr><td><code>whoami</code></td><td>目前身分</td><td>需金鑰</td><td>這把金鑰代表哪位會員（姓名、Email）、是否為活動主辦人。</td></tr>
+<tr><td><code>events_list</code></td><td>活動列表</td><td>公開</td><td>公開的近期活動（預告與報名中），含日期、地點、票價、名額與已報名數。</td></tr>
+<tr><td><code>event_get</code></td><td>活動詳情</td><td>公開</td><td>用 slug 或 id 讀單場活動：說明、票種、報名表題目、地點；登入時另回自己的報名狀態。</td></tr>
+<tr><td><code>event_register</code></td><td>報名活動</td><td>需金鑰</td><td>以這位會員身分報名活動。免費票直接成立；付費票回 Stripe 付款網址（checkout_url），請把網址交給使用者自行付款。報名前先用 event_get 看票種與必填題目，並跟使用者確認。</td></tr>
+<tr><td><code>my_registrations</code></td><td>我的報名</td><td>需金鑰</td><td>這位會員近期已報名或待付款的活動。</td></tr>
+<tr><td><code>my_events</code></td><td>我主辦的活動</td><td>需金鑰</td><td>這位會員是負責人或共同管理者的活動，以及自己送出的場地申請與審核進度。</td></tr>
+<tr><td><code>event_update</code></td><td>更新活動內容</td><td>需金鑰</td><td>更新自己主辦的活動（只改有帶的欄位以外會沿用原值）。審核通過前不能改時間地點或公開。改名稱、時間、地點會通知已報名來賓，先跟使用者確認。</td></tr>
+<tr><td><code>event_tickets_set</code></td><td>設定票種</td><td>需金鑰</td><td>整份覆寫活動票種（最多 30 種）。每張：id、name、description、price_twd、capacity、active、opens_at、closes_at。付費票需先在 App 設定撥款帳戶。先用 event_get 讀現值再改。</td></tr>
+<tr><td><code>event_registrations</code></td><td>報名名單</td><td>需金鑰</td><td>自己主辦活動的報名名單：姓名、Email、票券狀態、付款與簽到時間。含個資，只在使用者需要時讀，不要外傳。</td></tr>
+<tr><td><code>event_checkin</code></td><td>簽到</td><td>需金鑰</td><td>幫來賓簽到：帶票券 QR 內容（token）或報名 id（registration_id）。重複簽到回 duplicate。</td></tr>
+<tr><td><code>venue_schedule</code></td><td>場地已排定時段</td><td>公開</td><td>未來 90 天各樓層已排定的包場與公開活動，用來判斷哪天比較空。</td></tr>
+<tr><td><code>stay_availability</code></td><td>等等空間包場空檔</td><td>公開</td><td>等等空間（3F）分區包場某天起 1–14 天的佔用時段。</td></tr>
+<tr><td><code>venue_fee_quote</code></td><td>場地費試算</td><td>公開</td><td>依樓層、公開／私人、人數試算主辦人要付的場地費。</td></tr>
+<tr><td><code>venue_apply</code></td><td>申請場地／建立活動</td><td>需金鑰</td><td>送出場地申請（社群活動或企業包場）；送出即建立一場待審草稿活動，這位會員是負責人。私人包場要付場地費，回傳後可用 venue_deposit_checkout 取得付款網址。欄位與限制見 https://www.emoji.tw/developers#venue-apply 。送出前一定要跟使用者確認內容。</td></tr>
+<tr><td><code>venue_deposit_checkout</code></td><td>場地費付款網址</td><td>需金鑰</td><td>替自己尚未付款的場地申請建立 Stripe 付款網址，交給使用者自行付款。</td></tr>
+<tr><td><code>reservation_slots</code></td><td>可訂位時段</td><td>公開</td><td>一樓（在咖啡 08:00–16:30、三點水 17:00–02:30）某天可訂的 30 分鐘時段與剩餘桌數。</td></tr>
+<tr><td><code>reservation_create</code></td><td>訂位</td><td>需金鑰</td><td>以這位會員身分訂位（姓名電話沒帶就用會員資料）。先用 reservation_slots 確認時段，並跟使用者確認日期、時間、人數。</td></tr>
+<tr><td><code>my_reservations</code></td><td>我的訂位</td><td>需金鑰</td><td>這位會員的訂位紀錄與狀態。</td></tr>
+<tr><td><code>reservation_cancel</code></td><td>取消訂位</td><td>需金鑰</td><td>取消自己的一筆訂位。先跟使用者確認。</td></tr>
+</tbody></table></div>
+<h2 id="reference">API 參考</h2>
+<p>以下說明由言文字系統文件自動產生，與正式站程式同步。路徑中的 <code>:id</code>、<code>:slug</code> 代入實際值。</p>
+
+<section class="dev-group" id="ref-public">
+<h3>公開資料（免金鑰）</h3>
+<article class="dev-ep" id="get-api-health">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/health</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
+<p>服務健康檢查。回 <code>{ ok, db, dbConfigured }</code>。</p>
+</article>
+<article class="dev-ep" id="get-api-public">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/public</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
+<p>公開唯讀資料，無個資：<code>{ raised, updates, events, content }</code>。活動只含「報名中」且公開的項目。
+<code>content</code> 僅回首頁公告、菜單及空間文案／圖片白名單；IG token 與內部排程資料不會傳至瀏覽器。
+官網首頁與空間／子品牌頁（<code>/</code>、<code>/space</code>、<code>/at-cafe</code>、<code>/3am</code>、<code>/stay-square</code> 三語）已改由伺服器端用同一份資料渲染（，記憶體快取 60 秒，回應 <code>Cache-Control: public, max-age=60</code>；帶 <code>utm_source</code> 時 <code>no-store</code>），不再於瀏覽器端呼叫此端點；本端點保留給桌邊點餐（<code>/order</code>）等其他用途。<code>/sitemap.xml</code> 亦為動態：靜態清單加上公開活動頁三語網址。</p>
+</article>
+<article class="dev-ep" id="get-api-venue-schedule">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/venue/schedule</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
+<p>未來 90 天已排定的場地時段與公開活動，回 <code>{ bookings: [{ venue, kind, starts_at, ends_at }], events: [{ title, slug, location, starts_at, ends_at, venues }] }</code>。<code>venues</code> 為該活動佔用的空間代碼（<code>1F</code>／<code>2F</code>／<code>3F</code>／<code>4F</code>）：由場地申請轉成的活動用申請的空間，其餘由 <code>location</code> 文字推斷，寫不出樓層視為全棟。<code>bookings</code> 只含審核通過的申請時段，不含申請人資料；供申請表與行事曆顯示「已排定」。快取 5 分鐘。</p>
+</article>
+<article class="dev-ep" id="get-api-venue-notices">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/venue/notices</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
+<p>館內公告：今天（03:00 換日）起 7 天內、尚未結束的包場與活動。query <code>lang=zh|en|ja</code>。回 <code>{ notices: [{ id, venue, date, start, end, ends_at, level, text, url, today }] }</code>；<code>venue</code>＝<code>CAFE</code>／<code>BAR</code>／<code>STAY</code>（二、三樓都算等等空間），<code>level</code>＝<code>closed</code>（在咖啡／三點水包場、等等全站包場：整個品牌不開放）或 <code>partial</code>（部分區域）。私人包場只寫「包場」，不露活動名稱與主辦；公開活動附 <code>/e/&lt;slug&gt;</code>。快取 60 秒。</p>
+</article>
+<article class="dev-ep" id="get-api-lounge-plans">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/lounge/plans</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
+<p>公開：會員 App「貴賓室」可線上購買的約書旅方案（菜單 <code>venue:&#39;REST&#39;</code>、<code>space_role:&#39;plan&#39;</code>、有價格且限時；超時與包場不賣）。回 <code>{ plans:[{ id, cat, zh, en, ja, price, minutes }] }</code>，快取 60 秒。</p>
+</article>
+<article class="dev-ep" id="get-api-venue-fee-quote">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/venue-fee/quote</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
+<p>場地費試算（公開、免登入），供建立活動表單即時顯示。query：<code>venue</code>（<code>1F</code>／<code>2F</code>／<code>3F</code>）、<code>visibility</code>（<code>public</code>／<code>private</code>）、<code>attendees</code>（1–10000）、<code>registration_mode</code>（公開活動 <code>native</code>／<code>external</code>）。回 <code>{ venue, visibility, attendees, registration_mode, fee_twd, per_person_twd, overtime_per_hour_twd, slot_hours, tier, payer, due, warning? }</code>：<code>fee_twd</code> 為主辦人應付金額（公開言文字售票為 0、<code>per_person_twd=150</code> 由參加者每張票付，<code>payer=&#39;attendee&#39;</code>；外部售票 <code>fee_twd=150×人數</code>、<code>due=&#39;approval&#39;</code>）；私人活動 <code>overtime_per_hour_twd</code> 為超時每小時費用（三樓 2,000／3,000／4,000／5,000／6,000 對應五個人數級距、二樓 3,000、一樓 10,000），1 時段＝2 小時。不合法輸入、四樓、二樓 &gt;10 人、一樓 &gt;50 人回 400 <code>{ error }</code>；三樓 &gt;60 人回 200 並帶 <code>warning</code>。快取 5 分鐘。</p>
+</article>
+</section>
+<section class="dev-group" id="ref-events">
+<h3>活動：瀏覽與報名</h3>
+<article class="dev-ep" id="get-api-events">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/events</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
+<p>可用 <code>?lang=zh|en|ja</code> 取得名稱、說明與地點的對應語系；未填翻譯沿用中文。公開列表包含預告與報名中。
+公開活動列表。未登入只回 <code>visibility=public</code>；有效會員帶 Bearer token 時另回 <code>visibility=members</code>，皆限「預告／報名中」並包含已成立報名數。</p>
+</article>
+<article class="dev-ep" id="get-api-events-calendar-ics">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/events/calendar.ics</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
+<p>整站公開活動的訂閱日曆（<code>text/calendar</code>，多個 <code>VEVENT</code>，<code>X-WR-CALNAME</code>），供 Google／Apple 行事曆「以 URL 訂閱」。只含 <code>visibility=public</code>、非私人時段（<code>registration_mode&lt;&gt;&#39;closed&#39;</code>）的預告／報名中活動；沒有開始時間的活動略過。支援 <code>?lang=zh|en|ja</code>。快取 5 分鐘。</p>
+</article>
+<article class="dev-ep" id="get-api-events-slug">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/events/:slug</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
+<p>支援同樣的 <code>?lang=zh|en|ja</code>；回傳包含 <code>translations</code>。
+活動詳情。公開、私人與會員限定活動皆可由直接連結讀取；私人活動不列入清單，會員限定活動只列入有效會員的清單。帶有效 Bearer token 時一併回自己的報名、付款與簽到狀態，以及只屬於目前帳號的 <code>viewer: {name,email}</code>，供報名表預填。公開活動的有效報名另回 <code>referral_token</code>；帶有效 <code>ref</code> 查詢參數時回 <code>referred_by</code>，前台可顯示邀請人。私人與會員限定活動不啟用個人轉介追蹤。</p>
+</article>
+<article class="dev-ep" id="post-api-events-id-register">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/events/:id/register</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
+<p>報名活動。會員申請建立的活動（<code>review_status</code> 非 NULL）若為公開且言文字售票，每張票自動加收場地茶飲費 NT$150（不打折、不課稅），<code>amount_due</code> 含茶飲費、報名記 <code>venue_fee_twd</code>；Stripe Checkout 明細分兩行（票價、場地茶飲費 × 張數），免費票也要付 150 因此走 Stripe。平台自建活動（<code>review_status</code> NULL）不加收。新來賓不需先登入，body 需傳 <code>{ name,email,lang? }</code>；啟用姓名拆分時改傳 <code>{ first_name,last_name,email,lang? }</code>。有效 Bearer token 會綁定目前帳號並忽略 body 的 Email。受邀者可改傳邀請連結中的 <code>invite_token</code>，後端從已鎖定的受邀紀錄取得身分、略過活動／票種審核，並在成功回覆後使同一連結失效；仍須通過問題、名額、票價、錢包與付款檢查。團體報名可傳 <code>quantity</code>（1–1000，且不得超過活動／票種剩餘名額）與 <code>additional_attendees</code>（不含第一位購買者）；未提供的參加者先沿用購買者資料，之後可逐張轉票。舊版等長 <code>attendees</code> 仍相容。啟用錢包收集時另傳 <code>ethereum_wallet_proof</code>／<code>solana_wallet_proof</code>；ERC-721 票種另傳十進位 <code>nft_token_id</code>。免費票立即成立；付費票建立或沿用未過期的 Stripe Checkout，回 <code>{ url }</code>。</p>
+</article>
+<article class="dev-ep" id="delete-api-events-id-register">
+<h4><span class="dev-m dev-m--delete">DELETE</span> <code>/api/events/:id/register</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>取消免費且尚未簽到的報名。會員活動的已付款票：活動 <code>registration_settings.refund_policy</code> 不是 <code>none</code>、活動未取消、距活動日（台北日曆日，不含當日）≥ 8 日時，參加者可自行退票：退款＝票價 × 90% ＋ 場地茶飲費（例：300＋150 退 420），扣下的 10% 記在 <code>refund_fee_twd</code> 歸言文字、不計入撥款。以 <code>event-refund-&lt;payment_intent&gt;:self-&lt;ticket_version&gt;</code> 冪等金鑰呼叫 Stripe，退款成功為 <code>refunded</code> 並釋出名額，處理中為 <code>refund_pending</code>；回 <code>{ ok, status, refund_twd, fee_twd }</code>。Stripe 未設定回 503，Stripe 回失敗回 502（票券維持有效）；已有退款紀錄回 409。其他付費票（平台活動、不接受退票、7 日內）維持 409「付費票請聯絡主辦單位辦理退款」。</p>
+</article>
+<article class="dev-ep" id="post-api-events-checkout-verify">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/events/checkout/verify</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
+<p>付款回站補查。body：<code>{ session_id }</code>；登入結帳須符合目前帳號，免登入結帳須由 Stripe Session metadata 明確標記為訪客報名，才會呼叫同一個冪等核銷流程。webhook 仍是可靠核銷主路徑。</p>
+</article>
+<article class="dev-ep" id="get-api-events-id-ticket">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/events/:id/ticket</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>取得自己的活動票券簽章 token。只對已成立且未退款的報名簽發；簽到時仍會查資料庫狀態。</p>
+<p>現場／混合活動在對應憑證完整時另回傳 <code>wallet.google</code>／<code>wallet.apple=true</code>，前台才顯示加入錢包操作。</p>
+</article>
+<article class="dev-ep" id="get-api-events-slug-calendar-ics">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/events/:slug/calendar.ics</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
+<p>非草稿活動可下載 RFC 5545 行事曆；時間為 UTC，文字跳脫與 UTF-8 折行。可帶 <code>lang=zh|en|ja</code>，隱藏地點不寫入檔案。</p>
+</article>
+<article class="dev-ep" id="get-api-events-slug-calendar-google">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/events/:slug/calendar/google</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
+<p>非草稿且未取消、有有效起訖時間的活動，重新導向 Google Calendar 預填表單，由參加者自行確認儲存。支援 <code>lang=zh|en|ja</code>，使用 UTC 時間與台灣時區；隱藏地點與私密會議連結不公開。取消或無有效時間回傳 409。</p>
+</article>
+<article class="dev-ep" id="post-api-events-id-view">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/events/:id/view</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
+<p>紀錄一次活動詳情頁瀏覽，body 可含 source、campaign，各最多 120 字；依台灣日期彙總，不收集 IP。</p>
+</article>
+<article class="dev-ep" id="post-api-events-id-ticket-options">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/events/:id/ticket-options</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
+<p>提供 unlock_code 取得可選票種。公開回應不含解鎖碼；隱藏票種報名需同時送 ticket_id、unlock_code。票種可設定 flexible_price 與 minimum_twd，報名送 amount_twd；後端驗證最低金額，固定票價忽略自訂金額。</p>
+</article>
+<article class="dev-ep" id="post-api-events-id-quote">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/events/:id/quote</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
+<p>依 <code>ticket_id</code>、<code>unlock_code</code>、<code>amount_twd</code>、<code>coupon_code</code>、<code>quantity</code> 試算。回傳 <code>base_twd</code>、<code>discount_twd</code>、<code>tax_twd</code>、<code>tax_name</code> 與含稅 <code>price_twd</code>；稅額在優惠折抵後計算。報價不保留名額；實際報名重新鎖定活動驗證優惠次數，保存折扣與稅金快照，核准後付款沿用已核准金額。</p>
+</article>
+<article class="dev-ep" id="post-api-events-id-feedback">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/events/:id/feedback</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>已結束活動的有效報名者可送出 rating（1–5）與 comment（最多 5000 字）；每人一份，可更新。</p>
+</article>
+<article class="dev-ep" id="get-api-events-id-receipt">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/events/:id/receipt</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>僅付款購買者取得自己目前報名的付款明細。query <code>lang=zh|en|ja</code> 會依活動翻譯回傳名稱與地點。回傳 <code>receipt</code>，包含活動、購買者、票種、數量、未稅金額、成交稅金快照、含稅總額、付款時間與言文字收款方；若 Stripe 可取得服務商收據，另回 <code>url</code>，否則為 <code>null</code>，不阻擋本機列印或另存 PDF。無付款回 404，受讓者無法取得購買者收據。購買者可在前台補上帳單抬頭、地址、稅務資料與備註後列印；此付款明細不代表台灣統一發票或已開立稅務憑證。</p>
+</article>
+<article class="dev-ep" id="get-api-events-id-guests">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/events/:id/guests</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
+<p>主辦人啟用公開名單時，回傳最多 100 個已同意公開的有效參加者姓名，不含 Email 或票券。未開啟或草稿回 404。</p>
+</article>
+<article class="dev-ep" id="get-api-events-id-orders">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/events/:id/orders</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>購買者讀取目前報名版本的加購訂單，不含解鎖碼。每筆保留自己的票種、數量、含稅價格、<code>tax_snapshot</code> 與付款狀態。</p>
+</article>
+<article class="dev-ep" id="get-api-events-id-messages">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/events/:id/messages</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>登入來賓取得當前可見的最近 100 則活動公告。轉票受讓人只能讀取自己票種適用的公告；狀態切換後立即重新判斷，不沿用過往收件資格。</p>
+<p>報名設定另支援 <code>feedback: {enabled, delay_hours, subject, body}</code>。delay_hours 為活動結束後 0–168 小時；自訂主旨或內容留白時使用來賓中／英／日語系預設。需有結束時間與寄信服務。每筆有效報名最多建立一封邀請；寄送前再次檢查啟用狀態、報名及是否已填回饋。活動提醒停用後，尚未送出的提醒也會取消。</p>
+</article>
+<article class="dev-ep" id="get-api-events-id-notification-settings">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/events/:id/notification-settings</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>登入參加者或轉票受讓人讀取自己對此活動的通知偏好。返回 <code>settings</code> 的 blasts、reminders、feedback，以及各類型的 email、text、push 通路；另回已驗證電話、推播訂閱及目前可用供應商。不允許其他主辦人代查。</p>
+</article>
+<article class="dev-ep" id="post-api-events-id-join-online">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/events/:id/join-online</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>已登入且有效報名的購買者或有效票券受讓人取得主辦人設定的 HTTPS 線上活動連結，回傳 <code>{url}</code>。草稿、預告、取消或無有效報名回傳 404；無有效連結回傳 409。按使用者累計點擊次數與首次／最近點擊時間，不記錄 IP。</p>
+<p>活動數據 <code>GET /api/admin/events/:id/insights</code> 新增 <code>online: {participants, clicks}</code>，為全活動累計點擊連結的帳號數與次數，不受瀏覽期間篩選，不代表實際會議出席。</p>
+</article>
+</section>
+<section class="dev-group" id="ref-organizer">
+<h3>活動管理（主辦人）</h3>
+<article class="dev-ep" id="post-api-admin-events">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/admin/events</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>新增或更新活動。body：<code>{ id?, slug?, title, description, location, starts_at, ends_at, capacity, price_twd, visibility, status, translations?, registration_url? }</code>。
+<code>registration_url</code>（僅平台管理員、更新時有效）：不含帳密的 HTTP(S) 網址＝改外部報名；空字串＝改回站內報名；私人 <code>closed</code> 活動不受影響；格式錯誤回 400。
+<code>visibility</code> 限 <code>public</code>｜<code>private</code>｜<code>members</code>；<code>status</code> 限 <code>草稿</code>｜<code>預告</code>｜<code>報名中</code>｜<code>已結束</code>；票價與名額為 0 以上整數。帶 <code>id</code> 為更新；若活動名稱、開始／結束時間或地點有變更，只為目前 <code>registered</code> 的來賓排入三語 Email 與瀏覽器推播，Email 附更新後 ICS。回應另含 <code>notice</code>、<code>critical_changes</code>、<code>notification_recipients</code> 與 <code>notification_deliveries</code>，未設定任何通知服務時明示尚未寄出。</p>
+<p>網址代稱變更時保存舊網址；舊活動頁、行事曆與嵌入網址都會以 302 導向新網址並保留語言及 query。若舊代稱日後被其他活動正式使用，當前活動網址優先。</p>
+<p><code>translations</code> 為 <code>zh/en/ja</code> 物件；一般欄位為 <code>title/description/location</code>，專屬頁純文字欄位見 <code>public/event-fields.js</code>。每欄最多 10000 字，不接受 HTML 執行；未傳 translations 的舊 API 更新會保留既有翻譯。中文基本欄位以頂層值為準。預告可公開但不能報名；百鬼夜行首次 migration 以預告建立，後續啟動不覆寫後台編輯。</p>
+</article>
+<article class="dev-ep" id="delete-api-admin-events-id">
+<h4><span class="dev-m dev-m--delete">DELETE</span> <code>/api/admin/events/:id</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>百鬼夜行專屬活動禁止刪除，請改為草稿或已結束。其他活動可刪除沒有任何報名紀錄的活動。已有報名時回 409，應改為「已結束」以保留付款與簽到稽核。</p>
+</article>
+<article class="dev-ep" id="get-api-admin-events-id-regs">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/admin/events/:id/regs</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>該場活動的報名名單，含聯絡、票券狀態、應付／已付、付款與簽到時間。回 <code>{ regs }</code>。</p>
+</article>
+<article class="dev-ep" id="get-api-admin-events-id-check-in">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/admin/events/:id/check-in</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>本活動負責人、共同管理者、平台管理員或已授權的簽到人員讀取現場工作台。回活動名稱與狀態、預設掃描模式、鎖定狀態、可接受票種及來賓資料；簽到人員不能以此端點下載 CSV、編輯活動、傳送通知或變更報名狀態。受限票種在每位來賓的 <code>can_checkin</code> 明示，實際寫入仍由後端再次驗證。</p>
+</article>
+<article class="dev-ep" id="get-api-admin-events-id-check-in-lookup">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/admin/events/:id/check-in/lookup</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>活動負責人、共同管理者、平台管理員或已授權的簽到人員以 query <code>token=&lt;QR 票券內容&gt;</code> 唯讀查驗一張票，回傳來賓、票種、報名狀態與簽到時間，不會完成簽到。簽章、活動、票券版本、加購狀態及簽到人員票種範圍均由後端驗證；無效票回 400，舊票或未成立票回 409。活動管理名單另可匯出逐票驗票 CSV，每列含同一種 token，供外部驗票系統與預印識別證使用。</p>
+</article>
+<article class="dev-ep" id="post-api-admin-events-id-check-in">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/admin/events/:id/check-in</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>掃描或人工簽到。body 擇一：<code>{ token }</code>（活動票 QR 內容）或 <code>{ registration_id, attendee_id? }</code>。只接受已成立且未退款的票券；重掃回 <code>duplicate: true</code>。簽到人員若被限制票種，其他票種回 403。</p>
+</article>
+<article class="dev-ep" id="delete-api-admin-events-id-check-in-registrationid">
+<h4><span class="dev-m dev-m--delete">DELETE</span> <code>/api/admin/events/:id/check-in/:registrationId</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>取消一筆活動簽到，保留報名與付款紀錄。</p>
+</article>
+<article class="dev-ep" id="get-api-organizer-state">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/organizer/state</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>僅回自己的／受邀共同管理的活動、本人姓名與 Email，以及 <code>can_create_events</code>。不包含其他會員、金流、設定或其他主辦人的活動。未授權回 403。</p>
+</article>
+<article class="dev-ep" id="get-api-admin-events-id-hosts">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/admin/events/:id/hosts</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>平台管理員／本活動負責人／共同管理者可讀主辦團隊。回 <code>{ owner, hosts, tickets, checkin }</code>；owner 為平台指定的主要負責人；hosts 有 <code>name,email,is_visible,can_manage,can_checkin,checkin_ticket_ids</code>，checkin 為預設掃描模式與鎖定狀態。</p>
+</article>
+<article class="dev-ep" id="post-api-admin-events-id-hosts">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/admin/events/:id/hosts</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>同上權限。body <code>{ name,email,is_visible,can_manage,can_checkin,checkin_ticket_ids? }</code>，依 Email 新增或更新；姓名最多 120 字，Email 最多 254 字。公開列名、共同管理與僅簽到權限分開設定；<code>checkin_ticket_ids</code> 只能引用本活動票種，空陣列代表全部票種。可預先加入尚未登入者，對方使用相同 Google 已驗證 Email 登入後取得權限。首次新增且已設定 Resend 時會排入三語邀請與 ICS 行事曆附件；未設定時仍保存權限，回應以 <code>invitation_queued</code> 與 <code>notice</code> 明示未寄出。不建立會員，也不授予建立其他活動的資格。</p>
+</article>
+<article class="dev-ep" id="post-api-admin-events-id-check-in-settings">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/admin/events/:id/check-in/settings</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>活動管理者設定現場預設模式。body <code>{ mode: &quot;standard&quot;|&quot;express&quot;, locked: boolean }</code>；locked 僅限制簽到人員切換模式，活動負責人與共同管理者仍可切換自己的工作台模式。</p>
+</article>
+<article class="dev-ep" id="delete-api-admin-events-id-hosts">
+<h4><span class="dev-m dev-m--delete">DELETE</span> <code>/api/admin/events/:id/hosts</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>同上權限。body <code>{ email }</code> 移除共同主辦人；不能藉此移除主要負責人。移除後同一個 token 下次請求即失去該場權限。</p>
+<p>既有建立／更新、刪除、讀名單、簽到及取消簽到端點，均允許本活動負責人／共同管理者；他場 ID 回 404。退款仍限平台管理員。管理員建立／更新活動可傳 <code>owner_id</code> 指定任一既有使用者為負責人，外部請求不能變更主要負責人。公開 API 僅含公開主辦人名稱 <code>host_names</code>，不包含團隊 Email 或管理權設定。</p>
+</article>
+<article class="dev-ep" id="post-api-admin-events-id-duplicate">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/admin/events/:id/duplicate</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>活動管理者且具建立權限可將可管理活動複製為草稿。可傳 <code>visibility: public|private|members</code> 與 <code>times: [{starts_at,ends_at}]</code>，一次建立 1–30 場；省略 <code>times</code> 時保留單場舊介面。回傳 <code>{ok,id,slug,events}</code>。</p>
+<p>活動名稱、多語內容、票種及售票期間、報名表、頁面、主辦團隊、簽到模式與設定都會複製；新活動一律為草稿，優惠碼到期日會清空。來賓、付款、通知及操作紀錄不複製。</p>
+</article>
+<article class="dev-ep" id="post-api-admin-events-id-registration-settings">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/admin/events/:id/registration-settings</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>活動管理者設定 <code>requires_approval</code>、<code>waitlist</code>、<code>group_registration</code>、<code>split_name</code> 布林值、<code>payment_approval</code>（<code>after_approval</code>／<code>authorize</code>）、<code>wallet_collection:{ethereum,solana}</code> 及可空白的 <code>opens_at</code>、<code>closes_at</code> ISO 時間。<code>split_name=true</code> 時，單人報名必須分開填寫名與姓，並以來賓語系的姓名順序保存於該場票券。錢包收集要求參加者簽署限時訊息，驗證後的公開地址可在活動名單及 CSV 查看。免費及付費票支援待審核與候補；付費票可選核准後 24 小時內付款，或先做信用卡預授權、核准後才請款。</p>
+<p><code>email_templates</code> 可設定 <code>confirmation</code>、<code>pending</code>、<code>declined</code> 三類通知，各含最多 160 字的 <code>subject</code> 與最多 5000 字的 <code>body</code>。留白時依收件人的中／英／日語系使用系統預設；初次待審核或候補會自動建立狀態通知，核准與拒絕沿用同一組模板。</p>
+<p>平台管理員可一併設定 <code>tax: {enabled,name,rate_bps}</code>；<code>rate_bps</code> 為整數基點（500 代表 5%）。因活動款項由言文字統一收取，外部活動主不可修改稅金。稅額於優惠折抵後以 TWD 四捨五入，報名與加購訂單各自保存當次稅名、稅率、未稅金額、稅額與含稅總額快照。</p>
+</article>
+<article class="dev-ep" id="post-api-admin-events-id-regs-registrationid-status">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/admin/events/:id/regs/:registrationId/status</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>活動管理者核准或拒絕待審核／候補報名，<code>status</code> 為 <code>registered</code> 或 <code>declined</code>。核准時交易鎖定活動並重新驗證名額，未核准不能取得票券。</p>
+</article>
+<article class="dev-ep" id="get-api-admin-events-id-activity">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/admin/events/:id/activity</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>活動管理者讀取最近 500 筆報名審核／候補操作紀錄。</p>
+</article>
+<article class="dev-ep" id="get-api-admin-events-id-payments">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/admin/events/:id/payments</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>平台管理員或該活動管理者可取得該活動付費報名、已收款、Stripe 付款與退款識別碼，以及結算摘要與結算台帳。<code>collector</code> 為言文字；每筆含稅交易回傳成交當下的 <code>tax_snapshot</code>，<code>settlement_summary</code> 分開列出累計已收、成功退款、待結算、已結算、淨收與尚可安排金額。系統不代替法定報稅或發票流程。會員活動（<code>review_status</code> 非 NULL）另回：<code>fee_rate: 0.1</code>（代收金流手續費）、<code>ticket_ledger</code>（<code>ticket_gross_twd</code> 票價實收、<code>ticket_refunded_twd</code> 已退票價、<code>venue_fee_twd</code> 場地茶飲費、<code>tax_twd</code>、<code>refund_fee_kept_twd</code> 退票手續費、<code>settlement_twd</code>）、<code>estimated_payout_twd</code>＝（票價實收−已退款）×90%（不含場地茶飲費與稅金）、<code>expected_payout_on</code>（活動結束日隔天起算第 10 個台灣工作日，依人事總處 2026–2027 辦公日曆表）、<code>payout_account_set</code>、<code>host_charges</code>（主辦人手續費扣款）。</p>
+<p>會員活動結束後，排程 <code>event-settlements</code>（每小時 15 分；Cloud Scheduler 模式由 <code>/internal/cron/tick</code> 分派）自動建立一筆 <code>kind=&#39;auto&#39;</code> 的待撥款（<code>scheduled</code>，<code>created_by=&#39;system&#39;</code>，每場活動只建一次），金額扣除管理員已排定／已撥金額，並扣抵同一主辦人尚未扣款的取消手續費；有退款處理中的報名時延後。實際匯款仍由管理員執行後以 PATCH 登錄。</p>
+</article>
+<article class="dev-ep" id="post-api-admin-events-id-questions">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/admin/events/:id/questions</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>活動管理者設定 <code>questions</code> 陣列（最多 30 題）。問題含 id、type、label、required、options（選擇題）、translations（en/ja 題目）。<code>terms</code> 類型可設定內嵌三語安全富文字或 HTTPS 外部連結、閱讀後才能同意，以及同意時要求文字簽名。報名送出 <code>answers</code> 物件，以問題 id 為鍵；後端驗證必填、選項、條款閱讀及簽名並保存題目快照，名單 API 的 answers 可讀取歷史答案。</p>
+</article>
+<article class="dev-ep" id="post-api-admin-events-id-tickets">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/admin/events/:id/tickets</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>活動管理者設定 tickets 陣列（最多 30 種）。主辦人（organizer）在會員活動設定任何 <code>price_twd&gt;0</code> 的票種時，活動負責人須先設定撥款帳戶（<code>PUT /api/me/payout-account</code>），否則回 409 <code>{ code: &#39;PAYOUT_ACCOUNT_REQUIRED&#39; }</code>；免費票與平台管理員不受影響。欄位：id、name、description、price_twd、capacity、active、opens_at、closes_at。可選的 <code>token_gate</code> 支援 ERC-20 <code>{enabled,type,contract,name,minimum,decimals}</code> 與 ERC-721 <code>{enabled,type,contract,name}</code>。自訂票種活動報名須送 ticket_id；後端依票種計價並鎖定活動驗證票種、Token 資格及全場名額，報名保存票種快照與已驗證錢包地址。</p>
+<p>現場簽到權限：主辦團隊可設定 <code>can_checkin</code>，不授予名單、金流或活動編輯權。簽到人員使用 <code>/event-checkin.html?event=&lt;活動 id&gt;</code>；驗票與取消簽到端點每次查驗該活動權限，移除後立即失效。</p>
+</article>
+<article class="dev-ep" id="get-api-admin-events-id-insights">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/admin/events/:id/insights</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>活動管理者查詢 <code>days=1|7|30|90</code>（1 為台灣日期的今天，其餘包含今天） 的每日來源瀏覽次數與目前報名／簽到累計；不代表不重複訪客。</p>
+</article>
+<article class="dev-ep" id="get-api-admin-events-id-messages">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/admin/events/:id/messages</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>查看本活動通知草稿與逐收件人、逐通路處理紀錄。<code>configured</code> 分別指出 Email、簡訊／WhatsApp 與瀏覽器推播是否已設定。</p>
+</article>
+<article class="dev-ep" id="post-api-admin-events-id-messages">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/admin/events/:id/messages</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>儲存草稿：subject、body、audience（registered／pending_approval／waitlisted／approved／checked_in）。</p>
+</article>
+<article class="dev-ep" id="post-api-admin-events-id-messages-messageid-schedule">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/admin/events/:id/messages/:messageId/schedule</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>確認寄送：可傳 send_at，未傳為立即。快照當下分眾與每位來賓已驗證、已啟用的通路，背景工作每分鐘發送。服務接受不等於送達，重試超過 23 小時轉人工核對。</p>
+</article>
+<article class="dev-ep" id="post-api-admin-events-id-messages-messageid-cancel">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/admin/events/:id/messages/:messageId/cancel</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>取消尚未處理的通知；已處理或服務已接受的郵件不能撤回。</p>
+</article>
+<article class="dev-ep" id="get-api-admin-events-id-regs-registrationid-history">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/admin/events/:id/regs/:registrationId/history</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>查閱取消／退款／逾期後重新報名之前的完整快照。票款查詢亦包含歷史付款，避免重新報名覆蓋帳務。重新報名會更換 QR 票券版本，舊 QR 永久失效。</p>
+</article>
+<article class="dev-ep" id="post-api-admin-events-id-details">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/admin/events/:id/details</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>設定 mode（offline／online／hybrid）、cover_url、online_url、contact_email、hide_location。只更新這些頁面欄位，保留已建立的外部會議識別碼。公開 API、HTML metadata 與 ICS 不提供受保護地點／會議網址；有效報名者才可取得。</p>
+</article>
+<article class="dev-ep" id="get-api-admin-events-id-meeting">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/admin/events/:id/meeting</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>活動管理者查看自己的 Google Meet／Zoom 連接狀態，以及本活動是否已有會議、類型、建立中狀態與受保護加入網址；不回傳 OAuth token。</p>
+</article>
+<article class="dev-ep" id="post-api-admin-events-id-meeting-connect">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/admin/events/:id/meeting/connect</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>以個人管理帳號取得 Google Calendar 或 Zoom OAuth 授權網址。<code>provider</code> 可為 <code>google-meet</code> 或 <code>zoom</code>，預設 Google Meet。伺服器以 HttpOnly、SameSite cookie 與限時簽章 state 保護 callback，access／refresh token 加密保存。Google 要求 <code>calendar.events</code> 與離線更新授權；Zoom scope 由 OAuth app 設定。後台服務 <code>SERVICE_ROLE=admin</code> 時＝<code>ADMIN_ORIGIN</code>，預設 <code>https://admin.emoji.tw</code>，因為連接是從後台發起、state cookie 在後台網域）；缺設定時回 503。</p>
+</article>
+<article class="dev-ep" id="post-api-admin-events-id-meeting-create">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/admin/events/:id/meeting/create</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>建立或同步本活動的線上會議。<code>provider=google-meet</code> 時在目前管理者的 Google 主要行事曆建立專屬 Meet；以活動 ID 衍生 Calendar event ID，重試時讀回同一筆，非同步建立時回 <code>pending: true</code>。<code>provider=zoom</code> 時另傳 <code>kind=meeting|webinar</code>，建立後重試會讀回已保存的同一筆；Webinar 需 Zoom 方案與權限。完成後都將加入網址寫入受保護 <code>online_url</code>。</p>
+</article>
+<article class="dev-ep" id="delete-api-admin-events-id-meeting-connection">
+<h4><span class="dev-m dev-m--delete">DELETE</span> <code>/api/admin/events/:id/meeting/connection</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>刪除目前管理者保存的 OAuth token；query <code>provider</code> 可為 <code>google-meet</code> 或 <code>zoom</code>，預設 Google Meet。不刪除供應商端既有會議或本活動已保存的加入網址。</p>
+</article>
+<article class="dev-ep" id="post-api-admin-events-id-cancel">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/admin/events/:id/cancel</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>傳入公開 reason，關閉 Stripe 待付款結帳並解除預授權後取消活動；可傳 <code>notify</code> 排入取消通知。平台管理員可傳 <code>refund_paid: true</code>，從言文字統一收款帳戶將原始票與加購票的剩餘可退款金額逐筆原路退回，沿用退款台帳與冪等鍵；外部活動主無權啟動統一收款退款。取消後禁止報名與票券簽到。</p>
+<p>會員活動（<code>review_status</code> 非 NULL）另依規格 §4.8：主辦人取消且有已付款報名時，不直接退款，改記活動紀錄 <code>refund_requested:&lt;筆數&gt;</code> 並寄信 店家信箱，由管理員到票款紀錄全額退款（含場地茶飲費）；回 <code>pending_platform_refunds</code>。公開活動在活動前 7 日內（台北日曆日）取消，於 <code>event_host_charges</code> 記一筆 <code>cancellation</code> 手續費扣款＝已售票款（不含茶飲費與稅金）× 10%，從主辦人之後的自動撥款扣抵；回 <code>host_charge_twd</code>。私人活動已付場地費時回 <code>venue_fee_refund: { paid_twd, refund_twd, days_before }</code>（14 日前全退、8–13 日退 50%、7 日內不退），由管理員到 Stripe 退回原卡。平台管理員可傳 <code>force_majeure: true</code>（颱風停班停課、言文字因素）免收手續費並全退場地費。參加者已自行退票的票不再重退。</p>
+</article>
+<article class="dev-ep" id="post-api-admin-events-id-guests-import">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/admin/events/:id/guests/import</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>匯入 guests（name、email），每批 1–500 位；status 可為 invited、registered（僅免費票）、pending_approval、waitlisted。可指定 ticket_id 及 unlock_code。使用交易鎖檢查名額，不足時整批回滾；重複報名預設跳過。傳入 <code>update_existing: true</code> 且指定票種時，只更新既有報名的原始票種，不覆寫姓名、報名狀態、票款、退款或加購／贈票。</p>
+<p><code>reinvite_expired: true</code>（只能搭配 <code>status: invited</code> 與 <code>send_invites: true</code>）：Email 已有一筆「已逾期」或「已取消」的報名時，不再略過；舊紀錄存進報名歷史，改回受邀並遞增 <code>ticket_version</code>，以新版本重新寄出邀請（<code>invite_&lt;報名 id&gt;_v&lt;版本&gt;</code>），已付款或其他狀態仍略過。受邀匯入時若指定 <code>ticket_id</code>（隱藏票再帶 <code>unlock_code</code>），邀請連結會加上 <code>?tt=…&amp;unlock_code=…</code>，來賓點開即預選該票種。</p>
+<p>新增受邀來賓時可傳 <code>send_invites: true</code>、<code>language: zh|en|ja</code> 與最多 1000 字的 <code>message</code>。邀請只排給本次新增者；重複 Email 會略過且不重寄。通知依已設定的 Email、收件者已驗證的 SMS／WhatsApp 與瀏覽器推播通路排入；每則都包含不放在伺服器查詢紀錄中的簽章 fragment 連結。沒有任何可用通路時整批回滾。受邀者可由連結直接確認身分、婉拒或完成報名；報名免除活動或票種審核，但仍須完成必填問題、名額檢查與付費。</p>
+</article>
+<article class="dev-ep" id="patch-api-admin-events-id-regs-registrationid-ticket">
+<h4><span class="dev-m dev-m--patch">PATCH</span> <code>/api/admin/events/:id/regs/:registrationId/ticket</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>傳入 <code>ticket_id</code> 變更一筆報名的原始票種；原始團體票一起變更，加購／贈票不變。已收／已退金額與付款紀錄不變，不觸發收款；變更後提升票券版本，使舊 QR 失效。活動取消、報名失效、已簽到、票款／退款處理中或目標票種名額不足時拒絕變更。</p>
+</article>
+<article class="dev-ep" id="get-api-admin-events-id-coupons">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/admin/events/:id/coupons</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>—</p>
+</article>
+<article class="dev-ep" id="post-api-admin-events-id-coupons">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/admin/events/:id/coupons</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>活動管理者查看／儲存 coupons 陣列（最多 100）：code、type（percent／fixed）、value、max_uses（0 不限）、active、expires_at、per_ticket（選填布林，僅 fixed 有效）。per_ticket=true 時固定折抵按入場人數計：折抵＝value ×（張數 × 票種每組入場人數），例如每張折 50，三人同行票一組折 150；折後最低 0。預設 false＝整筆訂單折一次。</p>
+</article>
+<article class="dev-ep" id="get-api-admin-events-id-feedback">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/admin/events/:id/feedback</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>活動管理者查看評分與文字回饋；不向公眾提供來賓回饋。</p>
+<p>多人購票：報名可傳 quantity（1–1000，且不得超過活動／票種剩餘名額）及 <code>additional_attendees</code> 陣列（name、email，不含第一位購買者），第一張票使用報名人的姓名與 Email；未提供的參加者先沿用購買者資料，之後可逐張轉票。舊版等長 attendees 仍相容。所有票屬同一票種，容量依票數扣除；優惠碼固定折抵以整筆報名計算。每位參加者有獨立 QR，ticket API 同時回傳 tickets 陣列，購買者可查看各人票券。簽到可傳 attendee_id 或掃描個人 QR；取消簽到以 attendee_id 查詢參數指定。部分人已簽到時不能自行取消整筆報名。</p>
+</article>
+<article class="dev-ep" id="post-api-admin-events-id-cover">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/admin/events/:id/cover</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>活動擁有者／共同管理者上傳封面，multipart <code>file</code>，PNG／JPEG／WebP，最多 5 MB；驗證檔頭及副檔名、使用伺服器生成檔名。沿用既有 S3 儲存，未設定時存 <code>uploads/events/</code>。成功後同步寫入 event_details.cover_url 與活動操作紀錄。跨活動拒絕，不開放一般參加者上傳。</p>
+</article>
+<article class="dev-ep" id="get-api-admin-events-id-regs-registrationid-timeline">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/admin/events/:id/regs/:registrationId/timeline</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>活動管理者查詢單一來賓操作及郵件歷程。返回 registration、最多 200 筆 activity 與 100 筆 mail（含服務商事件）；跨活動與跨主辦人隔離。不把 accepted 當作已送達。</p>
+<p>報名設定新增 <code>group_registration</code> 布林值，關閉後禁止多人初次報名與加購；既有票券保留。來賓 status 更新支援 registered、pending_approval、waitlisted、declined，並可設定 <code>notify</code> 與最多 5000 字的 <code>message</code>。通知與狀態寫入同一交易；未設定寄信服務時 notify=true 返回 503。已簽到、付款處理中或待退款的報名須先處理原流程。</p>
+</article>
+<article class="dev-ep" id="post-api-admin-events-id-regs-registrationid-tickets">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/admin/events/:id/regs/:registrationId/tickets</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>活動管理者免費贈票，body: ticket_id、quantity（1–10）。有效報名及剩餘名額檢查、鎖定容量、獨立 0 元贈票訂單與操作紀錄。不請款、不更改來賓帳號資料。</p>
+</article>
+<article class="dev-ep" id="delete-api-admin-events-id-regs-registrationid-tickets-attendeeid">
+<h4><span class="dev-m dev-m--delete">DELETE</span> <code>/api/admin/events/:id/regs/:registrationId/tickets/:attendeeId</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>活動管理者移除單張未簽到的有效票券，至少保留一張。只減少有效票數及撤銷 QR，不退款；既有付款／退款紀錄保留。加購訂單保留原金額，quantity 表示剩餘有效張數。</p>
+</article>
+<article class="dev-ep" id="patch-api-admin-events-id-messages-messageid">
+<h4><span class="dev-m dev-m--patch">PATCH</span> <code>/api/admin/events/:id/messages/:messageId</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>編輯未發布的活動通知草稿。body: subject、body、audiences（registered、pending_approval、waitlisted、approved、checked_in、invited 可複選）、ticket_ids（空陣列表示全部票種）。受邀者不能限制票種。保留舊版 audience 單一狀態輸入相容性。</p>
+</article>
+<article class="dev-ep" id="get-api-admin-events-id-messages-messageid-preview">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/admin/events/:id/messages/:messageId/preview</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>預覽目前符合狀態與票種的購買者收件名單及總數，與排程使用同一篩選規則；不寄信。</p>
+</article>
+<article class="dev-ep" id="post-api-admin-events-id-messages-messageid-publish">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/admin/events/:id/messages/:messageId/publish</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>只發布草稿至活動頁，不寄信。僅符合目前狀態及票種的登入來賓可見，草稿／未到排程時間／取消的公告不可見。</p>
+</article>
+<article class="dev-ep" id="get-api-admin-events-id-content">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/admin/events/:id/content</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>活動管理者讀取三語富文字與純文字內容。</p>
+</article>
+<article class="dev-ep" id="post-api-admin-events-id-content-preview">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/admin/events/:id/content/preview</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>活動管理者傳入 <code>{html}</code>，取得伺服器清理後的 HTML，不儲存。貼上操作可另外傳入 <code>pasted_text</code>（字串、最多 100000 字）；若全文為單一支援的 HTTPS 影片網址，沿用影片白名單轉為嵌入。其他內容保留原 HTML 並清理，不會自動嵌入任意網站。</p>
+</article>
+<article class="dev-ep" id="put-api-admin-events-id-content">
+<h4><span class="dev-m dev-m--put">PUT</span> <code>/api/admin/events/:id/content</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>活動管理者傳入 <code>{lang,html,text}</code>（zh/en/ja），儲存該語言並同步純文字摘要。HTML 上限 100000 字，純文字上限 10000 字；僅容許指定格式與 HTTPS 媒體，影片限 YouTube privacy-enhanced、Vimeo、Loom 嵌入網址。一般活動編輯若改變說明，會移除該語言舊富文字，避免內容不同步。</p>
+</article>
+<article class="dev-ep" id="post-api-admin-events-id-content-upload">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/admin/events/:id/content/upload</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>活動管理者以 multipart <code>file</code> 上傳一個檔案。圖片限 PNG/JPEG/WebP 且最多 5 MB；PDF 最多 10 MB，驗證宣告格式與檔頭／結尾。回傳 <code>{url,type,name,size}</code>，主辦人插入內容並儲存後才會出現在活動頁。沿用 S3，未設定時使用本機 uploads/events；PDF 強制下載。檔案連結為公開素材，不可用於私密參加者文件。此格式檢查不是防毒掃描。</p>
+<p>活動通知新增／修改可傳入 <code>body_html</code>（最多 100000 字）。伺服器白名單清理後保存，預覽與活動公告 API 均回傳此欄位。省略 HTML 且純文字未變時保留原格式；純文字改變時清除舊 HTML，明確傳入空字串則改回純文字。排程將 HTML 一併複製至每份寄送紀錄，郵件將上傳相對路徑轉成網站絕對網址、影片轉成連結，並保留純文字替代內容與退訂連結。</p>
+<p>活動報名連結支援 <code>tt</code>（或 <code>ticket_id</code>）、<code>coupon</code>（或 <code>coupon_code</code>）、<code>unlock_code</code>：只預填與查價，不會自動送出報名。指定票種不存在或未開賣時選第一個可用票種，隱藏票仍須通過伺服器解鎖驗證。報名 <code>attribution</code> 支援 source/campaign/referral/medium/content/term/gclid/fbclid/li_fat_id，僅保存字串且各欄上限 256 字；核准後付款保留原報名來源。</p>
+</article>
+<article class="dev-ep" id="get-api-admin-events-id-embed">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/admin/events/:id/embed</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>活動管理者讀取嵌入網站來源 <code>{origins:[]}</code>。</p>
+</article>
+<article class="dev-ep" id="put-api-admin-events-id-embed">
+<h4><span class="dev-m dev-m--put">PUT</span> <code>/api/admin/events/:id/embed</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>活動管理者傳入 <code>{origins:[&quot;https://example.com&quot;]}</code>。最多 10 個精確來源，不接受萬用字元、路徑、帳密或非 HTTPS；本機測試站額外允許 HTTP loopback。空陣列停用嵌入。僅 <code>/embed/events/:slug</code> 與對應 en/ja 路徑以 CSP frame-ancestors 允許這些來源，其餘網站頁面保持 SAMEORIGIN。草稿與未啟用嵌入的活動回 404。</p>
+</article>
+</section>
+<section class="dev-group" id="ref-integration">
+<h3>活動整合金鑰與 Webhook</h3>
+<article class="dev-ep" id="get-api-admin-events-id-integration">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/admin/events/:id/integration</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>活動管理者讀取 API 整合啟用狀態、金鑰前綴與可用端點，不回傳完整金鑰。</p>
+</article>
+<article class="dev-ep" id="get-api-admin-events-id-webhooks">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/admin/events/:id/webhooks</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>活動管理者讀取最多 10 個 Webhook 端點與最近 50 筆投遞結果。簽章密鑰不會回傳。</p>
+</article>
+<article class="dev-ep" id="post-api-admin-events-id-webhooks">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/admin/events/:id/webhooks</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>新增活動 Webhook。body：<code>{ url, events }</code>；正式環境只接受 HTTPS 公開網址，事件可選 <code>event.created</code>、<code>event.updated</code>、<code>event.canceled</code>、<code>guest.registered</code>、<code>guest.updated</code>、<code>guest.refunded</code>。回應只會顯示一次 <code>whsec_...</code> 簽章密鑰。</p>
+</article>
+<article class="dev-ep" id="patch-api-admin-events-id-webhooks-webhookid">
+<h4><span class="dev-m dev-m--patch">PATCH</span> <code>/api/admin/events/:id/webhooks/:webhookId</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>更新 Webhook URL、事件或 <code>active</code>／<code>paused</code> 狀態。接收端回覆 HTTP 410 時也會自動暫停。</p>
+</article>
+<article class="dev-ep" id="delete-api-admin-events-id-webhooks-webhookid">
+<h4><span class="dev-m dev-m--delete">DELETE</span> <code>/api/admin/events/:id/webhooks/:webhookId</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>刪除活動 Webhook 與其投遞紀錄。</p>
+</article>
+<article class="dev-ep" id="post-api-admin-events-id-webhooks-webhookid-test">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/admin/events/:id/webhooks/:webhookId/test</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>排入一筆 <code>webhook.test</code> 測試投遞。每次請求帶 <code>Webhook-Id</code>、<code>Webhook-Timestamp</code> 及 <code>Webhook-Signature: t=時間戳,v1=HMAC-SHA256</code>；接收端應驗證 <code>時間戳.JSON原文</code> 並在 5 秒內回覆 2xx。非 2xx 會在 1、2、4 分鐘後重試，最多四次投遞。</p>
+</article>
+<article class="dev-ep" id="get-api-integrations-events-id">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/integrations/events/:id</code> <span class="dev-auth dev-auth--evk">活動金鑰</span></h4>
+<p>以 <code>Authorization: Bearer evk_…</code> 讀取金鑰所屬活動的內容、設定、有效報名與簽到人數。</p>
+</article>
+<article class="dev-ep" id="get-api-integrations-events-id-check-in">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/integrations/events/:id/check-in</code> <span class="dev-auth dev-auth--evk">活動金鑰</span></h4>
+<p>以活動金鑰讀取本活動驗票名單；回應與活動簽到工作台相同，但不提供管理頁連結。</p>
+</article>
+<article class="dev-ep" id="get-api-integrations-events-id-check-in-lookup">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/integrations/events/:id/check-in/lookup</code> <span class="dev-auth dev-auth--evk">活動金鑰</span></h4>
+<p>以 query <code>token=&lt;QR 票券內容&gt;</code> 查票，不變更簽到狀態。活動、票券版本、報名與加購狀態仍由後端核對。</p>
+</article>
+<article class="dev-ep" id="post-api-integrations-events-id-check-in">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/integrations/events/:id/check-in</code> <span class="dev-auth dev-auth--evk">活動金鑰</span></h4>
+<p>以活動金鑰及 body <code>{ token }</code> 或 <code>{ registration_id, attendee_id? }</code> 完成簽到，沿用既有冪等與票券驗證。</p>
+</article>
+<article class="dev-ep" id="delete-api-integrations-events-id-check-in-registrationid">
+<h4><span class="dev-m dev-m--delete">DELETE</span> <code>/api/integrations/events/:id/check-in/:registrationId</code> <span class="dev-auth dev-auth--evk">活動金鑰</span></h4>
+<p>以活動金鑰撤銷簽到；可用 query <code>attendee_id</code> 只撤銷團體報名中的一張票。金鑰只能操作其所屬活動。</p>
+</article>
+</section>
+<section class="dev-group" id="ref-venue">
+<h3>場地申請與包場</h3>
+<article class="dev-ep" id="get-api-stay-availability">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/stay/availability</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
+<p>等等空間包場查空檔（staysquare.emoji.tw/venue 用，公開、不快取）。query：<code>date=YYYY-MM-DD</code>（台灣日期，涵蓋當天 08:00 至隔天 08:00）、<code>days</code>（1–14，預設 1；行事曆一次取 7 天）。可帶 Bearer token（選填）。回 <code>{ date, days, business_day, business_days: {YYYY-MM-DD: boolean}, busy: [{ starts_at, ends_at, parts, zone, state, mine?, label?, who?, id? }] }</code>。<code>state</code>：<code>confirmed</code>（已通過）、<code>paid</code>（已付款待審）、<code>held</code>（剛送出待付款，保留 30 分鐘）、<code>event</code>（管理員建立的 3F 活動）。行事曆隱私：公開只給時段與狀態；登入者自己的申請另回 <code>mine:true</code>＋<code>label</code>（活動名稱）；管理員另回 <code>label</code>、<code>who</code>（團體或聯絡人）與申請 <code>id</code>：<code>parts</code> 為佔用的實體區塊（<code>A</code>–<code>E</code>，<code>P</code>＝電話亭；組合區展開，如 <code>AB</code>→<code>[&quot;A&quot;,&quot;B&quot;]</code>、<code>ALL</code>→全部）。佔用來源：分區申請中已通過、已付款、免費待審，或 30 分鐘內剛送出待付款者；以及管理員直接建立、地點在 3F 的未取消活動（視為整層）。<code>business_day</code>＝台灣上班日，前台據此在平日 09:00–18:00 停用三區以上與整體空間。不含申請人資料。日期格式錯誤回 400。</p>
+</article>
+<article class="dev-ep" id="post-api-me-event-import">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/me/event-import</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>會員 App 從其他平台預填建立活動表單。body：<code>{ url }</code>，只接受 <code>https://</code>、標準 443 連接埠且不可含帳密；伺服器每一跳 DNS 解析後拒絕 loopback、私網、link-local、metadata（含 <code>169.254.169.254</code>）與 IPv6 私網，連線釘選已驗證 IP，手動處理最多 3 次轉址、5 秒逾時、最大 2MB。每個會員每小時最多 20 次。依序讀 schema.org Event JSON-LD、Open Graph、<code>&lt;title&gt;</code>，回 <code>{ title, description, starts_at, ends_at, location, image_url, organizer, source_url, fields_found }</code>；不下載圖片。無法自動讀取時仍回 200 與空 <code>fields_found</code>，前端改讓主辦手填；內網／非 HTTPS 回 400。</p>
+</article>
+<article class="dev-ep" id="post-api-event-applications">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/event-applications</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>登入帳號提出場地申請（社群活動或企業包場），不需付費會籍；申請即活動：同一交易建立一場 <code>草稿</code> 活動（<code>events.review_status=&#39;pending&#39;</code>、申請人為 <code>owner_id</code> 並加入主辦團隊），<code>application.event_id</code> 即該活動；申請人可立刻在 <code>/organizer/events</code> 準備內容，但審核通過前不能公開、改時間地點或刪除（409）。聯絡資料只存在 <code>event_applications</code>，不進 <code>events</code>。</p>
+<p>body：<code>{ request_id, visibility, registration_mode, registration_url?, refund_policy?, source_url?, kind?, venue?, zone?, community_name, contact_name, contact_email, contact_phone?, title, description, starts_at, ends_at, attendees, requirements?, consent: true }</code>。</p>
+<ul>
+<li><p><code>visibility</code>：<code>public</code> 或 <code>private</code>。僅為重試舊草稿相容，允許省略 visibility。</p>
+</li>
+<li><p><code>zone</code>（等等空間分區包場，staysquare.emoji.tw 使用）：<code>A</code> <code>B</code> <code>C</code> <code>D</code> <code>E</code> <code>AB</code> <code>ABC</code> <code>ABCD</code> <code>ALL</code>，只限 <code>venue:&#39;3F&#39;</code>＋<code>visibility:&#39;private&#39;</code>。開始須整點、長度為 2 小時倍數（最多 6 時段），人數不得超過該區有桌椅上限（A–C 15、D 10、E 4、AB 30、ABC 45、ABCD 55、ALL 59）。場地費＝每時段單價（A 1,800／B、C 1,400／D 1,200／E 600／AB 3,000／ABC 4,200／ABCD 5,200／ALL 6,400）× 時段數；E 會議室送出時有有效會籍免費（<code>deposit_twd=0</code>）。場地費付款 <code>POST /api/event-applications/:id/deposit/checkout</code> 帶 <code>return_host</code> 時回該站 <code>?deposit_paid=&lt;session&gt;</code>。</p>
+</li>
+<li><p>等等空間加購：<code>catering</code>（<code>&#39;&#39;</code>、<code>buffet</code>、<code>set</code>）、<code>alcohol</code>（boolean，只在有 catering 時有效）、<code>outside_food</code>（boolean）、<code>equipment</code>（<code>screen</code>、<code>hdmi</code>、<code>mic</code>、<code>whiteboard</code>、<code>power</code> 的陣列，免費、只記錄需求）。存在 <code>application.addons</code>。應付金額 <code>deposit_twd</code>＝場地費（有加購餐飲則為 0）＋餐飲（buffet 無酒精 500／有酒精 750、套餐 無酒精 750／有酒精 1,000，× 人數）＋自帶外食清潔費（100 × 人數）。平日（台灣上班日）09:00–18:00 只收單區與 <code>AB</code>，其餘回 400。所選區塊與既有佔用（定義同 <code>GET /api/stay/availability</code>）重疊回 409。付款取消帶 <code>return_path:&#39;venue&#39;</code> 時回 <code>/venue?deposit_canceled=1</code>。</p>
+</li>
+<li><p>公開活動 <code>registration_mode</code>：一律 <code>native</code>（透過言文字報名，不存外部網址；審核通過後活動為 <code>報名中</code>，每張票自動加收場地茶飲費 NT$150 由參加者付）。送 <code>external</code> 回 400。私人強制 <code>closed</code>、清除連結。未指定時視為 <code>native</code>。</p>
+</li>
+<li><p><code>refund_policy</code>：言文字售票的參加者退票政策，<code>accept</code>（預設，活動開始前 8 日前可自行退票，扣票價 10%）或 <code>none</code>（不可退、可轉票），寫入活動 <code>registration_settings.refund_policy</code>。<code>source_url</code>：從其他平台匯入時的原網址（選填，HTTP(S)）。</p>
+</li>
+<li><p><code>deposit_twd</code>（主辦人應付場地費）：私人活動送件時依品牌價目定額（一樓包場 30,000；等等空間分區見 <code>zone</code>；約書旅交誼廳見品牌站），付款後才可審核通過。公開活動送件時為 0，參加者從言文字報名時付 150。舊外部售票申請在審核通過時仍可能設定為 150×預估人數。回應另含 <code>venue_fee</code>（同 <code>GET /api/venue-fee/quote</code> 的試算，含三樓 &gt;60 人的 <code>warning</code>）。</p>
+</li>
+<li><p><code>kind</code>：<code>community</code>（社群活動，預設）或 <code>business</code>（企業／團隊／客戶包場）。<code>venue</code>：<code>1F</code>（一樓在咖啡／三點水包場，至多 50 人）、<code>2F</code>（二樓交誼廳，至多 10 人）或 <code>3F</code>（三樓等等空間共享活動區，不設硬上限）；<code>4F</code> 不開放會員申請（400）。社群活動未填預設 <code>3F</code>，企業包場必填。超過空間人數上限回 400。</p>
+</li>
+<li><p><code>request_id</code>：前端產生的 UUID；相同帳號與識別碼重試只會保存一次。同內容回原申請（200），不同內容回 409；新申請回 201。回應為 <code>{ ok, application }</code>。</p>
+</li>
+<li><p>名稱長度上限：社群 120、聯絡人 80、Email 254、電話 40、活動名稱 160；活動內容 5000、需求 2000 字。電話與需求可留空，其餘必填；Email 必須有效。</p>
+</li>
+<li><p><code>starts_at</code>／<code>ends_at</code>：台灣時間 <code>YYYY-MM-DDTHH:mm</code>，必須是真實日期、開始晚於現在、結束晚於開始。回應日期為 ISO 8601。</p>
+</li>
+<li><p><code>attendees</code>：1–10000 整數，僅是預估人數，不代表場地容納量或核准人數。</p>
+</li>
+<li><p>需明確同意須知，保存同意時間；伺服器固定初始狀態為 <code>pending</code>，忽略自訂審核與申請人欄位。</p>
+</li>
+<li><p>申請成立時在同一交易寫入 <code>submitted</code> 進度紀錄並寄收件確認給 <code>contact_email</code>；同時通知後台 店家信箱。之後審核結果與每次進度更新都會再寄信給申請人。</p>
+</li>
+<li><p>每帳號每小時最多新增 10 筆，超過回 429；同筆重試不佔額度。資料庫未就緒回 503，不回報成功。</p>
+</li>
+</ul>
+</article>
+<article class="dev-ep" id="post-api-event-applications-id-deposit-checkout">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/event-applications/:id/deposit/checkout</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>主辦人場地費（私人活動場地費、公開外部售票審核通過後的場地茶飲費；舊稱訂金）。申請人本人對尚未付款、未被退件且 <code>deposit_twd&gt;0</code> 的申請建立 Stripe Checkout，body：<code>{ lang? }</code>，回 <code>{ url }</code>。非本人 404；不需付款、已付或已退件 409；未設定 Stripe 回 503。付款由 webhook（<code>metadata.kind=&#39;application-deposit&#39;</code>）入帳，寫入 <code>deposit_paid_at</code>；金額、幣別與申請不符不入帳。退款於 Stripe 後台人工處理。</p>
+</article>
+<article class="dev-ep" id="post-api-event-applications-deposit-verify">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/event-applications/deposit/verify</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>付款導回頁補入帳用。body：<code>{ session_id }</code>；session 須屬於目前帳號且已付款，與 webhook 同一個冪等入帳，回 <code>{ ok }</code>。未付款 402。</p>
+</article>
+<article class="dev-ep" id="get-api-me-payout-account">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/me/payout-account</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>主辦人讀取自己的撥款帳戶，回 <code>{ account: null | { account_name, bank_code, account_number_masked, account_last4, updated_at } }</code>；帳號只回末 4 碼（<code>******1234</code>）。</p>
+</article>
+<article class="dev-ep" id="get-api-me-event-applications">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/me/event-applications</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>讀取登入帳號自己的申請，回 <code>{ applications }</code>，包含申請內容、<code>id</code>、<code>status</code>（<code>pending</code>／<code>approved</code>／<code>rejected</code>）、<code>review_note</code>、<code>created_at</code>、<code>reviewed_at</code>，以及進度紀錄 <code>updates: [{ id, kind, message, created_at, mail_state, mail_sent_at }]</code>（不含審核者與寄信錯誤細節）。不在公開 API 提供申請或聯絡資料。</p>
+</article>
+</section>
+<section class="dev-group" id="ref-reservations">
+<h3>一般訂位</h3>
+<article class="dev-ep" id="post-api-reservations">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/reservations</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
+<p>1F 訂位（各品牌 <code>/book</code> 頁面送出；官網 <code>/reserve</code> 只導向品牌站。免登入，Google Maps／官方 LINE 仍開 <code>/reserve</code>）。body：<code>{ lang?: &#39;zh&#39;|&#39;en&#39;|&#39;ja&#39;, purpose?: &#39;coffee&#39;|&#39;work&#39;|&#39;meal&#39;|&#39;drinks&#39;|&#39;celebrate&#39;, date: &#39;YYYY-MM-DD&#39;, time: &#39;HH:MM&#39;, party_size, name, phone, email, note?, source? }</code>；<code>purpose</code>（客人選的用餐目的，）由伺服器換成中文標籤放在 <code>note</code> 最前面（如「【慶生・紀念日】 蛋糕自帶」），店內 POS／通知信／LINE 直接看得到，不認得的值忽略；<code>POST /api/me/reservations</code> 同樣接受。<code>date</code> 是日曆日：凌晨 <code>00:00</code>–<code>02:30</code> 屬前一個營業日，前端選「11/7 深夜 01:00」會送 <code>date: 11/8</code>；不可訂位設定以營業日比對（11/7 整晚不開＝11/8 凌晨也不開）。<code>lang</code> 決定錯誤訊息與客人確認信的語言（預設 <code>zh</code>；店家通知信一律中文）。<code>time</code> 只接受固定 30 分鐘時段：在咖啡 <code>08:00</code>–<code>16:30</code>、三點水 <code>17:00</code>–<code>23:30</code> 與 <code>00:00</code>–<code>02:30</code>（視為該日清晨），店別由時段推得、不由前端傳入。日期須為台北今天起 120 天內；當天已過（含 30 分鐘緩衝）的時段拒絕。<code>party_size</code> 1–50，<code>phone</code> 8–32 字元數字／符號，<code>email</code> 必填（確認信收件），<code>note</code> 截 500 字。送出即成立訂位：寫入 <code>dining_reservations</code>（狀態 <code>confirmed</code>，含 <code>lang</code>），寄確認信給訂位人（座位保留至預約時間後 10 分鐘，逾時釋出）並通知 店家信箱（信末附後台「訂位」分頁連結）；寄信失敗只記 log，不影響訂位成立。成功回 <code>201 { ok, request_id, period, hold_until, hold_minutes }</code>（<code>period</code> 為「在咖啡」或「三點水」）。每 IP 每小時 30 次。</p>
+</article>
+<article class="dev-ep" id="get-api-reservations-slots">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/reservations/slots</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
+<p>客人端某天可訂的時段（<code>/reserve</code> 與會員 App 換日期時呼叫；免登入）。query <code>date=YYYY-MM-DD</code>。回 <code>{ ok, date, slots[] }</code>（<code>&#39;HH:MM&#39;</code>，沒設定＝全部 30 分鐘時段）。客席上限：全店 17 桌、每桌 2 人，每筆訂位佔 ceil(人數/2) 桌、用餐 2 小時（在咖啡截到 17:00）；前後兩小時內已無空桌的時段不列，另回 <code>tables_left:{&#39;HH:MM&#39;:剩餘桌數}</code> 與 <code>seats_per_table</code>。活動與包場：一樓公開活動依人數扣桌（ceil(人數/2)，人數不明以 20 人計）；一樓私人包場（已通過或已付款）整段不能訂，上述四條訂位路徑（含櫃檯登記）回 409 包場訊息。<code>Cache-Control: no-store</code>；每 IP 每小時 300 次。</p>
+</article>
+<article class="dev-ep" id="post-api-me-reservations">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/me/reservations</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>會員 App 訂位（已登入）。body 同 <code>POST /api/reservations</code>（<code>date</code>、<code>time</code>、<code>party_size</code>、<code>note?</code>、<code>name?</code>、<code>phone?</code>、<code>email?</code>），姓名／電話／Email 沒帶就用會員資料，Email 可空（空則不寄確認信）；寫入 <code>dining_reservations.user_id</code>，<code>source=&#39;member-app&#39;</code>。同一會員最多 5 筆未到訂位（409）。回 <code>{ ok, id, request_id, period, hold_until, hold_minutes }</code>。限 20 次／小時。</p>
+</article>
+<article class="dev-ep" id="get-api-me-reservations">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/me/reservations</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>我的訂位（昨天起）。回 <code>{ ok, reservations:[{ id, request_id, reserve_date, reserve_time, period, party_size, name, phone, note, status, label, table_no, venue, can_cancel }] }</code>。</p>
+</article>
+<article class="dev-ep" id="delete-api-me-reservations-id">
+<h4><span class="dev-m dev-m--delete">DELETE</span> <code>/api/me/reservations/:id</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>客人自行取消自己的訂位（只限 <code>new</code>／<code>confirmed</code> 且日期未過），通知店家。回 <code>{ ok }</code>；找不到或不可取消 404。</p>
+</article>
+</section>
+<section class="dev-group" id="ref-member">
+<h3>會員資料</h3>
+<article class="dev-ep" id="get-api-me-yan">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/me/yan</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>登入會員的點數餘額。回 <code>{ ok, balance, phone }</code>。消費每滿 NT$100 累積 1 點，隔年 4/30 到期；作廢出餐單會沖回。</p>
+</article>
+<article class="dev-ep" id="get-api-me-wallet">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/me/wallet</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>登入會員的錢包（現金點數，）餘額與明細，<code>no-store</code>。回 <code>{ ok, balance, entries:[{ id, at, type(topup|adjust|spend|void_spend|refund), delta, brand, reason, ref }] }</code>，新到舊最多 200 筆；<code>reason</code> 只在店家手動入金／調整，<code>ref</code> 為結帳單號。與點數（<code>/api/me/yan</code>）分開，1 點＝NT$1，結帳時出示會員卡折抵。</p>
+</article>
+<article class="dev-ep" id="get-api-me-registrations">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/me/registrations</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>我的報名：已成立（<code>registered</code>）或待付款（<code>pending_payment</code>）的活動，活動結束一天內仍列出。回 <code>{ ok, registrations:[{ id, slug, title, location, starts_at, event_status, registration_id, status, quantity, amount_paid, checked_in_at, ticket }] }</code>；<code>ticket:true</code> 表示可用 <code>GET /api/events/:id/ticket</code> 取 QR。</p>
+</article>
+<article class="dev-ep" id="get-api-me-history">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/me/history</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>會員 App「歷史紀錄」：消費紀錄＋點數明細（只讀）。消費＝結帳時有帶會員的單（<code>table_orders.user_id</code>，最近 100 筆，含作廢）；點數＝<code>yan_ledger</code> 全部（新的在前，最多 200 筆）。回 <code>{ ok, balance, orders:[{ id, at, venue, venue_zh, amount, void, online, items:[{ zh, en, ja, ko, qty, price }], earned, redeemed }], points:[{ id, at, type(earn|redeem|grant|review|void), delta, brand, brand_zh, reason, expires_at, ref }] }</code>。品項不含點歌、打賞、取消行；<code>reason</code> 只回櫃檯手動贈點的原因。</p>
+</article>
+<article class="dev-ep" id="get-api-me-summary">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/me/summary</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>子品牌站（staysquare.emoji.tw）登入後的會員摘要。回 <code>{ name, email, active, plans: [{ plan, ends_at }], pending: [{ plan, ends_at }], promo_open }</code>；不含點數、活動與個資以外欄位。</p>
+</article>
+<article class="dev-ep" id="get-api-auth-session">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/auth/session</code> <span class="dev-auth dev-auth--key">個人金鑰</span></h4>
+<p>以現有 Bearer session 驗證登入，回傳 <code>{authenticated:true,user_id}</code>，不回傳 session token 或完整帳號資料。供嵌入登入分頁與 iframe 驗證回傳的登入狀態。</p>
+</article>
+</section>
+<section class="dev-group" id="ref-keys">
+<h3>金鑰與 MCP</h3>
+<article class="dev-ep" id="get-api-me-api-keys">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/me/api-keys</code> <span class="dev-auth dev-auth--session">App 登入</span></h4>
+<p>列出自己的有效個人 API 金鑰（不含完整金鑰）。只接受會員 App 登入 token，用金鑰本身呼叫回 403。回 <code>{ keys:[{id,name,prefix,created_at,last_used_at}], max:5 }</code>。</p>
+</article>
+<article class="dev-ep" id="post-api-me-api-keys">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/me/api-keys</code> <span class="dev-auth dev-auth--session">App 登入</span></h4>
+<p>產生一把個人 API 金鑰。body <code>{ name? }</code>（60 字內）。回 <code>201 { ok, key:&quot;emk_…&quot;, item }</code>，完整金鑰只在這次回應出現。每人最多 5 把有效金鑰，超過回 409。只接受會員 App 登入 token。</p>
+</article>
+<article class="dev-ep" id="delete-api-me-api-keys-id">
+<h4><span class="dev-m dev-m--delete">DELETE</span> <code>/api/me/api-keys/:id</code> <span class="dev-auth dev-auth--session">App 登入</span></h4>
+<p>撤銷自己的一把金鑰，立即失效。找不到回 404。只接受會員 App 登入 token。</p>
+</article>
+<article class="dev-ep" id="post-api-dev-mcp">
+<h4><span class="dev-m dev-m--post">POST</span> <code>/api/dev/mcp</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
+<p>開發者 MCP 伺服器（Streamable HTTP 無狀態、JSON-RPC 2.0，單筆或批次；通知回 202）。<code>Authorization: Bearer emk_…</code> 時權限＝該會員；不帶憑證只能用公開工具（<code>events_list</code>、<code>event_get</code>、<code>venue_schedule</code>、<code>stay_availability</code>、<code>venue_fee_quote</code>、<code>reservation_slots</code>）。方法：<code>initialize</code>、<code>ping</code>、、。工具：活動列表／詳情／報名、我的報名、我主辦的活動、更新活動、設定票種、報名名單、簽到、場地已排定時段、等等空間空檔、場地費試算、申請場地、場地費付款網址、可訂位時段、訂位、我的訂位、取消訂位。付款類工具只回 Stripe 網址。工具結果放 <code>content[0].text</code> 與 <code>structuredContent</code>；失敗 <code>isError:true</code>。</p>
+</article>
+<article class="dev-ep" id="get-api-dev-mcp">
+<h4><span class="dev-m dev-m--get">GET</span> <code>/api/dev/mcp</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
+<p>回 405（只接受 POST，無 SSE）。</p>
+</article>
+<article class="dev-ep" id="delete-api-dev-mcp">
+<h4><span class="dev-m dev-m--delete">DELETE</span> <code>/api/dev/mcp</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>
+<p>無狀態，固定回 204。</p>
+</article>
+</section>
+<p class="dev-contact">問題或要開更多 API：寫信到 <a href="mailto:contact@emoji.tw">contact@emoji.tw</a>。</p>
+</article>
+</div>
+</main>
+<!--SITE_FOOTER-->
+</body>
+</html>

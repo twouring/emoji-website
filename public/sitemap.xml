@@ -227,4 +227,16 @@
   <url><loc>https://www.emoji.tw/en/guides/cafes-for-work</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://www.emoji.tw/en/guides/breakfast</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://www.emoji.tw/en/guides/between-trains</loc><lastmod>2026-12-22</lastmod></url>
+  <url>
+    <loc>https://www.emoji.tw/developers</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://www.emoji.tw/en/developers</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
 </urlset>
