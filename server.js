@@ -20,6 +20,7 @@ const {
 const { signAccessToken, verifyAccessToken } = require('./lib/access-token');
 const { isAdminApiKey, ADMIN_API_KEY_MIN } = require('./lib/admin-key');
 const posMcp = require('./lib/pos-mcp');
+const posMember = require('./lib/pos-member');
 const devKeys = require('./lib/dev-keys');   // 會員個人 API 金鑰 emk_（KK 12/30）
 const devMcp = require('./lib/dev-mcp');     // 開發者 MCP /api/dev/mcp（KK 12/30）
 const menuContent = require('./lib/menu-content');   // 內容管理員：POS／MCP 改菜單品項與照片（KK 11/15）   // 品牌 AI 代理串接 POS（MCP，KK 11/5）
@@ -947,6 +948,7 @@ async function migrate() {
   // 識別碼以品牌為範圍（KK 11/4）：同品牌不可重複、跨品牌可重複 → 拿掉全域唯一索引，改由 API（posStaff.pinTaken）擋同品牌重複
   await q(`DROP INDEX IF EXISTS pos_staff_pin_idx`);
   await q(`CREATE INDEX IF NOT EXISTS pos_staff_pin_lookup_idx ON pos_staff(pin) WHERE active`);
+  await posMember.init(q);
   // 裝置綁定：店長在店內 iPad 用管理員帳號登入一次完成綁定，之後該裝置才能用四位數密碼登入；未綁定的裝置不給 PIN 登入
   await q(`CREATE TABLE IF NOT EXISTS pos_devices (
     device_id TEXT PRIMARY KEY, bound_by TEXT NOT NULL DEFAULT '', bound_by_email TEXT NOT NULL DEFAULT '', label TEXT NOT NULL DEFAULT '', bound_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
@@ -2418,18 +2420,31 @@ async function auth(req, res, next) {
   if (mcpVenue) {
     if (!posMcp.allowed(req.method, req.path, FOOD_API)) return res.status(403).json({ error: 'MCP 金鑰只能使用 POS 功能。' });
     req.auth = { role: 'admin', super: false, sub: null, mcp: mcpVenue, brands: [mcpVenue], name: `POS MCP（${posMcp.LABEL[mcpVenue]}）` };
-    /* 寫入一律要員工 4 位數識別碼（X-Staff-Pin，KK 11/5）：驗過＝等同平板上用 PIN 登入的那位員工（operator_staff_id），
-       操作紀錄記到人、body 的 operator_id 以驗證結果覆寫防冒名；notOperator 擋員工管理，與平板一致。查詢不需要。 */
-    if (req.method !== 'GET' && req.method !== 'HEAD' && req.path !== '/api/mcp') {
-      const lock = posMcp.pinLocked(mcpVenue);
-      if (lock) return res.status(429).json({ error: `員工識別碼錯誤太多次，請 ${lock} 分鐘後再試。` });
-      const pin = String(req.get('x-staff-pin') || '').trim();
-      if (!/^\d{4}$/.test(pin)) return res.status(403).json({ error: '這個動作要帶員工 4 位數識別碼（staff_pin）。', need_staff_pin: true });
+    // A linked member is always a POS employee, never the member's web admin role.
+    // The expected staff id only pins the earlier selection. It cannot authorize a call.
+    const linked = req.get('x-emoji-member') !== undefined || req.get('x-pos-staff') !== undefined;
+    if (req.path !== '/api/mcp' && (linked || (req.method !== 'GET' && req.method !== 'HEAD'))) {
       try {
         if (!pool || !dbReady) return requireDb(req, res, next);
-        const staff = await staffByPin(pin, mcpVenue);
-        if (!staff) { posMcp.pinFail(mcpVenue); return res.status(403).json({ error: '員工識別碼錯誤。', need_staff_pin: true }); }
-        posMcp.pinOk(mcpVenue);
+        let staff;
+        if (linked) {
+          if (req.get('x-staff-pin') || req.get('x-manager-pin') || req.body?.operator_pin)
+            return res.status(400).json({ error: '同一筆操作不可混用配對帳號和識別碼。' });
+          const member = await posMemberSession(req);
+          if (!member) return res.status(401).json({ error: '請重新登入言文字服務帳號。' });
+          staff = await posMember.resolve(q, member.sub, mcpVenue);
+          if (!staff || staff.id !== req.get('x-pos-staff'))
+            return res.status(403).json({ error: '本店員工配對已變更或失效，請重新確認。' });
+          req.auth.linked_staff = { id: staff.id, name: staff.name, role: staff.role };
+        } else {
+          const lock = posMcp.pinLocked(mcpVenue);
+          if (lock) return res.status(429).json({ error: `員工識別碼錯誤太多次，請 ${lock} 分鐘後再試。` });
+          const pin = String(req.get('x-staff-pin') || '').trim();
+          if (!/^\d{4}$/.test(pin)) return res.status(403).json({ error: '這個動作要帶員工 4 位數識別碼（staff_pin）。', need_staff_pin: true });
+          staff = await staffByPin(pin, mcpVenue);
+          if (!staff) { posMcp.pinFail(mcpVenue); return res.status(403).json({ error: '員工識別碼錯誤。', need_staff_pin: true }); }
+          posMcp.pinOk(mcpVenue);
+        }
         Object.assign(req.auth, { operator_staff_id: staff.id, name: staff.name, sub: 'staff:' + staff.id, pin_operator: { id: staff.id, name: staff.name, venues: [mcpVenue] } });
         if (req.body && typeof req.body === 'object' && !Array.isArray(req.body) && 'operator_id' in req.body) req.body.operator_id = staff.id;
       } catch (e) { return next(e); }
@@ -2592,8 +2607,29 @@ app.post('/api/twilio/events/status',express.urlencoded({extended:false,limit:'3
 /* ---- POS MCP（lib/pos-mcp.js，KK 11/5）：子租戶 AI 代理用品牌金鑰串接自己品牌的 POS ----
  * Streamable HTTP 無狀態：POST 收 JSON-RPC（單筆或批次）回 JSON；GET 不提供 SSE（405）。
  * 工具以同一把金鑰呼叫本機既有 API，權限與品牌隔離完全沿用 auth()／posScope。 */
-const posMcpCall = token => async (method, p, body, headers = {}) => {
-  const r = await fetch(`http://127.0.0.1:${PORT}${p}`, { method, headers: { ...headers, Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+async function posMemberSession(req) {
+  const token = req.get('x-emoji-member');
+  const claim = verifyToken(token);
+  if (!claim || claim.operator_staff_id) return null;
+  // Resolve membership on every request without importing any admin or website grants.
+  return (await q('SELECT id AS sub FROM users WHERE id=$1', [claim.sub])).rows[0] || null;
+}
+
+// No model-callable enrollment tool. Hermes submits the private pairing form directly.
+app.post('/api/mcp/staff-link', requireDb, wrap(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const bearer = req.get('authorization') || '';
+  const venue = bearer.startsWith('Bearer ') && posMcp.venueOfKey(bearer.slice(7), SECRET, POS_MCP_KEY_VERSION);
+  if (!venue || venue !== req.body?.venue) return res.status(403).json({ error: '請核對 POS 品牌。' });
+  const member = await posMemberSession(req);
+  if (!member) return res.status(401).json({ error: '請重新登入言文字服務帳號。' });
+  const { status, data } = await posMember.manage({ q, userId: member.sub, venue,
+    action: req.body.action, pin: req.get('x-staff-pin'), staffByPin });
+  res.status(status).json(data);
+}));
+
+const posMcpCall = (token, identity = {}) => async (method, p, body, headers = {}) => {
+  const r = await fetch(`http://127.0.0.1:${PORT}${p}`, { method, redirect: 'error', headers: { ...headers, ...identity, Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
   let data = null; try { data = await r.json(); } catch { data = null; }
   return { status: r.status, data };
 };
@@ -2608,7 +2644,14 @@ app.delete('/api/mcp', (_req, res) => res.status(204).end());   // 無狀態：�
 app.post('/api/mcp', auth, wrap(async (req, res) => {
   if (!req.auth.agent && !req.auth.mcp) return res.status(403).json({ error: '需要 POS MCP 金鑰。' });
   const token = String(req.headers.authorization || '').slice(7);
-  const ctx = { venue: req.auth.mcp || null, call: posMcpCall(token), routes: posMcpRoutes };
+  const identity = {};
+  if (req.get('x-emoji-member') !== undefined || req.get('x-pos-staff') !== undefined) {
+    if (!req.auth.mcp || !req.get('x-emoji-member') || !req.get('x-pos-staff'))
+      return res.status(403).json({ error: '員工配對不完整。' });
+    identity['X-Emoji-Member'] = req.get('x-emoji-member');
+    identity['X-Pos-Staff'] = req.get('x-pos-staff');
+  }
+  const ctx = { venue: req.auth.mcp || null, call: posMcpCall(token, identity), routes: posMcpRoutes };
   const body = req.body;
   if (Array.isArray(body)) {
     const out = (await Promise.all(body.map(m => posMcp.handle(m, ctx)))).filter(Boolean);
@@ -6674,8 +6717,8 @@ app.post('/api/admin/yan/merge', rateLimit({ max: 12 }), auth, adminOnly, requir
   let operator = null;
   if (!req.auth.agent) {
     const pin = typeof req.body?.operator_pin === 'string' && /^\d{4}$/.test(req.body.operator_pin) ? req.body.operator_pin : '';
-    const mgr = pin ? await staffByPin(pin, pinVenue(req, req.body?.venue)) : null;
-    if (!mgr || !isManagerRole(mgr.role) || String(mgr.id) !== String(req.body?.operator_id || '')) return res.status(403).json({ error: '合併會員要店長的 4 位數識別碼。', need_manager_pin: true });
+    const mgr = req.auth.linked_staff || (pin ? await staffByPin(pin, pinVenue(req, req.body?.venue)) : null);
+    if (!mgr || !isManagerRole(mgr.role) || (!req.auth.linked_staff && String(mgr.id) !== String(req.body?.operator_id || ''))) return res.status(403).json({ error: '合併會員要店長的 4 位數識別碼。', need_manager_pin: true });
     operator = { id: mgr.id, name: mgr.name };
   }
   const client = await pool.connect();
@@ -7190,8 +7233,8 @@ app.get('/api/admin/pos-logs', rateLimit({ max: 30 }), auth, adminOnly, requireD
   res.set('Cache-Control', 'no-store');
   if (!req.auth.agent) {
     const pin = String(req.get('x-manager-pin') || '').trim();
-    if (!/^\d{4}$/.test(pin)) return res.status(403).json({ error: '請輸入店長識別碼。', need_manager_pin: true });
-    const mgr = await staffByPin(pin, pinVenue(req, req.query.venue));
+    if (!req.auth.linked_staff && !/^\d{4}$/.test(pin)) return res.status(403).json({ error: '請輸入店長識別碼。', need_manager_pin: true });
+    const mgr = req.auth.linked_staff || await staffByPin(pin, pinVenue(req, req.query.venue));
     if (!mgr || !isManagerRole(mgr.role))
       return res.status(403).json({ error: '識別碼不正確或不是店長。', need_manager_pin: true });
   }
