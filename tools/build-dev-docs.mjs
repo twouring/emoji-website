@@ -147,7 +147,9 @@ curl "${SITE}/api/events?lang=zh"            # 公開資料不必帶金鑰
 |---|---|---|
 | 官網 \`${MCP_URL}\` | 不帶金鑰 | 6 項公開查詢，涵蓋活動、場地與訂位時段 |
 | 官網 \`${MCP_URL}\` | \`Authorization: Bearer <個人金鑰>\` | 19 項，含公開查詢、報名、主辦管理、場地申請與訂位 |
-| 門市 \`${POS_MCP_URL}\` | POS OAuth | 20 項門市工具，依員工現職授權 |
+| 門市 \`${POS_MCP_URL}\` | POS OAuth | 39 項門市工具，依員工現職授權 |
+
+可管理班表、排休、出勤、庫存、訂位、帳本與收款方式。用 \`pos_admin_access\` 核對權限。具總公司後台權限者在 Hermes 綁定時勾選「同時授權官網後台」，可再管理活動、公告與會員，共 47 項工具。原有門市授權維持原範圍，開通後台需要再綁定一次。
 
 **綁定門市 POS** 時，請在用戶端選擇 OAuth，登入言文字，在授權頁確認門市並輸入本人四位數員工識別碼。每次綁定都要驗證，之後操作時系統會重新核對職務。請勿將識別碼貼到對話、工具參數或用戶端設定。
 
@@ -235,7 +237,9 @@ Use a separate MCP connection for each service. To work with both, add both URLs
 |---|---|---|
 | Website \`${MCP_URL}\` | No key | 6 public queries for events, venues and reservation slots |
 | Website \`${MCP_URL}\` | \`Authorization: Bearer <personal key>\` | 19 tools including public queries, registration, event management, venue booking and reservations |
-| Store \`${POS_MCP_URL}\` | POS OAuth | 20 POS tools subject to your current staff role |
+| Store \`${POS_MCP_URL}\` | POS OAuth | 39 POS tools subject to your current staff role |
+
+Manage shifts, attendance, inventory, reservations, registers and payment methods. Check permissions with \`pos_admin_access\`. Head office administrators can opt in to website administration when linking POS in Hermes. This adds eight tools for events, announcements and members, bringing the total to 47 tools. Existing store grants require a new authorization to add website access.
 
 **To connect a store**, choose OAuth in your client and sign in to emoji. Confirm your store and enter your four-digit staff PIN on the authorization page. Each new connection requires verification. The service checks your current role on every request. Keep your PIN out of chats, tool arguments and client settings.
 

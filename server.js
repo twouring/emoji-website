@@ -23,6 +23,9 @@ const posMcp = require('./lib/pos-mcp');
 const unifiedMcp = require('./lib/unified-mcp');
 const posMember = require('./lib/pos-member');
 const posOauth = require('./lib/pos-oauth');
+const posAdmin = require('./lib/pos-admin-tools');
+// Process-local marker for the four validated website writes sent to our own loopback API.
+const posAdminChannel = crypto.randomBytes(32).toString('hex');
 const devKeys = require('./lib/dev-keys');   // 會員個人 API 金鑰 emk_（KK 12/30）
 const devMcp = require('./lib/dev-mcp');     // 開發者 MCP /api/dev/mcp（KK 12/30）
 const menuContent = require('./lib/menu-content');   // 內容管理員：POS／MCP 改菜單品項與照片（KK 11/15）   // 品牌 AI 代理串接 POS（MCP，KK 11/5）
@@ -2307,7 +2310,8 @@ app.use('/api/admin', (req, res, next) => {
     if (!pool || !dbReady || !req.auth || res.statusCode >= 400) return;
     const posAction = posLog.describe(req.method, subPath);
     if (posAction) recordPosLog(req, posAction, payload, req.posLogDetail ? { detail: req.posLogDetail } : {});
-    const actor = req.auth.agent ? 'admin-api-key' : req.auth.mcp ? 'pos-mcp:' + req.auth.mcp + (req.auth.operator_staff_id ? ':' + req.auth.name : '') : (req.auth.email || req.auth.sub || 'unknown');
+    const actor = req.auth.posAdmin ? 'pos-admin:' + req.auth.sub + ':' + req.auth.operator_staff_id :
+      req.auth.agent ? 'admin-api-key' : req.auth.mcp ? 'pos-mcp:' + req.auth.mcp + (req.auth.operator_staff_id ? ':' + req.auth.name : '') : (req.auth.email || req.auth.sub || 'unknown');
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const summary = req.path === '/system-settings' ? `key=${String(body.key||'').slice(0,60)}` : Object.entries(body)
       .filter(([k]) => !/token|secret|password|key/i.test(k))
@@ -2415,6 +2419,21 @@ async function sessionAuth(t) {
 async function auth(req, res, next) {
   const h = req.headers.authorization || '';
   const t = h.startsWith('Bearer ') ? h.slice(7) : '';
+  if (t.startsWith('epos_a_')) {
+    // Never accept a POS bearer as a general web login. Recheck the actual user and staff
+    // on the final hop, even after permission was checked at MCP dispatch.
+    if (req.get('x-pos-admin-channel') !== posAdminChannel || !posAdmin.writePath(req.method, req.path))
+      return res.status(401).json({ error: '請使用專屬 POS MCP 工具。' });
+    try {
+      const grant = await posOauth.authorize(q, SECRET, t);
+      const admin = grant?.webAdmin && await posAdmin.authority(q, grant.userId, SUPER_ADMIN_EMAIL);
+      if (!admin) return res.status(403).json({ error: '官網後台授權失效。' });
+      const { staff, venue } = grant;
+      req.auth = { ...admin, posAdmin: true, name: staff.name, mcp: venue, linked_staff: staff,
+        operator_staff_id: staff.id, pin_operator: { id: staff.id, name: staff.name, venues: [venue] } };
+      return next();
+    } catch (error) { return next(error); }
+  }
   // AI agent：金鑰即超管身分，sub 為 null（不綁任何會員，故 /api/me/* 一律拒絕）
   if (isAdminApiKey(t, ADMIN_API_KEY)) {
     req.auth = { role: 'admin', super: true, sub: null, agent: true };
@@ -2610,7 +2629,8 @@ const wrap = fn => (req, res) => fn(req, res).catch(e => {
     : { error: '伺服器處理失敗。' });
 });
 app.post('/api/twilio/events/status',express.urlencoded({extended:false,limit:'32kb'}),wrap(async(req,res)=>{const config=eventChannels.twilioConfig();if(!config)return res.sendStatus(503);const url=SITE_BASE+req.originalUrl;if(!eventChannels.verifyTwilioSignature(config.authToken,url,req.body,req.get('x-twilio-signature')))return res.sendStatus(401);const sid=String(req.body.MessageSid||''),status=String(req.body.MessageStatus||'');if(!/^SM[A-Za-z0-9]{20,64}$/.test(sid)||!['accepted','queued','sending','sent','delivered','undelivered','failed','read'].includes(status))return res.sendStatus(400);const state=['delivered','read'].includes(status)?'delivered':['undelivered','failed'].includes(status)?'failed':'accepted';await q('UPDATE event_deliveries SET state=$2,last_error=CASE WHEN $2=\'failed\' THEN $3 ELSE NULL END WHERE provider_id=$1',[sid,state,String(req.body.ErrorMessage||req.body.ErrorCode||'').slice(0,500)]);await q('INSERT INTO event_delivery_events(id,provider_id,event_type,occurred_at) VALUES($1,$2,$3,now()) ON CONFLICT DO NOTHING',['twilio_'+sid+'_'+status,sid,'text.'+status]);res.sendStatus(204);}));
-posOauth.register({ app, q, SECRET, ssoUser, staffByPin, wrap, requireDb });
+posOauth.register({ app, q, SECRET, ssoUser, staffByPin, wrap, requireDb,
+  canManageWeb: userId => posAdmin.authority(q, userId, SUPER_ADMIN_EMAIL) });
 
 /* ---- POS MCP：官網會員、舊版品牌金鑰和 POS 員工授權不可合併使用。 ---- */
 function mixedMcpHeaders(req) {
@@ -2725,7 +2745,13 @@ app.post('/mcp', (req, res, next) => {
     const { grant: { venue, staff }, token } = req.posAccess;
     const key = posMcp.keyFor(venue, SECRET, POS_MCP_KEY_VERSION);
     const call = posMcpCall(key, { 'X-Pos-Access': token, 'X-Pos-Staff': staff.id });
-    return sendMcp(req.body, res, unifiedMcp.staffHandler({ venue, call, routes: posMcpRoutes }));
+    const { grant } = req.posAccess;
+    const admin = grant.webAdmin && await posAdmin.authority(q, grant.userId, SUPER_ADMIN_EMAIL);
+    const write = (path, body) => {
+      if (!admin || !posAdmin.writePath('POST', path)) throw new Error('Invalid POS admin operation');
+      return posMcpCall(token, { 'X-Pos-Admin-Channel': posAdminChannel })('POST', path, body);
+    };
+    return sendMcp(req.body, res, unifiedMcp.staffHandler({ venue, call, routes: posMcpRoutes, grant, admin, q, write }));
   }
   if (req.auth && (!req.auth.sub || req.auth.mcp || req.auth.agent || req.auth.operator_staff_id))
     return res.status(403).json({ error: '官網只接受會員授權。' });
@@ -3795,6 +3821,11 @@ app.post('/api/admin/entitlements', auth, adminOnly, requireDb, wrap(async (req,
 
 // 帶 id＝改寫既有消息，否則新增（同 events／social posts 的 upsert 慣例）
 app.post('/api/admin/updates', auth, adminOnly, requireDb, wrap(async (req, res) => {
+  if (req.auth.posAdmin && req.body?.id) {
+    const current = (await q("SELECT title,content,type,to_char(published_at,'YYYY-MM-DD') AS date FROM updates WHERE id=$1",[req.body.id])).rows[0];
+    if (!current) return res.status(404).json({ error: '找不到最新消息。' });
+    req.body = { ...current, ...req.body };
+  }
   const title = (req.body.title || '').trim();
   if (!title) return res.status(400).json({ error: '請輸入標題。' });
   const types = ['月報', '季報', '重大事項', '活動通知', '財務摘要'];
@@ -4231,7 +4262,13 @@ app.get('/api/integrations/events/:id',eventSessionOrKey,requireDb,wrap(async(re
 }));
 
 app.post('/api/admin/events', auth, requireDb, eventEditor, wrap(async (req, res) => {
-  const b = req.body || {};
+  let b = req.body || {};
+  if (req.auth.posAdmin && b.id) {
+    const current = (await q('SELECT title,description,location,starts_at,ends_at,capacity,price_twd,visibility,status FROM events WHERE id=$1',[b.id])).rows[0];
+    if (!current) return res.status(404).json({ error: '找不到活動。' });
+    if (current.status === '已取消') return res.status(409).json({error:'已取消的活動無法透過 POS 修改。'});
+    b = { ...current, ...b };
+  }
   if(!b.id && req.auth.role !== 'admin' && !req.auth.can_create_events) return res.status(403).json({error:'你只能管理受邀活動；建立新活動需要平台授權。'});
   const parsed = normalizeEventInput(b);
   if (parsed.error) return res.status(400).json({ error: parsed.error });
@@ -7282,7 +7319,7 @@ app.get('/api/admin/pos-logs', rateLimit({ max: 30 }), auth, adminOnly, requireD
     AND ($2::text[] IS NULL OR venue = ANY($2) OR venue = '')
     AND ($3 = '' OR operator_name ILIKE '%'||$3||'%' OR actor ILIKE '%'||$3||'%' OR action ILIKE '%'||$3||'%' OR detail ILIKE '%'||$3||'%')
     ORDER BY created_at DESC LIMIT $4`, [day, venues, kw, limit])).rows;
-  res.json({ day, logs: rows });
+  res.json({ day, logs: req.auth.linked_staff ? rows.filter(row => row.venue === req.auth.mcp) : rows });
 }));
 
 app.get('/api/admin/logs', auth, adminOnly, requireDb, wrap(async (req, res) => {
@@ -9235,6 +9272,7 @@ async function superOrManagerPin(req,res,next){
       const me=(await q('SELECT id,name,role FROM pos_staff WHERE id=$1 AND active',[req.auth.operator_staff_id])).rows[0];
       if(me&&isManagerRole(me.role)){if(req.body&&typeof req.body==='object')req.body.operator_id=me.id;req.managerPin=me;return next();}
     }
+    if(req.auth.linked_staff)return res.status(403).json({error:'此操作需要本店店長權限。'});
     const pin=String(req.get('x-manager-pin')||'').trim();
     if(!/^\d{4}$/.test(pin))return res.status(403).json({error:'請輸入店長識別碼。',need_manager_pin:true});
     const mgr=await staffByPin(pin,pinVenue(req,req.body?.venue||req.query?.venue));
@@ -9248,6 +9286,7 @@ app.get('/api/admin/payment-methods',auth,adminOnly,requireDb,wrap(async(req,res
 app.post('/api/admin/payment-methods',rateLimit({max:20}),auth,adminOnly,requireDb,superOrManagerPin,wrap(async(req,res)=>{
   const existing=(await q('SELECT code FROM pos_payment_methods')).rows.map(r=>r.code);
   let m;try{m=posPaymentMethods.methodInput(req.body,existing);}catch(e){return res.status(e.status||400).json({error:e.message});}
+  if (req.auth.linked_staff && m.group !== posPaymentMethods.groupOf(req.auth.mcp)) return res.status(403).json({error:'只能管理本店收款組別。'});
   await q('INSERT INTO pos_payment_methods(code,label,pm_group,created_by) VALUES($1,$2,$3,$4)',[m.code,m.label,m.group,actorOf(req.auth)||'']);
   res.status(201).json({ok:true,code:m.code,label:m.label,group:m.group,active:true,builtin:false});
 }));
@@ -9261,6 +9300,7 @@ app.post('/api/admin/cctv/unlock',rateLimit({max:20}),auth,adminOnly,requireDb,s
 app.patch('/api/admin/payment-methods/:code',rateLimit({max:20}),auth,adminOnly,requireDb,superOrManagerPin,wrap(async(req,res)=>{
   const row=(await q('SELECT code,label,active,pm_group AS "group" FROM pos_payment_methods WHERE code=$1',[req.params.code])).rows[0];
   if(!row)return res.status(404).json({error:'找不到這個收款帳戶。'});
+  if (req.auth.linked_staff && row.group !== posPaymentMethods.groupOf(req.auth.mcp)) return res.status(403).json({error:'只能管理本店收款組別。'});
   const next={label:row.label,active:row.active};
   if(req.body?.label!==undefined){try{next.label=posPaymentMethods.labelInput(req.body.label);}catch(e){return res.status(e.status||400).json({error:e.message});}}
   if(req.body?.active!==undefined)next.active=req.body.active===true;

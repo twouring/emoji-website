@@ -119,7 +119,8 @@ test('官網只提供公開或會員工具，POS 必須獨立授權', async t =>
   const web = (await send(list, bearer(member))).data.result.tools;
   assert.deepEqual(web.map(t => t.name), dev.TOOLS.map(t => t.name));
   const staff = (await send(list, store)).data.result.tools;
-  assert.deepEqual(staff.map(t => t.name), pos.TOOLS.map(t => t.name));
+  assert.equal(staff.length, 39);
+  assert.deepEqual(staff.map(t => t.name), pos.TOOLS.filter(t => !t.name.startsWith('pos_admin_') || t.name === 'pos_admin_access').map(t => t.name));
   assert.doesNotMatch(JSON.stringify(staff), /staff_pin|manager_pin|輸入識別碼/);
   assert.equal((await send(rpc('initialize'), store)).data.result.serverInfo.name, 'emoji-pos');
   for (const key of [cafe, member, admin, null]) {

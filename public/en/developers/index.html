@@ -97,9 +97,10 @@ curl &quot;https://www.emoji.tw/api/events?lang=en&quot;            # public dat
 <tr>
 <td>Store <code>https://pos.emoji.tw/mcp</code></td>
 <td>POS OAuth</td>
-<td>20 POS tools subject to your current staff role</td>
+<td>39 POS tools subject to your current staff role</td>
 </tr>
 </tbody></table>
+<p>Manage shifts, attendance, inventory, reservations, registers and payment methods. Check permissions with <code>pos_admin_access</code>. Head office administrators can opt in to website administration when linking POS in Hermes. This adds eight tools for events, announcements and members, bringing the total to 47 tools. Existing store grants require a new authorization to add website access.</p>
 <p><strong>To connect a store</strong>, choose OAuth in your client and sign in to emoji. Confirm your store and enter your four-digit staff PIN on the authorization page. Each new connection requires verification. The service checks your current role on every request. Keep your PIN out of chats, tool arguments and client settings.</p>
 <p>Use <code>tools/list</code> to see each connection’s tools. Keep personal credentials out of shared configurations. The examples below use a personal key for the website.</p>
 <p>Claude Desktop, Cursor and other clients with remote MCP support:</p>
@@ -668,7 +669,7 @@ curl &quot;https://www.emoji.tw/api/events?lang=en&quot;            # public dat
 <h4><span class="dev-m dev-m--post">POST</span> <code>https://emoji.tw/mcp</code> <span class="dev-auth dev-auth--mcp">Depends on tool</span></h4>
 <p>言文字官網 MCP 位於 <code>https://emoji.tw/mcp</code>，提供公開與會員工具。支援無狀態 Streamable HTTP 與 JSON-RPC 2.0，可送出單筆或批次請求。方法包括 <code>initialize</code>、<code>ping</code>、<code>tools/list</code>、<code>tools/call</code>。僅含通知時回 202。</p>
 <p>不帶金鑰可查詢活動、場地與訂位時段，共 6 項公開工具。用 <code>Authorization: Bearer emk_…</code> 帶入個人開發者金鑰，可使用含公開查詢在內的 19 項會員工具。付款時會提供 Stripe 網址，請由本人開啟付款。</p>
-<p>門市員工請另外連線到 <code>https://pos.emoji.tw/mcp</code>，以 OAuth 授權 20 項 POS 工具。在言文字登入畫面選擇或確認門市，輸入本人四位數員工識別碼完成綁定。每次操作依當下的門市和職務核對權限。識別碼只在綁定畫面輸入，請勿傳到聊天、工具參數或用戶端設定。兩個入口各自驗證憑證，請勿將個人金鑰放入共用設定。</p>
+<p>門市員工請另外連線到 <code>https://pos.emoji.tw/mcp</code>，以 OAuth 授權 39 項 POS 工具。獲授權的總公司管理員可再使用 8 項官網後台工具。在言文字登入畫面選擇或確認門市，輸入本人四位數員工識別碼完成綁定。每次操作依當下的門市和職務核對權限。識別碼只在綁定畫面輸入，請勿傳到聊天、工具參數或用戶端設定。兩個入口各自驗證憑證，請勿將個人金鑰放入共用設定。</p>
 </article>
 <article class="dev-ep" id="get-mcp">
 <h4><span class="dev-m dev-m--get">GET</span> <code>https://emoji.tw/mcp</code> <span class="dev-auth dev-auth--public">No key</span></h4>

@@ -185,7 +185,7 @@
       "post": {
         "operationId": "post-mcp",
         "summary": "言文字官網 MCP 位於 https://emoji.tw/mcp，提供公開與會員工具。支援無狀態 Streamable HTTP 與 JSON-RPC 2.0，可送出單筆或批次請求。方法包括 initialize、ping、tools/l",
-        "description": "言文字官網 MCP 位於 `https://emoji.tw/mcp`，提供公開與會員工具。支援無狀態 Streamable HTTP 與 JSON-RPC 2.0，可送出單筆或批次請求。方法包括 `initialize`、`ping`、`tools/list`、`tools/call`。僅含通知時回 202。\n\n不帶金鑰可查詢活動、場地與訂位時段，共 6 項公開工具。用 `Authorization: Bearer emk_…` 帶入個人開發者金鑰，可使用含公開查詢在內的 19 項會員工具。付款時會提供 Stripe 網址，請由本人開啟付款。\n\n門市員工請另外連線到 `https://pos.emoji.tw/mcp`，以 OAuth 授權 20 項 POS 工具。在言文字登入畫面選擇或確認門市，輸入本人四位數員工識別碼完成綁定。每次操作依當下的門市和職務核對權限。識別碼只在綁定畫面輸入，請勿傳到聊天、工具參數或用戶端設定。兩個入口各自驗證憑證，請勿將個人金鑰放入共用設定。",
+        "description": "言文字官網 MCP 位於 `https://emoji.tw/mcp`，提供公開與會員工具。支援無狀態 Streamable HTTP 與 JSON-RPC 2.0，可送出單筆或批次請求。方法包括 `initialize`、`ping`、`tools/list`、`tools/call`。僅含通知時回 202。\n\n不帶金鑰可查詢活動、場地與訂位時段，共 6 項公開工具。用 `Authorization: Bearer emk_…` 帶入個人開發者金鑰，可使用含公開查詢在內的 19 項會員工具。付款時會提供 Stripe 網址，請由本人開啟付款。\n\n門市員工請另外連線到 `https://pos.emoji.tw/mcp`，以 OAuth 授權 39 項 POS 工具。獲授權的總公司管理員可再使用 8 項官網後台工具。在言文字登入畫面選擇或確認門市，輸入本人四位數員工識別碼完成綁定。每次操作依當下的門市和職務核對權限。識別碼只在綁定畫面輸入，請勿傳到聊天、工具參數或用戶端設定。兩個入口各自驗證憑證，請勿將個人金鑰放入共用設定。",
         "tags": [
           "keys"
         ],

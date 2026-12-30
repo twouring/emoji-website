@@ -97,9 +97,10 @@ curl &quot;https://www.emoji.tw/api/events?lang=zh&quot;            # 公開資�
 <tr>
 <td>門市 <code>https://pos.emoji.tw/mcp</code></td>
 <td>POS OAuth</td>
-<td>20 項門市工具，依員工現職授權</td>
+<td>39 項門市工具，依員工現職授權</td>
 </tr>
 </tbody></table>
+<p>可管理班表、排休、出勤、庫存、訂位、帳本與收款方式。用 <code>pos_admin_access</code> 核對權限。具總公司後台權限者在 Hermes 綁定時勾選「同時授權官網後台」，可再管理活動、公告與會員，共 47 項工具。原有門市授權維持原範圍，開通後台需要再綁定一次。</p>
 <p><strong>綁定門市 POS</strong> 時，請在用戶端選擇 OAuth，登入言文字，在授權頁確認門市並輸入本人四位數員工識別碼。每次綁定都要驗證，之後操作時系統會重新核對職務。請勿將識別碼貼到對話、工具參數或用戶端設定。</p>
 <p>請用 <code>tools/list</code> 查詢各連線的工具。請勿將個人憑證放進共用設定。以下範例使用官網會員金鑰。</p>
 <p>Claude Desktop／Cursor 等支援遠端 MCP 的用戶端：</p>
@@ -668,7 +669,7 @@ curl &quot;https://www.emoji.tw/api/events?lang=zh&quot;            # 公開資�
 <h4><span class="dev-m dev-m--post">POST</span> <code>https://emoji.tw/mcp</code> <span class="dev-auth dev-auth--mcp">依工具授權</span></h4>
 <p>言文字官網 MCP 位於 <code>https://emoji.tw/mcp</code>，提供公開與會員工具。支援無狀態 Streamable HTTP 與 JSON-RPC 2.0，可送出單筆或批次請求。方法包括 <code>initialize</code>、<code>ping</code>、<code>tools/list</code>、<code>tools/call</code>。僅含通知時回 202。</p>
 <p>不帶金鑰可查詢活動、場地與訂位時段，共 6 項公開工具。用 <code>Authorization: Bearer emk_…</code> 帶入個人開發者金鑰，可使用含公開查詢在內的 19 項會員工具。付款時會提供 Stripe 網址，請由本人開啟付款。</p>
-<p>門市員工請另外連線到 <code>https://pos.emoji.tw/mcp</code>，以 OAuth 授權 20 項 POS 工具。在言文字登入畫面選擇或確認門市，輸入本人四位數員工識別碼完成綁定。每次操作依當下的門市和職務核對權限。識別碼只在綁定畫面輸入，請勿傳到聊天、工具參數或用戶端設定。兩個入口各自驗證憑證，請勿將個人金鑰放入共用設定。</p>
+<p>門市員工請另外連線到 <code>https://pos.emoji.tw/mcp</code>，以 OAuth 授權 39 項 POS 工具。獲授權的總公司管理員可再使用 8 項官網後台工具。在言文字登入畫面選擇或確認門市，輸入本人四位數員工識別碼完成綁定。每次操作依當下的門市和職務核對權限。識別碼只在綁定畫面輸入，請勿傳到聊天、工具參數或用戶端設定。兩個入口各自驗證憑證，請勿將個人金鑰放入共用設定。</p>
 </article>
 <article class="dev-ep" id="get-mcp">
 <h4><span class="dev-m dev-m--get">GET</span> <code>https://emoji.tw/mcp</code> <span class="dev-auth dev-auth--public">免金鑰</span></h4>

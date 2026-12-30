@@ -163,8 +163,8 @@ test('中英開發者文件、OpenAPI 與站台摘要分列官網會員和 POS O
     assert.doesNotMatch(s, /\/api\/(dev\/)?mcp|https:\/\/www\.emoji\.tw\/mcp|X-Emoji-(Dev-Key|Member)|staff_pin|personalKeyHeader|storeKey/i, file);
     if (file.endsWith('.html')) {
       const access = s.slice(s.indexOf('<h2 id="mcp">'), s.indexOf('<h2 id="auth">'));
-      for (const n of [6, 19, 20]) assert.ok(access.includes(n + ' '), file + ' ' + n);
-      assert.doesNotMatch(access, /(?:26|39) (?:tools|項)/, file);
+      for (const n of [6, 19, 39, 47]) assert.ok(access.includes(n + ' '), file + ' ' + n);
+      assert.doesNotMatch(access, /(?:26|20) (?:tools|項)/, file);
       assert.match(access, /四位數員工識別碼|four-digit staff PIN/, file);
     }
   }

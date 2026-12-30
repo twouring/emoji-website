@@ -86,7 +86,7 @@ Star mPOP POP10CI 只有 USB、不支援 CloudPRNT，伺服器無法直接送到
 
 不帶金鑰可查詢活動、場地與訂位時段，共 6 項公開工具。用 `Authorization: Bearer emk_…` 帶入個人開發者金鑰，可使用含公開查詢在內的 19 項會員工具。付款時會提供 Stripe 網址，請由本人開啟付款。
 
-門市員工請另外連線到 `https://pos.emoji.tw/mcp`，以 OAuth 授權 20 項 POS 工具。在言文字登入畫面選擇或確認門市，輸入本人四位數員工識別碼完成綁定。每次操作依當下的門市和職務核對權限。識別碼只在綁定畫面輸入，請勿傳到聊天、工具參數或用戶端設定。兩個入口各自驗證憑證，請勿將個人金鑰放入共用設定。
+門市員工請另外連線到 `https://pos.emoji.tw/mcp`，以 OAuth 授權 39 項 POS 工具。獲授權的總公司管理員可再使用 8 項官網後台工具。在言文字登入畫面選擇或確認門市，輸入本人四位數員工識別碼完成綁定。每次操作依當下的門市和職務核對權限。識別碼只在綁定畫面輸入，請勿傳到聊天、工具參數或用戶端設定。兩個入口各自驗證憑證，請勿將個人金鑰放入共用設定。
 
 ### GET /mcp
 只接受 POST 傳送 MCP 請求。GET 回 405，不提供 SSE。
@@ -169,7 +169,7 @@ PY
 
 ## 門市 POS MCP
 
-員工連線使用 `https://pos.emoji.tw/mcp`。支援無狀態 Streamable HTTP，提供 20 項門市工具。透過 `tools/list` 取得工具清單。僅接受 POS OAuth 存取憑證，官網會員登入及開發者金鑰無法授權門市操作。每次請求都會再核對配對、店別與現職，員工權限以門市為準。改菜單內容須為內容管理員或店長，員工管理及出勤修正須為店長，操作紀錄保留實際經手人。
+員工連線使用 `https://pos.emoji.tw/mcp`。支援無狀態 Streamable HTTP，提供 39 項門市工具，另有 8 項官網後台工具供已授權的總公司管理員使用。透過 `tools/list` 取得工具清單。僅接受 POS OAuth 存取憑證，官網會員登入及開發者金鑰無法授權門市操作。每次請求都會再核對配對、店別與現職，員工權限以門市為準。改菜單內容須為內容管理員或店長，員工管理及出勤修正須為店長，操作紀錄保留實際經手人。
 
 ### 連線與授權
 
@@ -177,6 +177,15 @@ PY
 2. 遠端公開用戶端可向授權伺服器 `POST /oauth/pos/register` 登記完整 HTTPS 回調網址。授權請求使用 `GET /oauth/pos/authorize`、`response_type=code`、`scope=pos`、`resource=https://pos.emoji.tw/mcp` 和 PKCE S256。可用 `venue` 預選 CAFE、BAR、STAY 或 REST。
 3. 在言文字登入後，確認應用程式及門市。每次綁定都須在授權頁輸入本人四位數員工識別碼。用戶端只收到授權碼及原始 state。
 4. 在 `POST /oauth/pos/token` 以授權碼、登記的回調網址、用戶端 ID 和 `code_verifier` 換取存取與更新憑證。存取憑證有效一小時，後續用 `grant_type=refresh_token` 和同一用戶端 ID 更新，須一併保存新核發的兩個憑證。撤銷個別應用程式授權請使用 `POST /oauth/pos/revoke`，送出 `client_id` 和 `token`。
+
+### 門市與官網後台
+
+- 既有門市授權可直接使用班表和排休（`pos_shifts`、`pos_shift_add`、`pos_days_off`、`pos_day_off_set`、`pos_staffing`）、本人打卡與補登（`pos_attendance_punch`、`pos_attendance_makeup`）。員工管理與出勤修正仍依現職驗證。
+- 庫存異動、編輯品項和進貨使用 `pos_inventory_moves`、`pos_inventory_item_save`、`pos_inventory_move`。訂位修改與狀態、訂位時段查詢與調整使用 `pos_reservation_save`、`pos_reservation_status`、`pos_reservation_hours`、`pos_reservation_hours_set`。
+- 收款方式、帳本、店長操作紀錄使用 `pos_payment_methods`、`pos_payment_method_add`、`pos_register_report`、`pos_operation_logs`。收款方式按餐飲或空間組別共用。查詢權限用 `pos_admin_access`。
+- 官網管理需用 Hermes 正式連線，登入具總公司後台權限的本人帳號，於 POS 綁定頁勾選「同時授權官網後台」。舊授權預設維持門市範圍。品牌帳號、未授權者與動態註冊的其他用戶端無法取得這八項工具。撤銷管理員身分即停止官網後台存取。
+- `pos_admin_events`、`pos_admin_event_save` 查詢及建立、修改活動，新增預設私人草稿。活動異動可能通知報名者。`pos_admin_announcements`、`pos_admin_announcement_save` 查詢及更新公告，新增後立即顯示。修改既有活動或公告必須帶 `id`。
+- `pos_admin_members`、`pos_admin_member_info` 以姓名、電話、Email 或編號尋找會員並核對使用權。`pos_admin_member_grant` 發放一次指定方案。`pos_admin_member_tag` 改折扣標籤另需超管或店長職務。異動前請核對對象及內容，逾時請先查詢再決定是否重送。
 
 ### POST /api/mcp
 門市主機以既有品牌金鑰連線 `https://pos.emoji.tw/api/mcp`，用於初始化與探索工具。品牌金鑰不代表操作員身分。員工使用上方 POS OAuth 入口執行操作。

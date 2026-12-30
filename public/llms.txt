@@ -56,7 +56,7 @@
 - 企業識別 CIS：[中文](https://www.emoji.tw/cis/) · [English](https://www.emoji.tw/en/cis/) · [日本語](https://www.emoji.tw/ja/cis/)
 - 開發者 API（活動、場地、訂位）[中文](https://www.emoji.tw/developers) · [English](https://www.emoji.tw/en/developers) · [OpenAPI](https://www.emoji.tw/developers/openapi.json)
 - 官網 MCP https://emoji.tw/mcp 提供 6 項公開查詢。使用本人開發者金鑰可存取共 19 項工具，包含公開查詢和會員功能。
-- 門市 POS MCP https://pos.emoji.tw/mcp 另以 OAuth 授權 20 項工具。綁定時在言文字授權頁確認門市並輸入本人四位數員工識別碼。每次操作依該店現職驗證。請勿在聊天或工具參數傳送識別碼，也不要把個人憑證放入共用設定。
+- 門市 POS MCP https://pos.emoji.tw/mcp 提供 39 項 POS OAuth 工具。總公司管理員在 Hermes 綁定時另勾選「同時授權官網後台」後共 47 項，可依權限管理活動、公告和會員。綁定時在言文字授權頁確認門市並輸入本人四位數員工識別碼。每次操作依該店現職驗證。請勿在聊天或工具參數傳送識別碼，也不要把個人憑證放入共用設定。
 
 ## 聯絡
 
