@@ -1676,9 +1676,14 @@ const MATTRESS_TWD = 300;
 const MATTRESS_LEGACY_TWD = 500;
 function mattressPaidTwd(meta) { const v = Number(meta && meta.mattress_twd); return Number.isInteger(v) && v > 0 ? v : MATTRESS_LEGACY_TWD; }
 
+/* 已結帳的指定席依結帳當下記在 metadata 的 peak 旗標計價（KK 12/31 尖峰規則改版前的訂單不受新規則影響）；舊單沒旗標才依入場時間重算 */
+function paidAssignedPrice(plan, meta, entryAt) {
+  if (ASSIGNED_PEAK_TWD[plan] && (meta?.peak === '1' || meta?.peak === '0')) return meta.peak === '1' ? ASSIGNED_PEAK_TWD[plan] : PLAN_PRICE_TWD[plan];
+  return assignedPrice(plan, entryAt);
+}
 async function stayPlanLines(plan, price, extra = {}) {
   let itemKey = plan;
-  const base = ASSIGNED_PLANS.includes(plan) ? assignedPrice(plan, extra.entryAt || new Date()) : (PLAN_PRICE_TWD[plan] || price);
+  const base = ASSIGNED_PLANS.includes(plan) ? (extra.base || assignedPrice(plan, extra.entryAt || new Date())) : (PLAN_PRICE_TWD[plan] || price);
   if (plan === 'assigned_6h' && base >= ASSIGNED_PEAK_TWD.assigned_6h) itemKey = 'assigned_6h_peak';
   if (plan === 'assigned_12h' && base >= ASSIGNED_PEAK_TWD.assigned_12h) itemKey = 'assigned_12h_peak';
   const itemId = posSpace.STAY_PLAN_ITEMS[itemKey];
@@ -1703,7 +1708,8 @@ async function fulfillPlanCheckout(session) {
   if (session.mode === 'subscription') return session.invoice ? fulfillResidentInvoice(typeof session.invoice === 'string' ? session.invoice : session.invoice.id) : { ignored: true };
   if (!FLOOR_PLANS.includes(meta.plan) || !meta.user_id) return { ignored: true };
   const entryAt = ASSIGNED_PLANS.includes(meta.plan) ? parseEntryAt(meta.entry_at, new Date()) : null;
-  const expectAmt = (ASSIGNED_PLANS.includes(meta.plan) ? assignedPrice(meta.plan, entryAt) : PLAN_PRICE_TWD[meta.plan]) * 100 + (meta.mattress === '1' ? mattressPaidTwd(meta) * 100 : 0);
+  const planBase = ASSIGNED_PLANS.includes(meta.plan) ? paidAssignedPrice(meta.plan, meta, entryAt) : PLAN_PRICE_TWD[meta.plan];
+  const expectAmt = planBase * 100 + (meta.mattress === '1' ? mattressPaidTwd(meta) * 100 : 0);
   if (session.currency !== 'twd' || session.amount_total !== expectAmt) throw new Error('會籍付款金額與方案不符');
   const client = await pool.connect();
   try {
@@ -1733,7 +1739,7 @@ async function fulfillPlanCheckout(session) {
       [id, meta.user_id, meta.plan, session.id, activatedAt, startsAt, endsAt])).rows[0];
     const user = (await client.query('SELECT id,name,phone,phone_e164 FROM users WHERE id=$1', [meta.user_id])).rows[0];
     const amount = expectAmt / 100;
-    const built = await stayPlanLines(meta.plan, amount, { mattress: meta.mattress === '1', entryAt });
+    const built = await stayPlanLines(meta.plan, amount, { mattress: meta.mattress === '1', entryAt, base: ASSIGNED_PLANS.includes(meta.plan) ? planBase : undefined });
     const pos = user ? await ensureOnlineSpaceOrder(client, { venue: 'STAY', user, stripeSession: session.id, intent: typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id, amount, lines: built.lines, prepaid: built.prepaid, earnYan: !!inserted }) : { mismatch: true };
     if (!inserted) { await client.query('COMMIT'); return { already: true, table: pos.table }; }
     await client.query('COMMIT');
@@ -7036,7 +7042,7 @@ app.post('/api/me/plans/checkout', auth, requireDb, wrap(async (req, res) => {
         ? '創始進駐方案：一次付清 NT$30,000，付款後立即生效，效期 12 個月。'
         : plan === 'assigned_month'
           ? '指定席月票：一次付清 NT$20,000，付款後立即生效，效期 1 個月。含公共區與個人席；整月保留 10 席中的 1 席。可轉讓，不可退費。'
-          : plan.startsWith('assigned_') ? '指定席預約，含所選時段的公共區與個人席。金額依首次入場時間（尖峰＝週五 18:00 至週六結束）。共 10 席。全額付款，可轉讓，不可退費。'
+          : plan.startsWith('assigned_') ? '指定席預約，含所選時段的公共區與個人席。金額依首次入場時間（尖峰＝週五 18:00 至週日 06:00）。共 10 席。全額付款，可轉讓，不可退費。'
           : plan.startsWith('day_') ? '等等空間自由席單次票，首次進場啟用' : '會員可使用等等空間公共區、電話亭與自助吧（會議室另外租借）';
   let unitAmount = PLAN_PRICE_TWD[plan] * 100;
   const metaOne = { kind: 'plan', plan, user_id: req.auth.sub, src: paymentSrc(req) };

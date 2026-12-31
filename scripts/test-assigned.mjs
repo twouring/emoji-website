@@ -4,13 +4,30 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const A = require('../lib/assigned');
 
-test('尖峰：週五 18:00 起至週六結束；週日與週五下午不加', () => {
+test('尖峰：週五 18:00（含）至週日 06:00（不含），台北時間（KK 12/31）', () => {
   assert.equal(A.isPeakEntry('2026-12-18T10:00:00+08:00'), false); // 五 10:00
   assert.equal(A.isPeakEntry('2026-12-18T17:59:00+08:00'), false);
   assert.equal(A.isPeakEntry('2026-12-18T18:00:00+08:00'), true);
   assert.equal(A.isPeakEntry('2026-12-19T00:00:00+08:00'), true); // 六
   assert.equal(A.isPeakEntry('2026-12-19T23:59:00+08:00'), true);
-  assert.equal(A.isPeakEntry('2026-12-20T00:00:00+08:00'), false); // 日
+  assert.equal(A.isPeakEntry('2026-12-20T00:00:00+08:00'), true); // 日 00:00 仍尖峰
+  assert.equal(A.isPeakEntry('2026-12-20T05:59:00+08:00'), true);
+  assert.equal(A.isPeakEntry('2026-12-20T06:00:00+08:00'), false); // 日 06:00 起一般
+  assert.equal(A.isPeakEntry('2026-12-17T20:00:00+08:00'), false); // 四 20:00
+  assert.equal(A.isPeakEntry('2027-01-01T02:00:00+08:00'), false); // 元旦週五凌晨
+});
+
+test('前端與 POS 尖峰判斷與後端同一條規則', async () => {
+  const fs = await import('node:fs');
+  const shop = fs.readFileSync('public/brand-sites/stay-square-shop.js', 'utf8');
+  const pos = fs.readFileSync('public/pos-space.js', 'utf8');
+  assert.match(shop, /\(w === 5 && h >= 18\) \|\| w === 6 \|\| \(w === 0 && h < 6\)/);
+  assert.match(pos, /d\.getDay\(\) === 0 && d\.getHours\(\) < 6/);
+  for (const f of ['', 'en/', 'ja/']) for (const page of ['stay-square-cis.html', 'stay-square-book.html']) {
+    const h = fs.readFileSync(`public/brand-sites/${f}${page}`, 'utf8');
+    assert.doesNotMatch(h, /週六 24:00|Saturday midnight|土曜 24:00/, f + page);
+    assert.match(h, /週日 06:00|Sunday 06:00|日曜 06:00/, f + page);
+  }
 });
 
 test('指定席單次依入場收一般／尖峰；月票固定', () => {
@@ -41,4 +58,12 @@ test('指定席單次可在 08:00 至半夜 03:00 前入場（KK 12/26）', () =
   for (const t of ['2027-01-01T03:00:00+08:00', '2027-01-01T07:59:00+08:00'])
     assert.throws(() => A.assertAssignedEntry('assigned_6h', new Date(t), now), /03:00/, t);
   assert.doesNotThrow(() => A.assertAssignedEntry('assigned_month', new Date('2027-01-01T05:00:00+08:00'), now));
+});
+
+test('改版前已結帳的訂單依結帳時的 peak 旗標核對金額，不受新規則影響', async () => {
+  const fs = await import('node:fs');
+  const srv = fs.readFileSync('server.js', 'utf8');
+  assert.match(srv, /function paidAssignedPrice\(plan, meta, entryAt\)/);
+  assert.match(srv, /paidAssignedPrice\(meta\.plan, meta, entryAt\)/);
+  assert.match(srv, /metaOne\.peak = isPeakEntry\(entryAt\)/);
 });

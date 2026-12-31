@@ -20,7 +20,7 @@ let SPACE_ALERTED = new Set();
 function posSpaceOn(){ return !!(SCOPE && POS_DATA && POS_DATA.space_settings && POS_DATA.space_settings.mode === 'space'); }
 function spaceCfg(){ return (POS_DATA && POS_DATA.space_settings) || { grace_min: 15, unit_min: 60, max_hours: 0, warn_min: 10, capacity: 0, seats: [], seat_cats: [] }; }
 function spacePlans(){
-  const peak = (d => d.getDay() === 6 || (d.getDay() === 5 && d.getHours() >= 18))(new Date());
+  const peak = (d => (d.getDay() === 5 && d.getHours() >= 18) || d.getDay() === 6 || (d.getDay() === 0 && d.getHours() < 6))(new Date(Date.now() + (new Date().getTimezoneOffset() + 480) * 60000));  // 台北時間週五 18:00–週日 06:00（KK 12/31）
   return (MENU_DOC?.items || []).filter(it => {
     if (!(it.published && it.venue === SCOPE && it.space_role === 'plan')) return false;
     if (it.id === 'm_stay_space_assigned_6_hours' || it.id === 'm_stay_space_assigned_12_hours') return !peak;
