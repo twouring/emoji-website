@@ -7042,7 +7042,7 @@ app.post('/api/me/plans/checkout', auth, requireDb, wrap(async (req, res) => {
         ? '創始進駐方案：一次付清 NT$30,000，付款後立即生效，效期 12 個月。'
         : plan === 'assigned_month'
           ? '指定席月票：一次付清 NT$20,000，付款後立即生效，效期 1 個月。含公共區與個人席；整月保留 10 席中的 1 席。可轉讓，不可退費。'
-          : plan.startsWith('assigned_') ? '指定席預約，含所選時段的公共區與個人席。金額依首次入場時間（尖峰＝週五 18:00 至週日 06:00）。共 10 席。全額付款，可轉讓，不可退費。'
+          : plan.startsWith('assigned_') ? '指定席預約，含所選時段的公共區與個人席。金額依首次入場時間（尖峰＝週五 18:00 至週日 06:00，及特定假日前夕如 12/31）。共 10 席。全額付款，可轉讓，不可退費。'
           : plan.startsWith('day_') ? '等等空間自由席單次票，首次進場啟用' : '會員可使用等等空間公共區、電話亭與自助吧（會議室另外租借）';
   let unitAmount = PLAN_PRICE_TWD[plan] * 100;
   const metaOne = { kind: 'plan', plan, user_id: req.auth.sub, src: paymentSrc(req) };

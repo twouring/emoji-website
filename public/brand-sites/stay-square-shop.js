@@ -134,8 +134,11 @@
   function localInputValue(d) {
     return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
   }
+  var PEAK_EXTRA = [['2026-12-31T18:00:00+08:00', '2027-01-01T06:00:00+08:00']];  // 特定假日前夕（與 lib/assigned.js 同值）
   function isPeakLocal(d) {   // 台北時間週五 18:00（含）至週日 06:00（不含）首次入場（KK 12/31）；與 lib/assigned.js isPeakEntry 一致
-    var t = new Date(d.getTime() + 8 * 3600e3), w = t.getUTCDay(), h = t.getUTCHours();
+    var ms = d.getTime();
+    if (PEAK_EXTRA.some(function (x) { return ms >= Date.parse(x[0]) && ms < Date.parse(x[1]); })) return true;
+    var t = new Date(ms + 8 * 3600e3), w = t.getUTCDay(), h = t.getUTCHours();
     return (w === 5 && h >= 18) || w === 6 || (w === 0 && h < 6);
   }
   function assignedAmt(plan, d) {
@@ -188,7 +191,7 @@
     if (!dlg) {
       dlg = document.createElement('dialog');
       dlg.id = 'sq-entry';
-      dlg.innerHTML = '<form method="dialog" style="padding:1.25rem;max-width:22rem"><p data-sq-entry-h style="margin:0 0 .75rem;font-weight:700"></p><p data-sq-entry-peak style="margin:0 0 .75rem">' + (L === 'en' ? 'Peak: Fri 18:00 to Sun 06:00. Ten seats only.' : L === 'ja' ? 'ピークは金曜18:00〜日曜06:00。全10席のみ。' : '尖峰＝週五 18:00 至週日 06:00。目前僅開放 10 席。') + '</p><input required type="datetime-local" name="at" style="width:100%;font-size:1rem;margin:0 0 1rem;padding:.5rem"><label data-sq-mattress style="display:flex;gap:.5rem;align-items:center;margin:0 0 1rem"><input type="checkbox" name="mattress"><span>' + (L === 'en' ? 'Mattress add-on NT$300 (not lodging)' : L === 'ja' ? 'マット追加 NT$300（宿泊ではありません）' : '加購床墊 NT$300（非住宿）') + '</span></label><p data-sq-entry-left style="margin:0 0 .5rem" aria-live="polite"></p><label style="display:flex;gap:.5rem;align-items:flex-start;margin:0 0 1rem"><input type="checkbox" name="agree" required><span>' + (L === 'en' ? 'Full payment at booking. Transferable to another member; non-refundable.' : L === 'ja' ? '予約時に全額お支払い。他の会員へ譲渡できますが、返金はできません。' : '預約需全額付款；可轉讓給其他會員，不可退費。') + '</span></label><p data-sq-entry-price style="margin:0 0 1rem"></p><div style="display:flex;gap:.5rem;justify-content:flex-end"><button value="cancel" type="submit" formnovalidate>' + (L === 'en' ? 'Cancel' : L === 'ja' ? 'キャンセル' : '取消') + '</button><button value="ok" type="submit">' + (L === 'en' ? 'Pay' : L === 'ja' ? '支払う' : '付款') + '</button></div></form>';
+      dlg.innerHTML = '<form method="dialog" style="padding:1.25rem;max-width:22rem"><p data-sq-entry-h style="margin:0 0 .75rem;font-weight:700"></p><p data-sq-entry-peak style="margin:0 0 .75rem">' + (L === 'en' ? 'Peak: Fri 18:00 to Sun 06:00, plus the eve of certain holidays (e.g. Dec 31). Ten seats only.' : L === 'ja' ? 'ピークは金曜18:00〜日曜06:00と一部祝日の前夜（12/31など）。全10席のみ。' : '尖峰＝週五 18:00 至週日 06:00，及特定假日前夕（如 12/31）。目前僅開放 10 席。') + '</p><input required type="datetime-local" name="at" style="width:100%;font-size:1rem;margin:0 0 1rem;padding:.5rem"><label data-sq-mattress style="display:flex;gap:.5rem;align-items:center;margin:0 0 1rem"><input type="checkbox" name="mattress"><span>' + (L === 'en' ? 'Mattress add-on NT$300 (not lodging)' : L === 'ja' ? 'マット追加 NT$300（宿泊ではありません）' : '加購床墊 NT$300（非住宿）') + '</span></label><p data-sq-entry-left style="margin:0 0 .5rem" aria-live="polite"></p><label style="display:flex;gap:.5rem;align-items:flex-start;margin:0 0 1rem"><input type="checkbox" name="agree" required><span>' + (L === 'en' ? 'Full payment at booking. Transferable to another member; non-refundable.' : L === 'ja' ? '予約時に全額お支払い。他の会員へ譲渡できますが、返金はできません。' : '預約需全額付款；可轉讓給其他會員，不可退費。') + '</span></label><p data-sq-entry-price style="margin:0 0 1rem"></p><div style="display:flex;gap:.5rem;justify-content:flex-end"><button value="cancel" type="submit" formnovalidate>' + (L === 'en' ? 'Cancel' : L === 'ja' ? 'キャンセル' : '取消') + '</button><button value="ok" type="submit">' + (L === 'en' ? 'Pay' : L === 'ja' ? '支払う' : '付款') + '</button></div></form>';
       document.body.appendChild(dlg);
     }
     var form = dlg.querySelector('form'), inp = form.at, price = dlg.querySelector('[data-sq-entry-price]'), leftEl = dlg.querySelector('[data-sq-entry-left]'), okBtn = form.querySelector('button[value=ok]'), seq = 0;

@@ -14,7 +14,7 @@ test('尖峰：週五 18:00（含）至週日 06:00（不含），台北時間�
   assert.equal(A.isPeakEntry('2026-12-20T05:59:00+08:00'), true);
   assert.equal(A.isPeakEntry('2026-12-20T06:00:00+08:00'), false); // 日 06:00 起一般
   assert.equal(A.isPeakEntry('2026-12-17T20:00:00+08:00'), false); // 四 20:00
-  assert.equal(A.isPeakEntry('2027-01-01T02:00:00+08:00'), false); // 元旦週五凌晨
+  assert.equal(A.isPeakEntry('2027-01-01T02:00:00+08:00'), true); // 12/31 假日前夕例外（KK 12/31 17:05）
 });
 
 test('前端與 POS 尖峰判斷與後端同一條規則', async () => {
@@ -25,7 +25,7 @@ test('前端與 POS 尖峰判斷與後端同一條規則', async () => {
   assert.match(pos, /d\.getDay\(\) === 0 && d\.getHours\(\) < 6/);
   for (const f of ['', 'en/', 'ja/']) for (const page of ['stay-square-cis.html', 'stay-square-book.html']) {
     const h = fs.readFileSync(`public/brand-sites/${f}${page}`, 'utf8');
-    assert.doesNotMatch(h, /週六 24:00|Saturday midnight|土曜 24:00/, f + page);
+    assert.doesNotMatch(h, /週六 24:00|Saturday midnight|土曜 24:00|國定假日不加價|public holidays it is off-peak|祝日は加算なし/, f + page);
     assert.match(h, /週日 06:00|Sunday 06:00|日曜 06:00/, f + page);
   }
 });
@@ -66,4 +66,23 @@ test('改版前已結帳的訂單依結帳時的 peak 旗標核對金額，不�
   assert.match(srv, /function paidAssignedPrice\(plan, meta, entryAt\)/);
   assert.match(srv, /paidAssignedPrice\(meta\.plan, meta, entryAt\)/);
   assert.match(srv, /metaOne\.peak = isPeakEntry\(entryAt\)/);
+});
+
+test('假日前夕例外：12/31 18:00（含）至 1/1 06:00（不含）算尖峰，三處清單一致', async () => {
+  const fs = await import('node:fs');
+  assert.equal(A.isPeakEntry('2026-12-31T17:59:00+08:00'), false);
+  assert.equal(A.isPeakEntry('2026-12-31T18:00:00+08:00'), true);
+  assert.equal(A.isPeakEntry('2026-12-31T20:00:00+08:00'), true);
+  assert.equal(A.isPeakEntry('2027-01-01T05:59:00+08:00'), true);
+  assert.equal(A.isPeakEntry('2027-01-01T06:00:00+08:00'), false);
+  assert.equal(A.isPeakEntry('2027-01-01T08:00:00+08:00'), false);
+  assert.equal(A.isPeakEntry('2027-01-01T18:00:00+08:00'), true); // 週五晚上
+  assert.equal(A.isPeakEntry('2027-01-07T20:00:00+08:00'), false); // 週四
+  assert.equal(A.assignedPrice('assigned_6h', '2026-12-31T20:00:00+08:00'), 700);
+  const want = JSON.stringify(A.PEAK_EXTRA);
+  for (const f of ['public/brand-sites/stay-square-shop.js', 'public/pos-space.js']) {
+    const m = fs.readFileSync(f, 'utf8').match(/PEAK_EXTRA = (\[\[[^;]*\]\]);/);
+    assert.ok(m, f);
+    assert.equal(JSON.stringify(JSON.parse(m[1].replace(/'/g, '"'))), want, f + ' 例外清單與後端一致');
+  }
 });
