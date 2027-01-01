@@ -31,7 +31,18 @@ function spacePlans(upgradeId){
     return true;
   }).sort((a, b) => Number(b.id === upgradeId) - Number(a.id === upgradeId) || (a.sort || 0) - (b.sort || 0));
 }
-function spaceOvertimeItem(cat){ const l = (MENU_DOC?.items || []).filter(it => it.published && it.venue === SCOPE && it.space_role === 'overtime'); return l.find(it => it.cat === cat) || l[0] || null; }
+function spaceOvertimeItem(cat, info = {}){
+  const list = (MENU_DOC?.items || []).filter(it => it.published && it.venue === SCOPE && it.space_role === 'overtime');
+  if (SCOPE !== 'STAY') return list.find(it => it.cat === cat) || list[0] || null;
+  // 票價跟首次入場走。舊版沒有 hourly_id，補印時只看第一張票，忽略後續延長方案。
+  let id = info.hourly_id;
+  if (!id) {
+    const first = String(info.plan || '').split('、')[0];
+    if (/指定席|assigned/i.test(first)) id = /尖峰|peak/i.test(first) ? 'm_stay_space_overtime_peak' : 'm_stay_space_overtime_fixed';
+    else if (/自由席|等等空間|open seat|Stay Square/i.test(first)) id = 'm_stay_space_overtime_1_hour';
+  }
+  return list.find(it => it.id === id) || null;
+}
 /* 入場要不要選席號（與 lib/pos-space.js seatRequired 同規則）：設定勾選的分類，或等等空間指定席（固定位，KK 12/28） */
 const spaceAssignedId = id => String(id || '').startsWith('m_stay_space_assigned_') && id !== 'm_stay_space_assigned_mattress';
 function spaceNeedSeat(it){ const c = spaceCfg(); return !!it && c.seats.length > 0 && (c.seat_cats.includes(it.cat) || (SCOPE === 'STAY' && spaceAssignedId(it.id || it.item_id))); }
@@ -58,12 +69,13 @@ function spaceLive(sp, now = Date.now()){
   if (!sp.in_at && sp.prepaid) return { state: 'ready', text: `${sp.member || '會員'}・掃碼入場後計時` };
   if (!sp.in_at) return { state: 'unpaid', text: '收款後開始計時' };
   if (!sp.due_at) return { state: 'open', text: `已使用 ${spaceDur((now - Date.parse(sp.in_at)) / 60000)}` };
-  const left = (Date.parse(sp.due_at) - now) / 60000;
+  const diff = (Date.parse(sp.due_at) - now) / 60000;
+  const left = SCOPE === 'STAY' ? Math.ceil(diff) : diff;
   if (left > c.warn_min) return { state: 'ok', text: `剩 ${spaceDur(left)}` };
   if (left > 0) return { state: 'soon', text: `剩 ${spaceDur(left)}` };
   if (-left <= c.grace_min) return { state: 'grace', text: `已超 ${spaceDur(-left)}・寬限內不收` };
   const units = Math.ceil((-left - c.grace_min) / c.unit_min);
-  return { state: -left > c.grace_min + 120 ? 'stale' : 'over', text: `已超 ${spaceDur(-left)}・計 ${units} 單位` };
+  return { units, state: -left > c.grace_min + 120 ? 'stale' : 'over', text: `已超 ${spaceDur(-left)}・計 ${units} 單位` };
 }
 /* 狀態文字以「・」分段，每段不斷行（避免「已超 1 時 30／分」這種斷法） */
 const spaceTextHtml = t => { const a = String(t).split('・'); return a.map((x, i) => `<span class="sp-nw">${esc(x)}${i < a.length - 1 ? '<span aria-hidden="true">・</span>' : ''}</span>`).join(''); };   // 分隔點黏在前一段尾巴，換行時不會在行首／行尾懸著
@@ -94,11 +106,26 @@ function spaceBoardHtml(d){
     <p class="hint sp-rule">超時 ${Number(c.grace_min)} 分鐘內不收費，之後每 ${Number(c.unit_min)} 分鐘計 1 單位${c.max_hours ? `；連續使用上限 ${Number(c.max_hours)} 小時` : ''}。規則在「設定 → 營業情境」。</p></div>`;
 }
 /* 入場對話框：選方案（＋人數／席號）→ 回傳 {item_id,headcount,seat} 或 null */
-function pickSpacePlan({ seat = '', title = '入場', timedOnly = false, headcount: hc0 = 1, fixedHeadcount = false, upgradeId } = {}){
+function pickSpacePlan({ seat = '', title = '入場', timedOnly = false, headcount: hc0 = 1, fixedHeadcount = false, upgradeId, space } = {}){
   return new Promise(resolve => {
     const c = spaceCfg(), used = new Set((POS_DATA?.sessions || []).map(s => s.table));
     const free = c.seats.filter(t => !used.has(t) || t === seat);
     let plans = spacePlans(timedOnly ? upgradeId : null).filter(p => !timedOnly || p.space_minutes > 0);
+    const stay = timedOnly && SCOPE === 'STAY' && space?.hourly_id;
+    const pending = stay && (space.hourly_pending || space.plans?.some(p => !p.paid));
+    const hour = stay && !pending && spaceOvertimeItem(null, space);
+    const upgrade = hour && plans.find(p => p.id === upgradeId);
+    const count = space?.hourly_count || 0;
+    const recommend = upgrade && count + Math.max(1, spaceLive(space).units || 0) >= 4;
+    if (hour) {
+      const single = { ...hour, space_minutes: 60 };
+      if (upgrade) {
+        const price = Math.max(0, upgrade.price - (space.hourly_credit || 0));
+        const full = { ...upgrade, price, space_minutes: 720 - space.plan_minutes };
+        plans = plans.filter(p => p !== upgrade);
+        plans.unshift(...(recommend ? [full, single] : [single, full]));
+      } else plans.unshift(single);
+    }
     if (seat) plans = plans.filter(p => spaceNeedSeat(p));   // 點空的固定位：只列要坐固定位的方案
     let pick = plans[0]?.id || '', hc = hc0, st = seat;
     const ov = document.createElement('div'); ov.className = 'op-overlay'; document.body.appendChild(ov);
@@ -108,6 +135,8 @@ function pickSpacePlan({ seat = '', title = '入場', timedOnly = false, headcou
       if (needSeat) hc = 1;
       const groups = [...new Set(plans.map(p => p.cat))];
       ov.innerHTML = `<div class="op-card sp-dialog" role="dialog" aria-label="${esc(title)}"><h2>${esc(title)}</h2>
+        ${pending ? '<p class="hint">先結清原票與加時費，即可再選超時 1 小時。</p>' : ''}
+        ${upgrade ? `<p class="hint">${recommend ? '<b>建議升至 12 小時</b>，比逐時計費省。' : '從第 4 個計費小時起，建議升至 12 小時。'}${count ? `已加 ${count} 小時，每人可折抵 NT$${num(Math.min(space.hourly_credit, upgrade.price))}。` : ''}</p>` : ''}
         ${plans.length ? groups.map(g => `<h3 class="sp-sub">${esc(MenuLib.CAT_LABEL[g]?.zh || g)}</h3><div class="sp-plans">${plans.filter(p => p.cat === g).map(p => `<button type="button" class="sp-plan-opt" data-plan="${esc(p.id)}" aria-pressed="${p.id === pick}"><b>${esc(spaceShortName(p.zh))}</b><span>${p.price ? 'NT$' + num(p.price) : '0 元'}${p.space_minutes ? '' : '・不限時'}</span></button>`).join('')}</div>`).join('') : '<p class="a-empty">這個品牌還沒有計時方案，請到後台菜單新增（space_role: plan）。</p>'}
         ${needSeat ? `<h3 class="sp-sub">席位</h3><div class="sp-plans">${free.map(t => `<button type="button" class="sp-plan-opt sp-seat-opt" data-seat="${esc(t)}" aria-pressed="${t === st}"><b>${esc(t)}</b></button>`).join('') || '<p class="a-empty">席位已滿</p>'}</div>` : ''}
         ${!needSeat && !fixedHeadcount ? `<h3 class="sp-sub">人數</h3><div class="sp-hc-row"><button type="button" class="btn btn--ghost" data-hc="-1" aria-label="減少人數">−</button><b aria-live="polite">${hc} 位</b><button type="button" class="btn btn--ghost" data-hc="1" aria-label="增加人數">＋</button></div>` : ''}
@@ -160,20 +189,44 @@ function spacePanelHtml(cur){
     ${sp.prepaid && !sp.in_at ? `<button type="button" class="sp-bar-link" id="sp-refund">退單（退款給客人）</button>` : ''}
   </section>${cur.lines?.length ? '<h3 class="sp-lines-h">待收款項</h3>' : ''}`;
 }
+// 離場、補登和掃碼共用同一份伺服器報價。取消比較視窗時尚未離場。
+async function submitSpaceLeave(id, body = {}, headers){
+  const url = '/admin/orders/sessions/' + id + '/space/leave';
+  const payload = SCOPE === 'STAY' ? { ...body, check_upgrade: true } : body;
+  for (;;) {
+    const out = await api(url, { method: 'POST', body: { ...payload }, headers });
+    const q = out.suggest_upgrade;
+    if (!q) return out;
+    const decision = await pickFrom({
+      title: `建議升至 12 小時，可省 NT$${num(q.hourly_due - q.upgrade_due)}`, cols: 2,
+      options: [
+        { value: 'upgrade', label: `升級補 NT$${num(q.upgrade_due)}`, sub: '原入場起算，已扣已付超時費' },
+        { value: 'hourly', label: `逐時收 NT$${num(q.hourly_due)}`, sub: `${q.units} 小時 × ${q.headcount} 人` },
+      ],
+    });
+    if (!decision) return null;
+    Object.assign(payload, { decision, quote_id: q.quote_id });
+  }
+}
+function spaceLeaveDue(out){
+  const reason = out.upgraded ? '已升至 12 小時' : out.overtime_units ? `超時 ${out.overtime_units} 小時 × ${out.headcount} 人` : '尚有未結品項';
+  return reason + (out.due ? `，請補收 NT$${num(out.due)}` : '，請完成 0 元結帳');
+}
 function bindSpacePanel(host, cur, reload){
   if (!cur || !cur.space) return;
   const on = (id, fn) => { const b = host.querySelector('#' + id); if (b) b.onclick = async () => { if (b.disabled) return; b.disabled = true; try { await fn(); } finally { b.disabled = false; } }; };
   on('sp-extend', async () => {
-    const p = await pickSpacePlan({ title: `${cur.table} 延長`, timedOnly: true, headcount: cur.space.headcount || 1, fixedHeadcount: true, upgradeId: cur.space.upgrade_id }); if (!p) return;
-    try { await api('/admin/orders/sessions/' + cur.id + '/space/extend', { method: 'POST', body: { item_id: p.item_id } }); toast('已加上延長方案，請收款'); await reload(); } catch (e) { toast(e.message); }
+    const p = await pickSpacePlan({ title: `${cur.table} 延長`, timedOnly: true, headcount: cur.space.headcount || 1, fixedHeadcount: true, upgradeId: cur.space.upgrade_id, space: cur.space }); if (!p) return;
+    try { await api('/admin/orders/sessions/' + cur.id + '/space/extend', { method: 'POST', body: { item_id: p.item_id, hourly_count: cur.space.hourly_count } }); toast('已加上延長方案，請結帳'); await reload(); } catch (e) { toast(e.message); }
   });
   const leave = async outAt => {
     let headers;
     if (outAt && DATA?.super !== true) { const pin = await askManagerPin('補登離場時間需要店長確認'); if (!pin) return; headers = { 'X-Manager-Pin': pin }; }
     try {
-      const out = await api('/admin/orders/sessions/' + cur.id + '/space/leave', { method: 'POST', body: outAt ? { out_at: outAt } : {}, headers });
+      const out = await submitSpaceLeave(cur.id, outAt ? { out_at: outAt } : {}, headers);
+      if (!out) return;
       if (out.closed) { toast(`${out.table} 已離場，使用 ${spaceDur(out.used_minutes)}，沒有超時`); await printSpaceExit({ ...out, lines: cur.lines }); }
-      else toast(`超時 ${out.overtime_units} 小時 × ${out.headcount} 人，請補收 NT$${num(out.due)}`);
+      else toast(spaceLeaveDue(out));
       await reload();
     } catch (e) { toast(e.message); }
   };
@@ -206,7 +259,10 @@ function bindSpacePanel(host, cur, reload){
       await reload();
     } catch (e) { toast(e.message); }
   });
-  on('sp-reprint', () => printSpaceEntry({ paid_at: cur.space.paid_at, online: cur.space.online, in_at: cur.space.in_at, due_at: cur.space.due_at, seat: cur.table, headcount: cur.space.headcount, plan: (cur.space.plans || []).map(p => p.zh).join('、') }, { reprint: true }));
+  on('sp-reprint', () => printSpaceEntry({ paid_at: cur.space.paid_at, online: cur.space.online,
+    in_at: cur.space.in_at, due_at: cur.space.due_at, seat: cur.table, headcount: cur.space.headcount,
+    hourly_id: cur.space.hourly_id, upgrade_id: cur.space.upgrade_id, plan_minutes: cur.space.plan_minutes,
+    plan: (cur.space.plans || []).map(p => p.zh).join('、') }, { reprint: true }));
 }
 /* 空間情境換位（KK 12/28「換桌要對應桌況」）：選項＝桌況上的固定位，使用中的停用；公共位不編號、不用換；不併單、不轉外帶。
    伺服器 /sessions/:id/move 以 posSpace.moveCheck 再擋一次。 */
@@ -254,9 +310,10 @@ async function spaceScan(reload, scanned){
       const live = cur && cur.space ? spaceLive(cur.space).text : (out.plan || '在場內');
       if (!await posConfirm(`${out.member}（${out.table}）離場？\n${live}\n有超時會自動加上超時費用，再照一般流程收款。`, { title: '確認離場', ok: '離場' })) return;
       try {
-        const r = await api('/admin/orders/sessions/' + out.id + '/space/leave', { method: 'POST', body: {} });
+        const r = await submitSpaceLeave(out.id);
+        if (!r) return;
         if (r.closed) { toast(`${r.table} 已離場，使用 ${spaceDur(r.used_minutes)}，沒有超時`); await printSpaceExit({ ...r, lines: (cur && cur.lines) || [] }); }
-        else toast(`超時 ${r.overtime_units} 小時 × ${r.headcount} 人，請補收 NT$${num(r.due)}`);
+        else toast(spaceLeaveDue(r));
         await reload();
       } catch (e) { toast(e.message); }
     }
@@ -306,19 +363,21 @@ async function spaceMembers(){
   paint();
 }
 /* 入場單／離場單（58mm 熱感紙；沒接印表機就跳提示） */
-function spaceRuleText(cat){
-  const c = spaceCfg(), ot = spaceOvertimeItem(cat);
+function spaceRuleText(c, ot){
   return `超時 ${c.grace_min} 分鐘內不收費，之後每${c.unit_min === 60 ? '小時' : ' ' + c.unit_min + ' 分鐘'}${ot ? ` NT$${num(ot.price)}／人` : ' 另計'}`;
 }
 /* 入場單下半部（KK 11/17）：Wi-Fi、使用規則（超時費用、中途離場交帳單夾、離場結算）、moji 插圖＋祝福語；中英各一行，字級 ≥18 點 */
 function spaceSlipExtras(c, cat, info){
-  const ot = spaceOvertimeItem(cat), unit = c.unit_min === 60 ? 'hour' : c.unit_min + ' min';
+  const ot = spaceOvertimeItem(cat, info), unit = c.unit_min === 60 ? 'hour' : c.unit_min + ' min';
+  const minutes = info.plan_minutes ?? (Date.parse(info.due_at) - Date.parse(info.in_at)) / 60000;
+  const canUpgrade = SCOPE === 'STAY' && info.due_at && (info.upgrade_id === undefined ? minutes === 360 : !!info.upgrade_id);
   const rule = (zh, en) => [{ kind: 'wrap', text: '・' + zh, size: 20 }, { kind: 'wrap', text: en, size: 18 }];
   const wifi = c.wifi_ssid ? [{ kind: 'box', texts: [`Wi-Fi　${c.wifi_ssid}`, ...(c.wifi_pass ? [`Password　${c.wifi_pass}`] : [])], size: 24, bold: true }] : [];
   const bless = typeof PosEncouragement !== 'undefined' ? PosEncouragement.pick() : null;
   return [...wifi, ...(wifi.length ? ['dash'] : []),
     { kind: 'left', text: '使用規則 House rules', size: 22, bold: true },
-    ...(info.due_at ? rule(spaceRuleText(cat) + '。', `Overtime: free within ${c.grace_min} min, then ${ot ? 'NT$' + num(ot.price) + ' per person per ' + unit : 'charged per ' + unit}.`) : []),
+    ...(info.due_at ? rule(spaceRuleText(c, ot) + '。', `Overtime: free within ${c.grace_min} min, then ${ot ? 'NT$' + num(ot.price) + ' per person per ' + unit : 'charged per ' + unit}.`) : []),
+    ...(canUpgrade ? rule('若預計加時超過 3 個計費小時，可向櫃台詢問升級至 12 小時。', 'If overtime will exceed 3 billable hours, ask the front desk about upgrading to a 12-hour pass.') : []),
     ...(c.max_hours ? rule(`連續使用上限 ${c.max_hours} 小時，到時請離場後再重新入場。`, `Max ${c.max_hours} hours in a row; please check out and re-enter after that.`) : []),
     ...rule('中途離場請將帳單夾交櫃台保管，暫離期間照常計時。', 'Stepping out? Leave this bill clip at the counter. The clock keeps running.'),
     ...rule('離開時請將帳單夾交回櫃台辦理離場，超時費用離場時結算。', 'When leaving, return the clip at the counter; overtime is settled at checkout.'),
@@ -334,7 +393,7 @@ function spacePaidText(iso){
 }
 async function printSpaceEntry(info, { reprint = false } = {}){
   if (!canPrint()) { starHint(); return false; }
-  const c = spaceCfg(), cat = (spacePlans().find(p => info.plan && String(info.plan).includes(p.zh)) || {}).cat;
+  const c = spaceCfg(), cat = SCOPE === 'STAY' ? 'SPACE' : (spacePlans().find(p => info.plan && String(info.plan).includes(p.zh)) || {}).cat;
   const sp = [{ kind: 'center', text: BRAND_LABEL[SCOPE] || SCOPE, size: 30, bold: true }, { kind: 'center', text: reprint ? '入場單（補印）' : '入場單', size: 22 }, 'rule',
     { kind: 'center', text: info.seat || '入場', size: 56, bold: true },
     { kind: 'wrap', text: spaceShortName(info.plan || ''), size: 24, bold: true },

@@ -97,6 +97,25 @@ test('等等空間菜單遷移可回滾重試，兩服務並行只套用一次�
     assert.equal(calls.length, 1);
     assert.deepEqual(await content(), edited);
     assert.deepEqual(await orders(), paid);
+
+    // 已執行官網同步的門市，獨立補上超時品項，重啟不覆寫現場設定。
+    const hourlyMark = 'menu_stay_hourly_v1';
+    const open = 'm_stay_space_overtime_1_hour';
+    doc.items = doc.items.filter(i => !posSpace.isStayHour(i.id) || i.id === open);
+    doc.items.find(i => i.id === open).zh = '空間使用費｜等等空間超時 1 小時';
+    await query("UPDATE site_content SET value=$1 WHERE key='menu:STAY'", [doc]);
+    const hourly = () => Promise.all([website, pos].map(run => run(hourlyMark, posSpace.alignStayOvertime)));
+    await hourly();
+    const migrated = await content();
+    const updated = JSON.parse(migrated.find(row => row.key === 'menu:STAY').value);
+    assert.equal(updated.items.find(i => i.id === half).price, 200);
+    assert.deepEqual(updated.items.filter(i => posSpace.isStayHour(i.id)).map(i => [i.zh, i.price]), [
+      ['空間使用費｜自由席超時 1 小時', 50], ['空間使用費｜指定席一般超時 1 小時', 100], ['空間使用費｜指定席尖峰超時 1 小時', 150],
+    ]);
+    await hourly();
+    assert.deepEqual(warnings, []);
+    assert.deepEqual(await content(), migrated);
+    assert.deepEqual(await orders(), paid);
   } finally {
     await Promise.all(pools.map(pool => pool.end()));
     try { if (created) await admin.query(`DROP SCHEMA ${schema} CASCADE`); }

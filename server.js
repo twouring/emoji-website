@@ -828,6 +828,7 @@ async function migrate() {
   await seedSpaceContent();
   await seedMenuContent();
   await alignStayMenuOnce();
+  await alignStayMenuOnce('menu_stay_hourly_v1', posSpace.alignStayOvertime);
   await seedSocialPosts();
   // 桌邊 QR 點餐：一桌一場（共桌購物車）＋每次付款一張出餐單
   await q(`CREATE TABLE IF NOT EXISTS table_sessions (
@@ -1450,10 +1451,9 @@ async function menuReplace(next,opt={}){
   catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
 }
 /* 舊版 planBackfill 只新增品項。兩個服務共用同一把菜單鎖，更新和版本標記一起提交。 */
-async function alignStayMenuOnce() {
+async function alignStayMenuOnce(mark = 'menu_stay_site_v1', align = posSpace.alignStayMenu) {
   const client = await pool.connect();
   const Q = client.query.bind(client);
-  const mark = 'menu_stay_site_v1';
   try {
     await Q('BEGIN');
     await menuLock(Q);
@@ -1466,7 +1466,7 @@ async function alignStayMenuOnce() {
     const doc = JSON.parse(row.value);
     if (!Array.isArray(doc.items) || doc.items.some(it => menuBrands.keyOfItem(it) !== 'menu:STAY') ||
         new Set(doc.items.map(it => it.id)).size !== doc.items.length) throw Error('等等空間菜單格式或品項代碼有誤');
-    const changed = posSpace.alignStayMenu(doc.items);
+    const changed = align(doc.items);
     if (changed.length) {
       doc.updated_at = new Date().toISOString();
       await menuWrite(Q, row.value, JSON.stringify(doc));
@@ -7933,7 +7933,7 @@ app.post('/api/admin/orders/sessions/:id/items',auth,adminOnly,requireDb,wrap(as
   const it=menuAll.get(String(req.body?.item_id||''));if(it&&!tableOrders.itemInVenues(it,venues))return res.status(403).json({error:'只能加自己店別的品項。'});
   {const hx=hoursOffItem(await menuHoursMap(),req.body?.item_id);if(hx&&!it){if(!tableOrders.itemInVenues(hx,venues))return res.status(403).json({error:'只能加自己店別的品項。'});return res.status(409).json({error:hoursOffMsg(hx)});}}   // 每日供應時段（KK 11/22）
   // 菜單依品牌分開（KK 11/11）：沒有共用品項，品項一律記自己的品牌；商店品不在 POS 菜單（只給 App 線上購買）
-  if(posSpace.isStayUpgrade(it?.id))return res.status(400).json({error:'半日升全日請從原入場單選「延長」。'});
+  if(posSpace.isStayUpgrade(it?.id)||posSpace.isStayHour(it?.id))return res.status(400).json({error:'超時與半日升全日請從原入場單選「延長」。'});
   return mutateItems(req,res,(items,s)=>{
     if(posSpace.isPersonalFee(it?.id)){
       if(!posSpace.stayChoices(s).personal_ids.includes(it.id))throw Object.assign(Error('請核對原票、首次入場時段與已加購的個人席。'),{status:409});
@@ -7952,7 +7952,13 @@ app.post('/api/admin/orders/sessions/:id/place',auth,adminOnly,requireDb,wrap(as
 app.delete('/api/admin/orders/sessions/:id/items/:line',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   if(!ORDER_ID_RE.test(req.params.id))return res.status(404).json({error:'找不到這桌。'});
   const venues=tableOrders.visibleVenues(req.auth.brands);
-  return mutateItems(req,res,items=>{const t=items.find(l=>l.line===String(req.params.line));if(t&&!tableOrders.itemInVenues(t,venues))throw Object.assign(Error('只能作廢自己店別的品項。'),{status:403});return tableOrders.voidLine(items,String(req.params.line),req.body?.reason);});
+  return mutateItems(req,res,items=>{
+    const t=items.find(l=>l.line===String(req.params.line));
+    if(t&&!tableOrders.itemInVenues(t,venues))throw Object.assign(Error('只能作廢自己店別的品項。'),{status:403});
+    if(t&&(t.stay_hour||t.stay_credit!=null)&&items.some(l=>l.part_of===t.line&&l.order_id&&!l.cancelled))
+      throw Object.assign(Error('已有部分人數結帳，請先作廢該筆分帳。'),{status:409});
+    return tableOrders.voidLine(items,String(req.params.line),req.body?.reason);
+  });
 }));
 /* 櫃檯改未結帳品項：改數量、贈送（單價 0，記原因）／取消贈送 */
 app.patch('/api/admin/orders/sessions/:id/items/:line',auth,adminOnly,requireDb,wrap(async(req,res)=>{
@@ -7962,8 +7968,8 @@ app.patch('/api/admin/orders/sessions/:id/items/:line',auth,adminOnly,requireDb,
   return mutateItems(req,res,items=>{
     const t=items.find(l=>l.line===String(req.params.line));
     if(t&&!tableOrders.itemInVenues(t,venues))throw Object.assign(Error('只能修改自己店別的品項。'),{status:403});
-    if(t&&req.body?.qty!==undefined&&Number(req.body.qty)!==t.qty&&(posSpace.isStayUpgrade(t.item_id)||posSpace.isPersonalFee(t.item_id)))
-      throw Object.assign(Error('補差額數量跟隨原票或逐席加購，請作廢後重選。'),{status:409});
+    if(t&&req.body?.qty!==undefined&&Number(req.body.qty)!==t.qty&&(posSpace.isStayUpgrade(t.item_id)||posSpace.isStayHour(t.item_id)||posSpace.isPersonalFee(t.item_id)))
+      throw Object.assign(Error('超時與補差額數量跟隨原票或逐席加購，請作廢後重選。'),{status:409});
     const item=t&&req.body?.note!==undefined?tableOrders.MenuLib.parseMenuDoc(MENU_JSON_FOR_EDIT).items.find(x=>x.id===t.item_id):null;
     return tableOrders.editLine(items,String(req.params.line),{qty:req.body?.qty,free:req.body?.free,reason:req.body?.reason,note:req.body?.note,item});
   });
@@ -8132,7 +8138,7 @@ async function fulfillPosCardCheckout(session){
     order.invoice=await storeInvoiceResult(order,pend.invoice||{});
     const planMin=items.filter(l=>l.space_role==='plan'&&!l.cancelled&&!l.credit_of).reduce((a,l)=>a+(Number(l.space_minutes)||0),0);
     out={ok:true,settled_now:true,order_id:orderId,order,table:s.table_no,closed:closed&&!held,
-      space_started:spaceStart?{paid_at:now,in_at:now,due_at:planMin>0?new Date(Date.parse(now)+planMin*60000).toISOString():null,seat:spaceNow.seat||s.table_no,headcount:spaceNow.headcount||1,plan:m.lines.filter(l=>l.space_role==='plan').map(l=>l.zh).join('、')}:undefined};
+      space_started:spaceStart?{paid_at:now,in_at:now,due_at:planMin>0?new Date(Date.parse(now)+planMin*60000).toISOString():null,seat:spaceNow.seat||s.table_no,headcount:spaceNow.headcount||1,hourly_id:posSpace.stayHourId(items),plan:m.lines.filter(l=>l.space_role==='plan').map(l=>l.zh).join('、')}:undefined};
     lineService.notifyStaff(`💳 ${s.table_no} 線上刷卡 QR 已付款 NT$${m.amountPaid}（Stripe）`);
   }catch(e){await client.query('ROLLBACK').catch(()=>{});if(e.code==='23505')return {already:true};throw e;}finally{client.release();}
   return out;
@@ -8264,7 +8270,7 @@ app.post('/api/admin/orders/sessions/:id/checkout',auth,adminOnly,requireDb,wrap
     await kitchenPrint.enqueue(client.query.bind(client),[{id:orderId,session_id:s.id,table_no:s.table_no,items:orderLines.filter(l=>fresh.has(l.line)&&l.ticket),status:'paid'}]);
     await client.query('COMMIT');
     const invoiceOut=await storeInvoiceResult({id:orderId,table_no:s.table_no,items:orderLines,amount:out.amount,payer:out.payer,discount:out.discount,service_charge:out.service},invoice);
-    res.json({ok:true,order_id:orderId,amount:out.amount,subtotal:out.subtotal,discount:out.discount,service_charge:out.service||undefined,received:out.payer.received,change:out.payer.change,method:out.payer.method,payments:out.payer.payments,prepay:!!out.payer.prepay,member:out.payer.member,yan:memberUser?yanOut:undefined,wallet:walletOut||undefined,wallet_paid:walletAmt,payment_due:out.amount-walletAmt,member_created:!!memberUser?.created,closed:closed&&!held,remaining:tableOrders.sum(tableOrders.billable(items)),invoice:invoiceOut,warning:regWarn||undefined,space_started:spaceStart?{paid_at:new Date().toISOString(),in_at:spaceNow.in_at,due_at:(()=>{const m=items.filter(l=>l.space_role==='plan'&&!l.cancelled&&!l.credit_of).reduce((a,l)=>a+(Number(l.space_minutes)||0),0);return m>0?new Date(Date.parse(spaceNow.in_at)+m*60000).toISOString():null;})(),seat:spaceNow.seat||s.table_no,headcount:spaceNow.headcount||1,plan:out.lines.filter(l=>l.space_role==='plan').map(l=>l.zh).join('、')}:undefined});
+    res.json({ok:true,order_id:orderId,amount:out.amount,subtotal:out.subtotal,discount:out.discount,service_charge:out.service||undefined,received:out.payer.received,change:out.payer.change,method:out.payer.method,payments:out.payer.payments,prepay:!!out.payer.prepay,member:out.payer.member,yan:memberUser?yanOut:undefined,wallet:walletOut||undefined,wallet_paid:walletAmt,payment_due:out.amount-walletAmt,member_created:!!memberUser?.created,closed:closed&&!held,remaining:tableOrders.sum(tableOrders.billable(items)),invoice:invoiceOut,warning:regWarn||undefined,space_started:spaceStart?{paid_at:new Date().toISOString(),in_at:spaceNow.in_at,due_at:(()=>{const m=items.filter(l=>l.space_role==='plan'&&!l.cancelled&&!l.credit_of).reduce((a,l)=>a+(Number(l.space_minutes)||0),0);return m>0?new Date(Date.parse(spaceNow.in_at)+m*60000).toISOString():null;})(),seat:spaceNow.seat||s.table_no,headcount:spaceNow.headcount||1,hourly_id:posSpace.stayHourId(items),plan:out.lines.filter(l=>l.space_role==='plan').map(l=>l.zh).join('、')}:undefined});
   }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
 }));
 app.post('/api/admin/orders/:id/invoice/issue',auth,adminOnly,requireDb,wrap(async(req,res)=>{
@@ -8420,6 +8426,8 @@ app.post('/api/admin/orders/:id/void',auth,adminOnly,requireDb,wrap(async(req,re
   // after this check but before irreversible invoice search/invalidation calls.
   if((await client.query("SELECT id FROM linepay_payments WHERE session_id=$1 AND state NOT IN ('failed','cancelled','settled')",[o.session_id])).rows.length)return res.status(423).json({error:'LINE Pay 原交易待確認，請查詢原交易，勿變更帳單或作廢。'});
   let reason;try{reason=tableOrders.voidOrder(o,req.body?.reason);}catch(e){return res.status(e.status||400).json({error:e.message});}
+  if(s?.status==='open'&&s.items.some(l=>l.order_id===o.id&&l.stay_hour)&&s.items.some(l=>l.stay_credit!=null&&!l.cancelled))
+    return res.status(409).json({error:'這筆超時費已折抵升級，請先取消升級品項。'});
   // 部分付款（預收）單：抵扣已經用在後面那張結帳單上就不能單獨作廢，要先作廢那張
   if(o.payer?.prepay){const sess=(await client.query('SELECT items FROM table_sessions WHERE id=$1',[o.session_id])).rows[0];if(sess&&(sess.items||[]).some(l=>l.credit_of===o.id&&l.order_id))return res.status(409).json({error:'這筆預收已抵扣在後面的結帳單，請先作廢那張單。'});}
   // 回到桌上：要在 ezPay 作廢「之前」確認同桌號沒有新開的一桌，否則回 409 時發票已作廢、本地卻沒作廢
@@ -8532,6 +8540,8 @@ app.post('/api/admin/orders/:id/items/:line/void',auth,adminOnly,requireDb,wrap(
   const o=(await client.query('SELECT id,items,amount,status,payer,paid_at,tappay,invoice FROM table_orders WHERE id=$1 FOR UPDATE',[req.params.id])).rows[0];
   if(!o||!tableOrders.orderOwnedByVenues(o,venues))return res.status(404).json({error:'找不到這筆出餐單。'});
   const lregs=(await client.query('SELECT venue,day,opened_at,closed_at FROM pos_registers WHERE opened_at<=$1 AND (closed_at IS NULL OR closed_at>$1)',[o.paid_at])).rows.map(regDay);
+  if(o.items.some(l=>l.line===String(req.params.line)&&(l.stay_hour||l.stay_credit!=null)))
+    return res.status(409).json({error:'加時與折抵會影響入場時間，請改為作廢整張單。'});
   let out;try{out=tableOrders.voidOrderLine(o,String(req.params.line),req.body?.reason,Date.now(),{editable:posRegister.orderEditable(o,lregs)});}catch(e){return res.status(e.status||400).json({error:e.message});}
   const refund=Math.max(0,Number(o.amount)-out.amount),method=o.payer?.method||null;
   const walletMix=tableOrders.walletPaid(o.payer,o.amount)>0;
@@ -10010,13 +10020,22 @@ app.post('/api/admin/orders/sessions/:id/space/extend',auth,adminOnly,requireDb,
   if(row.space.out_at)return spaceErr(res,409,'已按離場，不能再延長；要繼續使用請重新入場。');
   const venues=tableOrders.visibleVenues(req.auth.brands);if(venues&&!venues.includes(row.venue))return spaceErr(res,403,'只能操作自己品牌的入場單。');
   const cfg=await spaceSettingsOf(row.venue),menuAll=tableOrders.menuIndex(await contentValue('menu'),row.venue,{posOnly:true});
-  const it=menuAll.get(String(req.body?.item_id||''));if(!it||it.space_role!=='plan'||!(it.space_minutes>0))return spaceErr(res,400,'請選一個計時方案延長。');
+  const it=menuAll.get(String(req.body?.item_id||''));
+  const hourly=row.venue==='STAY'&&posSpace.isStayHour(it?.id);
+  if(!it||(!hourly&&(it.space_role!=='plan'||!(it.space_minutes>0))))return spaceErr(res,400,'請選一個計時方案延長。');
   return mutateItems(req,res,(items,s)=>{
     if(s.venue!==row.venue||!s.space||s.space.out_at)throw Object.assign(Error('入場單已異動，請重新確認。'),{status:409});
-    if(posSpace.isStayUpgrade(it.id)&&posSpace.stayChoices(s).upgrade_id!==it.id)
-      throw Object.assign(Error('請確認原票為已入場的同席別半日票，且尚未升級。'),{status:409});
-    const hc=posSpace.headcountOf(s.space,items);
-    const next=tableOrders.posAddLine(items,menuAll,{item_id:it.id,qty:hc,device_name:device?.label||'後台'});
+    const by=device?.label||'後台', count=req.body?.hourly_count;
+    let next;
+    if(hourly){
+      if(posSpace.stayHourId(items)!==it.id)throw Object.assign(Error('超時費率與原入場票不同。'),{status:409});
+      next=posSpace.addStayHour(s,menuAll,tableOrders,by,count);
+    }else if(posSpace.isStayUpgrade(it.id)){
+      if(count!=null&&count!==posSpace.stayHours(s).hourly_count)throw Object.assign(Error('加時已異動，請重新確認。'),{status:409});
+      next=posSpace.addStayUpgrade(s,menuAll,tableOrders,by,it.id);
+    }else{
+      next=tableOrders.posAddLine(items,menuAll,{item_id:it.id,qty:posSpace.headcountOf(s.space,items),device_name:by});
+    }
     const limit=posSpace.checkLimit(next,cfg);if(limit)throw Object.assign(Error(limit),{status:400});
     return next;
   });
@@ -10038,23 +10057,51 @@ app.post('/api/admin/orders/sessions/:id/space/leave',auth,adminOnly,requireDb,w
     if(!s.space.in_at){await client.query('ROLLBACK');return spaceErr(res,409,'這張入場單還沒收款、尚未開始計時；客人不入場請作廢方案後清單。');}
     if(s.space.out_at){await client.query('ROLLBACK');return spaceErr(res,409,'已經離場了。');}
     if(outAt<new Date(s.space.in_at)){await client.query('ROLLBACK');return spaceErr(res,400,'離場時間不能早於入場時間。');}
-    const cfg=await spaceSettingsOf(s.venue),plan=posSpace.planMinutes(s.items);
-    const used=Math.max(0,Math.floor((outAt-new Date(s.space.in_at))/60000)),units=posSpace.overtimeUnits(used,plan,cfg),hc=posSpace.headcountOf(s.space,s.items);
-    let items=s.items;
+    const cfg=await spaceSettingsOf(s.venue),hc=posSpace.headcountOf(s.space,s.items);
+    const used=Math.max(0,Math.floor((outAt-new Date(s.space.in_at))/60000));
+    let items=s.items,plan=posSpace.planMinutes(items),units=posSpace.overtimeUnits(used,plan,cfg),upgraded=false,quoted=false;
+    if(units>0&&s.venue==='STAY'&&posSpace.stayHours(s).hourly_pending){
+      await client.query('ROLLBACK');return spaceErr(res,409,'請先結清或取消未付的加時品項，再重新確認離場費用。');
+    }
     if(units>0){
       const menuAll=tableOrders.menuIndex(await contentValue('menu'),s.venue,{posOnly:true});
       const ot=posSpace.overtimeItemFor(s.items,[...menuAll.values()]);
       if(!ot){await client.query('ROLLBACK');return spaceErr(res,409,'菜單沒有這個品牌的超時品項（space_role:overtime），請先到後台菜單補上。');}
-      const qty=units*hc;if(qty>20){await client.query('ROLLBACK');return spaceErr(res,409,`超時 ${units} 小時 × ${hc} 人超過單行上限 20 份，請分開入場或由店長手動處理。`);}
-      items=tableOrders.posAddLine(items,menuAll,{item_id:ot.id,qty,device_name:'離場計時',note:`超時 ${used-plan} 分（寬限 ${cfg.grace_min} 分）`});
+      // 離場前先比價。選擇期間釋放交易鎖，回傳選擇後在鎖內重新驗證票別、人數、時數及金額。
+      if(s.venue==='STAY'&&req.body?.check_upgrade===true){
+        const choice=posSpace.stayChoices(s,+outAt),offer=menuAll.get(choice.upgrade_id);
+        if(offer&&units+choice.hourly_count>=4&&(!cfg.max_hours||cfg.max_hours>=12)){
+          const hourly_due=units*hc*ot.price,upgrade_due=Math.max(0,offer.price-choice.hourly_credit)*hc;
+          if(upgrade_due<hourly_due){
+            const quote_id=[offer.id,choice.hourly_count,units,hc,upgrade_due,hourly_due].join(':');
+            if(req.body.quote_id!==quote_id||!['hourly','upgrade'].includes(req.body.decision)){
+              await client.query('ROLLBACK');
+              return res.json({suggest_upgrade:{id:offer.id,units,headcount:hc,hourly_due,upgrade_due,quote_id}});
+            }
+            quoted=true;
+            if(req.body.decision==='upgrade'){
+              items=posSpace.addStayUpgrade(s,menuAll,tableOrders,'離場計時',offer.id,+outAt);
+              plan=posSpace.planMinutes(items);units=0;upgraded=true;
+            }
+          }
+        }
+      }
+      if(units>0&&(!req.body?.decision||quoted)){
+        const qty=units*hc;
+        if(qty>20&&(s.venue!=='STAY'||qty>120)){await client.query('ROLLBACK');return spaceErr(res,409,`超時 ${units} 小時 × ${hc} 人超過單行上限 20 份，請分開入場或由店長手動處理。`);}
+        for(let left=qty;left>0;left-=20){
+          items=tableOrders.posAddLine(items,menuAll,{item_id:ot.id,qty:Math.min(20,left),device_name:'離場計時',note:`超時 ${used-plan} 分（寬限 ${cfg.grace_min} 分）`});
+        }
+      }
     }
+    if((req.body?.decision||req.body?.quote_id)&&!quoted){await client.query('ROLLBACK');return spaceErr(res,409,'入場時間或票種已變動，請重新確認離場費用。');}
     const space={...s.space,out_at:outAt.toISOString(),overtime:{used_minutes:used,plan_minutes:plan,units,headcount:hc,by:req.managerPin?.name||undefined,corrected:req.body?.out_at?true:undefined}};
     const closed=tableOrders.unpaid(items).length===0;
     if(closed)await client.query("UPDATE table_orders SET status='done',done_at=now() WHERE session_id=$1 AND status IN ('paid','ready')",[s.id]);
     await client.query('UPDATE table_sessions SET items=$2,space=$3,status=$4,updated_at=now() WHERE id=$1',[s.id,JSON.stringify(items),JSON.stringify(space),closed?'closed':'open']);
     await client.query('COMMIT');
-    req.posLogDetail=`${s.table_no} 使用 ${used} 分／方案 ${plan||'不限'} 分，超時 ${units} 單位 × ${hc} 人${req.body?.out_at?'（補登離場時間）':''}`;
-    res.json({ok:true,id:s.id,table:s.table_no,in_at:s.space.in_at,out_at:space.out_at,used_minutes:used,plan_minutes:plan,overtime_units:units,headcount:hc,due:tableOrders.sum(tableOrders.unpaid(items)),closed});
+    req.posLogDetail=`${s.table_no} 使用 ${used} 分／方案 ${plan||'不限'} 分，超時 ${units} 單位 × ${hc} 人${upgraded?'，升至 12 小時':''}${req.body?.out_at?'（補登離場時間）':''}`;
+    res.json({ok:true,id:s.id,table:s.table_no,in_at:s.space.in_at,out_at:space.out_at,used_minutes:used,plan_minutes:plan,overtime_units:units,upgraded,headcount:hc,due:tableOrders.sum(tableOrders.unpaid(items)),closed});
   }catch(e){await client.query('ROLLBACK').catch(()=>{});if(e.status)return spaceErr(res,e.status,e.message);throw e;}finally{client.release();}
 }));
 /* 取消離場（按錯）：只在超時款還沒收時可以，移除離場自動加的超時行、清掉離場時間 */
@@ -10065,7 +10112,9 @@ app.post('/api/admin/orders/sessions/:id/space/resume',auth,adminOnly,requireDb,
     const s=(await client.query('SELECT * FROM table_sessions WHERE id=$1 FOR UPDATE',[req.params.id])).rows[0];
     if(!s||s.status!=='open'||!s.space||!s.space.out_at){await client.query('ROLLBACK');return spaceErr(res,404,'找不到已離場、未結清的入場單。');}
     const venues=tableOrders.visibleVenues(req.auth.brands);if(venues&&!venues.includes(s.venue)){await client.query('ROLLBACK');return spaceErr(res,403,'只能操作自己品牌的入場單。');}
-    const items=s.items.filter(l=>!(l.space_role==='overtime'&&!l.order_id&&l.device_name==='離場計時'));
+    const auto=l=>l.device_name==='離場計時'&&!l.stay_hour&&(l.space_role==='overtime'||posSpace.isStayUpgrade(l.item_id));
+    if(s.items.some(l=>auto(l)&&l.order_id&&!l.cancelled)){await client.query('ROLLBACK');return spaceErr(res,409,'離場費用已收款，請先作廢該筆付款。');}
+    const items=s.items.filter(l=>!auto(l));
     const space={...s.space,out_at:null,overtime:null};
     await client.query('UPDATE table_sessions SET items=$2,space=$3,updated_at=now() WHERE id=$1',[s.id,JSON.stringify(items),JSON.stringify(space)]);
     await client.query('COMMIT');res.json({ok:true,id:s.id});
@@ -10172,7 +10221,7 @@ app.post('/api/admin/orders/sessions/:id/space/checkin',auth,adminOnly,requireDb
     await client.query('COMMIT');
     const m=posSpace.planMinutes(s.items),paidAt=posSpace.planPaidAt((await q("SELECT items,paid_at FROM table_orders WHERE session_id=$1 AND status<>'void'",[s.id])).rows);
     req.posLogDetail=`${s.table_no}${table!==s.table_no?'→'+table:''} ${s.space.member_name||''} 線上已付入場`;
-    res.json({ok:true,id:s.id,table,space_started:{paid_at:paidAt,online:true,in_at:inAt,due_at:m>0?new Date(Date.parse(inAt)+m*60000).toISOString():null,seat:table,headcount:1,plan:posSpace.planLines(s.items).map(l=>l.zh).join('、')}});
+    res.json({ok:true,id:s.id,table,space_started:{paid_at:paidAt,online:true,in_at:inAt,due_at:m>0?new Date(Date.parse(inAt)+m*60000).toISOString():null,seat:table,headcount:1,hourly_id:posSpace.stayHourId(s.items),plan:posSpace.planLines(s.items).map(l=>l.zh).join('、')}});
   }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
 }));
 /* 線上預付入場單退單（KK 11/23，lib/space-refund.js）：還沒入場的會員 App 線上購買（等等空間會籍／約書旅入場）。
