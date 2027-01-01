@@ -1,7 +1,7 @@
 /* Dynamic text interpolated into markup is escaped with esc(); amounts use numeric formatting. */
 /* POS 會員：瀏覽與帳單身分完全分開；所有給點／空間兌換仍須掃本人會員卡及逐次認人。 */
 let POS_MEMBERS={q:'',offset:0,next:null,list:[],detail:null,seq:0,busy:false};
-function posMembershipLabel(plan){return ({day_4h:'自由席半日 6 小時',day_12h:'自由席全日 12 小時',assigned_6h:'指定席半日',assigned_12h:'指定席全日',assigned_month:'指定席月票',resident:'自由席月票',month:'月會籍',quarter:'季會籍',year:'年會籍'})[plan]||plan;}
+function posMembershipLabel(plan){return ({day_4h:'自由席半日 6 小時',day_12h:'自由席全日 12 小時',assigned_6h:'指定席半日 6 小時',assigned_12h:'指定席全日 12 小時',assigned_month:'指定席包月',resident:'自由席包月',founding_resident_month:'創始進駐方案 1 個月',founding_resident_year:'創始進駐方案 12 個月',month:'月會籍',quarter:'季會籍',year:'年會籍'})[plan]||plan;}
 function posMembershipHistory(d,time){return `<h3>手動開通會籍紀錄</h3>${d.manual_grants?.length?`<ol class="members-ledger">${d.manual_grants.map(r=>`<li><b>${esc(posMembershipLabel(r.plan))}・立即啟用</b><p>開通時間：${esc(time(r.created_at))}</p><p>生效：${esc(time(r.starts_at))} ～ ${esc(time(r.ends_at))}（到期即失效）</p><p>原因：${esc(r.reason)}</p><p>經手人：${esc(r.operator_name||r.operator_id)}</p><p class="hint">手動權益授予，非付款紀錄</p></li>`).join('')}</ol>`:'<p class="hint">還沒有手動開通紀錄。</p>'}`;}
 function tabPosMembers(){return '<div class="a-sec" id="members-body"></div>';}
 function resetPosMembers(){POS_MEMBERS={q:'',offset:0,next:null,list:[],detail:null,seq:POS_MEMBERS.seq+1,busy:false};}
@@ -88,7 +88,7 @@ async function mutatePosMember(kind){
       if(!await posConfirm(`${who}：Google 地圖評論 +5 點\n請先看過客人手機上已發布的評論。每位會員限領一次。`,{ok:'確認給 5 點'}))return;
       path='/admin/yan/grant';body={user_id:id,kind:'google_review'};message='已給 Google 評論 5 點';
     }else{
-      const rw=spaceRewards(),opts=[['day_4h','單日 4 小時'],['day_12h','單日 12 小時']].filter(([k])=>rw[k]>0);
+      const rw=spaceRewards(),opts=['day_4h','day_12h'].filter(k=>rw[k]>0).map(k=>[k,posMembershipLabel(k)]);
       if(!opts.length){toast('尚未開放空間時數兌換');return;}
       const plan=await pickFrom({title:'用點數兌換空間時數',hint:`${who}，目前 ${num(verified.balance??d.balance)} 點`,cols:2,options:opts.map(([k,label])=>({value:k,label,sub:rw[k]+' 點'}))});if(!plan)return;
       if(!await posConfirm(`${who}：扣 ${rw[plan]} 點兌換${opts.find(o=>o[0]===plan)[1]}？`,{ok:'確定兌換'}))return;

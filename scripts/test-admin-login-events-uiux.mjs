@@ -32,8 +32,9 @@ function events(evs) {
 }
 
 test('活動清單：狀態膠囊含數量、待審提示、搜尋無結果可清除', () => {
+  const year = new Date().getFullYear();
   const { out } = events([
-    { id: 'a', title: 'A', status: '報名中', starts_at: '2026/12/31 21:00', ends_at: '2027/01/01 01:00', capacity: 70, reg_count: 41, checkin_count: 6, tickets: [{ active: true, price_twd: 199 }] },
+    { id: 'a', title: 'A', status: '報名中', starts_at: `${year}/12/31 21:00`, ends_at: `${year + 1}/01/01 01:00`, capacity: 70, reg_count: 41, checkin_count: 6, tickets: [{ active: true, price_twd: 199 }] },
     { id: 'b', title: 'B', status: '草稿', review_status: 'pending', capacity: 0, reg_count: 0 },
   ]);
   assert.match(out, /data-ev-chip="" aria-pressed="true">全部<span class="ev-chip-n">2</);
@@ -44,7 +45,7 @@ test('活動清單：狀態膠囊含數量、待審提示、搜尋無結果可�
   assert.match(out, /ev-pill--live/);
   assert.match(out, /ev-pill--wait/);
   assert.match(out, /ev-bar/);
-  assert.match(out, /至 2027\/1\/1/);
+  assert.ok(out.includes(`至 ${year + 1}/1/1`), '跨年至次年須顯示完整年份');
   assert.match(out, /data-label="報名"/);
   assert.match(html, /on\('ev-list-clear','click'/);
 });

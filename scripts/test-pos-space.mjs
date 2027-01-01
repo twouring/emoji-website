@@ -78,7 +78,7 @@ test('入場單號、在場人數、今日統計', () => {
   assert.equal(sum.entries, 2); assert.equal(sum.people, 4); assert.equal(sum.avg_stay_min, 285); assert.equal(sum.overtime_amount, 100); assert.equal(sum.plan_amount, 400);
 });
 
-test('菜單：等等空間方案（KK 11/15：4h 200、12h 500、超時 50、會員 0 元不限時），約書旅既有方案補時數', () => {
+test('菜單：等等空間自由席半日 6h 250、全日 12h 400、超時 50、會員 0 元不限時，約書旅既有方案補時數', () => {
   const by = Object.fromEntries(S.STAY_ITEMS.map(it => [it.id, it]));
   assert.equal(by.m_stay_space_entry_4_hours.price, 250); assert.equal(by.m_stay_space_entry_4_hours.space_minutes, 360);
   assert.equal(by.m_stay_space_entry_12_hours.price, 400); assert.equal(by.m_stay_space_entry_12_hours.space_minutes, 720);
@@ -88,7 +88,7 @@ test('菜單：等等空間方案（KK 11/15：4h 200、12h 500、超時 50、�
   const n = S.planBackfill(items, T.MenuLib.normalizeItem || (x => x));
   assert.equal(items[0].space_minutes, 240); assert.equal(items[0].price, 750, '價格不動'); assert.equal(items[1].space_role, 'overtime');
   assert.equal(items.find(x => x.id === 'm_stay_space_entry_4_hours').price, 180, '已存在的等等空間品項不覆寫');
-  assert.equal(n, 2 + 10, '含等等空間「其他」（KK 12/28）'); assert.equal(S.planBackfill(items), 0, '再跑一次不重複');
+  assert.equal(n, 2 + S.STAY_ITEMS.length - 1, '保留既有自由席，補其餘品項'); assert.equal(S.planBackfill(items), 0, '再跑一次不重複');
 });
 
 test('MenuLib：STAY 是有效店別；空間分類保留 space_role／space_minutes，非空間分類剔除；行快照分鐘數', () => {
