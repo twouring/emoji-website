@@ -189,6 +189,10 @@ html:has(.ss-area-dialog[open]){overflow:hidden}
 .ss-plan--dark .sq-buy{border-color:#fff;color:#fff}
 .ss-plan--dark .sq-buy:hover{background:rgba(255,255,255,.12)}
 .sq-buy:disabled{opacity:.55;cursor:progress}
+.ss-plan--dark [data-hourly]{color:var(--navy);background:var(--yellow);border-color:var(--yellow);margin-top:auto;white-space:normal}
+.ss-plan--dark [data-hourly]:hover{background:#fff}
+.sq-hourly summary{cursor:pointer;padding:12px 0;text-decoration:underline;text-underline-offset:4px}
+.sq-hourly li{flex-wrap:wrap}
 .ss-includes{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;align-items:center}
 .ss-includes>span{display:inline-flex;gap:8px;align-items:center;background:var(--cobalt-t);padding:8px 14px;border-radius:10px;font-size:16px;font-weight:500}
 .ss-includes small{font-size:16px;color:var(--muted)}

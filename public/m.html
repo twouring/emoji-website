@@ -73,6 +73,7 @@ h1,h2,h3{font-family:"Noto Serif TC",serif;font-weight:700;margin:0}
 .plan-group{padding:16px 0 4px}.plan-group h3{font-size:1.12rem}
 .plan-group ul{padding-left:1.25em;margin:8px 0 14px;color:var(--soft)}
 .plan-group .plan button{white-space:normal;max-width:10rem;padding:8px 12px}
+.plan-group summary{padding:12px 0;cursor:pointer}
 #app-menu .menu-venue__title{display:none}
 #app-menu .menu-group__head{margin:22px 0 8px}
 #app-menu ul{list-style:none;padding:0;margin:0}
@@ -1075,8 +1076,11 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
     return `<p class="hint bp-hours">${esc(catalog.stay.hours)}</p>`+areaButtons()+catalog.stay.groups.map(g=>{
       const offers=g.plans.filter(onSale);
       if(!offers.length)return '';
+      const hourly=offers.every(p=>StayEntry.hourly.includes(p.id));
+      const rows=offers.map(p=>`<div class="plan"><span>${esc(p.label&&p.label!==g.title?p.label:planName(p.id))}</span><button type="button" data-plan="${esc(p.id)}">${esc(p.action)}</button></div>`).join('');
       return `<section class="plan-group"><h3>${esc(g.title)}</h3><ul>${g.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
-        ${offers.map(p=>`<div class="plan"><span>${esc(p.label&&p.label!==g.title?p.label:planName(p.id))}</span><button type="button" data-plan="${esc(p.id)}">${esc(p.action)}</button></div>`).join('')}</section>`;
+        ${hourly?`<button class="btn solid" type="button" data-hourly aria-haspopup="dialog">${esc(StayEntry.ui[LANG].choose)}</button>
+        <details><summary>${esc(StayEntry.ui[LANG].rates)}</summary>${rows}</details>`:rows}</section>`;
     }).join('')+`<p class="hint">${legalNote('buy')}</p>`;
   }
   // 訪客的「櫃檯」：進站先看方案與價格；右上保留登入入口給已有帳號的人
@@ -1086,6 +1090,10 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
     document.getElementById('guest-login').onclick=()=>{tab='home';paint();};
     bindInstall();bindSpaceSeg();
     bindAreaButtons(app);
+    bindPlanButtons();
+  }
+  function bindPlanButtons(){
+    document.querySelectorAll('[data-hourly]').forEach(b=>b.onclick=()=>buyPlan('assigned_6h',b,null,true));
     document.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>buyPlan(b.dataset.plan,b));
   }
   function plan(){
@@ -1117,14 +1125,14 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
     const drawer=document.getElementById('plans');
     document.getElementById('plans-toggle').onclick=()=>{drawer.hidden=!drawer.hidden;};
     bindAreaButtons(app);
-    document.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>buyPlan(b.dataset.plan,b));
+    bindPlanButtons();
     const openAccess=()=>{if(!canIssue){toast(T.needPlan);return;}openCard();};
     document.getElementById('access-chip').onclick=openAccess;
     const aq=document.getElementById('card-open');if(aq)aq.onclick=openAccess;
     document.querySelectorAll('[data-xfer]').forEach(b=>b.onclick=()=>xferSeat(b.dataset.xfer,b));
   }
   /* 二樓專屬區轉讓（KK 12/26）：未入場、未過期的二樓專屬區可轉給其他會員；不可退費 */
-  const ASG=['assigned_6h','assigned_12h','assigned_month'];
+  const ASG=[...(window.StayEntry?.hourly||[]),'assigned_month'];
   function asgList(ents){
     const now=Date.now(),mine=(ents||[]).filter(e=>ASG.includes(e.plan)&&(!e.ends_at||+new Date(e.ends_at)>now)&&(!e.activated_at||(e.plan!=='assigned_month'&&e.starts_at&&+new Date(e.starts_at)>now)));
     if(!mine.length)return '';
@@ -1162,11 +1170,11 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
     try{await post('/api/me/lounge/verify',{session_id:s});clean();toast(T.lgPaid);}
     catch(e){if(e.status!==402)clean();toast(e.message||T.netFail);}
   }
-  async function buyPlan(id,btn,pending){
+  async function buyPlan(id,btn,pending,auto){
     if(!availablePlan(id)){await refreshCatalog();paint();return;}
     if(ASG.includes(id)){
       if(!window.StayEntry)return toast(T.netFail);
-      return window.StayEntry.open({plan:id,lang:LANG,pending,onConfirm:({entry_at,mattress})=>checkoutPlan(id,btn,{entry_at,mattress})});
+      return window.StayEntry.open({plan:id,lang:LANG,pending,auto,onConfirm:(selection,selected)=>checkoutPlan(selected,btn,selection)});
     }
     return checkoutPlan(id,btn);
   }
@@ -1197,12 +1205,19 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
   }
   async function fulfillPlanIfNeeded(){
     const q=new URLSearchParams(location.search);
-    const clean=()=>{['plan_paid','plan_canceled','s'].forEach(k=>q.delete(k));history.replaceState(null,'',location.pathname+(q.size?'?'+q:''));};
-    if(q.get('plan_canceled')==='1'){clean();toast(T.planCanceled);return;}
+    const clean=()=>{['plan_paid','plan_canceled','cancel_ref','s'].forEach(k=>q.delete(k));history.replaceState(null,'',location.pathname+(q.size?'?'+q:''));};
+    if(q.get('plan_canceled')==='1'){
+      if(q.get('cancel_ref')){
+        if(!token())return;
+        try{await post('/api/me/plans/cancel',{cancel_ref:q.get('cancel_ref'),lang:LANG});}
+        catch(e){toast(e.message||T.netFail);return;}
+      }
+      clean();toast(T.planCanceled);return;
+    }
     if(q.get('plan_paid')!=='1')return;
     const s=q.get('s');if(!s||!token())return;
     toast(T.planVerifying);
-    try{const d=await post('/api/me/plans/verify',{session_id:s,lang:LANG});if(d.ok===true){clean();toast(T.planPaid);tab='plan';}}
+    try{const d=await post('/api/me/plans/verify',{session_id:s,lang:LANG});if(d.ok===true){clean();toast(window.StayEntry?.hourly.includes(d.plan)?StayEntry.ui[LANG].slot:T.planPaid);tab='plan';}}
     catch(e){toast(e.message||T.netFail);}
   }
   /* ---- 消費與點數紀錄（/api/me/history）：整頁，分「消費紀錄／點數明細」 ---- */

@@ -37,7 +37,11 @@ test('server：剩餘席位查詢、轉讓 API、門禁不覆寫預約時段', (
 
 test('三語官網：二樓專屬區照片、預約按鈕、不可退費可轉讓、僅 10 席', () => {
   for (const [dir, words] of [['', ['可轉讓', '不可退費', '僅開放 10 席', '預約 NT$500']], ['en/', ['transferable', 'non-refundable', 'Only ten seats', 'Book from NT$500']], ['ja/', ['譲渡可', '返金不可', '全10席のみ', '予約 NT$500']]]) {
-    const h = fs.readFileSync(`public/brand-sites/${dir}stay-square-cis.html`, 'utf8');
+    const html = fs.readFileSync(`public/brand-sites/${dir}stay-square-cis.html`, 'utf8');
+    const h = require('../lib/brand-catalog').renderStaySales(html, dir.slice(0, 2) || 'zh');
+    for (const id of require('../lib/stay-pass').plans) assert.ok(h.includes('data-plan="' + id + '"'));
+    assert.match(h, /data-hourly/);
+    assert.doesNotMatch(h, /假日前夕|holiday eves|祝日の前夜/);
     assert.match(h, /class="ss-plan__photo"><img src="\/brand-sites\/assets\/stay\/photo\/assigned-seat-800\.webp"/, dir);
     for (const w of words) assert.ok(h.includes(w), dir + ' ' + w);
     const p = fs.readFileSync(`public/brand-sites/${dir}stay-square-photos-cis.html`, 'utf8');

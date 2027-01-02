@@ -26,7 +26,7 @@ function fixture(plan, minutes = 556) {
   const menu = tableOrders.menuIndex(contentValue(), 'STAY', { posOnly: true });
   const items = tableOrders.posAddLine([], menu, { item_id: posSpace.STAY_PLAN_ITEMS[plan], qty: 1 });
   items[0].order_id = 'to_entry';
-  let now = Date.now();
+  let now = Date.parse('2027-01-08T08:30:00+08:00') + minutes * 60000;
   class Clock extends Date {
     constructor(...args) { super(...(args.length ? args : [now])); }
     static now() { return now; }
@@ -58,6 +58,10 @@ function fixture(plan, minutes = 556) {
     auth: null, adminOnly: null, requireDb: null, wrap: fn => fn, ORDER_ID_RE: /^ts_/,
     q: query, pool: { connect: async () => ({ query, release() {} }) },
     counterDevice: async () => ({ label: '櫃檯' }), contentValue, tableOrders, posSpace,
+    posCapacity:{async lock(){}}, posStay:{async reserveExtension(client, row, next) {
+      assert.equal(posSpace.planMinutes(next),720);
+      assert.equal(row.id,s.id);
+    }},
     spaceSettingsOf: venue => posSpace.normalizeSettings({}, venue),
     spaceErr: (res, status, error) => res.status(status).json({ error }),
     async mutateItems(req, res, change) {
@@ -92,23 +96,43 @@ function success(r) {
   return r.data;
 }
 
-test('二樓專屬區尖峰加時拒絕其他票價及重送，抵扣實收後只補剩餘分鐘', async () => {
-  const h = fixture('assigned_6h_peak', 400);
-  const [sku, hourly, upgrade] = rate.assigned_6h_peak;
-  assert.equal((await h.extend(rate.day_4h[0], 0)).code, 409);
-  assert.equal(h.writes.length, 0);
-  success(await h.extend(sku, 0));
-  assert.equal(h.s.items.at(-1).price, hourly);
-  assert.equal((await h.extend(sku, 0)).code, 409);
-  assert.equal((await h.extend(sku, 1)).code, 409);
-  h.s.items.at(-1).order_id = 'to_hour';
-  assert.equal((await h.extend(sku, 0)).code, 409);
-  success(await h.extend(upgrade, 1));
-  assert.equal(h.s.items.at(-1).price, 350);
-  assert.equal(posSpace.planMinutes(h.s.items), 720);
+test('二樓不能直接加時、改用三樓票或逐時延長，2 小時升 12 小時採原票差價', async () => {
+  const h = fixture('assigned_2h', 30);
+  h.s.space.stay_pass_v = 2;
+  for (const item of [rate.day_4h[0],rate.assigned_6h[0],rate.assigned_6h[2],posSpace.STAY_PLAN_ITEMS.assigned_12h,posSpace.STAY_PLAN_ITEMS.day_4h]) {
+    assert.equal((await h.extend(item,0)).code,409);
+  }
+  assert.equal(h.writes.length,0);
+  const id = 'm_stay_upgrade_fixed_2_12';
+  success(await h.extend(id,0));
+  assert.equal(h.s.items.at(-1).price,500);
+  assert.equal(posSpace.planMinutes(h.s.items),720);
+  assert.equal((await h.extend(id,0)).code,409);
+  assert.equal((await h.leave()).code,409);
+  h.s.items.at(-1).order_id='to_2_12';
+  assert.equal((await h.extend(id,0)).code,409);
+  assert.equal(success(await h.leave()).closed,true);
+  assert.equal(h.s.space.cleaning_required,true);
 });
 
 for (const [plan, [sku, hourly, upgrade, difference]] of Object.entries(rate)) {
+  if (plan !== 'day_4h') {
+    test(plan + ' 離場只收實際超時，清潔後不可取消退場', async () => {
+      const h = fixture(plan);
+      h.s.space.stay_pass_v=2;
+      const result=success(await h.leave());
+      assert.equal(result.upgraded,false);
+      assert.equal(result.due,hourly*4);
+      assert.equal(h.s.items.at(-1).item_id,sku);
+      assert.equal(h.s.space.cleaning_required,true);
+      success(await h.resume());
+      assert.equal(h.s.space.cleaning_required,undefined);
+      success(await h.leave());
+      h.s.space.cleaned_at=h.s.space.out_at;
+      assert.equal((await h.resume()).code,409);
+    });
+    continue;
+  }
   test(plan + ' 第四個計費小時先報價，確認升級後可撤銷並改按小時計費', async () => {
     const h = fixture(plan);
     const original = structuredClone(h.s);
@@ -162,27 +186,19 @@ test('第 3 個計費小時仍按原票逐時計費，已收離場費不能直�
   assert.ok(h.s.space.out_at);
 });
 
-test('第 4 小時已含前 3 小時的實收，確認升級只補尖峰差額，取消離場保留已付紀錄', async () => {
+test('舊二樓單已收的 3 小時不重複計費，離場只收剩餘超時', async () => {
   const h = fixture('assigned_6h_peak');
   const [sku] = rate.assigned_6h_peak;
   for (let count = 0; count < 3; count++) {
-    success(await h.extend(sku, count));
-    h.s.items.at(-1).order_id = 'to_hour_' + count;
+    h.s.items.push({item_id:sku,venue:'STAY',qty:1,price:150,space_role:'overtime',stay_hour:true,line:'old'+count,order_id:'to_hour_'+count});
   }
   const paid = structuredClone(h.s.items);
-  const q = success(await h.leave()).suggest_upgrade;
-  assert.equal(q.units, 1);
-  assert.equal(q.hourly_due, 150);
-  assert.equal(q.upgrade_due, 50);
-  assert.equal(h.writes.length, 3);
-  const result = success(await h.leave('upgrade', q.quote_id));
-  assert.equal(result.due, 50);
-  assert.equal(result.plan_minutes, 720);
-  assert.equal(result.overtime_units, 0);
-  assert.equal(h.s.items.at(-1).stay_credit, 450);
+  const result = success(await h.leave());
+  assert.equal(result.due,150);
+  assert.equal(result.overtime_units,1);
   success(await h.resume());
-  assert.deepEqual(h.s.items, paid);
-  assert.equal(posSpace.planMinutes(h.s.items), 540);
+  assert.deepEqual(h.s.items,paid);
+  assert.equal(posSpace.planMinutes(h.s.items),540);
 });
 
 test('選擇逐時計費前已超過 12 小時，舊報價失效且不寫入離場', async () => {

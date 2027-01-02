@@ -7,6 +7,8 @@ const require = createRequire(import.meta.url);
 const { STAY_ZONES, zoneSlotHours, quoteZoneFee, quoteStayHire, stayHireTimeError, STAY_CATERING, STAY_EQUIPMENT, OUTSIDE_FOOD_FEE } = require('../lib/venue-fees.js');
 const { normalizeEventApplication, applicationDeposit, applicationVenueText, addonsText, zoneSlots } = require('../lib/event-applications.js');
 const { PLAN_PRICE_TWD, SALE_PLANS, planIsForSale } = require('../lib/plans.js');
+const { renderStaySales } = require('../lib/brand-catalog');
+const hourlyPlans = require('../lib/stay-pass').plans;
 
 test('開幕季與創始進駐方案：價格、可售期間與權益期限固定', () => {
   assert.equal(PLAN_PRICE_TWD.opening_unlimited, 200);
@@ -21,7 +23,6 @@ test('開幕季與創始進駐方案：價格、可售期間與權益期限固�
 
 test('開幕季區塊可購買，創始進駐標示 24 小時權益', () => {
   const shop = fs.readFileSync('public/brand-sites/stay-square-shop.js', 'utf8');
-  const { renderStaySales } = require('../lib/brand-catalog');
   assert.match(shop, /Number\(btn\.dataset\.price\)/);
   assert.doesNotMatch(shop, /opening_unlimited: \d+|founding_resident_\w+: \d+|resident: \d+/);
   for (const dir of ['', 'en/', 'ja/']) {
@@ -44,13 +45,13 @@ test('開幕季區塊可購買，創始進駐標示 24 小時權益', () => {
 test('常駐方案保留三樓開放區半日 6 小時、全日 12 小時與月票', () => {
   for (const dir of ['', 'en/', 'ja/']) {
     for (const file of [`public/brand-sites/${dir}stay-square-cis.html`, `public/brand-sites/${dir}stay-square-book.html`]) {
-      const html = fs.readFileSync(file, 'utf8');
+      const html = renderStaySales(fs.readFileSync(file, 'utf8'), dir.slice(0, 2) || 'zh');
       const membership = file.includes('-book')
         ? html.match(/id="plan"[\s\S]*?<\/section>/)?.[0] || html
         : html.match(/id="membership"[\s\S]*?<\/section>/)?.[0] || '';
       assert.match(membership, /data-plan="day_4h"/, file + ' 三樓開放區半日');
       assert.match(membership, /data-plan="day_12h"/, file + ' 三樓開放區全日');
-      assert.match(membership, /data-plan="assigned_6h"/, file + ' 二樓專屬區半日');
+      for (const id of hourlyPlans) assert.ok(membership.includes('data-plan="' + id + '"'), file + ' ' + id);
       assert.match(membership, /data-plan="resident"/, file + ' 進駐');
       assert.match(membership, /5,000/, file + ' 進駐為 NT$5,000');
       assert.doesNotMatch(membership, /data-plan="opening_unlimited"/, file + ' 開幕季不佔常駐方案區');
@@ -116,11 +117,11 @@ for (const dir of ['', 'en/', 'ja/']) {
       assert.ok(any.includes('<script src="/sso-client.js" defer></script>\n<script src="/brand-sites/stay-square-shop.js" defer></script>'), page + ' 先載 SSO 再載購買腳本');
       assert.ok(any.includes('id="sq-login"') && any.includes('data-sq-flash'), page + ' 登入對話框與提示');
     }
-    let html = fs.readFileSync(`public/brand-sites/${dir}stay-square-cis.html`, 'utf8');
+    let html = renderStaySales(fs.readFileSync(`public/brand-sites/${dir}stay-square-cis.html`, 'utf8'), dir.slice(0, 2) || 'zh');
     assert.ok(html.includes('data-sq-login') && html.includes('id="member"'));
     for (const plan of ['month', 'quarter', 'year', 'year_promo']) assert.ok(!html.includes(`data-plan="${plan}"`), plan + ' 已停售（KK 11/19）');
     assert.doesNotMatch(html.replace(/<[^>]+>/g, ' '), /會籍/, '會籍改稱方案（KK 11/19）');
-    for (const plan of ['day_4h', 'day_12h', 'assigned_6h', 'assigned_12h', 'assigned_month', 'resident']) {
+    for (const plan of ['day_4h', 'day_12h', ...hourlyPlans, 'assigned_month', 'resident']) {
       const m = html.match(new RegExp(`data-plan="${plan}"[^>]*>[^<]*NT\\$([\\d,]+)<`));
       assert.ok(m, plan);
       assert.equal(Number(m[1].replace(/,/g, '')), PLAN_PRICE_TWD[plan], plan + ' 價格');

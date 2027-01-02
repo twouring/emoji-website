@@ -316,7 +316,9 @@ TapPay Pay by Prime 結帳。body：`{ prime, lines?[], name, phone?, email? }`�
 會員卡唯讀菜單和官網共用同一份公開資料及渲染函式。`venue` 必填，限 `CAFE` 或 `BAR`。`lang` 同上。回 `{ html }`，只含該品牌已公開的菜單片段。來源暫時不可用時回 503。不需登入，不快取。
 
 ### GET /api/stay/assigned
-等等空間二樓專屬區預約查剩餘席位（KK 12/26，公開、不快取）。query：`plan`（`assigned_6h`｜`assigned_12h`｜`assigned_month`，預設 `assigned_6h`）、`entry_at`（ISO 時間，首次入場；月票忽略、以現在起算）。回 `{ plan, seats: 10, taken, left, starts_at, ends_at, price, peak, mattress_twd }`。`lang` 可指定錯誤訊息語系。單次票依首次入場時間檢查時段，無效時回 400，床墊加購價另列於 `mattress_twd`。佔用依 `OCCUPY_SQL`（已付款的二樓專屬區 entitlement 與時段重疊者），與結帳、webhook 同一套判斷；額滿時結帳回 409。
+等等空間二樓專屬區公開報價，不快取。指定 `plan` 為 `assigned_2h`、`assigned_4h`、`assigned_6h`（預設）、`assigned_8h`、`assigned_10h`、`assigned_12h`、`assigned_14h`、`assigned_24h` 或 `assigned_month`。以 ISO 時間 `entry_at` 指定首次入場，月票以現在起算。單次票首次入場為台北時間 08:00 起至次日 03:00 前，無效時回 400。`lang` 可選 zh、en、ja。
+
+回傳 `{ plan, seats, taken, left, starts_at, ends_at, price, peak, mattress_twd, allowed, reason, next_open }`。單次票另帶 `all=1` 時，`options` 一併回傳全部八種時數的報價。`CLEANING_LIMIT` 表示到期時間未落在 10:00–12:00 或 20:00–22:00（不含終點），`taken` 為 null，`next_open` 為下次符合清潔與入場規則的起點，實際席位仍以結帳為準。`SOLD_OUT` 表示此票種名額用盡。與 POS、自助機共用 10 席，24 小時票同時最多 2 席。`left` 是該票種可購數。每週五、週六各自 18:00 至隔日 06:00 前入場適用尖峰價，跨時段不變價。
 
 ### POST /api/me/entitlements/:id/transfer
 會員把自己名下的二樓專屬區轉讓給另一位會員（KK 12/26：二樓專屬區全額付款、可轉讓、不可退費）。body：`{ to }`（受讓人的會員 Email 或台灣手機；對方須已有帳號）。只限 `assigned_*`；已過期、已入場使用（有 `access_scans`、POS 入場單已 `in_at`，或單次票已啟用）回 409；找不到受讓人回 404；不能轉給自己。成功時改 `entitlements.user_id`，記 `transferred_from`／`transferred_at`，線上已付、尚未入場的 POS 入場單一併改到受讓人名下（發票仍屬原購買人），寄信給雙方並通知店內 LINE。回 `{ ok: true, to }`。
@@ -671,10 +673,15 @@ POS 營業情境（KK 11/15，`lib/pos-space.js`）：讀取品牌的情境設�
 ### POST /api/admin/orders/space/settings
 修改營業情境設定（需店長識別碼 `X-Manager-Pin`，超管免）。Body 任選：`mode`、`grace_min`（寬限分，0–120，預設 15）、`unit_min`（超時計費單位分，預設 60）、`max_hours`（連續使用上限，0＝不限）、`warn_min`（到時前提醒分）、`capacity`（在場人數上限，0＝不限）、`seats`（可選席號清單，陣列或以逗號分隔）、`seat_cats`（要選擇席號的方案分類，例 `["QUIET"]`）、`wifi_ssid`／`wifi_pass`（印在入場單上的 Wi-Fi，預設 emoji／meetfriends；名稱留白＝不印）。從空間切回餐飲時，還有未離場的入場單回 409。
 
+### POST /api/admin/orders/space/cleaned
+等等空間 POS 在確認二樓座位實際清潔完成後送出 `{venue:'STAY', id, seat, out_at, operator_id}`。以入場單 ID、席號與離場時間核對，重送或資料已變動回 409。工作人員未確認清潔前不得重售。查詢 `GET /api/admin/orders?venue=STAY` 的 `space_settings.stay_passes.cleaning` 取得待清潔記錄，`blocked` 包含全部使用中與待清潔席號。
+
 ### POST /api/admin/orders/space/entries
+二樓單次票從 `GET /api/admin/orders?venue=STAY` 的 `space_settings.stay_passes.plans` 選擇 `reason` 為空的品項。固定 2、4、6、8、10、12、14、24 小時，週五、週六各 18:00 至次日 06:00 前採尖峰費率。配合清潔暫不開放回 `reason=cleaning` 及 `next`（毫秒時間戳）。售完回 `sold`。售票時持鎖重檢預約空位，24 小時票同時最多兩席。
 空間情境開入場單：Body `{venue,item_id,headcount,seat?,operator_id}`。`item_id` 必須是 `space_role:'plan'` 的方案品項；`seat_cats` 內的分類，以及等等空間二樓專屬區方案（`m_stay_space_assigned_*`，坐固定位 S1–S10，KK 12/28）要帶 `seat`（一席一人，使用中 409）。沒有席號自動編 E01–E99。會加上方案品項（數量＝人數、未付），回 `{id,table,seat,headcount,item,amount}`。**收款（checkout）當下開始計時**（寫 `space.in_at`，checkout 回應附 `space_started:{in_at,due_at,seat,headcount,plan}` 供印入場單）；客人按離場前結清也不清單。超過 `capacity` 409。
 
 ### POST /api/admin/orders/sessions/:id/space/extend
+二樓專屬區僅可使用該筆入場單的 `space.upgrade_id` 補差額。從原入場時間起算，依原票一般／尖峰價計費，最長 24 小時。不得使用按小時計費或其他入場票取代升級。已有預約衝突、清潔或名額限制回 409。
 延長：在入場單加一個計時方案（每人一份，未付），預計離場時間往後推。延長後方案總時數超過 `max_hours` 回 400（請先離場再重新入場）。已離場 409。
 
 ### POST /api/admin/orders/sessions/:id/space/leave
@@ -691,6 +698,7 @@ POS 營業情境（KK 11/15，`lib/pos-space.js`）：讀取品牌的情境設�
 掃碼確認入場（等等空間）。Body `{ token, venue?, seat?, operator_id? }`。開 0 元「會員入場」單並開始計時；二樓專屬區會籍（`assigned_*`）要帶 `seat`＝空的固定位（入場單號＝席號、`space.assigned=true`、不佔公共位容量，缺席號 400、使用中 409），其餘編 E01 起；待首次進場的會籍同時啟用、寫 `access_scans`。201 回 `{action:'entered',id,table,member,plan,activated,space_started}`。已在場內或有線上已付未入場 409、沒有會籍 403、容量滿 409。約書旅請走 `/space/checkin`。
 
 ### POST /api/admin/orders/sessions/:id/space/checkin
+等等空間二樓網路預約票採原購買時段，須早於到期且最多提早 15 分鐘到場。掃碼確認時重檢原單、權益、空位、預約與清潔狀態。
 會員 App 線上已付（`space.prepaid`）的入場單到場入場：開始計時（`in_at`＝現在）。靜讀室等需選擇席號的分類要帶 `{ seat }`，入場單號改成席號（訂單同步改桌號）。回 `{ ok, id, table, space_started }`；不是線上已付未入場的單 404、席位使用中 409。
 
 ### POST /api/admin/orders/sessions/:id/space/refund
@@ -1343,7 +1351,12 @@ App 付款回跳確認。body `{ session_id }`；與 webhook（`checkout.session
 ### POST /api/me/plans/checkout
 等等空間單次票可自願勾選廣告衡量。僅同站、正式付款流程接受 `openai_ads_consent: true` 與原始 `openai_ads_oppref`。伺服器加密暫存點擊參照，有效 24 小時。每分鐘檢查付款、票券及未作廢訂單，成功送出後清除，逾期清除。失敗時隔五分鐘沿用同一去重碼及付款時間。金額以 TWD 最小單位傳給 OpenAI，不傳會員、聯絡資料、訂單、地圖或入場資訊。
 
-線上購買一般會籍。body：`{ plan: "day_4h" | "day_12h" | "month" | "quarter" | "year" | "year_promo", lang?, return_host? }`；`return_host` 為已知子品牌網域且在 `WEB_ORIGINS` 內（目前 `staysquare.emoji.tw`）時，付款完成／取消改回該站 `/{lang}?plan_paid=1&s=…`（`?plan_canceled=1`），回 `{ url }`（Stripe Checkout）。牌價：200／500／4,000／10,000／35,000；`year_promo`（開幕優惠，年會員價、會籍 18 個月）35,000，至 2026-12-31 止，逾期回 410。付款完成後導回會員 App `https://app.emoji.tw/?plan_paid=1&s=<session>`（取消：`?plan_canceled=1`），由 webhook 或 `/api/me/plans/verify` 建立 entitlement（`source: "stripe"`，以 session id 去重）**並寫入 POS 訂單**（`table_orders.payer.method=stripe`）：單日 4h／12h 再開等等空間「線上已付」入場單，月／季／年只入查單。會籍於首次進場啟用，7 天未進場自動起算。未設 Stripe 回 503。
+會員以 `{ plan, lang?, return_host?, entry_at?, mattress?, amount? }` 購買目前可售方案。二樓單次票應傳預約入場時間，可加購床墊。`amount` 為核對用台幣總額，由後端依入場時段計價，金額或票況改變回 409。二樓於建立 Stripe Checkout 前鎖定並保留一席，付款連結有效期 31 分鐘。建立失敗、完成取消或到期後釋出。回傳 `{ url }`。付款成功回會員 App，取消回原品牌白名單網址或會員 App。
+
+付款成功時，webhook 或驗證 API 核對金額，再鎖定席位檢查庫存，依 Stripe session 去重，寫入權益及 POS 訂單。二樓單次票依預約時段使用，不自動改期。若逾時付款已無席位，拒絕發券並發起退款。
+
+### POST /api/me/plans/cancel
+會員由取消付款頁傳送 `{ cancel_ref, lang? }`。伺服器驗證會員身分及訂單歸屬，確認 Stripe 端已取消未付款的結帳後，釋出二樓預留席位，回傳 `{ ok: true }`。參考值不符、已付款或無法取消回 409。此 API 不取消已購票券。
 
 ### POST /api/me/plans/verify
 結帳導回時驗證並開通。body：`{ session_id }`，回 `{ ok, already, plan, table? }`；session 不屬於本人回 404、未付款回 402。與 webhook 重複執行不會重複開通。

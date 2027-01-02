@@ -836,9 +836,14 @@ def sq_spaces():
     return body
 
 def sq_membership():
-    plans=f"""<article><span>01 · Day pass</span><h2>{e(t('單日使用','Day pass','1日利用'))}</h2><p>{e(t('給轉乘、短時工作或半天會議。','For a transfer, short work session or half-day meeting.','乗り換え、短時間の作業、半日の会議に。'))}</p><strong>NT$200</strong><small>{e(t('4 小時起｜超時每小時 NT$100','from 4 hours · NT$100 per extra hour','4時間から｜延長は1時間 NT$100'))}</small>{sq_buy([('day_4h',t('4 小時','4 hours','4時間'),200),('day_12h',t('12 小時','12 hours','12時間'),500)])}</article><article><span>02 · Resident</span><h2>{e(t('進駐方案','Resident plan','レジデントプラン'))}</h2><p>{e(t('給把台北車站周邊當工作據點的人。','For people who use Taipei Main Station as a work base.','台北駅周辺を仕事の拠点にする人へ。'))}</p><strong>NT$5,000<em>{e(t('／月','/month','／月'))}</em></strong><small>{e(t('年約 12 期｜每月自動扣款｜付款後立即生效','12-month term · billed monthly · starts on payment','12か月契約｜毎月自動引き落とし｜決済後すぐ利用可'))}</small>{sq_buy([('resident',t('進駐方案｜年約月繳','Resident · monthly billing','レジデント｜月払い'),5000)])}</article>"""
-    body=sq_lead('membership', 'Plans',t('把台北車站周邊，\n變成你的工作據點。','Make Taipei Main Station\npart of your workday.','台北駅周辺を、\n仕事の拠点に。'),t('價格皆含稅。可在這裡線上購買：單日方案到櫃檯出示會員 App 的會員卡、掃碼入場後才開始計時；進駐方案付款後立即生效。有效方案可使用共享工作區、會議室、電話亭與自助吧。','All prices include tax. Buy online here: day passes start when you show your member card at the counter and check in; the resident plan starts on payment. A valid plan includes shared work areas, the meeting room, phone booth and self-serve bar.','価格はすべて税込。ここでオンライン購入できます。1日利用はカウンターで会員アプリの会員カードを提示し、入場スキャンから計時が始まります。レジデントプランは決済後すぐに利用できます。有効なプランで共有ワークエリア、会議室、電話ブース、セルフサービスバーを利用できます。'),True)+f'<section class="sq-planpages">{plans}</section>'+sq_member()
-    return body
+    # Use the same live quotation page as the main CIS site.
+    url = ('/' + L if L != 'zh' else '') + '/book#plan'
+    return sq_lead('membership', 'Plans', t('使用方案', 'Passes', '利用プラン'),
+        t('開放區單次票掃碼入場後才開始計時。專屬區依預約時段使用，有 2、4、6、8、10、12、14、24 小時票，NT$300 起。可購票種依入場與清潔時段而定。',
+          'Public Area passes start at check-in. Private Area bookings last 2, 4, 6, 8, 10, 12, 14 or 24 hours, from NT$300. Availability depends on entry and cleaning times.',
+          '開放エリアの都度券は入場時のスキャンから計時します。専用エリアは予約制で、2・4・6・8・10・12・14・24時間券、NT$300から。入場時刻と清掃時間により選べる券種が異なります。'), True) + \
+        f'<section class="sq-planpages"><a class="sq-btn" href="{url}">{t("查看方案與空位", "View passes and seats", "プランと空席を確認")}</a></section>'
+
 
 def sq_venue():
     """首頁包場區塊：只放摘要，完整介紹與預約在 /venue（KK 11/29）。"""
@@ -1537,21 +1542,7 @@ def page_booking(slug):
         tail = bk_rb_login() + hire_tail() + '<script src="/brand-sites/rest-book-shop.js" defer></script>\n'  # 要排在 sso-client.js 之後
         lead = t('約書旅線上預約：先買入場或靜讀室，或包下交誼廳。', 'Book Rest Book online: buy entry or a quiet room, or hire the lounge.', '約書旅のオンライン予約。入場・静読室の購入、ラウンジの貸切。')
     else:  # stay-square
-        venue_url = ('' if L == 'zh' else '/' + L) + '/venue'
-        opts = [('#plan', t('方案', 'Plans', 'プラン'), t('單日或進駐，線上先付。', 'A day pass or the resident plan, paid online.', '1日利用かレジデント、オンラインで先払い。'), t('4 小時 NT$200 起', 'From NT$200 for 4 hours', '4時間 NT$200〜')),
-                ('#venue', t('包場與會議室', 'Venue hire & meeting room', '貸切・会議室'), t('A–E 區線上查空檔、加購餐飲、線上付款。', 'Check A–E availability, add food and pay online.', 'A〜Eエリアの空き確認、飲食追加、オンライン決済。'), t('每時段 3 小時（含場地佈置與復原）NT$600 起', 'From NT$600 per 3-hour slot (including setup and restoration)', '1枠3時間（会場設営・原状回復を含む）NT$600〜'))]
-        plans = sq_buy([('day_4h', t('單日 4 小時', 'Day pass · 4 hours', '1日 4時間'), 200), ('day_12h', t('單日 12 小時', 'Day pass · 12 hours', '1日 12時間'), 500),
-                        ('resident', t('進駐方案｜年約月繳', 'Resident · monthly billing', 'レジデント｜月払い'), 3000)])
-        body = bk_sec(1, 'plan', '方案', 'Plans', 'プラン',
-                      t('單日方案到櫃檯出示會員 App 的會員卡、掃碼入場後才開始計時；進駐方案年約 12 期、每月自動扣款，付款後立即生效。', 'Day passes start when you show your member card at the counter and check in; the resident plan is a 12-month term billed monthly and starts on payment.', '1日利用はカウンターで会員カードを提示し、入場スキャンから計時。レジデントプランは12か月契約・毎月自動引き落とし、決済後すぐ利用可。'),
-                      plans + sq_member(), [t('價格皆含稅；超過 4 小時每 1 小時 NT$100。', 'All prices include tax; NT$100 for each hour over 4.', '価格は税込。4時間を超えると1時間ごとに NT$100。')])
-        body += bk_sec(2, 'venue', '包場與會議室', 'Venue hire & meeting room', '貸切・会議室',
-                       t('講座、工作坊、團隊討論或社群聚會：選區域與時段、需要的設備與餐飲，線上付款後由團隊確認。', 'Talks, workshops, team sessions or community meetups: choose areas, times, equipment and food, pay online and we confirm.', '講座、ワークショップ、チームの議論、コミュニティの集まりに。エリア・時間・機材・飲食を選び、オンライン決済後に確定します。'),
-                       f'<div class="bk-go"><p>{e(t("A–E 五個區域可單區或組合；加購 buffet 或套餐即免場地費。持有效方案，E 會議室免場地費。", "Five areas, A–E, alone or combined; add a buffet or set meal and the venue fee is waived. Room E is free with a valid plan.", "A〜Eの5エリア、単独でも組み合わせでも。ビュッフェかセットを追加すると会場費無料。有効なプランがあればE会議室は無料。"))}</p>'
-                       f'<a class="bs-btn" href="{venue_url}#book">{t("查空檔並預約", "Check availability and book", "空きを確認して予約")}</a><a class="bs-btn bs-btn--line" href="{venue_url}">{t("看區域介紹", "See the areas", "エリアを見る")}</a></div>',
-                       [hire_note, t(*CANCEL_RULE)])
-        tail = sq_login() + '<p class="sq-flash" data-sq-flash role="status" aria-live="polite" hidden></p>\n<script src="/sso-client.js" defer></script>\n<script src="/brand-sites/stay-square-shop.js" defer></script>\n'
-        lead = t('等等空間線上預約：買方案，或包下區域與會議室。', 'Book Stay Square online: buy a plan, or hire an area or the meeting room.', '等等空間のオンライン予約。プランの購入、エリアや会議室の貸切。')
+        return stay_book_cis.build(L, OUT)
     title = t(f'線上預約｜{b["zh"]} {b["en"]}', f'Book online | {b["en"]}', f'オンライン予約｜{b["zh"]} {b["en"]}')
     desc = lead + ' ' + '；'.join(f'{x[1]}（{x[3]}）' for x in opts) if L != 'en' else lead + ' ' + '; '.join(f'{x[1]} ({x[3]})' for x in opts)
     out = head(slug, title, desc)
