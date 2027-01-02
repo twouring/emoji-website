@@ -30,7 +30,7 @@ async function server(t, env = {}) {
   const http = module.exports.app.listen(0, '127.0.0.1'); await once(http, 'listening');
   t.after(() => new Promise(resolve => { http.close(resolve); http.closeAllConnections(); }));
   const base = `http://127.0.0.1:${http.address().port}`;
-  return (url, headers = {}) => new Promise((resolve, reject) => { const req = httpRequest(base + url, { headers }, res => { let body = ''; res.setEncoding('utf8'); res.on('data', c => body += c); res.on('end', () => resolve({ status: res.statusCode, body, headers: { get: k => res.headers[k.toLowerCase()] ?? null } })); }); req.on('error', reject); req.end(); });
+  return (url, headers = {}, encoding = 'utf8') => new Promise((resolve, reject) => { const req = httpRequest(base + url, { headers }, res => { let body = ''; res.setEncoding(encoding); res.on('data', c => body += c); res.on('end', () => resolve({ status: res.statusCode, body, headers: { get: k => res.headers[k.toLowerCase()] ?? null } })); }); req.on('error', reject); req.end(); });
 }
 
 
@@ -89,4 +89,30 @@ test('等等空間明確指定中文的區域介紹沿用中文，共用入口�
   assert.match(page.body, /三樓開放區/);
   assert.match(page.body, /二樓專屬區/);
   assert.equal((await get('/', headers)).headers.get('location'), '/ja');
+});
+
+test('會員 App、後台與 POS 在原網域直接提供等等空間相簿與兩樓照片', async t => {
+  const web = await server(t);
+  const admin = await server(t, { SERVICE_ROLE: 'admin' });
+  const assets = [
+    ['stay-area-gallery.css', /^text\/css\b/],
+    ['stay-area-photos.js', /^(?:text|application)\/javascript\b/],
+    ['stay-area-gallery.js', /^(?:text|application)\/javascript\b/],
+    ['assets/stay/gallery/stay-books.webp', /^image\/webp\b/],
+    ['assets/stay/gallery/stay-loft.webp', /^image\/webp\b/],
+  ];
+  for (const [host, get] of [
+    ['app.emoji.tw', web], ['pos.emoji.tw', web],
+    ['admin.emoji.tw', web], ['admin.emoji.tw', admin],
+  ]) {
+    for (const [file, mime] of assets) {
+      const url = '/brand-sites/' + file;
+      const label = host + url + (get === admin ? ' (SERVICE_ROLE=admin)' : '');
+      const res = await get(url, { host, 'accept-language': 'ja' }, 'latin1');
+      assert.equal(res.status, 200, label);
+      assert.equal(res.headers.get('location'), null, label);
+      assert.match(res.headers.get('content-type'), mime, label);
+      assert.ok(Buffer.from(res.body, 'latin1').equals(readFileSync(path.join(root, 'public', url))), label);
+    }
+  }
 });

@@ -95,17 +95,33 @@ function spaceCardHtml(s){
   </button>`;
 }
 const STAY_AREA_INFO = {
-  public: {name:'三樓開放區', details:'工作區和閱讀區可自由選位，不編席號。另有閣樓、貓咪房、電話亭、Wi-Fi、電源及自助吧。\n\n可選半日 6 小時、全日 12 小時或月票。三樓方案不含二樓專屬區。'},
-  private: {name:'二樓專屬區', details:'入場時需選擇個人席，一席一人。設有淋浴間及交誼廳，廳內備有電視、音響等設備。\n\n半日 6 小時、全日 12 小時及月票都含同時段三樓開放區的使用權，可使用工作區、閱讀區、閣樓、貓咪房、電話亭及自助吧，不必再開一張入場單。'},
+  public: {name:'三樓開放區', floor:3, details:'工作區和閱讀區可自由選位，不編席號。另有閣樓、貓咪房、電話亭、Wi-Fi、電源及自助吧。\n\n可選半日 6 小時、全日 12 小時或月票。三樓方案不含二樓專屬區。'},
+  private: {name:'二樓專屬區', floor:2, details:'入場時需選擇個人席，一席一人。設有淋浴間及交誼廳，廳內備有電視、音響等設備。\n\n半日 6 小時、全日 12 小時及月票都含同時段三樓開放區的使用權，可使用工作區、閱讀區、閣樓、貓咪房、電話亭及自助吧，不必再開一張入場單。'},
 };
 function spaceAreaButton(key){
-  return SCOPE === 'STAY' ? `<button type="button" class="sp-area-info" data-area-info="${key}" aria-label="${STAY_AREA_INFO[key].name}介紹">區域介紹</button>` : '';
+  return SCOPE === 'STAY' ? `<button type="button" class="sp-area-info" aria-haspopup="dialog" data-area-info="${key}" aria-label="${STAY_AREA_INFO[key].name}介紹">區域介紹</button>` : '';
 }
 function bindSpaceAreaButtons(host){
-  host.querySelectorAll('[data-area-info]').forEach(button => button.onclick = async () => {
+  host.querySelectorAll('[data-area-info]').forEach(button => button.onclick = () => {
     const area = STAY_AREA_INFO[button.dataset.areaInfo];
-    await posConfirm(area.details + '\n\n兩區都在三樓櫃檯報到。單次票首次入場為每日 08:00 起至隔日 03:00 前。', {title:area.name,ok:'關閉',cancel:null});
-    button.focus();
+    const dlg = document.createElement('dialog');
+    // 保留 op-overlay，讓掃描槍在查看照片時不會觸發進出場。
+    dlg.className = 'op-overlay sp-area-dialog';
+    dlg.setAttribute('aria-label', area.name + '介紹');
+    dlg.innerHTML = `<div class="sp-area-head"><h2>${esc(area.name)}</h2><button type="button" class="btn btn--solid" autofocus>關閉</button></div>
+      <div data-area-photos></div>
+      ${area.details.split('\n\n').map(text => `<p>${esc(text)}</p>`).join('')}
+      <p>兩區都在三樓櫃檯報到。單次票首次入場為每日 08:00 起至隔日 03:00 前。</p>`;
+    dlg.querySelector('.sp-area-head button').onclick = () => dlg.close();
+    dlg.onclose = () => {
+      dlg.remove();
+      // 入場看板可能在看圖期間因輪詢重繪。
+      const trigger = button.isConnected ? button : host.querySelector(`[data-area-info="${button.dataset.areaInfo}"]`);
+      trigger?.focus();
+    };
+    document.body.appendChild(dlg);
+    dlg.showModal();
+    window.StayAreaGallery?.mount(dlg.querySelector('[data-area-photos]'), area.floor, 'zh');
   });
 }
 function spaceBoardHtml(d){

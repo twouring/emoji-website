@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/brand-sites/stay-area-gallery.css">
 <style>
   /* 後台：Data-Dense Dashboard × Swiss 極簡。沿用 CIS token（/style.css）；資訊密度優先、動效克制 */
   :root{--a-side:240px;--a-top:56px;--a-r:8px}
@@ -145,6 +146,8 @@
     outline:none;border-color:var(--ink);box-shadow:0 0 0 3px var(--accent-soft)}
   .a-form input[type=checkbox]{min-height:0;width:16px;height:16px;accent-color:var(--ink)}
   .a-form textarea,.sp-page-form textarea,.xs-form textarea{width:100%;min-width:0;min-height:64px;resize:vertical;line-height:1.5}
+  .a-stay-area{max-width:34rem;margin-bottom:12px}
+  .a-stay-area summary{cursor:pointer;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:500}
   /* fieldset 預設 min-inline-size:min-content，會被 textarea 的固有寬度撐出容器（系統設定→網站內容在手機整排溢出） */
   .a-form fieldset{min-width:0;border:1px solid var(--line);border-radius:var(--a-r)}
   .a-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
@@ -643,6 +646,8 @@
 <script src="/pos-moji.js"></script>
 <script src="/pos-invoice-scan.js"></script>
 <script src="/pos-keys.js"></script>
+<script src="/brand-sites/stay-area-photos.js"></script>
+<script src="/brand-sites/stay-area-gallery.js"></script>
 <script src="/pos-ops.js"></script>
 <script>
 'use strict';
@@ -1418,8 +1423,8 @@ function tabMenu(d){
 
 const SPACE_FLOOR_TITLES = {
   1: '1F 在咖啡與三點水（餐飲）',
-  2: '2F 會員休憩與設施',
-  3: '3F 共享辦公與活動',
+  2: '等等空間 · 二樓專屬區',
+  3: '等等空間 · 三樓開放區',
   4: '附屬設施（頂樓）',
 };
 
@@ -1442,6 +1447,12 @@ function tabContent(d){
     const legend = n === 4 ? `${SPACE_FLOOR_TITLES[n]}（支援機能）` : SPACE_FLOOR_TITLES[n];
     return `<fieldset style="border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:14px">
       <legend style="font-weight:500;padding:0 .4em">${esc(legend)}</legend>
+      ${n === 2 || n === 3 ? `<details class="a-stay-area" data-stay-floor="${n}">
+        <summary aria-label="${esc(legend)}介紹與實景照片">區域介紹與實景照片</summary>
+        <div data-area-photos></div>
+        <p>${n === 2 ? '二樓專屬區提供個人席、淋浴間和交誼廳，廳內備有電視、音響等設備。購買二樓專屬區方案也可在同一時段使用三樓開放區。' : '三樓開放區提供共享工作區、閱讀區、閣樓、貓咪房、電話亭與自助吧，座位可自由選用。三樓開放區方案不含二樓專屬區。'}</p>
+        <p>兩區都在三樓櫃檯報到。單次票首次入場為每日 08:00 起至隔日 03:00 前。</p>
+      </details>` : ''}
       <label style="width:100%">中文
         <textarea id="ct-space-${n}f-zh" rows="5" placeholder="中文介紹…">${esc(zh)}</textarea>
       </label>
@@ -1949,6 +1960,11 @@ function bind(d, x){
   document.querySelectorAll('[data-upd-del]').forEach(b=>b.onclick=()=>{if(!confirm('確定刪除這則最新消息？官網與會員 App 會立即消失。'))return;doThen(()=>api('/admin/updates/'+b.dataset.updDel,{method:'DELETE'}),'已刪除');});
 
   // 網站內容
+  document.querySelectorAll('.a-stay-area').forEach(details => {
+    details.ontoggle = () => {
+      if (details.open) window.StayAreaGallery?.mount(details.querySelector('[data-area-photos]'), Number(details.dataset.stayFloor), 'zh');
+    };
+  });
   on('ct-save','click',()=>doThen(()=>{
     const val = id => (document.getElementById(id)?.value || '').trim();
     const put = (key, value) => api('/admin/content',{method:'POST',body:{key,value}});

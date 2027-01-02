@@ -96,7 +96,7 @@ test('renderSpace：Markdown 消毒（onerror 移除、圖片保留）、CMS 圖
   assert.match(zh, /<div class="md-content" data-md="3" hidden><\/div>/);
   assert.match(zh, /<figure class="hero-media" id="media-hero">\s*<img src="https:\/\/cdn\.example\/hero\.jpg"(?![^>]*width=)[^>]*>\s*<figcaption><\/figcaption>/);
   assert.match(zh, /data-image="2"><img src="\/uploads\/space\/2\.webp"(?![^>]*width=)[^>]*>\s*<figcaption>等等空間/);
-  assert.match(zh, /data-image="3"><img src="\/assets\/space\/3f-concept\.jpg" [^>]*width="1400"/);
+  assert.match(zh, /data-image="3"><img src="\/brand-sites\/assets\/stay\/photo\/hall-stair-800\.webp" [^>]*width="800"/);
   const cafe = zh.match(/<div data-menu="CAFE">([\s\S]*?)<div data-menu="BAR">/)[1];
   assert.match(cafe, /menu-venue__title">在咖啡/); assert.match(cafe, /拿鐵/); assert.doesNotMatch(cafe.split('</ul>')[0], /聚落價|NT\$120/); assert.match(cafe, /NT\$150/); assert.match(cafe, /雙份濃縮/);
   assert.doesNotMatch(cafe, /未發布布丁|純米吟釀/);
@@ -112,6 +112,9 @@ test('renderSpace：Markdown 消毒（onerror 移除、圖片保留）、CMS 圖
   assert.match(ja, /ラテ/); assert.doesNotMatch(ja.split('id="menu-cafe"')[1].split('</ul>')[0], /ハブ価格|NT\$120/);
   for (const [lang, file] of [['zh', 'public/space.html'], ['en', 'public/en/space.html'], ['ja', 'public/ja/space.html']]) {
     const empty = R.renderSpace(read(file), null, lang, 'space');
+    assert.match(empty, /data-image="2"><img src="\/brand-sites\/assets\/stay\/departure-books\.webp" alt="[^"]+" width="1024" height="768"/);
+    assert.match(empty, /data-image="3"><img src="\/brand-sites\/assets\/stay\/photo\/hall-stair-800\.webp" alt="[^"]+" width="800" height="600"/);
+    assert.doesNotMatch(empty, /[23]f-concept\.jpg/);
     assert.match(empty, new RegExp(`<div data-menu="CAFE"><p class="menu-empty">${R.EMPTY_MENU[lang]}</p></div>`));
     assert.doesNotMatch(empty, /ld\+json">\{"@context":"https:\/\/schema.org","@type":"(?:CafeOrCoffeeShop|BarOrPub)/);
   }

@@ -96,6 +96,8 @@
       button.addEventListener('click', function () {
         trigger = button;
         panel.showModal();
+        var host = $('[data-stay-floor]', panel);
+        if (host) window.StayAreaGallery?.mount(host, Number(host.dataset.stayFloor), L);
         $('.ss-area-dialog__body', panel).scrollTop = 0;
       });
     });

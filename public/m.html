@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="言文字">
 <link rel="manifest" href="/m.webmanifest">
 <link rel="stylesheet" href="/event-rich.css">
+<link rel="stylesheet" href="/brand-sites/stay-area-gallery.css">
 <link rel="icon" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/m-icon-180.png">
 <script async src="/pixel.js"></script>
@@ -229,11 +230,12 @@ nav.tabs button[aria-current=true] svg{stroke-width:2.2}
 .area-info button strong,.area-info button span{display:block;font-size:1rem}
 .area-info button span{color:var(--muted)}
 .area-info button span:after{content:" ›";color:var(--ink)}
-.area-description{width:min(90vw,26rem);max-height:85dvh;overflow:auto;background:var(--card);color:var(--ink);border:0;border-radius:20px;padding:24px;box-sizing:border-box}
+.area-description{width:min(100%,94vw,30rem);max-height:88dvh;overflow:auto;overscroll-behavior:contain;background:var(--card);color:var(--ink);border:0;border-radius:20px;padding:0 16px 16px;box-sizing:border-box}
 .area-description::backdrop{background:rgba(12,22,32,.5)}
-.area-description h2{margin:0 0 16px;font-size:1.4rem}
+.area-description .sec-h{position:sticky;top:0;z-index:1;background:var(--card);padding:12px 0;border-bottom:1px solid var(--line)}
+.area-description h2{font-size:1.3rem}
+.area-description .quiet{flex:none}
 .area-description p{margin:12px 0;line-height:1.65}
-.area-description button{width:100%}
 .plan.promo .tag{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--accent);color:var(--ink);font-size:1rem;font-weight:600;margin-left:0}
   /* 方案列：一律「名稱左、購買鍵右」同一列（長方案名在左欄自行換行）；窄於 360px 才整列堆疊、按鈕滿版 */
   .plan{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
@@ -320,6 +322,8 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
 <script src="/menu-lib.js"></script>
 <script src="/order-lib.js"></script>
 <script src="/m-host.js"></script>
+<script src="/brand-sites/stay-area-photos.js"></script>
+<script src="/brand-sites/stay-area-gallery.js"></script>
 <script src="/m-event.js"></script>
 <script>
 (function(){
@@ -963,15 +967,18 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
   }
   function bindAreaButtons(host){
     host.querySelectorAll('[data-stay-info]').forEach(button=>button.onclick=()=>{
-      const [name,...copy]=T.areas[Number(button.dataset.stayInfo)];
+      const index=Number(button.dataset.stayInfo);
+      const [name,...copy]=T.areas[index];
       const dlg=document.createElement('dialog');
       dlg.className='area-description';
       dlg.setAttribute('aria-label',name+' · '+T.areaDetails);
-      dlg.innerHTML=`<h2 tabindex="-1" autofocus>${esc(name)}</h2>${[...copy,T.areaArrival].map(text=>`<p>${esc(text)}</p>`).join('')}<button type="button" class="btn solid">${esc(T.areaClose)}</button>`;
-      dlg.querySelector('button').onclick=()=>dlg.close();
+      dlg.innerHTML=`<div class="sec-h"><h2 tabindex="-1" autofocus>${esc(name)}</h2><button type="button" class="quiet">${esc(T.areaClose)}</button></div>
+        <div data-area-photos></div>${[...copy,T.areaArrival].map(text=>`<p>${esc(text)}</p>`).join('')}`;
+      dlg.querySelector('.sec-h button').onclick=()=>dlg.close();
       dlg.onclose=()=>{dlg.remove();button.focus();};
       document.body.appendChild(dlg);
       dlg.showModal();
+      window.StayAreaGallery?.mount(dlg.querySelector('[data-area-photos]'),index===0?3:2,LANG);
       dlg.scrollTop=0;
     });
   }

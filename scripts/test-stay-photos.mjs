@@ -68,3 +68,22 @@ test('等等空間首頁、預約、包場和照片頁保留語系，三處語�
     }
   }
 });
+
+test('三語首頁、預約頁與通用方案及空間頁在各自介紹保留正確的樓層相簿', () => {
+  for (const [dir, names] of [['', ['二樓專屬區', '三樓開放區']], ['en', ['Private Area', 'Public Area']], ['ja', ['2階専用エリア', '3階開放エリア']]]) {
+    for (const file of ['stay-square-cis', 'stay-square-book', 'space', 'system']) {
+      const brand = file.startsWith('stay-square-');
+      const html = fs.readFileSync(path.join(brand ? BS : path.dirname(BS), dir, file + '.html'), 'utf8');
+      const scripts = [...html.matchAll(/(?:href|src)="\/brand-sites\/(stay-area-[\w.-]+|stay-square-shop\.js)"/g)].map(m => m[1]);
+      assert.deepEqual(scripts, ['stay-area-gallery.css', 'stay-area-photos.js', 'stay-area-gallery.js', brand ? 'stay-square-shop.js' : 'stay-area-details.js']);
+      const panels = [...html.matchAll(brand ? /<dialog class="ss-area-dialog"[^>]*>(.*?)<\/dialog>/gs : /<details class="faq__item stay-zone-details">(.*?)<\/details>/gs)];
+      assert.equal(panels.length, 2);
+      for (const [index, name] of names.entries()) {
+        const panel = panels.find(([, body]) => body.match(/<(?:h2|summary)[^>]*>([^<]+)<\//)?.[1].includes(name));
+        assert.ok(panel, file + ' ' + name);
+        assert.deepEqual([...panel[1].matchAll(/data-stay-floor="(\d)"/g)].map(m => Number(m[1])), [index + 2]);
+      }
+      assert.doesNotMatch(html, /\/assets\/stay\/gallery\//, '開啟介紹後才載入照片');
+    }
+  }
+});

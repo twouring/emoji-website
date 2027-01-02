@@ -1,0 +1,135 @@
+/* Isolated controls for area photos in the brand website, member app and POS. */
+.stay-gallery {
+  --sg-paper:#fbfaf6;
+  --sg-ink:#243957;
+  --sg-line:#dedbd3;
+  display:block;
+  width:100%;
+  min-width:0;
+  margin:16px 0;
+  color:var(--sg-ink);
+  font:500 1rem/1.45 system-ui,sans-serif;
+  letter-spacing:normal;
+  text-align:center;
+  box-sizing:border-box;
+}
+.stay-gallery *, .stay-gallery *::after { box-sizing:border-box }
+.stay-gallery .sg-view {
+  display:block;
+  width:100%;
+  margin:0;
+  padding:0;
+  overflow:hidden;
+  background:var(--sg-paper);
+  border:1px solid var(--sg-line);
+  border-radius:16px;
+}
+.stay-gallery button {
+  display:grid;
+  place-items:center;
+  color:var(--sg-ink);
+  background:transparent;
+  padding:0;
+  margin:0;
+  border:0;
+  cursor:pointer;
+  font:inherit;
+  appearance:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.stay-gallery button[hidden] { display:none }
+.stay-gallery button:focus-visible { outline:3px solid #2348c7; outline-offset:1px }
+.stay-gallery button.sg-photo:focus-visible { outline-offset:-4px }
+.stay-gallery button.sg-photo {
+  position:relative;
+  width:100%;
+  aspect-ratio:4/3;
+  max-height:48vh;
+  max-height:48dvh;
+  border-radius:0;
+  background:#ebe8e1;
+  touch-action:pan-y pinch-zoom;
+  cursor:zoom-in;
+  user-select:none;
+}
+.stay-gallery .sg-photo img {
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  max-width:none;
+  max-height:none;
+  object-fit:contain;
+  border:0;
+  border-radius:0;
+  pointer-events:none;
+}
+.stay-gallery .sg-action {
+  display:grid;
+  place-items:center;
+  position:absolute;
+  right:10px;
+  top:10px;
+  width:36px;
+  height:36px;
+  border-radius:50%;
+  background:rgba(20,35,60,.82);
+  color:#fff;
+}
+.stay-gallery button svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round }
+.stay-gallery button.sg-photo:has(.sg-error) { cursor:pointer }
+.stay-gallery .sg-error { max-width:100%; padding:44px 14px 18px; white-space:normal; overflow-wrap:anywhere }
+.stay-gallery .sg-bar {
+  display:grid;
+  grid-template-columns:44px minmax(0,1fr) 44px;
+  align-items:center;
+  gap:8px;
+  padding:10px;
+  margin:0;
+  color:var(--sg-ink);
+  text-align:center;
+  font:inherit;
+}
+.stay-gallery .sg-text { grid-column:2; overflow-wrap:anywhere }
+.stay-gallery .sg-prev[hidden] + .sg-text { grid-column:1/-1 }
+.stay-gallery .sg-count { display:block; font-size:1rem; line-height:1.5; font-weight:600; font-variant-numeric:tabular-nums; color:#536582; letter-spacing:.06em }
+.stay-gallery .sg-caption { display:block; font-size:1rem; line-height:1.45; text-wrap:balance }
+.stay-gallery button.sg-prev, .stay-gallery button.sg-next {
+  width:44px;
+  height:44px;
+  border:1px solid #c8ceda;
+  border-radius:50%;
+  background:#fff;
+}
+@media (hover:hover) {
+  .stay-gallery button.sg-prev:hover, .stay-gallery button.sg-next:hover { background:var(--sg-ink); color:#fff }
+  .stay-gallery button:hover .sg-action { background:var(--sg-ink) }
+}
+.stay-gallery .sg-dialog {
+  width:min(96vw,86rem);
+  max-width:none;
+  max-height:96vh;
+  max-height:96dvh;
+  margin:auto;
+  padding:0;
+  border:0;
+  border-radius:16px;
+  background:var(--sg-paper);
+  color:var(--sg-ink);
+  overscroll-behavior:contain;
+}
+.stay-gallery .sg-dialog:not([open]) { display:none }
+.stay-gallery .sg-dialog::backdrop { background:rgba(8,17,33,.92) }
+.stay-gallery .sg-dialog .sg-view { border:0 }
+.stay-gallery .sg-dialog button.sg-photo {
+  aspect-ratio:auto;
+  height:calc(96vh - 6rem);
+  height:calc(96dvh - 6rem);
+  max-height:none;
+  background:#111d30;
+  cursor:zoom-out;
+}
+.stay-gallery .sg-dialog .sg-error { color:#fff }
+.stay-gallery .sg-dialog .sg-action { width:44px; height:44px; border:1px solid #ffffff5e }
+.stay-gallery .sg-dialog button.sg-photo:focus-visible { outline-color:#ffde34 }
