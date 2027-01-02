@@ -33,6 +33,6 @@ test('各畫面不得再自己寫 it.venue===店別 篩菜單', () => {
     const s = read(f);
     assert.doesNotMatch(s, /filter\((?:function\()?it\)?(?:=>|\{return )[^)]*it\.venue *=== *(?:APP_MENU_VENUE|venue|SCOPE)\b/, f + ' 要改用 MenuLib.forVenue／inVenue');
   }
-  assert.match(read('public/m.html'), /MenuLib\.forVenue\(MenuLib\.publishedOnly\(MENU\),APP_MENU_VENUE\)/);
+  assert.match(read('public/m.html'), /fetch\('\/api\/brand-menu\?venue='\+venue/);
   assert.match(read('lib/public-render.js'), /MenuLib\.forVenue\(items, venue\)/);
 });

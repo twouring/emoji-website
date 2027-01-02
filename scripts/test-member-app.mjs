@@ -87,7 +87,9 @@ test('App 含官網會員頁搬過來的全部功能：會籍狀態與購買、�
   assert.match(m, /\/api\/me\/plans\/checkout/); assert.match(m, /\/api\/me\/plans\/verify/); assert.match(m, /plan_paid/); assert.match(m, /plan_canceled/);
   assert.match(m, /\/api\/me\/profile/); assert.match(m, /\/api\/me\/line-link/); assert.doesNotMatch(m, /\/api\/passkey/, 'Passkey 已移除');
   assert.match(m, /data\.updates/); assert.match(m, /commitments/); assert.match(m, /cert_no/);
-  assert.match(m, /PLAN_PRICES=\{opening_unlimited:200,founding_resident_month:3000,founding_resident_year:30000,day_4h:250,day_12h:400,assigned_6h:500,assigned_12h:800,assigned_month:20000,resident:5000,month:4000,quarter:10000,year:35000,year_promo:35000\};const SALE_PLANS=\['opening_unlimited','founding_resident_month','founding_resident_year','day_4h','day_12h','assigned_6h','assigned_12h','assigned_month','resident'\]/);
+  assert.match(m, /fetch\('\/api\/brand-catalog\?lang='\+LANG/);
+  assert.match(m, /catalog\.stay\.groups\.map/);
+  assert.doesNotMatch(m, /PLAN_PRICES|SALE_PLANS|opening_unlimited:|founding_resident_month:/);
   assert.doesNotMatch(m, /promoOpen|data-plan="year_promo"/, '開幕優惠已下架（KK 11/19）');
   for (const lang of ['zh', 'en', 'ja']) assert.match(m, new RegExp(`\\n\\s+${lang}:\\{locale:'`), lang + ' i18n');
   assert.match(m, /\/api\/auth\/email\/start/, 'Email 登入直接在 App 內寄連結');
@@ -119,4 +121,112 @@ test('會員卡 QR 回前景或快過期就重抓（KK 11/17：鎖屏回來掃�
   assert.match(src, /visibilitychange',\(\)=>\{if\(!document\.hidden\)qrStale\(\);\}/);
   assert.match(src, /qrExp-10\)qrStale\(\)/);
   assert.match(src, /qrMode='ticket';showOv\(\)/);
+});
+
+test('會員卡和官網共用中英日三語原文、售價、區域及實景，約書旅轉往等等空間', async t => {
+  const get = await boot(t);
+  const { PLAN_PRICE_TWD } = require('../lib/plans');
+  const { ASSIGNED_PEAK_TWD } = require('../lib/assigned');
+  const appHost = { host: 'app.emoji.tw' };
+  const script = await get('/brand-sites/stay-entry.js', appHost);
+  assert.equal(script.status, 200);
+  const window = {};
+  vm.runInNewContext(script.body, { window });
+  for (const lang of ['zh', 'en', 'ja']) {
+    const page = lang === 'zh' ? '/' : '/' + lang;
+    const response = await get('/api/brand-catalog?lang=' + lang, appHost);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    const catalog = JSON.parse(response.body);
+    const redirect = await get(page, {host:'restbook.emoji.tw','accept-language':'zh-TW'});
+    assert.equal(redirect.headers.get('location'), catalog.stay.site);
+    for (const key of ['cafe', 'bar', 'stay']) {
+      const b = catalog[key];
+      const { hostname: host, pathname } = new URL(b.site);
+      assert.equal(pathname, page);
+      const site = await get(page, { host, 'accept-language':'zh-TW' });
+      assert.equal(site.status, 200, host);
+      const html = site.body;
+      for (const field of [b.name, ...b.hours.split('\n'), ...b.address.split('\n')]) {
+        assert.ok(html.includes(field), lang + ' ' + host + ' ' + field);
+      }
+      if (key !== 'stay') {
+        assert.ok(b.hours.includes(b.opens) && b.hours.includes(b.closes));
+        for (const {label, value} of [b.last, ...b.policy]) {
+          assert.ok(html.includes('<dt>' + label + '</dt><dd>' + value + '</dd>'));
+        }
+        continue;
+      }
+      const ids = b.groups.flatMap(g => g.plans.map(p => p.id));
+      assert.deepEqual(ids, [...html.matchAll(/data-plan="([^"]+)"/g)].map(m => m[1]));
+      assert.deepEqual(b.areas.map(a => a.floor), [3, 2]);
+      for (const area of b.areas) {
+        assert.ok(html.includes(area.name) && html.includes(area.intro));
+        for (const row of area.facts) assert.ok(html.includes(row.value), row.value);
+      }
+      for (const g of b.groups) {
+        assert.ok(html.includes(g.title));
+        for (const note of g.notes) assert.ok(html.includes(note), note);
+        for (const { id, price, action } of g.plans) {
+          assert.ok(window.StayEntry.labels[lang][id], id);
+          assert.equal(price, PLAN_PRICE_TWD[id]);
+          assert.ok(action.includes('NT$' + price.toLocaleString('en-US')));
+          assert.ok(html.includes('data-plan="' + id + '" data-price="' + price + '"'));
+          if (ASSIGNED_PEAK_TWD[id]) assert.ok(g.notes.join(' ').includes(ASSIGNED_PEAK_TWD[id].toLocaleString('en-US')));
+        }
+      }
+      const book = await get((lang === 'zh' ? '' : '/' + lang) + '/book', {host, 'accept-language':'zh-TW'});
+      for (const body of [html, book.body]) {
+        assert.ok(body.includes('/brand-sites/stay-entry.js'));
+        assert.ok(body.indexOf('/brand-sites/stay-entry.js') < body.indexOf('/brand-sites/stay-square-shop.js'));
+        assert.ok(body.includes('data-plan="day_4h" data-price="' + PLAN_PRICE_TWD.day_4h + '"'));
+      }
+    }
+    for (const [key,venue] of [['cafe','CAFE'],['bar','BAR']]) {
+      const menu = await get('/api/brand-menu?venue=' + venue + '&lang=' + lang, appHost);
+      assert.equal(menu.status, 200);
+      const site = await get(page, {host:new URL(catalog[key].site).hostname, 'accept-language':'zh-TW'});
+      assert.ok(site.body.includes(JSON.parse(menu.body).html));
+    }
+  }
+  assert.equal((await get('/api/brand-menu?venue=POS',appHost)).status, 400);
+});
+
+test('同一個行程跨台北午夜時，會員卡和官網同步停止販售，仍保留歷史票種名稱', () => {
+  const { catalog, homeFile } = require('../lib/brand-catalog');
+  const { renderSpace } = require('../lib/public-render');
+  const { SALE_PLANS, planIsForSale } = require('../lib/plans');
+  const times = ['2026-12-31T15:59:59Z','2026-12-31T16:00:00Z','2027-01-31T15:59:59Z','2027-01-31T16:00:00Z'];
+  for (const lang of ['zh','en','ja']) {
+    const template = fs.readFileSync(homeFile('stay-square',lang),'utf8');
+    for (const time of times) {
+      const now = new Date(time);
+      const html = renderSpace(template, {}, lang, 'stay-square', now);
+      const ids = catalog(lang, now).stay.groups.flatMap(g => g.plans.map(p => p.id));
+      assert.deepEqual(ids, [...html.matchAll(/data-plan="([^"]+)"/g)].map(m=>m[1]));
+      assert.deepEqual(ids.slice().sort(), SALE_PLANS.filter(id=>planIsForSale(id,now)).sort());
+    }
+  }
+});
+
+test('會員卡營業狀態採官網區間，支援中間休息、跨日、臨時包場及來源異動', () => {
+  const catalog = structuredClone(require('../lib/brand-catalog').catalog('zh'));
+  const data = {notices:[]};
+  const sandbox = {catalog,data,Date:class extends Date {static now(){return Date.parse('2027-01-02T17:10:00+08:00');}}};
+  vm.runInNewContext(m.slice(m.indexOf('  function during('), m.indexOf('  function updateStatus(')) +
+    '\nthis.venue=venueOfTime;this.late=isLateBar;this.open=brandOpen;', sandbox);
+  for (const [time,venue] of Object.entries({'08:59':'','09:00':'CAFE','17:29':'CAFE','17:30':'','17:59':'','18:00':'BAR','23:59':'BAR','00:00':'BAR','02:59':'BAR','03:00':''})) {
+    assert.equal(sandbox.venue(time),venue,time);
+  }
+  assert.ok(sandbox.late('02:59'));
+  const cafe = {k:'cafe',v:'CAFE'};
+  assert.equal(sandbox.open(cafe),true);
+  const notice = {venue:'CAFE',level:'partial',date:'2027-01-02',start:'17:00',ends_at:'2027-01-02T18:00:00+08:00'};
+  data.notices.push(notice);
+  assert.equal(sandbox.open(cafe),true);
+  notice.level='closed';
+  assert.equal(sandbox.open(cafe),false);
+  data.notices.length=0;
+  catalog.cafe.closes='17:05';
+  assert.equal(sandbox.open(cafe),false);
 });

@@ -17,11 +17,14 @@ test('尖峰：週五 18:00（含）至週日 06:00（不含），台北時間�
   assert.equal(A.isPeakEntry('2027-01-01T02:00:00+08:00'), true); // 12/31 假日前夕例外（KK 12/31 17:05）
 });
 
-test('前端與 POS 尖峰判斷與後端同一條規則', async () => {
+test('官網與會員卡採用後端報價，POS 尖峰判斷與後端同一條規則', async () => {
   const fs = await import('node:fs');
   const shop = fs.readFileSync('public/brand-sites/stay-square-shop.js', 'utf8');
   const pos = fs.readFileSync('public/pos-space.js', 'utf8');
-  assert.match(shop, /\(w === 5 && h >= 18\) \|\| w === 6 \|\| \(w === 0 && h < 6\)/);
+  const entry = fs.readFileSync('public/brand-sites/stay-entry.js', 'utf8');
+  assert.match(shop, /StayEntry\.open\(/);
+  assert.match(entry, /\/api\/stay\/assigned\?plan=/);
+  assert.doesNotMatch(shop + entry, /isPeakLocal|PEAK_EXTRA|assignedAmt/);
   assert.match(pos, /d\.getDay\(\) === 0 && d\.getHours\(\) < 6/);
   for (const f of ['', 'en/', 'ja/']) for (const page of ['stay-square-cis.html', 'stay-square-book.html']) {
     const h = fs.readFileSync(`public/brand-sites/${f}${page}`, 'utf8');
@@ -68,7 +71,7 @@ test('改版前已結帳的訂單依結帳時的 peak 旗標核對金額，不�
   assert.match(srv, /metaOne\.peak = isPeakEntry\(entryAt\)/);
 });
 
-test('假日前夕例外：12/31 18:00（含）至 1/1 06:00（不含）算尖峰，三處清單一致', async () => {
+test('假日前夕例外：12/31 18:00（含）至 1/1 06:00（不含）算尖峰，POS 與後端一致', async () => {
   const fs = await import('node:fs');
   assert.equal(A.isPeakEntry('2026-12-31T17:59:00+08:00'), false);
   assert.equal(A.isPeakEntry('2026-12-31T18:00:00+08:00'), true);
@@ -79,10 +82,7 @@ test('假日前夕例外：12/31 18:00（含）至 1/1 06:00（不含）算尖�
   assert.equal(A.isPeakEntry('2027-01-01T18:00:00+08:00'), true); // 週五晚上
   assert.equal(A.isPeakEntry('2027-01-07T20:00:00+08:00'), false); // 週四
   assert.equal(A.assignedPrice('assigned_6h', '2026-12-31T20:00:00+08:00'), 700);
-  const want = JSON.stringify(A.PEAK_EXTRA);
-  for (const f of ['public/brand-sites/stay-square-shop.js', 'public/pos-space.js']) {
-    const m = fs.readFileSync(f, 'utf8').match(/PEAK_EXTRA = (\[\[[^;]*\]\]);/);
-    assert.ok(m, f);
-    assert.equal(JSON.stringify(JSON.parse(m[1].replace(/'/g, '"'))), want, f + ' 例外清單與後端一致');
-  }
+  const pos = fs.readFileSync('public/pos-space.js', 'utf8').match(/PEAK_EXTRA = (\[\[[^;]*\]\]);/);
+  assert.ok(pos);
+  assert.deepEqual(JSON.parse(pos[1].replace(/'/g, '"')), A.PEAK_EXTRA, 'POS 例外清單與後端一致');
 });

@@ -17,7 +17,7 @@ test('等等空間三語購票頁與會員 App 同時標示區名與設施', () 
     ['ja/', ['3階開放エリア', '2階専用エリア'], ['ロフト', '猫', '電話ブース', 'シャワー', 'ラウンジ', 'テレビ', 'オーディオ']]
   ]) {
     for (const file of ['public/m.html', 'public/' + lang + 'system.html', ...['cis','book'].map(page => 'public/brand-sites/' + lang + 'stay-square-' + page + '.html')]) {
-      const page = read(file);
+      const page = file === 'public/m.html' ? JSON.stringify(require('../lib/brand-catalog').catalog(lang.slice(0,2)).stay.areas) : read(file);
       if (file !== 'public/m.html') {
         for (const name of [open, privateZone, 'Public Area', 'Private Area', '3階開放エリア', '2階専用エリア']) {
           assert.equal(page.includes(name), names.includes(name), file + ' ' + name);

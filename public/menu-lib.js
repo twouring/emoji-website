@@ -617,7 +617,7 @@
   }
 
   // items 須已 sortItems；依店別（在咖啡／三點水）再依分類分組
-  function renderMenuHtml(items, lang, emptyText, labels) {
+  function renderMenuHtml(items, lang, emptyText, labels, policy) {
     lang = lang || 'zh'; ctxItems = items || [];
     if (!items || !items.length) return '<p class="menu-empty">' + esc(emptyText || '') + '</p>';
     let html = groupBy(items, 'venue').map(([venue, list]) => {
@@ -636,7 +636,11 @@
       };
       html += '<p class="menu-notice">' + esc(pick(N, lang)) + '</p>';
     }
-    if (items.some(it => it.venue === 'CAFE') && cafePolicyActive()) {
+    // The official websites and member menu use the same localized dining rules.
+    if (policy) {
+      for (const row of policy) html += '<p class="menu-notice">' + esc(row.label) + ' · ' + esc(row.value) + '</p>';
+    }
+    if (!policy && items.some(it => it.venue === 'CAFE') && cafePolicyActive()) {
       const C = {
         zh: cafeServiceActive() ? '在咖啡內用：平日每人低消一杯飲料；週六日每人低消 NT$300；平日不限時、假日限時 2 小時；另加 10% 服務費（外帶不收）。' : '在咖啡內用：平日每人低消一杯飲料；週六日每人低消 NT$300。平日不限時、假日限時 2 小時。外帶不適用。',
         en: cafeServiceActive() ? 'For dine-in at cafe: one drink per person on weekdays; NT$300 minimum spend per person on Saturday and Sunday; no time limit on weekdays, 2 hours on Sat–Sun; plus a 10% service charge (not for takeaway).' : 'For dine-in at cafe: one drink per person on weekdays; NT$300 minimum spend per person on Saturday and Sunday. No time limit on weekdays; 2 hours on Sat–Sun. Not applicable to takeaway.',
@@ -645,7 +649,7 @@
       };
       html += '<p class="menu-notice">' + esc(pick(C, lang)) + '</p>';
     }
-    if (items.some(it => it.venue === 'BAR') && barPolicyActive()) {
+    if (!policy && items.some(it => it.venue === 'BAR') && barPolicyActive()) {
       const B = {
         zh: '三點水低消每人週日至週四 NT$300、週五週六 NT$600，另加 10% 服務費（外帶不收）。',
         en: '3AM minimum spend: NT$300 per person Sun–Thu, NT$600 on Fri–Sat, plus a 10% service charge (not for takeout).',

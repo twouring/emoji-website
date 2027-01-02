@@ -12,10 +12,10 @@ test('App：首頁有菜單入口，菜單畫面可在兩個店別切換並讀�
   assert.match(m, /if\(a==='menu'\)\{APP_MENU_VENUE=b\.v;go\('menu'\);\}/, '菜單入口在品牌頁（看菜單直接切到該店）');
   assert.match(m, /if\(sub==='menu'\)return bookMenu\(\)/);
   assert.match(m, /function bookMenu\(\)/);
-  assert.match(m, /MenuLib\.publishedOnly\(MENU\)/);
+  assert.match(m, /fetch\('\/api\/brand-menu\?venue='\+venue\+'&lang='\+LANG/);
   assert.match(m, /data-menu-venue="CAFE"/);
   assert.match(m, /data-menu-venue="BAR"/);
-  assert.match(m, /loadMenu\(\)\.then\(renderAppMenu\)/);
+  assert.match(read('server.js'), /publicRender\.brandMenu\(snapshot, venue, lang\)/);
 });
 
 test('App：菜單入口與狀態文字有中英日三語，改版升 Service Worker', () => {

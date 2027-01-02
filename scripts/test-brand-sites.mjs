@@ -18,7 +18,7 @@ const SQ_SECTIONS = ['about', 'spaces', 'membership', 'venue', 'access'];
 
 test('server 依 host 分流三個子品牌站，三語路徑，模板原檔不在官網直接提供', () => {
   for (const [slug, [host]] of Object.entries(SITES)) assert.match(server, new RegExp(`'${host.replace(/\./g, '\\.')}': '${slug}'`));
-  assert.match(server, /path\.join\(PUB, 'brand-sites', lang === 'zh' \? '' : lang, slug \+ '\.html'\)/);
+  assert.match(server, /const file = brands\.homeFile\(slug, lang\)/);
   assert.match(server, /publicRender\.renderSpace\(html, snapshot, lang, slug\)/);
   assert.match(server, /\^\\\/brand-sites\\\/\(at-cafe\|3am\|stay-square\|rest-book\)/);
 });

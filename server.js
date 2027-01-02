@@ -91,6 +91,7 @@ const crawlers = require('./lib/ai-crawlers');
 const bookingAttr = require('./lib/booking-attribution');  // 預約歸因（KK 12/8）：四品牌所有預約管道的來源與付款
 const { SPACE_SEED, missingSpaceSeedKeys } = require('./lib/space-content');
 const publicRender = require('./lib/public-render');
+const brands = require('./lib/brand-catalog');
 const { publicText, publicContent, publicEventCopy } = require('./lib/public-copy');
 const { assertSpaceImageFile, buildSafeSpaceFilename } = require('./lib/space-upload');
 const { assertSocialImageFile, buildSafeSocialFilename, sniffImageType } = require('./lib/social-upload');
@@ -216,7 +217,7 @@ const isAppHost = req => APP_HOSTS.includes(String(req.hostname || '').toLowerCa
 // /e/<slug>：活動報名頁（規格 v2 §4.1：報名一律在 App），由下方 /e/:slug 路由回 m.html（可訪客瀏覽與報名）
 // 同一組實景相簿供官網、會員與櫃檯使用，只放行這組靜態資源。
 const STAY_GALLERY_ASSET = /^\/brand-sites\/(?:stay-area-(?:photos\.js|gallery\.(?:css|js))|assets\/stay\/gallery\/stay-[\w-]+\.webp)$/;
-const APP_HOST_OWN = /^\/($|index\.html$|host($|\/)|e\/[^/]+\/?$|m-host\.js$|m-event\.js$|event-rich\.css$|pixel\.js$|m($|\/|\.webmanifest$|-sw\.js$|-icon-)|order\/?$|ktv\/?$|menu-lib\.js$|order-lib\.js$|song-picks\.js$|line-handoff\.js$|sso-client\.js$|event-push-sw\.js$|sfx\/|uploads\/|api\/|auth\/|vendor\/|favicon|logo\.png$|cis\/assets\/|brand-sites\/assets\/[\w-]+-avatar\.webp$)/;
+const APP_HOST_OWN = /^\/($|index\.html$|host($|\/)|e\/[^/]+\/?$|m-host\.js$|m-event\.js$|event-rich\.css$|pixel\.js$|m($|\/|\.webmanifest$|-sw\.js$|-icon-)|order\/?$|ktv\/?$|menu-lib\.js$|order-lib\.js$|song-picks\.js$|line-handoff\.js$|sso-client\.js$|event-push-sw\.js$|sfx\/|uploads\/|api\/|auth\/|vendor\/|favicon|logo\.png$|cis\/assets\/|brand-sites\/stay-entry\.js$|brand-sites\/assets\/[\w-]+-avatar\.webp$)/;
 // 會員 App 活動頁網址：APP_BASE/e/<slug>，可帶 lang（en/ja）與額外查詢字串（例：result=paid&s=…）；Stripe 的 {CHECKOUT_SESSION_ID} 佔位符不可編碼
 const appEventUrl = (slug, lang, extra) => {
   const qs = [['en', 'ja'].includes(lang) ? 'lang=' + lang : '', extra || ''].filter(Boolean).join('&');
@@ -2159,7 +2160,7 @@ app.use((req, res, next) => {
     const lang = staySub[1] || 'zh', wanted = (lang === 'zh' ? '' : '/' + lang) + '/photos';
     if (req.path !== wanted) return res.redirect(301, wanted + querySuffix);
     publicPageCache(req, res);
-    return sendPage(res, path.join(PUB, 'brand-sites', lang === 'zh' ? '' : lang, 'stay-square-photos-cis.html'), '/' + slug, html => html);
+    return sendPage(res, path.join(PUB, 'brand-sites', lang === 'zh' ? '' : lang, 'stay-square-photos-cis.html'), '/' + slug, html => brands.renderStaySales(html, lang));
   }
   if (staySub && staySub[2] !== 'venue') {  // KK 11/17 改一頁式：舊子頁 301 到首頁對應錨點
     const lang = staySub[1] || 'zh', sub = staySub[2];
@@ -2180,7 +2181,7 @@ app.use((req, res, next) => {
     const lang = bookM[1] || 'zh', wanted = (lang === 'zh' ? '' : '/' + lang) + '/book';
     if (req.path !== wanted) return res.redirect(302, wanted + querySuffix);
     publicPageCache(req, res);
-    return sendPage(res, path.join(PUB, 'brand-sites', lang === 'zh' ? '' : lang, slug + '-book.html'), '/' + slug + '/book', html => withOpenAiAdsConsent(html, slug));
+    return sendPage(res, path.join(PUB, 'brand-sites', lang === 'zh' ? '' : lang, slug + '-book.html'), '/' + slug + '/book', html => withOpenAiAdsConsent(slug === 'stay-square' ? brands.renderStaySales(html, lang) : html, slug));
   }
   const langM = /^\/(?:index\.html|(en|ja|ko)\/?(?:index\.html)?)?$/.exec(req.path);
   if (langM && langM[1] === 'ko' && slug !== 'at-cafe') return next();
@@ -2189,9 +2190,7 @@ app.use((req, res, next) => {
     const lang = langM[1] || 'zh';
     if (langM[1] && req.path !== '/' + langM[1]) return res.redirect(301, '/' + langM[1] + querySuffix);
     // Approved CIS redesign is served in all three locales.
-    const file = slug === 'stay-square'
-      ? path.join(PUB, 'brand-sites', lang === 'zh' ? '' : lang, 'stay-square-cis.html')
-      : path.join(PUB, 'brand-sites', lang === 'zh' ? '' : lang, slug + '.html');
+    const file = brands.homeFile(slug, lang);
     return publicSnapshot().then(snapshot => {
       publicPageCache(req, res);
       sendPage(res, file, '/' + slug, html => withOpenAiAdsConsent(publicRender.renderSpace(html, snapshot, lang, slug), slug));
@@ -3659,6 +3658,18 @@ app.post('/api/access/scan', doorAuth, requireDb, wrap(async (req, res) => {
     activated = !!upd.rows[0];
   }
   res.json({ ok: true, door: 'open', activated, duplicate: !ins.rows[0], access: await memberAccessFor(ent.user_id, now) });
+}));
+
+// Same editorial templates, sale windows and public menu used by the brand hosts.
+app.get('/api/brand-catalog', (req, res) => {
+  res.set('Cache-Control', 'no-store').json(brands.catalog(req.query.lang));
+});
+app.get('/api/brand-menu', wrap(async (req, res) => {
+  const { venue, lang } = req.query;
+  if (!['CAFE', 'BAR'].includes(venue)) return res.sendStatus(400);
+  const snapshot = await publicSnapshot();
+  if (!snapshot) return res.sendStatus(503);
+  res.set('Cache-Control', 'no-store').json({ html: publicRender.brandMenu(snapshot, venue, lang) });
 }));
 
 // 公開唯讀：進度、專案更新、報名中活動、首頁公告（無 PII，供未登入者瀏覽）
@@ -6465,7 +6476,7 @@ app.get('/api/me/registrations', auth, requireDb, wrap(async (req, res) => {
 
 /* ---- 預約取餐（會員 App）：先選時間與品項 → 開一張外帶單（W01–W99，記會員與取餐時間）→ 取餐前 PREP_MIN 分鐘排程自動送單（出餐看板＋出餐單）→ 到店付款 ---- */
 const pickup = require('./lib/pickup');
-const pickupView = s => ({ id: s.id, table: s.table_no, pickup_at: s.pickup_at, pickup_time: pickup.clock(s.pickup_at), note: s.pickup_note || '', placed: !!s.pickup_placed_at, status: s.status,
+const pickupView = s => ({ id: s.id, table: s.table_no, venue: s.venue, pickup_at: s.pickup_at, pickup_time: pickup.clock(s.pickup_at), note: s.pickup_note || '', placed: !!s.pickup_placed_at, status: s.status,
   state: tableOrders.tableStatus(s, s.live || []), items: (s.items || []).map(({ guest, ...l }) => l), amount: tableOrders.sum(s.items || []), paid: tableOrders.unpaid(s.items || []).length === 0 && (s.items || []).length > 0 });
 async function loadPickups(userId) {
   const rows = (await q(`SELECT * FROM table_sessions WHERE user_id=$1 AND pickup_at IS NOT NULL AND (status='open' OR updated_at>now()-interval '1 day') ORDER BY pickup_at DESC LIMIT 10`, [userId])).rows;
@@ -6982,12 +6993,13 @@ app.get('/api/stay/assigned', requireDb, wrap(async (req, res) => {
   const plan = String(req.query.plan || 'assigned_6h');
   if (!ASSIGNED_PLANS.includes(plan)) return res.status(400).json({ error: '未知方案。' });
   const entryAt = plan === 'assigned_month' ? new Date() : parseEntryAt(req.query.entry_at);
+  assertAssignedEntry(plan, entryAt, new Date(), req.query.lang);
   const win = assignedWindow(plan, entryAt);
   const taken = (await q(OCCUPY_SQL, [win.start, win.end])).rows[0].n;
   res.set('Cache-Control', 'no-store');
   res.json({ plan, seats: ASSIGNED_SEATS, taken, left: Math.max(0, ASSIGNED_SEATS - taken),
     starts_at: win.start.toISOString(), ends_at: win.end.toISOString(),
-    price: assignedPrice(plan, entryAt), peak: plan !== 'assigned_month' && isPeakEntry(entryAt) });
+    price: assignedPrice(plan, entryAt), mattress_twd: MATTRESS_TWD, peak: plan !== 'assigned_month' && isPeakEntry(entryAt) });
 }));
 
 const stayMessage = (req, zh, en, ja) => req.body?.lang === 'ja' ? ja : req.body?.lang === 'en' ? en : zh;

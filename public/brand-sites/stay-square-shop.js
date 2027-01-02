@@ -57,11 +57,7 @@
       calBooked: '예약됨', calHeld: '임시 예약', calEvent: '행사', calMine: '내 예약', calPick: '선택함', calClosed: '평일 낮 이용 불가', wd: ['일','월','화','수','목','금','토'], calMore: '다음 7일', calLess: '이전 7일',
       endsNext: '（다음 날）' },
   }[L];
-  var PLAN = {
-    zh: { day_4h: '三樓開放區半日 6 小時', day_12h: '三樓開放區全日 12 小時', assigned_6h: '二樓專屬區半日 6 小時', assigned_12h: '二樓專屬區全日 12 小時', assigned_month: '二樓專屬區包月', opening_unlimited: '開幕季單日不限時', resident: '三樓開放區包月', founding_resident_month: '創始進駐方案 1 個月', founding_resident_year: '創始進駐方案 12 個月', month: '月會員', quarter: '季會員', year: '年會員', year_promo: '開幕優惠 年會員 18 個月', founding: '創始會員' },
-    en: { day_4h: 'Public Area · 6 hrs', day_12h: 'Public Area · 12 hrs', assigned_6h: 'Private Area · 6 hrs', assigned_12h: 'Private Area · 12 hrs', assigned_month: 'Private Area monthly pass', opening_unlimited: 'Opening-season unlimited day pass', resident: 'Public Area monthly pass', founding_resident_month: 'Founding resident plan · 1 month', founding_resident_year: 'Founding resident plan · 12 months', month: 'Monthly', quarter: 'Quarterly', year: 'Annual', year_promo: 'Opening offer · Annual 18 months', founding: 'Founding Member' },
-    ja: { day_4h: '3階開放エリア・半日6時間', day_12h: '3階開放エリア・全日12時間', assigned_6h: '2階専用エリア・半日6時間', assigned_12h: '2階専用エリア・全日12時間', assigned_month: '2階専用エリア 月額', opening_unlimited: 'オープニングシーズン・時間無制限', resident: '3階開放エリア 月額', founding_resident_month: '創始レジデントプラン・1か月', founding_resident_year: '創始レジデントプラン・12か月', month: '月会員', quarter: '四半期会員', year: '年会員', year_promo: 'オープン特典 年会員18か月', founding: '創始会員' },
-  }[L] || {};
+  var PLAN = window.StayEntry && window.StayEntry.labels[L] || {};
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var store = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: function (k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
@@ -155,27 +151,11 @@
   }
 
   // ---- 購買方案 ----
-  function pad(n) { return ('0' + n).slice(-2); }
-  function localInputValue(d) {
-    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
-  }
-  var PEAK_EXTRA = [['2026-12-31T18:00:00+08:00', '2027-01-01T06:00:00+08:00']];  // 特定假日前夕（與 lib/assigned.js 同值）
-  function isPeakLocal(d) {   // 台北時間週五 18:00（含）至週日 06:00（不含）首次入場（KK 12/31）；與 lib/assigned.js isPeakEntry 一致
-    var ms = d.getTime();
-    if (PEAK_EXTRA.some(function (x) { return ms >= Date.parse(x[0]) && ms < Date.parse(x[1]); })) return true;
-    var t = new Date(ms + 8 * 3600e3), w = t.getUTCDay(), h = t.getUTCHours();
-    return (w === 5 && h >= 18) || w === 6 || (w === 0 && h < 6);
-  }
-  function assignedAmt(plan, d) {
-    if (plan === 'assigned_6h') return isPeakLocal(d) ? 700 : 500;
-    if (plan === 'assigned_12h') return isPeakLocal(d) ? 1200 : 800;
-    return ({ opening_unlimited: 200, founding_resident_month: 3000, founding_resident_year: 30000, day_4h: 250, day_12h: 400, assigned_month: 20000, resident: 5000 })[plan] || 0;
-  }
-  function buy(plan, btn, entryAt, mattress) {
+  function buy(plan, btn, entryAt, mattress, amount) {
     if (!token) return openLogin({ kind: 'plan', plan: plan, entry_at: entryAt || null, mattress: mattress || false });
     var ads = window.OpenAIAdsConsent, ref = ads && ads.readOppref();
     if (!ref || !['day_4h','day_12h','assigned_6h','assigned_12h','opening_unlimited'].includes(plan) ||
-        typeof HTMLDialogElement === 'undefined') return checkout(plan, btn, entryAt, mattress);
+        typeof HTMLDialogElement === 'undefined') return checkout(plan, btn, entryAt, mattress, amount);
     var copy = {
       zh: ['日票付款', '選填。我同意付款成功後將金額、幣別、付款時間、品牌頁、去重碼與廣告點擊識別碼提供給 OpenAI 衡量廣告成效。不含姓名、聯絡方式或訂單編號。點擊識別碼加密暫存，最長有效 24 小時。不勾選也能購買。', '取消', '繼續付款'],
       en: ['Day pass payment', 'Optional. I agree to share the amount, currency, payment time, brand page, deduplication ID and ad click reference with OpenAI after payment for ad measurement. No name, contact details or order number. The click reference is encrypted and valid for up to 24 hours. You can pay without opting in.', 'Cancel', 'Continue to payment'],
@@ -191,60 +171,33 @@
       dlg.remove();
       if (dlg.returnValue !== 'pay') return;
       ads.clear();
-      checkout(plan, btn, entryAt, mattress, allowed ? ref : null);
+      checkout(plan, btn, entryAt, mattress, amount, allowed ? ref : null);
     });
     document.body.appendChild(dlg);
     dlg.showModal();
   }
-  function checkout(plan, btn, entryAt, mattress, ref) {
+  function checkout(plan, btn, entryAt, mattress, amount, ref) {
     if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
     var body = { plan: plan, return_host: location.hostname, lang: L };
     if (ref) { body.openai_ads_consent = true; body.openai_ads_oppref = ref; }
     if (entryAt) body.entry_at = entryAt;
     if (mattress) body.mattress = true;
-    if (window.EmojiTrack) EmojiTrack.checkout({ brand: 'STAY', kind: 'plan', item: plan, value: assignedAmt(plan, entryAt ? new Date(entryAt) : new Date()) + (mattress ? 300 : 0) });
+    if (window.EmojiTrack && amount > 0) EmojiTrack.checkout({ brand: 'STAY', kind: 'plan', item: plan, value: amount });
     api('/api/me/plans/checkout', body).then(function (j) { location.href = j.url; }, function (e) {
       if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); if ($('[data-sq-next]')) $('[data-sq-next]').disabled = false; }
-      if (e.status === 401) return openLogin({ kind: 'plan', plan: plan, entry_at: entryAt || null });
+      if (e.status === 401) return openLogin({ kind: 'plan', plan: plan, entry_at: entryAt || null, mattress: mattress || false });
       say(e.message, true);
     });
   }
-  function askEntryThenBuy(plan, btn) {
-    if (plan !== 'assigned_6h' && plan !== 'assigned_12h' && plan !== 'assigned_month') return buy(plan, btn);
-    var month = plan === 'assigned_month';
-    var dlg = document.getElementById('sq-entry');
-    if (!dlg) {
-      dlg = document.createElement('dialog');
-      dlg.id = 'sq-entry';
-      dlg.innerHTML = '<form method="dialog" style="padding:1.25rem;max-width:22rem"><p data-sq-entry-h style="margin:0 0 .75rem;font-weight:700"></p><p data-sq-entry-peak style="margin:0 0 .75rem">' + (L === 'en' ? 'Peak: Fri 18:00 to Sun 06:00, plus the eve of certain holidays (e.g. Dec 31). Ten seats only.' : L === 'ja' ? 'ピークは金曜18:00〜日曜06:00と一部祝日の前夜（12/31など）。全10席のみ。' : '尖峰＝週五 18:00 至週日 06:00，及特定假日前夕（如 12/31）。目前僅開放 10 席。') + '</p><input required type="datetime-local" name="at" style="width:100%;font-size:1rem;margin:0 0 1rem;padding:.5rem"><label data-sq-mattress style="display:flex;gap:.5rem;align-items:center;margin:0 0 1rem"><input type="checkbox" name="mattress"><span>' + (L === 'en' ? 'Mattress add-on NT$300 (not lodging)' : L === 'ja' ? 'マット追加 NT$300（宿泊ではありません）' : '加購床墊 NT$300（非住宿）') + '</span></label><p data-sq-entry-left style="margin:0 0 .5rem" aria-live="polite"></p><label style="display:flex;gap:.5rem;align-items:flex-start;margin:0 0 1rem"><input type="checkbox" name="agree" required><span>' + (L === 'en' ? 'Full payment at booking. Transferable to another member; non-refundable.' : L === 'ja' ? '予約時に全額お支払い。他の会員へ譲渡できますが、返金はできません。' : '預約需全額付款；可轉讓給其他會員，不可退費。') + '</span></label><p data-sq-entry-price style="margin:0 0 1rem"></p><div style="display:flex;gap:.5rem;justify-content:flex-end"><button value="cancel" type="submit" formnovalidate>' + (L === 'en' ? 'Cancel' : L === 'ja' ? 'キャンセル' : '取消') + '</button><button value="ok" type="submit">' + (L === 'en' ? 'Pay' : L === 'ja' ? '支払う' : '付款') + '</button></div></form>';
-      document.body.appendChild(dlg);
+  function askEntryThenBuy(plan, btn, pending) {
+    if (plan !== 'assigned_6h' && plan !== 'assigned_12h' && plan !== 'assigned_month') {
+      return buy(plan, btn, null, false, Number(btn.dataset.price));
     }
-    var form = dlg.querySelector('form'), inp = form.at, price = dlg.querySelector('[data-sq-entry-price]'), leftEl = dlg.querySelector('[data-sq-entry-left]'), okBtn = form.querySelector('button[value=ok]'), seq = 0;
-    inp.value = localInputValue(new Date());
-    inp.min = localInputValue(new Date());
-    dlg.querySelector('[data-sq-entry-h]').textContent = (PLAN[plan] || plan) + (month ? '' : L === 'en' ? ' · Book a time slot' : L === 'ja' ? '・時間帯を予約' : '｜預約時段（首次入場時間）');
-    inp.hidden = month; inp.required = !month; dlg.querySelector('[data-sq-mattress]').hidden = month; dlg.querySelector('[data-sq-entry-peak]').hidden = month;
-    if (month) form.mattress.checked = false;
-    function seats() {
-      var d = new Date(inp.value), my = ++seq;
-      if (isNaN(+d)) { leftEl.textContent = ''; return; }
-      fetch('/api/stay/assigned?plan=' + plan + (month ? '' : '&entry_at=' + encodeURIComponent(d.toISOString()))).then(function (r) { return r.json(); }).then(function (j) {
-        if (my !== seq || typeof j.left !== 'number') return;
-        leftEl.textContent = j.left > 0 ? (L === 'en' ? j.left + ' of ' + j.seats + ' seats left' : L === 'ja' ? '残り ' + j.left + '／' + j.seats + ' 席' : (month ? '目前剩 ' : '此時段剩 ') + j.left + '／' + j.seats + ' 席') : (L === 'en' ? 'Fully booked for this slot. Pick another time.' : L === 'ja' ? 'この時間帯は満席です。別の時間をお選びください。' : '此時段已滿，請改選其他時間。');
-        okBtn.disabled = j.left <= 0;
-      }, function () {});
-    }
-    function paint() { var d = new Date(inp.value); price.textContent = 'NT$' + (assignedAmt(plan, d) + (form.mattress.checked ? 300 : 0)).toLocaleString('en-US') + (month ? '' : isPeakLocal(d) ? (L === 'en' ? ' peak' : L === 'ja' ? ' ピーク' : ' 尖峰') : (L === 'en' ? ' off-peak' : L === 'ja' ? ' 通常' : ' 一般')); }
-    inp.oninput = function () { paint(); seats(); }; form.mattress.onchange = paint; form.agree.checked = false; paint(); seats();
-    function onClose() {
-      dlg.removeEventListener('close', onClose);
-      if (dlg.returnValue !== 'ok' || !form.agree.checked) return;
-      if (month) return buy(plan, btn);
-      if (!inp.value) return;
-      buy(plan, btn, new Date(inp.value).toISOString(), form.mattress.checked);
-    }
-    dlg.addEventListener('close', onClose);
-    dlg.showModal();
+    if (!window.StayEntry) return say(T.fail, true);
+    window.StayEntry.open({
+      plan: plan, lang: L, pending: pending,
+      onConfirm: function (quote) { buy(plan, btn, quote.entry_at, quote.mattress, quote.amount); }
+    });
   }
   $$('[data-plan]').forEach(function (b) {
     var until = b.getAttribute('data-until');
@@ -631,7 +584,10 @@
     var pend = null; try { pend = JSON.parse(store.get(PENDING) || 'null'); } catch (e) {}
     if (pend && me && Date.now() - pend.at < 30 * 60e3) {
       store.set(PENDING, null);
-      if (pend.kind === 'plan') askEntryThenBuy(pend.plan);
+      if (pend.kind === 'plan') {
+        var btn = $$('[data-plan]').find(function (b) { return b.dataset.plan === pend.plan && !b.closest('[hidden]'); });
+        if (btn) askEntryThenBuy(pend.plan, btn, pend);
+      }
       else if (pend.kind === 'book' && form) { restore(pend.draft); $('#book').scrollIntoView(); say(T.saved); }
     } else if (pend && Date.now() - pend.at >= 30 * 60e3) store.set(PENDING, null);
   }); }

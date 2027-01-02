@@ -309,8 +309,14 @@ TapPay Pay by Prime 結帳。body：`{ prime, lines?[], name, phone?, email? }`�
 ### GET /api/stay/availability
 等等空間包場查空檔（staysquare.emoji.tw/venue 用，公開、不快取）。query：`date=YYYY-MM-DD`（台灣日期，涵蓋當天 08:00 至隔天 08:00）、`days`（1–14，預設 1；行事曆一次取 7 天）。可帶 Bearer token（選填）。回 `{ date, days, business_day, business_days: {YYYY-MM-DD: boolean}, busy: [{ starts_at, ends_at, parts, zone, state, mine?, label?, who?, id? }] }`。`state`：`confirmed`（已通過）、`paid`（已付款待審）、`held`（剛送出待付款，保留 30 分鐘）、`event`（管理員建立的 3F 活動）。行事曆隱私（KK 11/29）：公開只給時段與狀態；登入者自己的申請另回 `mine:true`＋`label`（活動名稱）；管理員另回 `label`、`who`（團體或聯絡人）與申請 `id`：`parts` 為佔用的實體區塊（`A`–`E`，`P`＝電話亭；組合區展開，如 `AB`→`["A","B"]`、`ALL`→全部）。佔用來源：分區申請中已通過、已付款、免費待審，或 30 分鐘內剛送出待付款者；以及管理員直接建立、地點在 3F 的未取消活動（視為整層）。`business_day`＝台灣上班日，前台據此在平日 09:00–18:00 停用三區以上與整體空間。不含申請人資料。日期格式錯誤回 400。
 
+### GET /api/brand-catalog
+會員卡與品牌官網共用的公開資訊。`lang` 支援 `zh`、`en`、`ja`，預設 `zh`。回 `{ cafe, bar, stay }`，含官網連結、名稱、地址與營業／入場說明。餐飲品牌另含營業起訖、最後點餐及消費規則。`stay.areas` 和 `stay.groups` 使用等等空間首頁的區域介紹及可購方案，每個方案含 `id`、`label`、`action`、`price` 和選填的 `until`（申購截止時間，不含該時刻）。約書旅公開入口與官網同樣指向等等空間，既有貴賓室票券仍在 `GET /api/me/lounge` 查詢。不需登入，不快取。
+
+### GET /api/brand-menu
+會員卡唯讀菜單和官網共用同一份公開資料及渲染函式。`venue` 必填，限 `CAFE` 或 `BAR`。`lang` 同上。回 `{ html }`，只含該品牌已公開的菜單片段。來源暫時不可用時回 503。不需登入，不快取。
+
 ### GET /api/stay/assigned
-等等空間二樓專屬區預約查剩餘席位（KK 12/26，公開、不快取）。query：`plan`（`assigned_6h`｜`assigned_12h`｜`assigned_month`，預設 `assigned_6h`）、`entry_at`（ISO 時間，首次入場；月票忽略、以現在起算）。回 `{ plan, seats: 10, taken, left, starts_at, ends_at, price, peak }`。佔用依 `OCCUPY_SQL`（已付款的二樓專屬區 entitlement 與時段重疊者），與結帳、webhook 同一套判斷；額滿時結帳回 409。
+等等空間二樓專屬區預約查剩餘席位（KK 12/26，公開、不快取）。query：`plan`（`assigned_6h`｜`assigned_12h`｜`assigned_month`，預設 `assigned_6h`）、`entry_at`（ISO 時間，首次入場；月票忽略、以現在起算）。回 `{ plan, seats: 10, taken, left, starts_at, ends_at, price, peak, mattress_twd }`。`lang` 可指定錯誤訊息語系。單次票依首次入場時間檢查時段，無效時回 400，床墊加購價另列於 `mattress_twd`。佔用依 `OCCUPY_SQL`（已付款的二樓專屬區 entitlement 與時段重疊者），與結帳、webhook 同一套判斷；額滿時結帳回 409。
 
 ### POST /api/me/entitlements/:id/transfer
 會員把自己名下的二樓專屬區轉讓給另一位會員（KK 12/26：二樓專屬區全額付款、可轉讓、不可退費）。body：`{ to }`（受讓人的會員 Email 或台灣手機；對方須已有帳號）。只限 `assigned_*`；已過期、已入場使用（有 `access_scans`、POS 入場單已 `in_at`，或單次票已啟用）回 409；找不到受讓人回 404；不能轉給自己。成功時改 `entitlements.user_id`，記 `transferred_from`／`transferred_at`，線上已付、尚未入場的 POS 入場單一併改到受讓人名下（發票仍屬原購買人），寄信給雙方並通知店內 LINE。回 `{ ok: true, to }`。
@@ -1282,10 +1288,10 @@ Hermes 回報排程狀態（單筆或陣列）：`name`、`label`、`schedule`�
 會員 App「歷史紀錄」：消費紀錄＋點數明細（只讀）。消費＝結帳時有帶會員的單（`table_orders.user_id`，最近 100 筆，含作廢）；點數＝`yan_ledger` 全部（新的在前，最多 200 筆）。回 `{ ok, balance, orders:[{ id, at, venue, venue_zh, amount, void, online, items:[{ zh, en, ja, ko, qty, price }], earned, redeemed }], points:[{ id, at, type(earn|redeem|grant|review|void), delta, brand, brand_zh, reason, expires_at, ref }] }`。品項不含點歌、打賞、取消行；`reason` 只回櫃檯手動贈點的原因。agent 金鑰 403。
 
 ### GET /api/me/pickups
-預約取餐：我的預約（開著的＋一天內結束的，最多 10 筆）與可選時段。回 `{ ok, pickups:[{ id, table, pickup_at, pickup_time, note, placed, status, state, items, amount, paid }], dates:[今天,明天], slots:{ 日期:[{ time, venue }] }, prep_min }`。時段 08:00–23:45 每 15 分鐘，今天只列「現在 + 20 分鐘」之後；`state` 同 POS 桌況（open／ordered／preparing／ready）。agent 金鑰 403。
+預約取餐：我的預約（開著的＋一天內結束的，最多 10 筆）與可選時段。回 `{ ok, pickups:[{ id, table, venue, pickup_at, pickup_time, note, placed, status, state, items, amount, paid }], dates:[今天,明天,後天], slots:{ 日期:[{ time, venue }] }, prep_min }`。取餐時段以品牌官網的營業時間為限，在咖啡最後一格 16:45，三點水不含凌晨，每 15 分鐘一格，今天只列「現在 + 20 分鐘」之後；`state` 同 POS 桌況（open／ordered／preparing／ready）。agent 金鑰 403。
 
 ### POST /api/me/pickups
-建立預約取餐。body `{ date, time, items:[{ item_id, qty(1–20), note? }], note? }`。只能三天內（今天、明天、後天）、取餐時間至少 20 分鐘後、最多 20 種 40 件；菜單依取餐時段的品牌（08:00–16:45 在咖啡、17:00–23:45 三點水）取可點品項（估清、供應期間、`pos_only` 規則同桌邊點餐），該品牌暫停點餐回 423。開一張外帶單（`table_sessions` W01–W99，`user_id`、`pickup_at`、`pickup_note`，`venue`＝取餐時段的品牌），品項先放購物車**不送單**；排程每分鐘檢查，取餐前 20 分鐘自動送單（進出餐看板、出餐單列印、`pickup_placed_at`）；到店掃會員卡結帳。同一會員最多 3 張未取（409）、號碼用完 409。通知員工 LINE 群組（第一行寫取餐店名，例如「🥡 新預約取餐 W03【在咖啡】」）；這張單只會出現在取餐那家店的 POS 桌況，另一家店的 POS 外帶欄會看到 `pickups_other` 提醒。回 `{ ok, pickup }`。限 20 次／小時。agent 金鑰 403。
+建立預約取餐。body `{ date, time, items:[{ item_id, qty(1–20), note? }], note? }`。只能三天內（今天、明天、後天）、取餐時間至少 20 分鐘後、最多 20 種 40 件；菜單依 GET /api/me/pickups 回傳時段的品牌取可點品項（估清、供應期間、`pos_only` 規則同桌邊點餐），該品牌暫停點餐回 423。開一張外帶單（`table_sessions` W01–W99，`user_id`、`pickup_at`、`pickup_note`，`venue`＝取餐時段的品牌），品項先放購物車**不送單**；排程每分鐘檢查，取餐前 20 分鐘自動送單（進出餐看板、出餐單列印、`pickup_placed_at`）；到店掃會員卡結帳。同一會員最多 3 張未取（409）、號碼用完 409。通知員工 LINE 群組（第一行寫取餐店名，例如「🥡 新預約取餐 W03【在咖啡】」）；這張單只會出現在取餐那家店的 POS 桌況，另一家店的 POS 外帶欄會看到 `pickups_other` 提醒。回 `{ ok, pickup }`。限 20 次／小時。agent 金鑰 403。
 
 ### DELETE /api/me/pickups/:id
 取消預約取餐：只限還沒自動送單（`pickup_placed_at` 空）且沒結帳的，否則 409 請聯絡店家。回 `{ ok }`。agent 金鑰 403。

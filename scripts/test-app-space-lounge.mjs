@@ -9,7 +9,7 @@ const S = require('../lib/pos-space.js');
 const read = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const m = read('public/m.html'), srv = read('server.js'), pos = read('public/pos-space.js');
 
-test('App：底部「空間」分頁整合共享空間＋貴賓室，頁內切換（三語，KK 11/17）', () => {
+test('App：空間依官網販售，舊貴賓室保留持票者入口、掃碼與付款驗證', () => {
   assert.match(m, /data-tab="plan"[\s\S]{0,400}data-i="tabSpace">空間</);
   assert.doesNotMatch(m, /data-tab="lounge"/, '貴賓室不再是獨立底部分頁');
   assert.match(m, /grid-template-columns:repeat\(5,1fr\)/, '底部五個分頁');
@@ -19,9 +19,11 @@ test('App：底部「空間」分頁整合共享空間＋貴賓室，頁內切�
   assert.match(m, /id="space-seg"[\s\S]{0,120}\['plan',T\.plan\],\['lounge',T\.lgTitle\]/, '頁內切換共享空間／貴賓室');
   assert.equal((m.match(/\$\{spaceSeg\(\)\}/g) || []).length, 3, '訪客方案、共享空間、貴賓室三處都有切換');
   assert.match(m, /\(\{home,book,plan,lounge,events,me\}\)\[tab\]\(\)/);
-  assert.match(m, /\['plan','lounge','events'\]\.includes\(tab\)/, '訪客也能看貴賓室方案');
-  assert.match(m, /post\('\/api\/me\/lounge\/checkout'/); assert.match(m, /post\('\/api\/me\/lounge\/verify'/);
-  assert.match(m, /if\(b\.k==='rest'\)acts\.push\(\['lounge'/, '約書旅品牌頁有貴賓室方案入口');
+  assert.match(m, /if\(tab==='lounge'&&!hasLoungePass\(\)\)tab='plan'/);
+  assert.match(m, /post\('\/api\/me\/lounge\/verify'/);
+  assert.match(m, /if\(b\.k==='stay'&&hasLoungePass\(\)\)acts\.push\(\['lounge'/);
+  assert.match(m, /data-lounge-card/);
+  assert.doesNotMatch(m, /\/api\/lounge\/plans|\/api\/me\/lounge\/checkout|buyLounge/);
 });
 
 test('線上可購買方案：約書旅、有價格、限時；超時與包場不賣', () => {

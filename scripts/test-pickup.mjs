@@ -8,7 +8,7 @@ const pickup = require('../lib/pickup');
 const server = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
 const at = (d, t) => new Date(`${d}T${t}:00+08:00`);
 
-test('時段：08:00–23:45 每 15 分鐘，今天剔除 20 分鐘內；凌晨不開放', () => {
+test('時段：09:00–23:45 每 15 分鐘，今天剔除 20 分鐘內；凌晨不開放', () => {
   const now = at('2026-10-20', '10:07');
   assert.deepEqual(pickup.dates(now), ['2026-10-20', '2026-10-21', '2026-10-22']);
   const today = pickup.slotsFor('2026-10-20', now);
@@ -16,7 +16,8 @@ test('時段：08:00–23:45 每 15 分鐘，今天剔除 20 分鐘內；凌晨�
   assert.equal(today.at(-1).time, '23:45'); assert.equal(today.at(-1).venue, 'BAR');
   assert.ok(!today.some(s => s.time === '10:15'), '10:15 在 20 分鐘內');
   const tomorrow = pickup.slotsFor('2026-10-21', now);
-  assert.equal(tomorrow[0].time, '08:00'); assert.equal(tomorrow.length, 15 * 4, '17:00–17:45 不開放');
+  assert.equal(pickup.venueOfTime('08:45'), null);
+  assert.equal(tomorrow[0].time, '09:00'); assert.equal(tomorrow.length, 14 * 4, '17:00–17:45 不開放');
   assert.equal(pickup.venueOfTime('02:00'), null); assert.equal(pickup.venueOfTime('16:45'), 'CAFE'); assert.equal(pickup.venueOfTime('17:00'), null); assert.equal(pickup.venueOfTime('18:00'), 'BAR');
 });
 

@@ -35,7 +35,7 @@ h1,h2,h3{font-family:"Noto Serif TC",serif;font-weight:700;margin:0}
 .hello .quiet{width:auto;margin:0;min-height:44px;flex:none;padding:0 4px;white-space:nowrap}
 .hello .btn{width:auto;min-height:44px;padding:0 16px;flex:none;white-space:nowrap}
 .hello+.sec{margin-top:0}.hello+.hint{margin:0 2px 8px}
-/* 品牌館：2×2 品牌卡；品牌頁 .bp 用品牌色當頂線（品牌色只當線與底框，不當字色） */
+/* 品牌館： 品牌卡；品牌頁 .bp 用品牌色當頂線（品牌色只當線與底框，不當字色） */
 .bcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .bcard{display:flex;align-items:flex-start;gap:10px;min-height:76px;padding:10px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);text-align:left;min-width:0}
 .bcard img{width:44px;height:44px;border-radius:12px;flex:none;object-fit:cover;align-self:flex-start}
@@ -61,7 +61,28 @@ h1,h2,h3{font-family:"Noto Serif TC",serif;font-weight:700;margin:0}
 .bp-hero img{width:88px;height:88px;border-radius:20px;flex:none;object-fit:cover}
 .bp-hero h2{font-size:1.5rem;line-height:1.25}.bp-hero h2 small{display:block;font-family:"Noto Sans TC",sans-serif;font-weight:400;font-size:1rem;color:var(--muted)}
 .bp-hero p{margin:4px 0 0;color:var(--soft)}
-.bp .hint{word-break:keep-all}
+.bp .hint{overflow-wrap:anywhere}
+.bcard[data-brand=stay]{grid-column:1/-1}
+.bcard small,.bp-hours,.bp-address{white-space:pre-line;overflow-wrap:anywhere;word-break:normal}
+.bcard small{margin-top:4px}
+.bcard:not([data-brand=stay]){flex-direction:column}
+@media(max-width:370px){.bcards{grid-template-columns:1fr}.bcard:not([data-brand=stay]){flex-direction:row}}
+.brand-facts{margin:12px 0;line-height:1.6}
+.brand-facts>div{padding:10px 0;border-top:1px solid var(--line)}
+.brand-facts dt{font-weight:700}.brand-facts dd{margin:3px 0 0;color:var(--soft)}
+.plan-group{padding:16px 0 4px}.plan-group h3{font-size:1.12rem}
+.plan-group ul{padding-left:1.25em;margin:8px 0 14px;color:var(--soft)}
+.plan-group .plan button{white-space:normal;max-width:10rem;padding:8px 12px}
+#app-menu .menu-venue__title{display:none}
+#app-menu .menu-group__head{margin:22px 0 8px}
+#app-menu ul{list-style:none;padding:0;margin:0}
+#app-menu .menu-item{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+#app-menu .menu-item__img{width:64px;height:64px;object-fit:cover;border-radius:12px}
+#app-menu .menu-item__names{flex:1;min-width:0;overflow-wrap:anywhere}
+#app-menu .menu-item span{display:block}
+#app-menu .menu-item__zh,#app-menu .now{font-weight:700}
+#app-menu .menu-item__en,#app-menu .menu-item__note,#app-menu .menu-notice{color:var(--muted)}
+#app-menu .menu-item__price{text-align:right;max-width:35%}
 .bp-hours{color:var(--muted)}.bp-hours.on{color:var(--ink);font-weight:700}
 .bp-acts{display:grid;gap:8px;margin-top:16px}.bp-acts .btn{margin:0;width:100%}
 .mark{width:44px;height:44px}
@@ -321,6 +342,7 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
 <script src="/sso-client.js"></script>
 <script src="/menu-lib.js"></script>
 <script src="/order-lib.js"></script>
+<script src="/brand-sites/stay-entry.js"></script>
 <script src="/m-host.js"></script>
 <script src="/brand-sites/stay-area-photos.js"></script>
 <script src="/brand-sites/stay-area-gallery.js"></script>
@@ -330,8 +352,6 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
   const KEY='tth_token', CACHE='m_cache', LANG_KEY='m_lang';
   /* app.emoji.tw 是獨立網域：App 在根路徑；活動詳情與 Email 登入頁仍在官網 */
   const ON_APP=location.hostname==='app.emoji.tw', SITE=ON_APP?'https://www.emoji.tw':'', ROOT=ON_APP?'/':'/m';
-  const PLAN_PRICES={opening_unlimited:200,founding_resident_month:3000,founding_resident_year:30000,day_4h:250,day_12h:400,assigned_6h:500,assigned_12h:800,assigned_month:20000,resident:5000,month:4000,quarter:10000,year:35000,year_promo:35000};const SALE_PLANS=['opening_unlimited','founding_resident_month','founding_resident_year','day_4h','day_12h','assigned_6h','assigned_12h','assigned_month','resident'];
-  
   const I18N={
     zh:{locale:'zh-TW',back:'返回',tabHome:'會員卡',tabSpace:'空間',tabEvents:'活動',tabMe:'我的',loading:'載入中…',
       loginTitle:'言文字 會員',loginSub:'登入後，用一張卡在所有空間累積點數、購買空間方案、報名活動。',google:'使用 Google 登入',lineLogin:'使用 LINE 登入',email:'使用 Email 登入',needName:'請先輸入名字',emailSend:'寄送登入連結',emailSent:'登入連結已寄出',emailSentTo:e=>'請到 '+e+' 收信，點開連結即可登入。連結 20 分鐘內有效。',emailFail:'目前無法寄送登入連結，請改用 Google 登入',firstTime:'第一次使用？用任一方式登入，就會自動建立帳號。',
@@ -341,12 +361,8 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
       install:'把會員卡放到主畫面',installSub:'結帳時一點就開，不用再找網址。',later:'稍後',installed:'已加到主畫面',home:'主畫面',
       nextEvent:'下一場活動',noEvents:'目前沒有開放報名的活動',registered:'已報名',evEnded:'已結束',pendingPay:'等待付款',full:'名額已滿',free:'免費',cap:(r,c)=>'名額 '+r+'／'+c,regCount:n=>'已報名 '+n+' 人',timeTbd:'時間待定',updates:'會員動態',noUpdates:'目前尚無會員動態。',events:'活動',
       plan:'共享空間',statusLabel:'目前狀態',statusActive:p=>p+'有效',statusPending:'待首次進場啟用',statusExpired:'方案已到期',statusNone:'尚未購買方案',daysLeft:n=>'還有 '+n+' 天',
-      plans:{day_4h:'三樓開放區半日 6 小時',day_12h:'三樓開放區全日 12 小時',assigned_6h:'二樓專屬區半日 6 小時',assigned_12h:'二樓專屬區全日 12 小時',assigned_month:'二樓專屬區月票 NT$20,000',resident:'三樓開放區月票｜年約 12 期，每月 NT$5,000',month:'月會員',quarter:'季會員',year:'年會員',year_promo:'開幕優惠 年會員 18 個月',founding:'創始會員',fallback:'權益'},
-      areaDetails:'區域介紹',areaClose:'關閉',areas:[
-        ['三樓開放區','在共享工作區或閱讀區自由選位，不需指定座號。另有閣樓、貓咪房、電話亭、Wi-Fi、電源與自助吧。','單次票可選 6 或 12 小時，月票可全天進出。三樓方案不含二樓專屬區。'],
-        ['二樓專屬區','入場時選擇個人席。區內有淋浴間和交誼廳，廳內備有電視、音響等設備。','同一時段也可使用三樓開放區的工作區、閣樓、貓咪房、電話亭和自助吧，無須另購。單次票可選 6 或 12 小時，另有月票。']
-      ],areaArrival:'兩區都請先到三樓櫃檯出示會員卡。單次票首次入場時間為每日 08:00 起至隔日 03:00 前。',stayZones:'三樓開放區有閣樓、貓咪房和電話亭。購買二樓專屬區方案，除可使用淋浴間和交誼廳（備有電視、音響等），也可使用三樓開放區。',accessOn:'可進出等等空間',accessPending:'待啟用',accessOff:'目前不可進出',accessQr:'出示會員卡',accessNote:'持有效方案即可使用等等空間；到櫃檯出示會員卡，掃碼入場。',needPlan:'尚無可用方案，請先加入會員方案。',asgTitle:'我的二樓專屬區票券',asgXfer:'轉讓',asgAsk:'輸入受讓人的會員 Email 或手機（對方需先登入過會員 App）。轉讓後無法取回，二樓專屬區不可退費。',asgDone:n=>'已轉讓給 '+(n||'對方')+'。',asgBuyOk:'二樓專屬區方案含三樓開放區。預約需全額付款，可轉讓給其他會員，不可退費。確定付款？',asgFrom:'受讓',
-      lgAgree:'購買即表示同意',lgLogin:'登入即表示同意',lgTerms:'服務條款',lgPrivacy:'隱私權政策',lgRefund:'退費政策',lgAnd:'、',lgEnd:'。',guestPlan:'不用登入也能先看方案與價格；按下購買後再登入並付款。',guestSignIn:'已有帳號？登入',loginToBuy:'請先登入，登入後會直接前往付款。',buy:'購買方案',renew:'續訂／升級',plansTitle:'方案',buyBtn:p=>'線上購買 NT$'+p.toLocaleString('en-US'),promoTag:'開幕優惠',promoName:'年會員 18 個月',promoNote:'同年會員價，多送 6 個月（共 18 個月）。優惠至 2026/12/31。',founderYes:'創始會員',planPaid:'方案已購買。單日方案首次進場時啟用；進駐方案已生效。',planCanceled:'已取消付款。',planVerifying:'確認付款中…',depPaid:'場地費已付款。團隊確認檔期後會以 Email 通知；無法安排時全額退費。',depVerifying:'確認付款中…',planFail:'目前無法線上購買，請到現場辦理。',
+      areaDetails:'區域介紹',areaClose:'關閉',accessOn:'可進出等等空間',accessPending:'待啟用',accessOff:'目前不可進出',accessQr:'出示會員卡',accessNote:'持有效方案即可使用等等空間；到櫃檯出示會員卡，掃碼入場。',needPlan:'尚無可用方案，請先加入會員方案。',asgTitle:'我的二樓專屬區票券',asgXfer:'轉讓',asgAsk:'輸入受讓人的會員 Email 或手機（對方需先登入過會員 App）。轉讓後無法取回，二樓專屬區不可退費。',asgDone:n=>'已轉讓給 '+(n||'對方')+'。',asgFrom:'受讓',
+      lgAgree:'購買即表示同意',lgLogin:'登入即表示同意',lgTerms:'服務條款',lgPrivacy:'隱私權政策',lgRefund:'退費政策',lgAnd:'、',lgEnd:'。',guestPlan:'不用登入也能先看方案與價格；按下購買後再登入並付款。',guestSignIn:'已有帳號？登入',loginToBuy:'請先登入以繼續購買。',buy:'購買方案',renew:'續訂／升級',plansTitle:'方案',founderYes:'創始會員',planPaid:'方案已購買。單日方案首次進場時啟用；進駐方案已生效。',planCanceled:'已取消付款。',planVerifying:'確認付款中…',depPaid:'場地費已付款。團隊確認檔期後會以 Email 通知；無法安排時全額退費。',depVerifying:'確認付款中…',planFail:'目前無法線上購買，請到現場辦理。',
       me:'我的',name:'姓名',emailL:'Email',ebBind:'補上 Email',ebBindHint:'LINE 沒有提供信箱。補上 Email 才能報名活動、收票券；若這個信箱已有會員帳號，會自動合併。',ebSend:'寄驗證碼',ebCode:'6 位數驗證碼',ebConfirm:'確認',ebSent:'驗證碼已寄出，請收信',ebDone:'Email 已綁定',ebMerged:'已合併到這個 Email 的會員帳號',phone:'手機',phoneHint:'手機（09 開頭，結帳報號碼就能累點）',noPhone:'尚未填寫',edit:'更新資料',editBtn:'編輯',cancelEdit:'取消',save:'儲存',saved:'已儲存',saveFail:'儲存失敗',
       lineLink:'綁定 LINE・接收活動票券與訂位提醒',lineFail:'LINE 綁定失敗',feedback:'意見回饋',devKeys:'開發者 API 金鑰',devKeysHint:'給程式或 AI 代理串接言文字用，權限等同你的會員身分（不含後台）。文件：www.emoji.tw/developers',devKeyName:'金鑰名稱',devKeyNew:'產生金鑰',devKeyOnce:'完整金鑰只顯示這一次，請現在複製並妥善保存：',devKeyCopy:'複製',devKeyCopied:'已複製',devKeyRevoke:'撤銷',devKeyRevokeQ:'撤銷後使用這把金鑰的程式會立刻失效，確定？',devKeyRevoked:'已撤銷',devKeyNone:'還沒有金鑰。',devKeyUsed:'最後使用：',devKeyNever:'尚未使用',devKeyDocs:'看開發者文件',feedbackHint:'你的意見會直接送到店長，我們每天都會看。',feedbackKind:'想回饋什麼？',feedbackRating:'滿意度（選填）',feedbackPlaceholder:'請寫下你的意見',feedbackSend:'送出回饋',feedbackSent:'已收到，謝謝你的回饋。',feedbackPick:'請選擇回饋類別。',
       badges:'合作夥伴徽章',badgesHint:'參加合作夥伴舉辦的活動（完成簽到或活動結束）就會累積，場數越多等級越高。',badgeLv:'Lv.',badgeTimes:'參加 {n} 場',badgeNext:'再 {n} 場升級',badgeMax:'已達最高等級',badgesEmpty:'還沒有徽章，去參加合作夥伴的活動吧。',manage:'管理',admin:'前往後台',organizer:'管理我的活動',language:'語言',logout:'登出',offline:'目前離線，顯示上次的資料',netFail:'連線失敗，請稍後再試',reload:'重新整理',
@@ -357,8 +373,8 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
       myRegs:'我的報名',noRegs:'還沒有報名活動',checkedIn:'已報到',tickets:n=>n+' 張',showTicket:'出示票券',eventPage:'活動頁',ticketMeta:n=>n>1?'活動票券 '+n+' 張 · 請出示給工作人員掃描':'活動票券 · 請出示給工作人員掃描',ticketFail:'票券暫時無法顯示，請到活動頁查看',
       ntToday:'今日館內公告',ntLater:'接下來幾天',ntPushAsk:'有包場或活動時通知我',ntSoon:'近期館內公告',ntTomorrow:'明天',ntNote:'出發前先看一下，避免白跑一趟。',ntPush:'館內公告通知',ntPushHint:'有包場或活動時，前一晚 20:00 後預告、當天早上 08:00 後提醒（22:00–08:00 不打擾）。',ntPushOn:'開啟通知',ntPushOff:'關閉通知',ntPushOnState:'已開啟',ntPushOffState:'未開啟',ntPushNo:'這個瀏覽器不支援通知。iPhone 請先把 App 加到主畫面，再從主畫面開啟。',ntPushDenied:'通知權限被封鎖，請到瀏覽器或手機設定開啟。',ntPushDone:'已開啟館內公告通知',ntPushOffDone:'已關閉館內公告通知',ntEvent:'活動頁',
       upcoming:'即將到來',pickupLabel:'預約取餐 ',resvLabel:'訂位 ',states:{done:'已完成',ended:'已結束',ready:'可取餐',preparing:'準備中',placed:'已送單',booked:'已預約'},
-      resvTitle:'訂位',rvPurpose:'想做什麼？',rvP:{coffee:'咖啡・早午餐',work:'工作・讀書',meal:'晚餐・聚餐',drinks:'小酌・宵夜',celebrate:'慶生・紀念日',any:'都可以'},rvLate:d=>'深夜（'+d+' 凌晨）',back:'返回',date:'日期',party:'人數',partyN:n=>(n===6?'6+':n)+' 位',slotLabel:'時段',venues:['在咖啡 09:00–18:00','三點水 18:00–03:00'],noteOpt:'備註（選填）',resvHint:()=>'座位保留 10 分鐘。',submitResv:'送出訂位',pickSlot:'請選一個時段',noOpenSlots:'這天沒有開放訂位的時段，請改選其他日期',resvOk:id=>'訂位成立 '+id,
-      lgTitle:'貴賓室',byLounge:'約書旅 Rest Book',lgIntro:'線上買好時數，到約書旅櫃檯出示會員卡，掃碼入場後才開始計時。超時 15 分鐘內不收費，之後現場補收。',lgBuy:p=>'線上購買 NT$'+p.toLocaleString('en-US'),lgMine:'我的貴賓室方案',lgNone:'還沒有購買的方案',lgPlans:'方案',lgReady:'已付款・待入場',lgInside:'使用中',lgLeft:'已離場',lgDone:'已完成',lgShow:'到櫃檯出示會員卡',lgDue:t=>'預計離場 '+t,lgIn:t=>'入場 '+t,lgPaid:'付款完成，到約書旅櫃檯出示會員卡即可入場',lgCanceled:'已取消付款',lgVerifying:'確認付款中…',lgFail:'目前無法線上購買，請到約書旅櫃檯購買',lgEmpty:'目前沒有可線上購買的方案',lgHours:m=>m%60?Math.floor(m/60)+' 小時 '+m%60+' 分':(m/60)+' 小時',pickupTitle:'預約取餐',pickupShort:'預約取餐',shop:'商店',newShop:'＋ 商店',shopTitle:'商店',shopHint:'商店商品限線上刷卡付款，付款後到櫃檯取貨。未付款的訂單保留 48 小時。',shopPayOnline:(n,a)=>'線上付款（'+n+' 件・NT$'+a+'）',shopPayCounter:'到櫃檯付款',shopPayNow:'線上付款',shopPaying:'正在確認付款…',shopPaid:'付款完成，請到櫃檯取貨',shopPayCanceled:'已取消付款，訂單仍保留，可到櫃檯付款',shopEmpty:'目前沒有上架的商品',shopSubmit:(n,a)=>'送出訂單（'+n+' 件・NT$'+a+'）',shopSubmit0:'選好商品再送出',shopOk:t=>'已下單（'+t+'），請到櫃檯付款取貨',shopSec:'商店訂單',noShop:'還沒有商店訂單',shopLabel:'商店訂單 ',shopStates:{open:'待付款取貨',paid:'已付款・待取貨',done:'已完成',cancel:'已取消'},cancelShop:'取消訂單',confirmCancelShop:'確定取消這張商店訂單？',shopLeft:n=>'剩 '+n+' 件',pickupHint:n=>'先選時間再選餐點，到店付款。',pickupDay:'取餐日',today:'今天',tomorrow:'明天',dayAfter:'後天',pickupTime:'取餐時間',noSlots:'這天已沒有可預約的時段，請改選其他日期',loadingMenu:'載入菜單…',pickTimeFirst:'選好時間後會顯示該時段的菜單。',submitPickup:'送出預約',comboQty:'數量',comboPick:'選擇內容',comboAdd:'加入預約',comboRemove:'移除',comboSet:'套餐',itemsN:n=>'（'+n+' 件）',menuFail:'菜單載入失敗',noItems:'這個時段沒有可預約的品項',dec:'減少',inc:'增加',pickupOk:'預約成立，取餐前會開始準備',cafe:'在咖啡',bar:'三點水',byPlan:'等等空間 Stay Square',brandsTitle:'品牌館',agenda:'接下來',agendaNone:'目前沒有預約或訂單',seeAll:'全部',rwNow:n=>'現在可兌換 '+n+' 項',rwNext:(n,p)=>'再 '+p+' 點可換「'+n+'」',rwAll:'看全部兌換品項',rwTitle:'點數兌換',cardShort:'出示會員卡',newWhat:'要預約什麼？',pickupNo:t=>'取貨單號 '+t,payBy:'48 小時內付款取貨',plansOpen:'選擇方案',evMine:'我的報名',evAll:'所有活動',evPast:'已結束',ptsLine:n=>n+' 點',brandsSub:'同一張會員卡，四個品牌都能用',openNow:'營業中',closedNow:'休息中',bMenu:'看菜單',bKtv:'KTV 點歌',bResv:'訂位',bPickup:'預約取餐',bSite:'品牌網站',bPlans:'共享空間方案',bLounge:'貴賓室方案',bAccess:'出示進出 QR',bHire:'包場預約',bMine:'我在這裡的預約',bNone:'目前沒有預約',bBarRule:(w,e)=>'低消週日至週四 NT$'+w+'、週五週六 NT$'+e+'，另收 10% 服務費。',bCafeRule:e=>'內用低消：平日每人一杯飲料，週六日每人 NT$'+e+'；另收 10% 服務費。平日不限時、假日限時 2 小時。',bRestNote:'書可以讀也可以買；價目與包場請看品牌網站。',bCard:'同一張會員卡、同一份點數。',byDine:'在咖啡（白天）・三點水（晚上）',byShop:'言文字商店・在咖啡／三點水櫃檯取貨',opFail:'操作失敗，請稍後再試',
+      resvTitle:'訂位',rvPurpose:'想做什麼？',rvP:{coffee:'咖啡・早午餐',work:'工作・讀書',meal:'晚餐・聚餐',drinks:'小酌・宵夜',celebrate:'慶生・紀念日',any:'都可以'},rvLate:d=>'深夜（'+d+' 凌晨）',back:'返回',date:'日期',party:'人數',partyN:n=>(n===6?'6+':n)+' 位',slotLabel:'時段',noteOpt:'備註（選填）',resvHint:()=>'座位保留 10 分鐘。',submitResv:'送出訂位',pickSlot:'請選一個時段',noOpenSlots:'這天沒有開放訂位的時段，請改選其他日期',resvOk:id=>'訂位成立 '+id,
+      lgTitle:'貴賓室',byLounge:'約書旅 Rest Book',lgMine:'我的貴賓室方案',lgNone:'還沒有購買的方案',lgReady:'已付款・待入場',lgInside:'使用中',lgLeft:'已離場',lgDone:'已完成',lgShow:'到櫃檯出示會員卡',lgDue:t=>'預計離場 '+t,lgIn:t=>'入場 '+t,lgPaid:'付款完成，到約書旅櫃檯出示會員卡即可入場',lgCanceled:'已取消付款',lgVerifying:'確認付款中…',pickupTitle:'預約取餐',pickupShort:'預約取餐',shop:'商店',newShop:'＋ 商店',shopTitle:'商店',shopHint:'商店商品限線上刷卡付款，付款後到櫃檯取貨。未付款的訂單保留 48 小時。',shopPayOnline:(n,a)=>'線上付款（'+n+' 件・NT$'+a+'）',shopPayCounter:'到櫃檯付款',shopPayNow:'線上付款',shopPaying:'正在確認付款…',shopPaid:'付款完成，請到櫃檯取貨',shopPayCanceled:'已取消付款，訂單仍保留，可到櫃檯付款',shopEmpty:'目前沒有上架的商品',shopSubmit:(n,a)=>'送出訂單（'+n+' 件・NT$'+a+'）',shopSubmit0:'選好商品再送出',shopOk:t=>'已下單（'+t+'），請到櫃檯付款取貨',shopSec:'商店訂單',noShop:'還沒有商店訂單',shopLabel:'商店訂單 ',shopStates:{open:'待付款取貨',paid:'已付款・待取貨',done:'已完成',cancel:'已取消'},cancelShop:'取消訂單',confirmCancelShop:'確定取消這張商店訂單？',shopLeft:n=>'剩 '+n+' 件',pickupHint:n=>'先選時間再選餐點，到店付款。',pickupDay:'取餐日',today:'今天',tomorrow:'明天',dayAfter:'後天',pickupTime:'取餐時間',noSlots:'這天已沒有可預約的時段，請改選其他日期',loadingMenu:'載入菜單…',pickTimeFirst:'選好時間後會顯示該時段的菜單。',submitPickup:'送出預約',comboQty:'數量',comboPick:'選擇內容',comboAdd:'加入預約',comboRemove:'移除',comboSet:'套餐',itemsN:n=>'（'+n+' 件）',menuFail:'菜單載入失敗',noItems:'這個時段沒有可預約的品項',dec:'減少',inc:'增加',pickupOk:'預約成立，取餐前會開始準備',cafe:'在咖啡',bar:'三點水',byPlan:'等等空間 Stay Square',brandsTitle:'品牌館',agenda:'接下來',agendaNone:'目前沒有預約或訂單',seeAll:'全部',rwNow:n=>'現在可兌換 '+n+' 項',rwNext:(n,p)=>'再 '+p+' 點可換「'+n+'」',rwAll:'看全部兌換品項',rwTitle:'點數兌換',cardShort:'出示會員卡',newWhat:'要預約什麼？',pickupNo:t=>'取貨單號 '+t,payBy:'48 小時內付款取貨',plansOpen:'選擇方案',evMine:'我的報名',evAll:'所有活動',evPast:'已結束',ptsLine:n=>n+' 點',brandsSub:'各品牌共用同一張會員卡',openNow:'營業中',closedNow:'休息中',bMenu:'看菜單',bKtv:'KTV 點歌',bResv:'訂位',bPickup:'預約取餐',bSite:'品牌網站',bPlans:'共享空間方案',bAccess:'出示進出 QR',bHire:'包場預約',bMine:'我在這裡的預約',bNone:'目前沒有預約',bCard:'同一張會員卡、同一份點數。',byDine:'在咖啡（白天）・三點水（晚上）',byShop:'言文字商店・在咖啡／三點水櫃檯取貨',opFail:'操作失敗，請稍後再試',
       installLabel:{prompt:'安裝到主畫面',ios:'看怎麼加到主畫面',inapp:'看怎麼用瀏覽器開啟'}},
     en:{locale:'en-US',back:'Back',tabHome:'Card',tabSpace:'Spaces',tabEvents:'Events',tabMe:'Me',loading:'Loading…',
       loginTitle:'emoji Member',loginSub:'Sign in to earn points at every space, view your membership and register for events.',google:'Sign in with Google',lineLogin:'Sign in with LINE',email:'Sign in with Email',needName:'Please enter your name',emailSend:'Send sign-in link',emailSent:'Link sent',emailSentTo:e=>'Check '+e+' and open the link to sign in. It expires in 20 minutes.',emailFail:'Could not send the link — try Google instead',firstTime:'New here? Sign in with any option and your account is created automatically.',
@@ -368,12 +384,8 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
       install:'Add the card to your home screen',installSub:'One tap at checkout — no URL to find.',later:'Later',installed:'Added to home screen',home:'Home screen',
       nextEvent:'Next event',noEvents:'No open events right now',registered:'Registered',evEnded:'Ended',pendingPay:'Payment pending',full:'Full',free:'Free',cap:(r,c)=>r+' / '+c+' seats',regCount:n=>n+' registered',timeTbd:'Time TBD',updates:'Member updates',noUpdates:'No member updates yet.',events:'Events',
       plan:'Workspace',statusLabel:'Current status',statusActive:p=>p+' valid',statusPending:'Activates on first entry',statusExpired:'Membership expired',statusNone:'No membership yet',daysLeft:n=>n+' days left',
-      plans:{day_4h:'Public Area · 6 hrs',day_12h:'Public Area · 12 hrs',assigned_6h:'Private Area · 6 hrs',assigned_12h:'Private Area · 12 hrs',assigned_month:'Private Area monthly NT$20,000',resident:'Public Area monthly · 12 months, NT$5,000/month',month:'Monthly',quarter:'Quarterly',year:'Annual',year_promo:'Opening offer · Annual 18 months',founding:'Founding Member',fallback:'Plan'},
-      areaDetails:'Area details',areaClose:'Close',areas:[
-        ['Public Area','On the third floor, choose any available seat for work or reading. You can also use the loft, cat room, phone booths, Wi-Fi, power outlets and self-service snack bar.','Choose a 6-hour or 12-hour pass, or a monthly pass with 24-hour access. This pass does not include the Private Area.'],
-        ['Private Area','Choose a personal seat on the second floor at check-in. There are showers and a lounge with a TV and sound system.','Your 6-hour, 12-hour or monthly pass also covers the Public Area for the same period, including the workspace, loft, cat room, phone booths and snack bar.']
-      ],areaArrival:'For either area, show your member card at the third-floor desk. Day pass check-in starts at 8 am and closes at 3 am the next day.',stayZones:'The Public Area has a loft, a cat room and phone booths. A Private Area pass includes access to the Public Area, showers and a lounge with a TV and sound system.',accessOn:'Stay Square access',accessPending:'Pending',accessOff:'No access',accessQr:'Show member card',accessNote:'A valid plan gets you into Stay Square — show your member card at the counter.',needPlan:'No valid membership yet — join a plan first.',asgTitle:'My Private Area passes',asgXfer:'Transfer',asgAsk:'Enter the other member\'s email or phone (they must have signed in to the member App). Transfers cannot be undone; Private Area passes are non-refundable.',asgDone:n=>'Transferred to '+(n||'the member')+'.',asgBuyOk:'Private Area passes include the Public Area. They are paid in full and non-refundable, but can be transferred to another member. Continue to payment?',asgFrom:'Received',
-      lgAgree:'By purchasing you agree to the',lgLogin:'By signing in you agree to the',lgTerms:'Terms',lgPrivacy:'Privacy Policy',lgRefund:'Refund Policy',lgAnd:', ',lgEnd:'.',guestPlan:'Browse plans and prices without signing in. You will sign in when you buy.',guestSignIn:'Have an account? Sign in',loginToBuy:'Please sign in. You will go straight to payment afterwards.',buy:'Buy a plan',renew:'Renew / upgrade',plansTitle:'Plans',buyBtn:p=>'Buy online NT$'+p.toLocaleString('en-US'),promoTag:'Opening offer',promoName:'Annual · 18 months',promoNote:'Annual price, 6 extra months (18 total). Until Dec 31, 2026.',founderYes:'Founding Member',planPaid:'Plan purchased. Day passes start on first entry; the resident plan is active now.',planCanceled:'Payment cancelled.',planVerifying:'Confirming payment…',depPaid:'Venue fee paid. We will confirm the booking by email; if we cannot host it, you get a full refund.',depVerifying:'Confirming payment…',planFail:'Online purchase unavailable — please ask on-site.',
+      areaDetails:'Area details',areaClose:'Close',accessOn:'Stay Square access',accessPending:'Pending',accessOff:'No access',accessQr:'Show member card',accessNote:'A valid plan gets you into Stay Square — show your member card at the counter.',needPlan:'No valid membership yet — join a plan first.',asgTitle:'My Private Area passes',asgXfer:'Transfer',asgAsk:'Enter the other member\'s email or phone (they must have signed in to the member App). Transfers cannot be undone; Private Area passes are non-refundable.',asgDone:n=>'Transferred to '+(n||'the member')+'.',asgFrom:'Received',
+      lgAgree:'By purchasing you agree to the',lgLogin:'By signing in you agree to the',lgTerms:'Terms',lgPrivacy:'Privacy Policy',lgRefund:'Refund Policy',lgAnd:', ',lgEnd:'.',guestPlan:'Browse plans and prices without signing in. You will sign in when you buy.',guestSignIn:'Have an account? Sign in',loginToBuy:'Sign in to continue your purchase.',buy:'Buy a plan',renew:'Renew / upgrade',plansTitle:'Plans',founderYes:'Founding Member',planPaid:'Plan purchased. Day passes start on first entry; the resident plan is active now.',planCanceled:'Payment cancelled.',planVerifying:'Confirming payment…',depPaid:'Venue fee paid. We will confirm the booking by email; if we cannot host it, you get a full refund.',depVerifying:'Confirming payment…',planFail:'Online purchase unavailable — please ask on-site.',
       me:'Me',name:'Name',emailL:'Email',ebBind:'Add your email',ebBindHint:'LINE did not share an email. Add one to register for events and receive tickets. If it already has an account, the two will be merged.',ebSend:'Send code',ebCode:'6-digit code',ebConfirm:'Confirm',ebSent:'Code sent. Check your inbox.',ebDone:'Email added',ebMerged:'Merged into the account for this email',phone:'Phone',phoneHint:'Phone (Taiwan mobile; give it at checkout to earn points)',noPhone:'Not set',edit:'Update profile',editBtn:'Edit',cancelEdit:'Cancel',save:'Save',saved:'Saved',saveFail:'Could not save',
       lineLink:'Link LINE · tickets & booking reminders',lineFail:'LINE linking failed',feedback:'Feedback',devKeys:'Developer API keys',devKeysHint:'For apps and AI agents. A key acts as your member account (no back-office access). Docs: www.emoji.tw/en/developers',devKeyName:'Key name',devKeyNew:'Create key',devKeyOnce:'This full key is shown only once. Copy it now and keep it safe:',devKeyCopy:'Copy',devKeyCopied:'Copied',devKeyRevoke:'Revoke',devKeyRevokeQ:'Apps using this key will stop working immediately. Revoke?',devKeyRevoked:'Revoked',devKeyNone:'No keys yet.',devKeyUsed:'Last used: ',devKeyNever:'never',devKeyDocs:'Developer docs',feedbackHint:'Your feedback goes straight to the manager. We read it every day.',feedbackKind:'What would you like to share?',feedbackRating:'Rating (optional)',feedbackPlaceholder:'Tell us what you think',feedbackSend:'Send feedback',feedbackSent:'Thank you — we received your feedback.',feedbackPick:'Please choose a feedback type.',
       badges:'Partner badges',badgesHint:'Attend events hosted by our partners (checked in or event ended) to collect badges. More events, higher level.',badgeLv:'Lv.',badgeTimes:'{n} events attended',badgeNext:'{n} more to level up',badgeMax:'Top level reached',badgesEmpty:'No badges yet — join a partner event to earn one.',manage:'Manage',admin:'Open admin',organizer:'Manage my events',language:'Language',logout:'Sign out',offline:'Offline — showing last data',netFail:'Connection failed. Please try again.',reload:'Reload',
@@ -384,8 +396,8 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
       myRegs:'My registrations',noRegs:'No event registrations yet',checkedIn:'Checked in',tickets:n=>n+' tickets',showTicket:'Show ticket',eventPage:'Event page',ticketMeta:n=>n>1?n+' tickets · show to staff to scan':'Event ticket · show to staff to scan',ticketFail:'Ticket unavailable right now — see the event page',
       ntToday:'Today at Emoji',ntLater:'Next few days',ntPushAsk:'Notify me about bookings and events',ntSoon:'Coming up at Emoji',ntTomorrow:'Tomorrow',ntNote:'Check before you head over.',ntPush:'Venue notices',ntPushHint:'When a space is booked or an event is on, we notify you the evening before (after 20:00) and on the day (after 08:00). Quiet 22:00–08:00.',ntPushOn:'Turn on',ntPushOff:'Turn off',ntPushOnState:'On',ntPushOffState:'Off',ntPushNo:'This browser does not support notifications. On iPhone, add the app to your Home Screen and open it from there.',ntPushDenied:'Notifications are blocked. Allow them in your browser or phone settings.',ntPushDone:'Venue notices are on',ntPushOffDone:'Venue notices are off',ntEvent:'Event page',
       upcoming:'Coming up',pickupLabel:'Pickup ',resvLabel:'Reservation ',states:{done:'Done',ended:'Closed',ready:'Ready',preparing:'Preparing',placed:'Sent to kitchen',booked:'Booked'},
-      resvTitle:'Reserve a table',rvPurpose:'What brings you in?',rvP:{coffee:'Coffee & brunch',work:'Work & study',meal:'Dinner & groups',drinks:'Drinks & late bites',celebrate:'Celebration',any:'Anything'},rvLate:d=>'Late night (early hours of '+d+')',back:'Back',date:'Date',party:'Guests',partyN:n=>(n===6?'6+':n),slotLabel:'Time',venues:['at cafe 09:00–18:00','3AM 18:00–03:00'],noteOpt:'Note (optional)',resvHint:()=>'Tables are held for 10 minutes.',submitResv:'Reserve',pickSlot:'Pick a time',noOpenSlots:'No bookable slots on this day. Pick another date.',resvOk:id=>'Reserved · '+id,
-      lgTitle:'Lounge',byLounge:'Rest Book',lgIntro:'Buy your hours online, then show your member card at the Rest Book counter. The clock starts when you check in. Up to 15 minutes over is free; after that, pay on site.',lgBuy:p=>'Buy online NT$'+p.toLocaleString('en-US'),lgMine:'My lounge passes',lgNone:'No passes yet',lgPlans:'Plans',lgReady:'Paid · not checked in',lgInside:'In use',lgLeft:'Checked out',lgDone:'Done',lgShow:'Show member card at counter',lgDue:t=>'Leave by '+t,lgIn:t=>'In '+t,lgPaid:'Paid. Show your member card at the Rest Book counter to check in.',lgCanceled:'Payment cancelled.',lgVerifying:'Confirming payment…',lgFail:'Online purchase unavailable — please buy at the counter.',lgEmpty:'No plans available online right now',lgHours:m=>m%60?Math.floor(m/60)+' h '+m%60+' min':(m/60)+(m===60?' hour':' hours'),pickupTitle:'Order for pickup',comboQty:'Quantity',comboPick:'Choose',comboAdd:'Add to order',comboRemove:'Remove',comboSet:'Set',pickupShort:'Pickup',shop:'Shop',newShop:'+ Shop',shopTitle:'Shop',shopHint:'Shop items are paid online by card only; pick up at the counter after paying. Unpaid orders are held for 48 hours.',shopPayOnline:(n,a)=>'Pay online ('+n+' items · NT$'+a+')',shopPayCounter:'Pay at counter',shopPayNow:'Pay online',shopPaying:'Confirming payment…',shopPaid:'Paid. Please pick up at the counter.',shopPayCanceled:'Payment cancelled. Your order is kept; you can pay at the counter.',shopEmpty:'Nothing in the shop right now',shopSubmit:(n,a)=>'Place order ('+n+' items · NT$'+a+')',shopSubmit0:'Choose items first',shopOk:t=>'Order placed ('+t+'). Pay and pick up at the counter.',shopSec:'Shop orders',noShop:'No shop orders yet',shopLabel:'Shop order ',shopStates:{open:'Unpaid',paid:'Paid · ready for pickup',done:'Completed',cancel:'Cancelled'},cancelShop:'Cancel order',confirmCancelShop:'Cancel this shop order?',shopLeft:n=>n+' left',pickupHint:n=>'Pick a time, then your items. Pay in store.',pickupDay:'Pickup day',today:'Today',tomorrow:'Tomorrow',dayAfter:'In 2 days',pickupTime:'Pickup time',noSlots:'No more slots that day — pick another date',loadingMenu:'Loading menu…',pickTimeFirst:'Pick a time to see that period’s menu.',submitPickup:'Place order',itemsN:n=>' ('+n+' items)',menuFail:'Could not load the menu',noItems:'Nothing available for this slot',dec:'Less',inc:'More',pickupOk:'Order placed — we’ll start preparing before pickup',cafe:'at cafe',bar:'3AM',byPlan:'Stay Square',brandsTitle:'Our brands',agenda:'Coming up',agendaNone:'No bookings or orders',seeAll:'All',rwNow:n=>n+' rewards available now',rwNext:(n,p)=>p+' more points for “'+n+'”',rwAll:'See all rewards',rwTitle:'Rewards',cardShort:'Show card',newWhat:'What would you like to book?',pickupNo:t=>'Pickup no. '+t,payBy:'Pay and pick up within 48 hours',plansOpen:'Choose a plan',evMine:'My registrations',evAll:'All events',evPast:'Past',ptsLine:n=>n+' pts',brandsSub:'One member card for all four',openNow:'Open now',closedNow:'Closed now',bMenu:'Menu',bKtv:'KTV songs',bResv:'Reserve',bPickup:'Pickup',bSite:'Website',bPlans:'Plans',bLounge:'Lounge passes',bAccess:'Show access QR',bHire:'Hire the venue',bMine:'My bookings here',bNone:'No bookings yet',bBarRule:(w,e)=>'Minimum spend NT$'+w+' Sun–Thu, NT$'+e+' Fri–Sat, plus 10% service.',bCafeRule:e=>'Dine-in minimum: one drink per person on weekdays, NT$'+e+' per person on Sat–Sun, plus a 10% service charge. Weekdays unlimited; 2 hours on Sat–Sun.',bRestNote:'Read books here or buy them. Prices and lounge hire are on the website.',bCard:'Same member card, same points.',byDine:'at cafe (day) · 3AM (night)',byShop:'emoji store · pick up at at cafe / 3AM',opFail:'Action failed. Please try again.',
+      resvTitle:'Reserve a table',rvPurpose:'What brings you in?',rvP:{coffee:'Coffee & brunch',work:'Work & study',meal:'Dinner & groups',drinks:'Drinks & late bites',celebrate:'Celebration',any:'Anything'},rvLate:d=>'Late night (early hours of '+d+')',back:'Back',date:'Date',party:'Guests',partyN:n=>(n===6?'6+':n),slotLabel:'Time',noteOpt:'Note (optional)',resvHint:()=>'Tables are held for 10 minutes.',submitResv:'Reserve',pickSlot:'Pick a time',noOpenSlots:'No bookable slots on this day. Pick another date.',resvOk:id=>'Reserved · '+id,
+      lgTitle:'Lounge',byLounge:'Rest Book',lgMine:'My lounge passes',lgNone:'No passes yet',lgReady:'Paid · not checked in',lgInside:'In use',lgLeft:'Checked out',lgDone:'Done',lgShow:'Show member card at counter',lgDue:t=>'Leave by '+t,lgIn:t=>'In '+t,lgPaid:'Paid. Show your member card at the Rest Book counter to check in.',lgCanceled:'Payment cancelled.',lgVerifying:'Confirming payment…',pickupTitle:'Order for pickup',comboQty:'Quantity',comboPick:'Choose',comboAdd:'Add to order',comboRemove:'Remove',comboSet:'Set',pickupShort:'Pickup',shop:'Shop',newShop:'+ Shop',shopTitle:'Shop',shopHint:'Shop items are paid online by card only; pick up at the counter after paying. Unpaid orders are held for 48 hours.',shopPayOnline:(n,a)=>'Pay online ('+n+' items · NT$'+a+')',shopPayCounter:'Pay at counter',shopPayNow:'Pay online',shopPaying:'Confirming payment…',shopPaid:'Paid. Please pick up at the counter.',shopPayCanceled:'Payment cancelled. Your order is kept; you can pay at the counter.',shopEmpty:'Nothing in the shop right now',shopSubmit:(n,a)=>'Place order ('+n+' items · NT$'+a+')',shopSubmit0:'Choose items first',shopOk:t=>'Order placed ('+t+'). Pay and pick up at the counter.',shopSec:'Shop orders',noShop:'No shop orders yet',shopLabel:'Shop order ',shopStates:{open:'Unpaid',paid:'Paid · ready for pickup',done:'Completed',cancel:'Cancelled'},cancelShop:'Cancel order',confirmCancelShop:'Cancel this shop order?',shopLeft:n=>n+' left',pickupHint:n=>'Pick a time, then your items. Pay in store.',pickupDay:'Pickup day',today:'Today',tomorrow:'Tomorrow',dayAfter:'In 2 days',pickupTime:'Pickup time',noSlots:'No more slots that day — pick another date',loadingMenu:'Loading menu…',pickTimeFirst:'Pick a time to see that period’s menu.',submitPickup:'Place order',itemsN:n=>' ('+n+' items)',menuFail:'Could not load the menu',noItems:'Nothing available for this slot',dec:'Less',inc:'More',pickupOk:'Order placed — we’ll start preparing before pickup',cafe:'at cafe',bar:'3AM',byPlan:'Stay Square',brandsTitle:'Our brands',agenda:'Coming up',agendaNone:'No bookings or orders',seeAll:'All',rwNow:n=>n+' rewards available now',rwNext:(n,p)=>p+' more points for “'+n+'”',rwAll:'See all rewards',rwTitle:'Rewards',cardShort:'Show card',newWhat:'What would you like to book?',pickupNo:t=>'Pickup no. '+t,payBy:'Pay and pick up within 48 hours',plansOpen:'Choose a plan',evMine:'My registrations',evAll:'All events',evPast:'Past',ptsLine:n=>n+' pts',brandsSub:'One member card for all brands',openNow:'Open now',closedNow:'Closed now',bMenu:'Menu',bKtv:'KTV songs',bResv:'Reserve',bPickup:'Pickup',bSite:'Website',bPlans:'Plans',bAccess:'Show access QR',bHire:'Hire the venue',bMine:'My bookings here',bNone:'No bookings yet',bCard:'Same member card, same points.',byDine:'at cafe (day) · 3AM (night)',byShop:'emoji store · pick up at at cafe / 3AM',opFail:'Action failed. Please try again.',
       installLabel:{prompt:'Install',ios:'How to add to home screen',inapp:'How to open in a browser'}},
     ja:{locale:'ja-JP',back:'戻る',tabHome:'カード',tabSpace:'スペース',tabEvents:'イベント',tabMe:'設定',loading:'読み込み中…',
       loginTitle:'言文字 会員',loginSub:'ログインすると、すべての空間でポイントを貯め、会員資格の確認やイベント申込ができます。',google:'Google でログイン',lineLogin:'LINE でログイン',email:'メールでログイン',needName:'名前を入力してください',emailSend:'ログインリンクを送信',emailSent:'送信しました',emailSentTo:e=>e+' に届いたリンクを開くとログインできます。有効期限は20分です。',emailFail:'送信できませんでした。Google でログインしてください',firstTime:'初めての方も、いずれかの方法でログインすると自動で登録されます。',
@@ -395,12 +407,8 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
       install:'会員カードをホーム画面に追加',installSub:'会計時にワンタップで開けます。',later:'あとで',installed:'ホーム画面に追加しました',home:'ホーム画面',
       nextEvent:'次のイベント',noEvents:'現在申し込み可能なイベントはありません',registered:'申込済',evEnded:'終了',pendingPay:'支払い待ち',full:'満席',free:'無料',cap:(r,c)=>'定員 '+r+'／'+c,regCount:n=>'申込 '+n+' 人',timeTbd:'日時未定',updates:'会員向けお知らせ',noUpdates:'お知らせはまだありません。',events:'イベント',
       plan:'ワークスペース',statusLabel:'現在のステータス',statusActive:p=>p+'：有効',statusPending:'初回入場で有効化',statusExpired:'期限切れ',statusNone:'まだ会員プランがありません',daysLeft:n=>'残り '+n+' 日',
-      plans:{day_4h:'3階開放エリア・半日6時間',day_12h:'3階開放エリア・全日12時間',assigned_6h:'2階専用エリア・半日6時間',assigned_12h:'2階専用エリア・全日12時間',assigned_month:'2階専用エリア 月額 NT$20,000',resident:'3階開放エリア 月額｜12か月契約・月 NT$5,000',month:'月会員',quarter:'四半期会員',year:'年会員',year_promo:'オープン特典 年会員18か月',founding:'創始会員',fallback:'プラン'},
-      areaDetails:'エリア紹介',areaClose:'閉じる',areas:[
-        ['3階開放エリア','仕事や読書に使える空席をお選びください。座席の指定は不要です。ロフト、猫の部屋、電話ブース、Wi-Fi、電源、セルフサービスの軽食コーナーもあります。','都度券は6時間・12時間から選べます。月額プランは24時間利用できます。2階専用エリアの利用は含まれません。'],
-        ['2階専用エリア','入場時に個人席をお選びください。シャワー室と、テレビやオーディオを備えたラウンジがあります。','6時間券・12時間券・月額プランのいずれも、同じ時間帯に3階開放エリアの作業スペース、ロフト、猫の部屋、電話ブース、軽食コーナーも追加料金なしで利用できます。']
-      ],areaArrival:'どちらのエリアも3階の受付で会員証をご提示ください。都度券の初回入場は朝8時から翌朝3時前までです。',stayZones:'3階開放エリアにはロフト、猫の部屋、電話ブースがあります。2階専用エリアのチケットで、シャワー室やテレビとオーディオを備えたラウンジに加え、3階開放エリアも利用できます。',accessOn:'Stay Square 利用可',accessPending:'保留中',accessOff:'現在利用不可',accessQr:'会員カードを提示',accessNote:'有効なプランで Stay Square を利用できます。カウンターで会員カードを提示してください。',needPlan:'有効なプランがありません。先に会員プランに加入してください。',asgTitle:'2階専用エリアの予約',asgXfer:'譲渡',asgAsk:'譲渡先の会員メールまたは電話番号を入力してください（相手は会員アプリにログイン済みである必要があります）。譲渡は取り消せません。2階専用エリアのチケットは返金不可です。',asgDone:n=>(n||'相手')+' さんに譲渡しました。',asgBuyOk:'2階専用エリアのチケットで3階開放エリアも利用できます。予約時に全額お支払いいただき、返金はできません（他の会員へ譲渡は可能）。支払いに進みますか？',asgFrom:'譲受',
-      lgAgree:'購入により次に同意したものとみなします：',lgLogin:'ログインにより次に同意したものとみなします：',lgTerms:'利用規約',lgPrivacy:'プライバシーポリシー',lgRefund:'返金ポリシー',lgAnd:'、',lgEnd:'。',guestPlan:'ログインしなくてもプランと料金を確認できます。購入時にログインします。',guestSignIn:'アカウントをお持ちですか？ログイン',loginToBuy:'ログインしてください。ログイン後そのまま支払いに進みます。',buy:'会員プランを購入',renew:'更新／アップグレード',plansTitle:'プラン',buyBtn:p=>'オンライン購入 NT$'+p.toLocaleString('en-US'),promoTag:'オープン特典',promoName:'年会員 18か月',promoNote:'年会員と同価格で6か月分おトク（計18か月）。2026/12/31まで。',founderYes:'創始会員',planPaid:'購入完了。1日利用は初回入場時に、レジデントプランはすぐに有効になります。',planCanceled:'支払いをキャンセルしました。',planVerifying:'支払いを確認中…',depPaid:'会場費のお支払いが完了しました。日程確認後にメールでお知らせします。実施できない場合は全額返金します。',depVerifying:'支払いを確認中…',planFail:'オンライン購入は現在利用できません。現地でお申し込みください。',
+      areaDetails:'エリア紹介',areaClose:'閉じる',accessOn:'Stay Square 利用可',accessPending:'保留中',accessOff:'現在利用不可',accessQr:'会員カードを提示',accessNote:'有効なプランで Stay Square を利用できます。カウンターで会員カードを提示してください。',needPlan:'有効なプランがありません。先に会員プランに加入してください。',asgTitle:'2階専用エリアの予約',asgXfer:'譲渡',asgAsk:'譲渡先の会員メールまたは電話番号を入力してください（相手は会員アプリにログイン済みである必要があります）。譲渡は取り消せません。2階専用エリアのチケットは返金不可です。',asgDone:n=>(n||'相手')+' さんに譲渡しました。',asgFrom:'譲受',
+      lgAgree:'購入により次に同意したものとみなします：',lgLogin:'ログインにより次に同意したものとみなします：',lgTerms:'利用規約',lgPrivacy:'プライバシーポリシー',lgRefund:'返金ポリシー',lgAnd:'、',lgEnd:'。',guestPlan:'ログインしなくてもプランと料金を確認できます。購入時にログインします。',guestSignIn:'アカウントをお持ちですか？ログイン',loginToBuy:'ログインして購入を続けてください。',buy:'会員プランを購入',renew:'更新／アップグレード',plansTitle:'プラン',founderYes:'創始会員',planPaid:'購入完了。1日利用は初回入場時に、レジデントプランはすぐに有効になります。',planCanceled:'支払いをキャンセルしました。',planVerifying:'支払いを確認中…',depPaid:'会場費のお支払いが完了しました。日程確認後にメールでお知らせします。実施できない場合は全額返金します。',depVerifying:'支払いを確認中…',planFail:'オンライン購入は現在利用できません。現地でお申し込みください。',
       me:'マイページ',name:'氏名',emailL:'メール',ebBind:'メールを登録',ebBindHint:'LINE からメールが提供されませんでした。イベント申込やチケット受取にはメール登録が必要です。既存アカウントのメールなら自動で統合します。',ebSend:'コードを送信',ebCode:'6桁の認証コード',ebConfirm:'確認',ebSent:'認証コードを送信しました',ebDone:'メールを登録しました',ebMerged:'このメールのアカウントに統合しました',phone:'携帯電話',phoneHint:'携帯電話（会計時に伝えるとポイントが貯まります）',noPhone:'未登録',edit:'プロフィールを更新',editBtn:'編集',cancelEdit:'キャンセル',save:'保存',saved:'保存しました',saveFail:'保存できませんでした',
       lineLink:'LINE 連携・チケットと予約リマインド',lineFail:'LINE 連携に失敗しました',feedback:'ご意見',devKeys:'開発者 API キー',devKeysHint:'アプリや AI エージェント連携用。会員本人と同じ権限です（管理画面は不可）。ドキュメント：www.emoji.tw/en/developers',devKeyName:'キー名',devKeyNew:'キーを作成',devKeyOnce:'完全なキーはこの一度だけ表示されます。今すぐコピーして保管してください：',devKeyCopy:'コピー',devKeyCopied:'コピーしました',devKeyRevoke:'無効化',devKeyRevokeQ:'このキーを使うアプリはすぐに使えなくなります。無効化しますか？',devKeyRevoked:'無効化しました',devKeyNone:'まだキーがありません。',devKeyUsed:'最終使用：',devKeyNever:'未使用',devKeyDocs:'開発者ドキュメント',feedbackHint:'ご意見は店長に直接届き、毎日確認しています。',feedbackKind:'どの内容についてですか？',feedbackRating:'満足度（任意）',feedbackPlaceholder:'ご意見をお聞かせください',feedbackSend:'送信する',feedbackSent:'ご意見を受け取りました。ありがとうございます。',feedbackPick:'回饋の種類を選んでください。',
       badges:'パートナーバッジ',badgesHint:'パートナー主催のイベントに参加（チェックインまたは終了）するとたまり、回数に応じてレベルが上がります。',badgeLv:'Lv.',badgeTimes:'{n} 回参加',badgeNext:'あと {n} 回でレベルアップ',badgeMax:'最高レベル',badgesEmpty:'まだバッジはありません。パートナーのイベントに参加しましょう。',manage:'管理',admin:'管理画面へ',organizer:'イベントを管理',language:'言語',logout:'ログアウト',offline:'オフライン：前回のデータを表示中',netFail:'接続に失敗しました。しばらくしてから再度お試しください。',reload:'再読み込み',
@@ -411,8 +419,8 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
       myRegs:'イベント申込',noRegs:'申込済みのイベントはありません',checkedIn:'チェックイン済',tickets:n=>n+' 枚',showTicket:'チケットを表示',eventPage:'イベントページ',ticketMeta:n=>n>1?'チケット '+n+' 枚 · スタッフに提示してスキャン':'イベントチケット · スタッフに提示してスキャン',ticketFail:'チケットを表示できません。イベントページをご覧ください',
       ntToday:'本日のお知らせ',ntLater:'今後の予定',ntPushAsk:'貸切・イベントを通知する',ntSoon:'近日のお知らせ',ntTomorrow:'明日',ntNote:'お出かけ前にご確認ください。',ntPush:'館内のお知らせ通知',ntPushHint:'貸切やイベントがある日は、前日 20:00 以降と当日 08:00 以降にお知らせします（22:00–08:00 は通知しません）。',ntPushOn:'通知をオン',ntPushOff:'通知をオフ',ntPushOnState:'オン',ntPushOffState:'オフ',ntPushNo:'このブラウザは通知に対応していません。iPhone はアプリをホーム画面に追加し、そこから開いてください。',ntPushDenied:'通知がブロックされています。ブラウザまたは端末の設定で許可してください。',ntPushDone:'お知らせ通知をオンにしました',ntPushOffDone:'お知らせ通知をオフにしました',ntEvent:'イベント',
       upcoming:'近日の予定',pickupLabel:'テイクアウト ',resvLabel:'予約 ',states:{done:'完了',ended:'終了',ready:'受け取り可',preparing:'準備中',placed:'調理中',booked:'予約済'},
-      resvTitle:'席を予約',rvPurpose:'ご利用目的',rvP:{coffee:'コーヒー・ブランチ',work:'作業・読書',meal:'ディナー・会食',drinks:'一杯・夜食',celebrate:'お祝い・記念日',any:'指定なし'},rvLate:d=>'深夜（'+d+' 未明）',back:'戻る',date:'日付',party:'人数',partyN:n=>(n===6?'6+':n)+' 名',slotLabel:'時間',venues:['在咖啡 09:00–18:00','三點水 18:00–03:00'],noteOpt:'備考（任意）',resvHint:()=>'席は10分間保持します。',submitResv:'予約する',pickSlot:'時間を選んでください',noOpenSlots:'この日はご予約枠がありません。別の日をお選びください。',resvOk:id=>'予約完了 '+id,
-      lgTitle:'ラウンジ',byLounge:'約書旅 Rest Book',lgIntro:'オンラインで時間を購入し、約書旅のカウンターで会員カードを提示してください。入場スキャンから計時が始まります。超過15分までは無料、それ以降は現地精算です。',lgBuy:p=>'オンライン購入 NT$'+p.toLocaleString('en-US'),lgMine:'購入済みラウンジプラン',lgNone:'購入済みのプランはありません',lgPlans:'プラン',lgReady:'支払済・未入場',lgInside:'利用中',lgLeft:'退場済',lgDone:'完了',lgShow:'カウンターで会員カードを提示',lgDue:t=>t+' 退場予定',lgIn:t=>t+' 入場',lgPaid:'お支払い完了。約書旅のカウンターで会員カードを提示して入場してください。',lgCanceled:'お支払いをキャンセルしました',lgVerifying:'お支払いを確認中…',lgFail:'現在オンライン購入できません。カウンターでご購入ください。',lgEmpty:'オンライン購入できるプランはありません',lgHours:m=>m%60?Math.floor(m/60)+'時間'+m%60+'分':(m/60)+'時間',pickupTitle:'テイクアウト予約',comboQty:'数量',comboPick:'内容を選ぶ',comboAdd:'予約に追加',comboRemove:'削除',comboSet:'セット',pickupShort:'お持ち帰り',shop:'ショップ',newShop:'＋ ショップ',shopTitle:'ショップ',shopHint:'ショップ商品はオンラインのカード払いのみです。お支払い後、カウンターでお受け取りください。未払いのご注文は48時間保管します。',shopPayOnline:(n,a)=>'オンラインで支払う（'+n+'点・NT$'+a+'）',shopPayCounter:'カウンターで支払う',shopPayNow:'オンラインで支払う',shopPaying:'お支払いを確認しています…',shopPaid:'お支払い完了。カウンターでお受け取りください',shopPayCanceled:'お支払いをキャンセルしました。ご注文は保管中です。カウンターでもお支払いいただけます',shopEmpty:'現在販売中の商品はありません',shopSubmit:(n,a)=>'注文する（'+n+'点・NT$'+a+'）',shopSubmit0:'商品を選んでください',shopOk:t=>'注文しました（'+t+'）。カウンターでお支払い・お受け取りください',shopSec:'ショップ注文',noShop:'ショップ注文はまだありません',shopLabel:'ショップ注文 ',shopStates:{open:'未払い',paid:'支払い済み・お受け取り待ち',done:'完了',cancel:'キャンセル済み'},cancelShop:'注文をキャンセル',confirmCancelShop:'このショップ注文をキャンセルしますか？',shopLeft:n=>'残り'+n+'点',pickupHint:n=>'時間を選んでから料理を選びます。お支払いは店頭で。',pickupDay:'受け取り日',today:'今日',tomorrow:'明日',dayAfter:'明後日',pickupTime:'受け取り時間',noSlots:'この日の枠はもうありません。別の日を選んでください',loadingMenu:'メニューを読み込み中…',pickTimeFirst:'時間を選ぶとその時間帯のメニューが表示されます。',submitPickup:'予約する',itemsN:n=>'（'+n+' 点）',menuFail:'メニューを読み込めませんでした',noItems:'この時間帯に予約できる品はありません',dec:'減らす',inc:'増やす',pickupOk:'予約完了。受け取り前に準備を始めます',cafe:'在咖啡',bar:'三點水',byPlan:'Stay Square（等等空間）',brandsTitle:'ブランド',agenda:'今後の予定',agendaNone:'予約・注文はありません',seeAll:'すべて',rwNow:n=>'今すぐ交換できる品 '+n+' 件',rwNext:(n,p)=>'あと '+p+' ptで「'+n+'」',rwAll:'交換できる品をすべて見る',rwTitle:'ポイント交換',cardShort:'会員カード',newWhat:'何を予約しますか？',pickupNo:t=>'受取番号 '+t,payBy:'48時間以内にお支払い・お受け取り',plansOpen:'プランを選ぶ',evMine:'申込済みイベント',evAll:'すべてのイベント',evPast:'終了',ptsLine:n=>n+' pt',brandsSub:'4つのブランドで同じ会員カード',openNow:'営業中',closedNow:'営業時間外',bMenu:'メニュー',bKtv:'KTV 選曲',bResv:'席を予約',bPickup:'テイクアウト予約',bSite:'公式サイト',bPlans:'会員プラン',bLounge:'ラウンジプラン',bAccess:'入退室QRを表示',bHire:'貸切予約',bMine:'このお店の予約',bNone:'予約はまだありません',bBarRule:(w,e)=>'最低利用額 日〜木 NT$'+w+'・金土 NT$'+e+'、別途サービス料10%。',bCafeRule:e=>'店内の最低利用：平日はお一人様1ドリンク、土日はお一人様 NT$'+e+'。別途サービス料 10% を頂戴します。平日は時間制限なし、土日は2時間。',bRestNote:'本は読むことも買うこともできます。料金と貸切は公式サイトへ。',bCard:'同じ会員カード、同じポイント。',byDine:'在咖啡（昼）・三點水（夜）',byShop:'言文字ストア・在咖啡／三點水で受け取り',opFail:'操作に失敗しました。しばらくしてから再度お試しください。',
+      resvTitle:'席を予約',rvPurpose:'ご利用目的',rvP:{coffee:'コーヒー・ブランチ',work:'作業・読書',meal:'ディナー・会食',drinks:'一杯・夜食',celebrate:'お祝い・記念日',any:'指定なし'},rvLate:d=>'深夜（'+d+' 未明）',back:'戻る',date:'日付',party:'人数',partyN:n=>(n===6?'6+':n)+' 名',slotLabel:'時間',noteOpt:'備考（任意）',resvHint:()=>'席は10分間保持します。',submitResv:'予約する',pickSlot:'時間を選んでください',noOpenSlots:'この日はご予約枠がありません。別の日をお選びください。',resvOk:id=>'予約完了 '+id,
+      lgTitle:'ラウンジ',byLounge:'約書旅 Rest Book',lgMine:'購入済みラウンジプラン',lgNone:'購入済みのプランはありません',lgReady:'支払済・未入場',lgInside:'利用中',lgLeft:'退場済',lgDone:'完了',lgShow:'カウンターで会員カードを提示',lgDue:t=>t+' 退場予定',lgIn:t=>t+' 入場',lgPaid:'お支払い完了。約書旅のカウンターで会員カードを提示して入場してください。',lgCanceled:'お支払いをキャンセルしました',lgVerifying:'お支払いを確認中…',pickupTitle:'テイクアウト予約',comboQty:'数量',comboPick:'内容を選ぶ',comboAdd:'予約に追加',comboRemove:'削除',comboSet:'セット',pickupShort:'お持ち帰り',shop:'ショップ',newShop:'＋ ショップ',shopTitle:'ショップ',shopHint:'ショップ商品はオンラインのカード払いのみです。お支払い後、カウンターでお受け取りください。未払いのご注文は48時間保管します。',shopPayOnline:(n,a)=>'オンラインで支払う（'+n+'点・NT$'+a+'）',shopPayCounter:'カウンターで支払う',shopPayNow:'オンラインで支払う',shopPaying:'お支払いを確認しています…',shopPaid:'お支払い完了。カウンターでお受け取りください',shopPayCanceled:'お支払いをキャンセルしました。ご注文は保管中です。カウンターでもお支払いいただけます',shopEmpty:'現在販売中の商品はありません',shopSubmit:(n,a)=>'注文する（'+n+'点・NT$'+a+'）',shopSubmit0:'商品を選んでください',shopOk:t=>'注文しました（'+t+'）。カウンターでお支払い・お受け取りください',shopSec:'ショップ注文',noShop:'ショップ注文はまだありません',shopLabel:'ショップ注文 ',shopStates:{open:'未払い',paid:'支払い済み・お受け取り待ち',done:'完了',cancel:'キャンセル済み'},cancelShop:'注文をキャンセル',confirmCancelShop:'このショップ注文をキャンセルしますか？',shopLeft:n=>'残り'+n+'点',pickupHint:n=>'時間を選んでから料理を選びます。お支払いは店頭で。',pickupDay:'受け取り日',today:'今日',tomorrow:'明日',dayAfter:'明後日',pickupTime:'受け取り時間',noSlots:'この日の枠はもうありません。別の日を選んでください',loadingMenu:'メニューを読み込み中…',pickTimeFirst:'時間を選ぶとその時間帯のメニューが表示されます。',submitPickup:'予約する',itemsN:n=>'（'+n+' 点）',menuFail:'メニューを読み込めませんでした',noItems:'この時間帯に予約できる品はありません',dec:'減らす',inc:'増やす',pickupOk:'予約完了。受け取り前に準備を始めます',cafe:'在咖啡',bar:'三點水',byPlan:'Stay Square（等等空間）',brandsTitle:'ブランド',agenda:'今後の予定',agendaNone:'予約・注文はありません',seeAll:'すべて',rwNow:n=>'今すぐ交換できる品 '+n+' 件',rwNext:(n,p)=>'あと '+p+' ptで「'+n+'」',rwAll:'交換できる品をすべて見る',rwTitle:'ポイント交換',cardShort:'会員カード',newWhat:'何を予約しますか？',pickupNo:t=>'受取番号 '+t,payBy:'48時間以内にお支払い・お受け取り',plansOpen:'プランを選ぶ',evMine:'申込済みイベント',evAll:'すべてのイベント',evPast:'終了',ptsLine:n=>n+' pt',brandsSub:'各ブランド共通の会員カード',openNow:'営業中',closedNow:'営業時間外',bMenu:'メニュー',bKtv:'KTV 選曲',bResv:'席を予約',bPickup:'テイクアウト予約',bSite:'公式サイト',bPlans:'会員プラン',bAccess:'入退室QRを表示',bHire:'貸切予約',bMine:'このお店の予約',bNone:'予約はまだありません',bCard:'同じ会員カード、同じポイント。',byDine:'在咖啡（昼）・三點水（夜）',byShop:'言文字ストア・在咖啡／三點水で受け取り',opFail:'操作に失敗しました。しばらくしてから再度お試しください。',
       installLabel:{prompt:'ホーム画面にインストール',ios:'追加方法を見る',inapp:'ブラウザで開く方法を見る'}},
   };
   const lsGet=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
@@ -421,6 +429,7 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
   let LANG=['zh','en','ja'].includes(query.get('lang'))?query.get('lang'):(lsGet(LANG_KEY)||((navigator.language||'').startsWith('ja')?'ja':(navigator.language||'').startsWith('en')?'en':'zh'));
   if(!I18N[LANG])LANG='zh';
   let T=I18N[LANG];
+  T.plans=window.StayEntry?.labels[LANG]||{fallback:T.plan};
   function applyLang(l){LANG=l;T=I18N[l];lsSet(LANG_KEY,l);document.documentElement.lang=l==='zh'?'zh-Hant':l;document.title=T.loginTitle;document.querySelectorAll('[data-i]').forEach(el=>{el.textContent=T[el.dataset.i];});}
   applyLang(LANG);
   const BASE=LANG==='zh'?'':'/'+LANG;
@@ -508,7 +517,6 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
   async function guest(){
     data=guestData();
     try{const d=await fetch('/api/events?past=1&lang='+LANG).then(r=>r.json());data.events=(d.events||[]).concat(d.past||[]);}catch(e){}
-    try{const d=await fetch('/api/lounge/plans').then(r=>r.json());data.lounge={passes:[],plans:d.plans||[]};}catch(e){}
     paint();
   }
   function login(){
@@ -547,43 +555,83 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
   const fmtDate=d=>d?d.toLocaleDateString(T.locale,{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}):'';
   const fmtTs=ms=>new Date(ms).toLocaleString(T.locale,{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
   const planName=p=>T.plans[p]||p||T.plans.fallback;
-  /* 品牌歸屬：訂位與預約取餐依時段（08:00–16:59 在咖啡，其餘三點水），方案屬等等空間 */
-  const venueName=v=>v==='CAFE'?T.cafe:v==='BAR'?T.bar:'';
-  const venueOfTime=t=>{const h=Number(String(t||'').slice(0,2));return h>=8&&h<17?'CAFE':'BAR';};
-  /* 品牌館（商場 App 的樓層／品牌目錄概念）：會員卡、點數、預約紀錄全站共用，各品牌有自己的頁面與入口 */
+  // 公開資訊只取自品牌官網。離線快取保留個人票券，不拿來販售方案。
   const BRANDS=[
-    {k:'cafe',v:'CAFE',img:'at-cafe',name:{zh:'在咖啡',en:'at cafe',ja:'在咖啡'},sub:'at cafe',tag:{zh:'咖啡簡餐',en:'Café',ja:'カフェ'},kind:{zh:'日式簡餐・工作咖啡',en:'Japanese set meals & working coffee',ja:'日本式定食・ワーキングコーヒー'},hours:'09:00–18:00',open:m=>m>=540&&m<1080,site:'https://atcafe.emoji.tw/'},
-    {k:'bar',v:'BAR',img:'3am',name:{zh:'三點水',en:'3AM',ja:'三點水'},sub:'3AM',tag:{zh:'餐酒館',en:'Bistro',ja:'ビストロ'},kind:{zh:'深夜食堂・餐酒館',en:'Late-night diner & bistro',ja:'深夜食堂・ビストロ'},hours:'18:00–03:00',open:m=>m>=1080||m<180,site:'https://3am.emoji.tw/'},
-    {k:'stay',img:'stay-square',name:{zh:'等等空間',en:'Stay Square',ja:'Stay Square'},sub:'Stay Square',tag:{zh:'共享空間',en:'Workspace',ja:'ワークスペース'},kind:{zh:'會員共享工作與會議空間',en:'Members’ work & meeting space',ja:'会員制ワーク・ミーティングスペース'},site:'https://staysquare.emoji.tw/'},
-    {k:'rest',img:'rest-book',name:{zh:'約書旅',en:'Rest Book',ja:'約書旅'},sub:'Rest Book',tag:{zh:'書與休憩',en:'Books & rest',ja:'本と休憩'},kind:{zh:'書・讀書席・休憩與淋浴',en:'Books, study seats, rest & showers',ja:'本・読書席・休憩とシャワー'},site:'https://restbook.emoji.tw/'},
+    {k:'cafe',v:'CAFE',img:'at-cafe'},
+    {k:'bar',v:'BAR',img:'3am'},
+    {k:'stay',img:'stay-square'}
   ];
-  const tl=o=>o[LANG]||o.zh;
-  const tpMins=()=>{const d=new Date();return ((d.getUTCHours()+8)%24)*60+d.getUTCMinutes();};
-  const brandLine=b=>b.open?(b.open(tpMins())?T.openNow:T.closedNow)+' · '+b.hours:tl(b.kind);
+  let catalog=null,catalogRequest;
+  const catalogError=()=>`<p class="empty">${esc(T.netFail)} <button class="quiet" type="button" data-retry-brands>${esc(T.reload)}</button></p>`;
+  async function refreshCatalog(){
+    if(catalogRequest)return catalogRequest;
+    catalogRequest=fetch('/api/brand-catalog?lang='+LANG,{cache:'no-store',signal:window.AbortSignal?.timeout?.(5000)})
+      .then(r=>r.ok?r.json():null).then(c=>{
+        if(!c?.cafe?.opens||!c.bar?.opens||!c.stay?.groups||!c.stay.areas)throw new Error('Incomplete brand catalog');
+        catalog=c;
+        T.venues=[c.cafe,c.bar].map(b=>b.name+' · '+b.hours);
+        T.byPlan=c.stay.title;
+        T.cafe=T.menuCafe=c.cafe.name;
+        T.bar=T.menuBar=c.bar.name;
+      }).catch(()=>{catalog=null;T.venues=[];}).finally(()=>{catalogRequest=null;});
+    return catalogRequest;
+  }
+  document.addEventListener('click',async e=>{
+    if(!e.target.closest('[data-retry-brands]'))return;
+    if(!window.StayEntry)return location.reload();
+    await refreshCatalog();paint();
+  });
+  const venueName=v=>v==='CAFE'?T.cafe:v==='BAR'?T.bar:'';
+  function during(b,t){
+    if(!b?.opens||!t)return false;
+    return b.opens<b.closes?t>=b.opens&&t<b.closes:t>=b.opens||t<b.closes;
+  }
+  const venueOfTime=t=>during(catalog?.cafe,t)?'CAFE':during(catalog?.bar,t)?'BAR':'';
+  const isLateBar=t=>during(catalog?.bar,t)&&t<catalog.bar.opens;
+  const taipeiTime=()=>new Date(Date.now()+8*3600e3).toISOString().slice(11,16);
+  function brandOpen(b){
+    if(!during(catalog?.[b.k],taipeiTime()))return false;
+    return !(data?.notices||[]).some(n=>n.venue===b.v&&n.level==='closed'&&
+      Date.parse(n.date+'T'+n.start+':00+08:00')+(isLateBar(n.start)?86400e3:0)<=Date.now()&&Date.now()<Date.parse(n.ends_at));
+  }
+  function updateStatus(){
+    document.querySelectorAll('[data-business]').forEach(el=>{
+      const b=BRANDS.find(x=>x.k===el.dataset.business);
+      const on=brandOpen(b);
+      el.classList.toggle('on',on);
+      el.textContent=catalog?(on?T.openNow:T.closedNow):'';
+    });
+  }
   const brandImg=(b,n)=>`<img src="/brand-sites/assets/${b.img}-avatar.webp" alt="" width="${n}" height="${n}" loading="lazy">`;
+  const brandStatus=b=>b.v?`<small class="st${brandOpen(b)?' on':''}" data-business="${b.k}">${esc(brandOpen(b)?T.openNow:T.closedNow)}</small>`:'';
+  const showFacts=rows=>`<dl class="brand-facts">${rows.map(r=>`<div><dt>${esc(r.label)}</dt><dd>${esc(r.value)}</dd></div>`).join('')}</dl>`;
   function brandsSec(){
-    return `<section class="sec"><h2>${esc(T.brandsTitle)}</h2><p class="hint">${esc(T.brandsSub)}</p><nav class="bcards" aria-label="${esc(T.brandsTitle)}">${BRANDS.map(b=>`<button type="button" class="bcard" data-brand="${b.k}">${brandImg(b,56)}<span><b>${esc(tl(b.name))}</b><small>${esc(tl(b.tag))}</small>${b.open?`<small class="st${b.open(tpMins())?' on':''}">${esc(b.open(tpMins())?T.openNow:T.closedNow)}</small>`:''}</span></button>`).join('')}</nav></section>`;
+    if(!catalog)return catalogError();
+    return `<section class="sec"><h2>${esc(T.brandsTitle)}</h2><p class="hint">${esc(T.brandsSub)}</p><nav class="bcards" aria-label="${esc(T.brandsTitle)}">${BRANDS.map(b=>{
+      const info=catalog[b.k];
+      return `<button type="button" class="bcard" data-brand="${b.k}">${brandImg(b,56)}<span><b>${esc(info.name)}</b>${brandStatus(b)}<small>${esc(info.hours)}</small></span></button>`;
+    }).join('')}</nav></section>`;
   }
   function openBrand(k){
-    const b=BRANDS.find(x=>x.k===k);if(!b)return;
+    const b=BRANDS.find(x=>x.k===(k==='rest'?'stay':k));if(!b||!catalog)return;
+    const info=catalog[b.k];
     const el=document.createElement('div');el.className='pg bp';el.dataset.b=b.k;
     const acts=[];
     if(b.v){acts.push(['menu',T.bMenu,1],['resv',T.bResv],['pickup',T.bPickup]);}
     if(b.k==='bar')acts.push(['ktv',T.bKtv]);   // KTV 點歌（KK 11/6）：掃電視上的 QR
     if(b.k==='stay'){acts.push(['plan',T.bPlans,1],['access',T.bAccess]);}
-    if(b.k==='rest')acts.push(['lounge',T.bLounge,1]);
-    const sub=b.sub!==tl(b.name)?`<small>${esc(b.sub)}</small>`:'';
+    if(b.k==='stay'&&hasLoungePass())acts.push(['lounge',T.lgMine]);
     let mine='';
     if(b.v){
-      const rv=(data.reservations||[]).filter(r=>r.can_cancel&&(r.venue||venueOfTime(r.reserve_time))===b.v),pk=(data.pickups||[]).filter(p=>p.status==='open'&&venueOfTime(p.pickup_time)===b.v);
+      const rv=(data.reservations||[]).filter(r=>r.can_cancel&&(r.venue||venueOfTime(r.reserve_time))===b.v),pk=(data.pickups||[]).filter(p=>p.status==='open'&&(p.venue||venueOfTime(p.pickup_time))===b.v);
       mine=`<section class="sec"><h2>${esc(T.bMine)}</h2>${pk.map(p=>`<div class="tile"><h3>${esc(T.pickupAt(p.pickup_time))}<span class="pill">${esc(pickupState(p))}</span></h3><div class="meta">${esc(linesText(p.items))}</div></div>`).join('')}${rv.map(r=>`<div class="tile"><h3>${esc(dayLabel(r.reserve_date)+' '+r.reserve_time)}<span class="pill">${esc(r.label)}</span></h3><div class="meta">${esc(T.seats(r.party_size))}</div></div>`).join('')}${pk.length||rv.length?'':`<p class="empty">${esc(T.bNone)}</p>`}</section>`;
     }
-    const note=b.k==='bar'&&window.MenuLib?T.bBarRule(MenuLib.MIN_SPEND.weekday,MenuLib.MIN_SPEND.weekend):b.k==='cafe'&&window.MenuLib&&MenuLib.cafePolicyActive&&MenuLib.cafePolicyActive()?T.bCafeRule(MenuLib.CAFE_MIN_SPEND):b.k==='rest'?T.bRestNote:b.k==='stay'?T.stayZones:'';
-    el.innerHTML=`<header><button class="back" type="button"><b>‹</b><span>${esc(T.back)}</span></button><h3>${esc(tl(b.name))}</h3></header><div class="body">
-      <div class="bp-hero">${brandImg(b,88)}<div><h2>${esc(tl(b.name))}${sub}</h2><p>${esc(tl(b.kind))}</p>${b.open?`<p class="bp-hours${b.open(tpMins())?' on':''}">${esc(brandLine(b))}</p>`:''}</div></div>
-      ${note?`<p class="hint">${esc(note)}</p>`:''}
+    el.innerHTML=`<header><button class="back" type="button"><b>‹</b><span>${esc(T.back)}</span></button><h3>${esc(info.name)}</h3></header><div class="body">
+      <div class="bp-hero">${brandImg(b,72)}<div><h2>${esc(info.name)}</h2>${brandStatus(b)}<p class="bp-hours">${esc(info.hours)}</p></div></div>
+      <p class="hint bp-address">${esc(info.address)}</p>
+      ${b.v?showFacts([info.last,...info.policy]):''}
       ${b.k==='stay'?areaButtons():''}
-      <div class="bp-acts">${acts.map(([a,l,main])=>`<button type="button" class="btn${main?' solid':''}" data-ba="${a}">${esc(l)}</button>`).join('')}${b.k==='stay'?`<a class="btn" href="${b.site}#venue" target="_blank" rel="noopener">${esc(T.bHire)}</a>`:''}<a class="btn${acts.length?'':' solid'}" href="${b.site}${LANG==='zh'?'':LANG}" target="_blank" rel="noopener">${esc(T.bSite)}</a></div>
+      <div class="bp-acts">${acts.map(([a,l,main])=>`<button type="button" class="btn${main?' solid':''}" data-ba="${a}">${esc(l)}</button>`).join('')}${b.k==='stay'?`<a class="btn" href="${esc(info.site.replace(/\/$/,'')+'/venue')}" target="_blank" rel="noopener">${esc(T.bHire)}</a>`:''}<a class="btn${acts.length?'':' solid'}" href="${esc(info.site)}" target="_blank" rel="noopener">${esc(T.bSite)}</a></div>
       ${mine}<p class="hint">${esc(T.bCard)}</p></div>`;
     if(b.k==='stay')bindAreaButtons(el);
     document.body.appendChild(el);
@@ -591,14 +639,16 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
     el.querySelector('.back').onclick=close;
     el.querySelectorAll('[data-ba]').forEach(x=>x.onclick=()=>{const a=x.dataset.ba;close();
       if(a==='menu'){APP_MENU_VENUE=b.v;go('menu');}
-      else if(a==='resv'||a==='pickup')go(a);
+      else if(a==='resv')go(a,b.v);
+      else if(a==='pickup')go(a);
       else if(a==='ktv')startOrder();
       else if(a==='plan'){tab='plan';paint();}
       else if(a==='lounge'){tab='lounge';paint();}
       else if(a==='access'){if(accessInfo().canIssue)openCard();else{tab='plan';paint();toast(T.needPlan);}}});
   }
-  // 「空間」分頁（KK 11/17）：共享空間＋貴賓室合併成一個底部分頁，頁首下方切換
-  const spaceSeg=()=>`<div class="seg two" id="space-seg">${[['plan',T.plan],['lounge',T.lgTitle]].map(([k,l])=>`<button type="button" data-space="${k}" aria-pressed="${tab===k}">${esc(l)}</button>`).join('')}</div>`;
+  // 舊貴賓室票券只出現在持有者的帳號中。
+  const hasLoungePass=()=>data?.lounge?.passes?.some(p=>['ready','inside','left'].includes(p.state));
+  const spaceSeg=()=>!hasLoungePass()?'':`<div class="seg two" id="space-seg">${[['plan',T.plan],['lounge',T.lgTitle]].map(([k,l])=>`<button type="button" data-space="${k}" aria-pressed="${tab===k}">${esc(l)}</button>`).join('')}</div>`;
   const bindSpaceSeg=()=>app.querySelectorAll('[data-space]').forEach(b=>b.onclick=()=>{if(tab===b.dataset.space)return;tab=b.dataset.space;paint();});
   const head=(title,by,right)=>`<div class="hello"><div><h1>${esc(title)}</h1><small>${esc(by)}</small></div>${right||''}</div>`;
   function nextEvent(){const now=new Date();const list=(data.events||[]).map(e=>({e,t:parseT(e.starts_at)})).filter(x=>x.t&&x.t>now).sort((a,b)=>a.t-b.t);return (list.find(x=>x.e.registered)||list[0]||{}).e||null;}
@@ -704,7 +754,10 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
   /* ---- 預約：我的訂位／預約取餐／我的報名（上游 f68960f 移植，改三語） ---- */
   let SHOP={qty:{},note:''};
   let sub='list', PK={date:'',time:'',qty:{},combos:[],note:''}, RV={date:'',time:'',party:2,note:'',purpose:''}, MENU=null, APP_MENU_VENUE='CAFE';
-  function go(where){if(where==='events'){tab='events';paint();return;}tab='book';sub=['menu','resv','pickup','shop'].includes(where)?where:'list';paint();}
+  function go(where,venue){
+    if(where==='resv'){RV_OPEN=null;RV.date=RV.time='';RV.purpose=venue==='CAFE'?'coffee':venue==='BAR'?'drinks':'';}
+    if(where==='pickup'||where==='shop')MENU=null;
+    if(where==='events'){tab='events';paint();return;}tab='book';sub=['menu','resv','pickup','shop'].includes(where)?where:'list';paint();}
   const dayLabel=d=>{const x=new Date(d+'T00:00:00+08:00');return x.toLocaleDateString(T.locale,{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',weekday:'short'});};
   const itemName=it=>LANG==='ja'&&it.ja?it.ja:LANG==='en'&&it.en?it.en:it.zh;
   const linesText=ls=>ls.map(l=>itemName(l)+'×'+l.qty+(l.parts&&l.parts.length?'（'+partsText(l)+'）':'')).join('、');
@@ -721,7 +774,7 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
     const o=x.o;let h='',pill='',on=false,meta='',act='';
     if(x.kind==='shop'){h=T.byShop.split('・')[0]+'・'+T.pickupNo(o.table);pill=shopState(o);on=o.paid;meta=linesText(o.items)+' · NT$'+o.amount;if(!o.paid)meta+='\n'+T.payBy;
       if(full&&o.status==='open'&&!o.paid)act=`${data.shopStripe?`<button class="btn solid" type="button" data-pay-shop="${esc(o.id)}">${esc(T.shopPayNow)}</button>`:''}<button class="quiet" type="button" data-cancel-shop="${esc(o.id)}">${esc(T.cancelShop)}</button>`;}
-    else if(x.kind==='pickup'){h=venueName(venueOfTime(o.pickup_time))+'・'+T.pickupLabel+(o.pickup_at?dayLabel(new Date(o.pickup_at).toLocaleDateString('en-CA',{timeZone:'Asia/Taipei'})):'')+' '+o.pickup_time;pill=pickupState(o);on=o.state==='ready';meta=linesText(o.items)+(o.amount?' · NT$'+o.amount:'');
+    else if(x.kind==='pickup'){h=venueName(o.venue||venueOfTime(o.pickup_time))+'・'+T.pickupLabel+(o.pickup_at?dayLabel(new Date(o.pickup_at).toLocaleDateString('en-CA',{timeZone:'Asia/Taipei'})):'')+' '+o.pickup_time;pill=pickupState(o);on=o.state==='ready';meta=linesText(o.items)+(o.amount?' · NT$'+o.amount:'');
       if(full&&o.status==='open'&&!o.placed)act=`<button class="quiet" type="button" data-cancel-pickup="${esc(o.id)}">${esc(T.cancelPickup)}</button>`;}
     else if(x.kind==='resv'){h=venueName(o.venue||venueOfTime(o.reserve_time))+'・'+T.resvLabel+dayLabel(o.reserve_date)+' '+o.reserve_time;pill=o.label;on=o.status==='confirmed';meta=T.seats(o.party_size)+(o.table_no?' · '+T.tableNo+o.table_no:'');
       if(full&&o.can_cancel)act=`<button class="quiet" type="button" data-cancel-resv="${esc(o.id)}">${esc(T.cancelResv)}</button>`;}
@@ -780,22 +833,21 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
     <div id="app-menu"><p class="empty">${esc(T.loadingMenu)}</p></div>`;
     document.getElementById('bk').onclick=()=>{sub='list';paint();};
     document.getElementById('app-menu-venues').onclick=e=>{const b=e.target.closest('button');if(!b)return;APP_MENU_VENUE=b.dataset.menuVenue;document.querySelectorAll('[data-menu-venue]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderAppMenu();};
-    loadMenu().then(renderAppMenu).catch(()=>{const host=document.getElementById('app-menu');if(host)host.innerHTML=`<p class="empty">${esc(T.menuFail)}</p>`;});
+    renderAppMenu();
   }
-  function renderAppMenu(){
-    const host=document.getElementById('app-menu');if(!host||!MENU)return;
-    const items=MenuLib.sortItems(MenuLib.forVenue(MenuLib.publishedOnly(MENU),APP_MENU_VENUE));
-    if(!items.length){host.innerHTML=`<p class="empty">${esc(T.menuEmpty)}</p>`;return;}
-    let cat='',html='';
-    for(const it of items){
-      if(MenuLib.shownCat(it)!==cat){cat=MenuLib.shownCat(it);const label=MenuLib.catLabelOf(cat,it.venue)||{};html+=`<div class="cat">${esc(label[LANG]||label.zh||cat)}</div>`;}
-      const note=LANG==='ja'&&it.note_ja?it.note_ja:LANG==='en'&&it.note_en?it.note_en:LANG==='zh'?it.note:'';
-      html+=`<div class="mi">${it.image?`<img src="${esc(imgUrl(it.image))}" alt="" loading="lazy">`:''}<div class="nm">${esc(itemName(it))}<small>NT$${esc(it.price)}${note?' · '+esc(note):''}</small></div></div>`;
-    }
-    host.innerHTML=html;
+  async function renderAppMenu(){
+    const host=document.getElementById('app-menu'),venue=APP_MENU_VENUE;
+    host.textContent=T.loadingMenu;
+    try{
+      const r=await fetch('/api/brand-menu?venue='+venue+'&lang='+LANG,{cache:'no-store'});
+      if(!r.ok)throw new Error();
+      const {html}=await r.json();
+      if(venue===APP_MENU_VENUE)host.innerHTML=html;
+    }catch(e){if(venue===APP_MENU_VENUE)host.textContent=T.menuFail;}
   }
   function book(){
     if(sub==='menu')return bookMenu();
+    if(!catalog&&(sub==='resv'||sub==='pickup')){app.innerHTML=catalogError();return;}
     if(sub==='resv')return bookResv();
     if(sub==='pickup')return bookPickup();
     if(sub==='shop')return bookShop();
@@ -812,22 +864,45 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
     try{const d=await get('/api/events/'+encodeURIComponent(eventId)+'/ticket');clearInterval(qrTimer);qrMode='ticket';showOv();img.hidden=false;const list=(d.tickets&&d.tickets.length)?d.tickets:[{token:d.token}];let i=0;meta.textContent=T.ticketMeta(list.length);const draw=()=>{const t=list[i];QRCode.toDataURL(t.token,{width:320,margin:1},(err,url)=>{if(!err)img.src=url;});if(list.length<2){sub2.textContent='';return;}sub2.innerHTML=`<span class="ovnav"><button class="quiet" type="button" id="ovprev" aria-label="‹" ${i?'':'disabled'}>‹</button><span>${i+1} / ${list.length}${t.name?' · '+esc(t.name):''}${t.checked_in_at?' · '+esc(T.checkedIn):''}</span><button class="quiet" type="button" id="ovnext" aria-label="›" ${i<list.length-1?'':'disabled'}>›</button></span>`;document.getElementById('ovprev').onclick=()=>{if(i>0){i--;draw();}};document.getElementById('ovnext').onclick=()=>{if(i<list.length-1){i++;draw();}};};draw();}
     catch(e){toast(T.ticketFail);}
   }
-  let RV_OPEN={date:'',slots:null};
+  let RV_OPEN=null;
   function bookResv(){
-    const me=data.me||{},today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Taipei'});
-    if(!RV.date)RV.date=today;
-    if(RV.date&&RV_OPEN.date!==RV.date){const d0=RV.date;RV_OPEN={date:d0,slots:null};fetch('/api/reservations/slots?date='+encodeURIComponent(d0),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.slots)&&RV.date===d0&&sub==='resv'){RV_OPEN={date:d0,slots:j.slots};paint();}}).catch(()=>{});}
-    const slot=(a,b)=>{const o=[];for(let x=a;x<b;x+=30)o.push(String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0'));return o;};
-    const now=new Date(),tpMin=(now.getUTCHours()+8)%24*60+now.getUTCMinutes();
-    const past=t=>RV.date===today&&(Number(t.slice(0,2))*60+Number(t.slice(3)))<=tpMin+30&&Number(t.slice(0,2))>=3;
-    const openOnly=ts=>RV_OPEN.date===RV.date&&RV_OPEN.slots?ts.filter(t=>RV_OPEN.slots.includes(t)):ts;
-    const RV_PV={coffee:'CAFE',meal:'BAR',drinks:'BAR'}[RV.purpose]||'';const nextMd=(()=>{const t=new Date(RV.date+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+1);return (t.getUTCMonth()+1)+'/'+t.getUTCDate();})();const groups=[['CAFE',T.venues[0],openOnly(slot(8*60,17*60))],['BAR',T.venues[1],openOnly(slot(17*60,24*60))],['BAR',T.rvLate(nextMd),openOnly(slot(0,3*60))]].filter((g,i)=>(!RV_PV||g[0]===RV_PV)&&!(RV.purpose==='work'&&i===2)&&g[2].length).map(g=>[g[1],g[2],g[0]==='CAFE'?'sun':'moon']);
+    const me=data.me||{},now=Date.now(),local=new Date(now+8*3600e3).toISOString();
+    const shiftDay=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*86400e3).toISOString().slice(0,10);
+    // 訂位 API 用營業日，三點水跨午夜時段送出時才換成實際曆日。
+    const today=local.slice(0,10),minDate=RV.purpose!=='coffee'&&isLateBar(local.slice(11,16))?shiftDay(today,-1):today;
+    if(!RV.date||RV.date<minDate)RV.date=minDate;
+    if(RV_OPEN?.date!==RV.date){
+      RV.time='';
+      const request=RV_OPEN={date:RV.date,slots:null};
+      fetch('/api/reservations/slots?date='+encodeURIComponent(request.date),{cache:'no-store'})
+        .then(r=>r.ok?r.json():null)
+        .then(j=>{
+          if(!Array.isArray(j?.slots)||(j.date&&j.date!==request.date))throw new Error('Invalid reservation slots');
+          request.slots=j.slots.filter(t=>typeof t==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t));
+        })
+        .catch(()=>{request.failed=true;})
+        .finally(()=>{if(RV_OPEN===request&&tab==='book'&&sub==='resv')paint();});
+    }
+    const nextDay=shiftDay(RV.date,1),nextMd=Number(nextDay.slice(5,7))+'/'+Number(nextDay.slice(8));
+    const calendarDay=t=>isLateBar(t)?nextDay:RV.date;
+    const ahead=t=>Date.parse(calendarDay(t)+'T'+t+':00+08:00')>Date.now()+30*60000;
+    const purposeVenue={coffee:'CAFE',meal:'BAR',drinks:'BAR'}[RV.purpose];
+    const slots=(RV_OPEN.slots||[]).filter(ahead);
+    const groups=[
+      ['CAFE',T.venues[0],slots.filter(t=>venueOfTime(t)==='CAFE')],
+      ['BAR',T.venues[1],slots.filter(t=>venueOfTime(t)==='BAR'&&!isLateBar(t))],
+      ['BAR',T.rvLate(nextMd),RV.purpose==='work'?[]:slots.filter(isLateBar)]
+    ].filter(([venue,,times])=>(!purposeVenue||purposeVenue===venue)&&times.length);
+    if(!groups.some(([, ,times])=>times.includes(RV.time)))RV.time='';
+    const empty=RV_OPEN.failed
+      ?`<p class="empty">${esc(T.netFail)} <button type="button" class="quiet" id="rv-retry">${esc(T.reload)}</button></p>`
+      :`<p class="empty">${esc(RV_OPEN.slots?T.noOpenSlots:T.loading)}</p>`;
     const ph=((data.yan&&data.yan.phone)||me.phone||'').replace(/^\+886/,'0');
     app.innerHTML=`${head(T.resvTitle,T.byDine,`<button class="quiet" id="bk" type="button">${esc(T.back)}</button>`)}
     <div class="fld">${lab('any',T.rvPurpose)}<div class="seg pu" id="rvpu">${['coffee','work','meal','drinks','celebrate','any'].map(k=>`<button type="button" data-pu="${k}" aria-pressed="${RV.purpose===k}">${RI[k]}<span>${T.rvP[k].split('・').map(esc).join('<br>')}</span></button>`).join('')}</div></div>
-    <label class="fld">${lab('date',T.date)}<input type="date" id="rvd" min="${today}" value="${esc(RV.date)}"></label>
+    <label class="fld">${lab('date',T.date)}<input type="date" id="rvd" min="${minDate}" max="${shiftDay(minDate,119)}" value="${esc(RV.date)}"></label>
     <div class="fld">${lab('party',T.party)}<div class="seg" id="rvp">${[1,2,3,4,5,6].map(n=>`<button type="button" data-p="${n}" aria-pressed="${RV.party===n||(n===6&&RV.party>6)}">${esc(T.partyN(n))}</button>`).join('')}</div>${RV.party>=6?`<input type="number" id="rvpn" min="6" max="50" inputmode="numeric" value="${esc(RV.party)}" aria-label="${esc(T.party)}">`:''}</div>
-    <div class="fld">${lab('time',T.slotLabel)}<div class="slots" id="rvt">${groups.length?groups.map(([h,ts,ic])=>`<h4>${RI[ic]}${esc(h)}</h4>`+ts.map(t=>`<button type="button" data-t="${t}" aria-pressed="${RV.time===t}" ${past(t)?'disabled':''}>${t}</button>`).join('')).join(''):`<p class="empty">${esc(T.noOpenSlots)}</p>`}</div></div>
+    <div class="fld">${lab('time',T.slotLabel)}<div class="slots" id="rvt" aria-live="polite">${groups.length?groups.map(([v,h,ts])=>`<h4>${RI[v==='CAFE'?'sun':'moon']}${esc(h)}</h4>`+ts.map(t=>`<button type="button" data-t="${t}" aria-pressed="${RV.time===t}">${t}</button>`).join('')).join(''):empty}</div></div>
     <label class="fld">${lab('note',T.noteOpt)}<textarea id="rvn" maxlength="500">${esc(RV.note)}</textarea></label>
     <p class="hint rv-hint">${RI.info}<span>${esc(T.resvHint(me.name||'',ph))}</span></p>
     <div class="sticky"><button type="button" class="btn solid rv-go" id="rvgo">${RI.send}${esc(T.submitResv)}</button></div>`;
@@ -836,16 +911,22 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
     document.getElementById('rvd').onchange=e=>{RV.date=e.target.value;RV.time='';paint();};
     document.getElementById('rvp').onclick=e=>{const b=e.target.closest('button');if(!b)return;RV.party=Number(b.dataset.p);paint();};
     const pn=document.getElementById('rvpn');if(pn)pn.onchange=e=>{RV.party=Math.max(6,Math.min(50,Number(e.target.value)||6));};
-    document.getElementById('rvt').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;RV.time=b.dataset.t;document.querySelectorAll('#rvt button').forEach(x=>x.setAttribute('aria-pressed',x===b));};
+    document.getElementById('rvt').onclick=e=>{
+      const b=e.target.closest('button');if(!b||b.disabled)return;
+      if(b.id==='rv-retry'){RV_OPEN=null;paint();return;}
+      RV.time=b.dataset.t;
+      document.querySelectorAll('#rvt button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    };
     document.getElementById('rvn').oninput=e=>{RV.note=e.target.value;};
-    document.getElementById('rvgo').onclick=async()=>{const b=document.getElementById('rvgo');if(!RV.time)return toast(T.pickSlot);b.disabled=true;try{const cd=RV.time<'03:00'?(()=>{const t=new Date(RV.date+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+1);return t.toISOString().slice(0,10);})():RV.date;const d=await post('/api/me/reservations',{date:cd,time:RV.time,party_size:RV.party,note:RV.note,purpose:RV.purpose==='any'?'':RV.purpose,lang:LANG});toast(T.resvOk(d.request_id));RV={date:'',time:'',party:2,note:'',purpose:''};sub='list';await load();}catch(e){toast(e.message||T.opFail);b.disabled=false;}};
+    document.getElementById('rvgo').onclick=async()=>{const b=document.getElementById('rvgo');if(!RV.time||!ahead(RV.time)){paint();return toast(T.pickSlot);}b.disabled=true;try{const cd=calendarDay(RV.time);const d=await post('/api/me/reservations',{date:cd,time:RV.time,party_size:RV.party,note:RV.note,purpose:RV.purpose==='any'?'':RV.purpose,lang:LANG});toast(T.resvOk(d.request_id));RV_OPEN=null;RV={date:'',time:'',party:2,note:'',purpose:''};sub='list';await load();}catch(e){toast(e.message||T.opFail);b.disabled=false;}};
   }
   async function loadMenu(){if(MENU)return MENU;const d=await fetch('/api/public').then(r=>r.json());MENU=MenuLib.parseMenuDoc((d.content&&d.content.menu)||'');return MENU;}
   function bookPickup(){
     const pk=data.pickupMeta||{dates:[],slots:{}};
     if(!PK.date)PK.date=pk.dates[0]||'';
-    const slots=(pk.slots||{})[PK.date]||[];
+    const slots=((pk.slots||{})[PK.date]||[]).filter(x=>venueOfTime(x.time)===x.venue);
     const venue=(slots.find(x=>x.time===PK.time)||{}).venue||'';
+    if(!venue)PK.time='';
     app.innerHTML=`${head(T.pickupTitle,T.byDine,`<button class="quiet" id="bk" type="button">${esc(T.back)}</button>`)}
     <p class="hint">${esc(T.pickupHint(pk.prep_min||20))}</p>
     <div class="fld">${esc(T.pickupDay)}<div class="seg" id="pkd">${pk.dates.map((d,i)=>`<button type="button" data-d="${d}" aria-pressed="${PK.date===d}">${esc([T.today,T.tomorrow,T.dayAfter][i]||'')}<br>${esc(dayLabel(d))}</button>`).join('')}</div></div>
@@ -866,7 +947,7 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
     const items=MenuLib.sortItems(MenuLib.forVenue(MenuLib.orderableOnly(MENU,new Date(PK.date+'T'+PK.time+':00+08:00')),venue));
     if(!items.length){host.innerHTML=`<p class="empty">${esc(T.noItems)}</p>`;return;}
     let cat='',html='';
-    for(const it of items){if(it.cat!==cat){cat=it.cat;const cl=MenuLib.catLabelOf(cat,it.venue)||{};html+=`<div class="cat">${esc(cl[LANG]||cl.zh||cat)}</div>`;}const n=PK.qty[it.id]||0;const nt=LANG==='ja'&&it.note_ja?it.note_ja:it.note;if(it.cat==='COMBO'){const mine=(PK.combos||[]).map((c,i)=>({c,i})).filter(x=>x.c.id===it.id);html+=`<div class="mi"><div class="nm">${esc(itemName(it))}<small>NT$${esc(it.price)}${nt?' · '+esc(nt):''}</small>${mine.map(x=>`<small>${esc(comboLine(x.c))} <button type="button" class="quiet" data-cdel="${x.i}">${esc(T.comboRemove)}</button></small>`).join('')}</div><div class="q"><button type="button" class="pick" data-copen="${esc(it.id)}">${esc(T.comboPick)}</button></div></div>`;continue;}html+=`<div class="mi"><div class="nm">${esc(itemName(it))}<small>NT$${esc(it.price)}${nt?' · '+esc(nt):''}</small></div><div class="q"><button type="button" data-dec="${esc(it.id)}" aria-label="${esc(T.dec)}" ${n?'':'disabled'}>−</button><b>${n}</b><button type="button" data-inc="${esc(it.id)}" aria-label="${esc(T.inc)}">＋</button></div></div>`;}
+    for(const it of items){if(MenuLib.shownCat(it)!==cat){cat=MenuLib.shownCat(it);const cl=MenuLib.catLabelOf(cat,it.venue)||{};html+=`<div class="cat">${esc(cl[LANG]||cl.zh||cat)}</div>`;}const n=PK.qty[it.id]||0;const nt=LANG==='ja'&&it.note_ja?it.note_ja:it.note;if(it.cat==='COMBO'){const mine=(PK.combos||[]).map((c,i)=>({c,i})).filter(x=>x.c.id===it.id);html+=`<div class="mi"><div class="nm">${esc(itemName(it))}<small>NT$${esc(it.price)}${nt?' · '+esc(nt):''}</small>${mine.map(x=>`<small>${esc(comboLine(x.c))} <button type="button" class="quiet" data-cdel="${x.i}">${esc(T.comboRemove)}</button></small>`).join('')}</div><div class="q"><button type="button" class="pick" data-copen="${esc(it.id)}">${esc(T.comboPick)}</button></div></div>`;continue;}html+=`<div class="mi"><div class="nm">${esc(itemName(it))}<small>NT$${esc(it.price)}${nt?' · '+esc(nt):''}</small></div><div class="q"><button type="button" data-dec="${esc(it.id)}" aria-label="${esc(T.dec)}" ${n?'':'disabled'}>−</button><b>${n}</b><button type="button" data-inc="${esc(it.id)}" aria-label="${esc(T.inc)}">＋</button></div></div>`;}
     host.innerHTML=html;
     host.onclick=e=>{const b=e.target.closest('button');if(!b)return;
       if(b.dataset.copen){openComboPicker(MENU.items.find(x=>x.id===b.dataset.copen),venue);return;}
@@ -963,27 +1044,37 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
     return {active:!!a.active,act,pend,ents,c,canIssue:act.length>0||pend.length>0};
   }
   function areaButtons(){
-    return `<div class="area-info">${T.areas.map(([name],i)=>`<button type="button" data-stay-info="${i}" aria-haspopup="dialog"><strong>${esc(name)}</strong><span>${esc(T.areaDetails)}</span></button>`).join('')}</div>`;
+    if(!catalog)return '';
+    return `<div class="area-info">${catalog.stay.areas.map(({name},i)=>`<button type="button" data-stay-info="${i}" aria-haspopup="dialog"><strong>${esc(name)}</strong><span>${esc(T.areaDetails)}</span></button>`).join('')}</div>`;
   }
   function bindAreaButtons(host){
     host.querySelectorAll('[data-stay-info]').forEach(button=>button.onclick=()=>{
-      const index=Number(button.dataset.stayInfo);
-      const [name,...copy]=T.areas[index];
+      const area=catalog?.stay.areas[Number(button.dataset.stayInfo)];
+      if(!area)return toast(T.netFail);
+      const {name,intro,facts,floor}=area;
       const dlg=document.createElement('dialog');
       dlg.className='area-description';
       dlg.setAttribute('aria-label',name+' · '+T.areaDetails);
       dlg.innerHTML=`<div class="sec-h"><h2 tabindex="-1" autofocus>${esc(name)}</h2><button type="button" class="quiet">${esc(T.areaClose)}</button></div>
-        <div data-area-photos></div>${[...copy,T.areaArrival].map(text=>`<p>${esc(text)}</p>`).join('')}`;
+        <div data-area-photos></div><p>${esc(intro)}</p>${showFacts(facts)}`;
       dlg.querySelector('.sec-h button').onclick=()=>dlg.close();
       dlg.onclose=()=>{dlg.remove();button.focus();};
       document.body.appendChild(dlg);
       dlg.showModal();
-      window.StayAreaGallery?.mount(dlg.querySelector('[data-area-photos]'),index===0?3:2,LANG);
+      window.StayAreaGallery?.mount(dlg.querySelector('[data-area-photos]'),floor,LANG);
       dlg.scrollTop=0;
     });
   }
+  const onSale=p=>!p.until||Date.now()<Date.parse(p.until);
+  const availablePlan=id=>catalog?.stay.groups.some(g=>g.plans.some(p=>p.id===id&&onSale(p)));
   function planRows(){
-    return areaButtons()+SALE_PLANS.map(id=>`<div class="plan"><span>${esc(T.plans[id])}</span><button type="button" data-plan="${id}">${esc(T.buyBtn(PLAN_PRICES[id]))}</button></div>`).join('')+`<p class="hint">${legalNote('buy')}</p>`;
+    if(!catalog||!window.StayEntry)return catalogError();
+    return `<p class="hint bp-hours">${esc(catalog.stay.hours)}</p>`+areaButtons()+catalog.stay.groups.map(g=>{
+      const offers=g.plans.filter(onSale);
+      if(!offers.length)return '';
+      return `<section class="plan-group"><h3>${esc(g.title)}</h3><ul>${g.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
+        ${offers.map(p=>`<div class="plan"><span>${esc(p.label&&p.label!==g.title?p.label:planName(p.id))}</span><button type="button" data-plan="${esc(p.id)}">${esc(p.action)}</button></div>`).join('')}</section>`;
+    }).join('')+`<p class="hint">${legalNote('buy')}</p>`;
   }
   // 訪客的「櫃檯」：進站先看方案與價格；右上保留登入入口給已有帳號的人
   function guestPlan(){
@@ -1043,7 +1134,7 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
     try{const d=await post('/api/me/entitlements/'+encodeURIComponent(id)+'/transfer',{to,lang:LANG});toast(T.asgDone(d.to));await load();}
     catch(e){toast(e.message||T.netFail);btn.disabled=false;}
   }
-  /* ---- 貴賓室（KK 11/17）：線上購買約書旅計時方案（/api/me/lounge*）；付款後到櫃檯出示會員卡，POS 掃碼入場才開始計時 ---- */
+  // 約書旅公開站已轉到等等空間。既有票券及付款回跳仍可使用。
   const loungeHm=t=>{const d=parseT(t)||new Date(t);return Number.isNaN(+d)?'':d.toLocaleTimeString(T.locale,{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false});};
   const loungeName=o=>String((LANG==='en'&&o.en)||(LANG==='ja'&&o.ja)||o.zh||'').replace(/^空間使用費｜/,'');
   function loungePassTile(x){
@@ -1052,22 +1143,11 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
     return `<div class="tile ag"><div class="ag-who">${RI.lounge}${esc(T.byLounge)}</div><div class="ag-top"><h3>${esc((()=>{const pl=((data.lounge||{}).plans||[]).find(p=>p.id===x.item_id);return pl?loungeName(pl):String(x.name||'').replace(/^空間使用費｜/,'');})())}</h3><span class="pill${x.state==='ready'||x.state==='inside'?' on':''}">${esc(st)}</span></div><div class="meta">${esc(meta)}</div>${x.state==='ready'?`<div class="act"><button class="btn solid" type="button" data-lounge-card>${esc(T.cardShort)}</button></div>`:''}</div>`;
   }
   function lounge(){
-    const L=data.lounge||{passes:[],plans:[]},cats=[...new Set(L.plans.map(p=>p.cat))];
-    const mine=(L.passes||[]).filter(x=>x.state==='ready'||x.state==='inside'||x.state==='left');
-    const rows=L.plans.length?cats.map(c=>{const cl=(window.MenuLib&&MenuLib.CAT_LABEL[c])||{};return `<div class="eyebrow">${esc(cl[LANG]||cl.zh||c)}</div>`+L.plans.filter(p=>p.cat===c).map(p=>`<div class="plan"><span>${esc(loungeName(p))}</span><button type="button" data-lounge="${esc(p.id)}">${esc(T.lgBuy(p.price))}</button></div>`).join('');}).join('')+`<p class="hint">${legalNote('buy')}</p>`:`<p class="empty">${esc(T.lgEmpty)}</p>`;
-    app.innerHTML=`${head(T.lgTitle,T.byLounge,data.guest?`<button class="quiet" id="guest-login" type="button">${esc(T.guestSignIn)}</button>`:'')}${spaceSeg()}
-    ${data.guest?'':`<section class="sec"><h2>${esc(T.lgMine)}</h2>${mine.map(loungePassTile).join('')||`<p class="empty">${esc(T.lgNone)}</p>`}</section>`}
-    <section class="panel"><div class="eyebrow">${esc(T.lgPlans)}</div><p class="hint">${esc(T.lgIntro)}</p>${rows}</section>`;
+    const mine=(data.lounge?.passes||[]).filter(x=>['ready','inside','left'].includes(x.state));
+    app.innerHTML=`${head(T.lgTitle,T.byLounge)}${spaceSeg()}
+      <section class="sec"><h2>${esc(T.lgMine)}</h2>${mine.map(loungePassTile).join('')}</section>`;
     bindSpaceSeg();
-    const gl=document.getElementById('guest-login');if(gl)gl.onclick=()=>{tab='home';paint();};
-    app.querySelectorAll('[data-lounge]').forEach(b=>b.onclick=()=>buyLounge(b.dataset.lounge,b));
     app.querySelectorAll('[data-lounge-card]').forEach(b=>b.onclick=openCard);
-  }
-  async function buyLounge(id,btn){
-    if(!token()){lsSet(PEND,JSON.stringify({lounge:id,at:Date.now()}));toast(T.loginToBuy);tab='home';paint();return;}
-    if(btn)btn.disabled=true;
-    try{const d=await post('/api/me/lounge/checkout',{item_id:id});location.href=d.url;}
-    catch(e){toast(e.status===503?T.lgFail:(e.message||T.netFail));if(btn)btn.disabled=false;}
   }
   async function fulfillLoungeIfNeeded(){
     const q=new URLSearchParams(location.search);
@@ -1079,19 +1159,28 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
     try{await post('/api/me/lounge/verify',{session_id:s});clean();toast(T.lgPaid);}
     catch(e){if(e.status!==402)clean();toast(e.message||T.netFail);}
   }
-  async function buyPlan(id,btn){
-    if(!token()){lsSet(PEND,JSON.stringify({id,at:Date.now()}));toast(T.loginToBuy);tab='home';paint();return;}
-    if(ASG.includes(id)&&!confirm(T.asgBuyOk))return;
+  async function buyPlan(id,btn,pending){
+    if(!availablePlan(id)){await refreshCatalog();paint();return;}
+    if(ASG.includes(id)){
+      if(!window.StayEntry)return toast(T.netFail);
+      return window.StayEntry.open({plan:id,lang:LANG,pending,onConfirm:({entry_at,mattress})=>checkoutPlan(id,btn,{entry_at,mattress})});
+    }
+    return checkoutPlan(id,btn);
+  }
+  async function checkoutPlan(id,btn,selection){
+    if(!token()){
+      lsSet(PEND,JSON.stringify({id,at:Date.now(),...selection}));
+      toast(T.loginToBuy);tab='home';paint();return;
+    }
     if(btn)btn.disabled=true;
-    try{const body={plan:id,lang:LANG};if(id==='assigned_6h'||id==='assigned_12h')body.entry_at=new Date().toISOString();const d=await post('/api/me/plans/checkout',body);location.href=d.url;}
-    catch(e){toast(e.status===503?T.planFail:(e.message||T.netFail));if(btn)btn.disabled=false;}
+    try{const d=await post('/api/me/plans/checkout',{plan:id,lang:LANG,...selection});location.href=d.url;}
+    catch(e){if(e.status===410){await refreshCatalog();paint();}toast(e.status===503?T.planFail:(e.message||T.netFail));if(btn)btn.disabled=false;}
   }
   // 訪客按購買→登入→回到 App 後自動接續付款（30 分鐘內有效，只接續一次）
   function resumePendingPlan(){
     let p=null;try{p=JSON.parse(lsGet(PEND)||'null');}catch(e){}
     try{localStorage.removeItem(PEND);}catch(e){}
-    if(p&&p.lounge&&Date.now()-p.at<30*60000){tab='lounge';buyLounge(p.lounge);return true;}
-    if(p&&PLAN_PRICES[p.id]&&Date.now()-p.at<30*60000){tab='plan';buyPlan(p.id);return true;}
+    if(p&&availablePlan(p.id)&&Date.now()-p.at<30*60000){tab='plan';buyPlan(p.id,null,p);return true;}
     return false;
   }
   // 包場／活動場地費：官網、品牌站、App 主辦付款成功都跳回 App（?deposit_paid=cs_…），在這裡確認付款
@@ -1221,7 +1310,7 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
   window.__mApp={get,post,esc,toast,fmt,parseT,app,tabs,SITE,token,get LANG(){return LANG;},data:()=>data,openTicket,makeDetector};
   const eventPath=()=>window.MEvent?MEvent.slugFromPath(location.pathname):null;
   function eventDetail(slug){MEvent.mount({app,tabs,esc,toast,lang:LANG,slug,token,site:SITE,home:ROOT+(LANG==='zh'?'':'?lang='+LANG),me:data&&data.me,openTicket});}
-  function paint(){const ep=eventPath();if(ep)return eventDetail(ep);if(window.MHost&&window.MHost.hostPath()!==null)return window.MHost.mount(window.__mApp);tabs.hidden=false;[...tabs.children].forEach(b=>b.setAttribute('aria-current',b.dataset.tab===(tab==='lounge'?'plan':tab)));if(data&&data.guest&&!['plan','lounge','events'].includes(tab)){login();tabs.hidden=false;}else ({home,book,plan,lounge,events,me})[tab]();window.scrollTo(0,0);}
+  function paint(){if(tab==='lounge'&&!hasLoungePass())tab='plan';const ep=eventPath();if(ep)return eventDetail(ep);if(window.MHost&&window.MHost.hostPath()!==null)return window.MHost.mount(window.__mApp);tabs.hidden=false;[...tabs.children].forEach(b=>b.setAttribute('aria-current',b.dataset.tab===(tab==='lounge'?'plan':tab)));if(data&&data.guest&&!['plan','lounge','events'].includes(tab)){login();tabs.hidden=false;}else ({home,book,plan,lounge,events,me})[tab]();window.scrollTo(0,0);}
   tabs.onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.tab;editing=false;paint();};
   /* 全螢幕會員卡 QR（KK 11/17：統一一張，結帳累點與空間進出都掃這張）；亮度靠白底、30 秒更新 */
   const ov=document.getElementById('ov');
@@ -1326,12 +1415,30 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
   }
   // /e/<slug> 要在 login() 前分流：訪客可直接瀏覽與報名；已登入時先取會員資料再畫（以 xxx 報名）
   // 單一登入：本機沒有 token 時先到 sso.emoji.tw 靜默取（已在其他言文字網站登入就直接帶回），跳轉中就不畫訪客畫面
-  const boot=()=>{
+  const boot=async()=>{
+  if(!eventPath())await refreshCatalog();
   if(eventPath()){if(token())get('/api/state?view=member&lang='+LANG).then(s=>{data={me:s.me};}).catch(()=>{}).finally(()=>eventDetail(eventPath()));else eventDetail(eventPath());}
-  else{if(PLAN_PRICES[query.get('plan')]||!token())tab='plan';if(query.get('tab')==='lounge')tab='lounge';if(!token())guest();else load();}// 訪客一進站先看方案與價格（櫃檯），按購買才登入
+  else{if(availablePlan(query.get('plan'))||!token())tab='plan';if(query.get('tab')==='lounge')tab='lounge';if(!token())guest();else load();}// 訪客一進站先看方案與價格（櫃檯），按購買才登入
   };
   if(!token()&&globalThis.EmojiSSO)EmojiSSO.silent(KEY).then(going=>{if(!going)boot();});else boot();
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token()&&!eventPath())load();});
+  document.addEventListener('visibilitychange',async()=>{
+    if(document.hidden||eventPath()||editing||(window.MHost&&window.MHost.hostPath()!==null))return;
+    MENU=null;RV_OPEN=null;
+    await refreshCatalog();
+    updateStatus();
+    if(token())load();else if(data&&tab==='plan')paint();
+  });
+  // Refresh open/closed indicators and expire offers on the minute, including midnight.
+  function nextMinute(){
+    setTimeout(()=>{
+      if(!document.hidden&&data){
+        updateStatus();
+        if(tab==='plan'&&Array.from(app.querySelectorAll('[data-plan]')).some(b=>!availablePlan(b.dataset.plan)))paint();
+      }
+      nextMinute();
+    },60000-Date.now()%60000);
+  }
+  nextMinute();
   if('serviceWorker' in navigator)navigator.serviceWorker.register('/m-sw.js',{scope:ROOT}).catch(()=>{});
   /* LINE 登入帶回主畫面 App（public/line-handoff.js）：回跳落在 Safari 時，App 回前景自動取回登入 */
   if(window.LineHandoff)LineHandoff.init(KEY,()=>{location.replace(location.pathname+location.search);});

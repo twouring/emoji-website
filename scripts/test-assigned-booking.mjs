@@ -1,5 +1,7 @@
 // 二樓專屬區預約／轉讓（KK 12/26）：預約時段不被自動啟用覆寫、只在時段內入場；三語官網照片與「全額付款、可轉讓、不可退費」口徑
 import test from 'node:test';
+import vm from 'node:vm';
+import { setImmediate } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -53,11 +55,93 @@ test('退費政策三語：二樓專屬區不適用 7 日退款、可轉讓', ()
 });
 
 test('購買腳本與 App：預約前查剩餘席位、需勾選同意；App 可轉讓', () => {
-  const js = fs.readFileSync('public/brand-sites/stay-square-shop.js', 'utf8');
+  const js = fs.readFileSync('public/brand-sites/stay-entry.js', 'utf8');
   assert.match(js, /\/api\/stay\/assigned\?plan=/);
   assert.match(js, /name="agree" required/);
   assert.match(js, /formnovalidate/);
   const m = fs.readFileSync('public/m.html', 'utf8');
   assert.match(m, /\/api\/me\/entitlements\/'\+encodeURIComponent\(id\)\+'\/transfer'/);
-  assert.match(m, /asgBuyOk/);
+  assert.match(m, /StayEntry\.open\(/);
+  assert.match(m, /\/brand-sites\/stay-entry\.js/);
+});
+
+// 用可控制回應順序的 fetch 模擬使用者快速改時間、報價失敗與額滿。
+function mountEntry(plan = 'assigned_6h') {
+  const window = {}, pending = [], confirmed = [];
+  const at = { parentElement: {}, validity: { valid: true } }, mattress = { parentElement: {} }, agree = {};
+  const nodes = { form: { elements: { at, mattress, agree } } };
+  const dlg = { setAttribute() {}, querySelector: selector => nodes[selector] ??= {}, showModal() {}, remove() {} };
+  const document = { getElementById() {}, createElement: () => dlg, body: { appendChild() {} } };
+  vm.runInNewContext(fs.readFileSync('public/brand-sites/stay-entry.js', 'utf8'), {
+    window, document, Date: class extends Date { static now() { return Date.parse('2027-01-01T17:00:59Z'); } },
+    fetch: url => new Promise(resolve => {
+      const args = new URL(url, 'https://app.emoji.tw').searchParams;
+      pending.push({ args, respond: fields => resolve({ ok: true, json: async () => ({
+        plan, left: 3, seats: 7, starts_at: args.get('entry_at'), price: 501, peak: false, mattress_twd: 308, ...fields
+      }) }) });
+    })
+  });
+  window.StayEntry.open({ plan, lang: 'zh', onConfirm: result => confirmed.push({ ...result }) });
+  return { at, agree, mattress, pending, confirmed, dlg, ok: nodes['[value=ok]'], price: nodes['[data-sq-entry-price]'],
+    left: nodes['[data-sq-entry-left]'], retry: nodes['[data-retry]'] };
+}
+
+test('台北時間選位，只採用最新報價的尖峰、加購和剩餘席位，送出同一時段', async () => {
+  const { at, agree, mattress, pending, confirmed, dlg, ok, price, left } = mountEntry();
+  assert.equal(at.value, '2027-01-02T01:00');
+  assert.equal(ok.disabled, true);
+  at.value = '2027-01-02T23:30';
+  at.oninput();
+  assert.equal(pending[1].args.get('entry_at'), '2027-01-02T15:30:00.000Z');
+  pending[1].respond({ price: 735, peak: true });
+  await setImmediate();
+  pending[0].respond({ left: 0 });
+  await setImmediate();
+  assert.equal(left.textContent, '剩餘 3／7 席');
+  assert.equal(ok.disabled, false);
+  assert.equal(price.textContent, 'NT$735 · 尖峰');
+  mattress.checked = true;
+  mattress.onchange();
+  assert.equal(price.textContent, 'NT$1,043 · 尖峰');
+  agree.checked = true;
+  dlg.returnValue = 'ok';
+  dlg.onclose();
+  assert.deepEqual(confirmed, [{ entry_at: '2027-01-02T15:30:00.000Z', mattress: true, amount: 1043 }]);
+});
+
+test('查價失敗、無效時段、額滿、未勾選同意都不能付款', async () => {
+  const { at, pending, confirmed, dlg, ok, price, retry } = mountEntry();
+  pending[0].respond({ price: null });
+  await setImmediate();
+  assert.equal(ok.disabled, true);
+  assert.equal(retry.hidden, false);
+  retry.onclick();
+  pending[1].respond({ left: 0 });
+  await setImmediate();
+  assert.equal(ok.disabled, true);
+  at.oninput();
+  pending[2].respond({});
+  await setImmediate();
+  assert.equal(ok.disabled, false);
+  dlg.returnValue = 'ok';
+  dlg.onclose();
+  assert.equal(confirmed.length, 0);
+  at.validity.valid = false;
+  at.oninput();
+  assert.equal(ok.disabled, true);
+  assert.equal(price.textContent, '');
+});
+
+test('二樓月票即時查詢席位與統一售價，無指定時間與床墊加購', async () => {
+  const { at, agree, mattress, pending, confirmed, dlg, price } = mountEntry('assigned_month');
+  assert.equal(at.disabled, true);
+  assert.equal(pending[0].args.has('entry_at'), false);
+  pending[0].respond({ price: 21000 });
+  await setImmediate();
+  assert.equal(price.textContent, 'NT$21,000');
+  assert.equal(mattress.parentElement.hidden, true);
+  agree.checked = true;
+  dlg.returnValue = 'ok';
+  dlg.onclose();
+  assert.deepEqual(confirmed, [{ entry_at: undefined, mattress: false, amount: 21000 }]);
 });

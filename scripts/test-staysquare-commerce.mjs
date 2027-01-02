@@ -21,12 +21,17 @@ test('開幕季與創始進駐方案：價格、可售期間與權益期限固�
 
 test('開幕季區塊可購買，創始進駐標示 24 小時權益', () => {
   const shop = fs.readFileSync('public/brand-sites/stay-square-shop.js', 'utf8');
-  assert.match(shop, /opening_unlimited: 200/);
-  assert.match(shop, /founding_resident_month: 3000/);
-  assert.match(shop, /founding_resident_year: 30000/);
-  assert.match(shop, /resident: 5000/);
+  const { renderStaySales } = require('../lib/brand-catalog');
+  assert.match(shop, /Number\(btn\.dataset\.price\)/);
+  assert.doesNotMatch(shop, /opening_unlimited: \d+|founding_resident_\w+: \d+|resident: \d+/);
   for (const dir of ['', 'en/', 'ja/']) {
     const html = fs.readFileSync(`public/brand-sites/${dir}stay-square-cis.html`, 'utf8');
+    const rendered = renderStaySales(html, dir.slice(0, 2) || 'zh', new Date('2026-12-30T00:00:00Z'));
+    assert.match(rendered, /stay-entry\.js[\s\S]*stay-square-shop\.js/);
+    for (const id of SALE_PLANS) {
+      const amount = Number(rendered.match(new RegExp('data-plan="' + id + '"[^>]*data-price="(\\d+)"'))?.[1]);
+      assert.equal(amount, PLAN_PRICE_TWD[id], dir + id);
+    }
     assert.match(html, /id="opening-season"/, dir + ' 開幕季區塊');
     for (const plan of ['opening_unlimited', 'founding_resident_month', 'founding_resident_year']) {
       assert.match(html, new RegExp(`data-plan="${plan}"`), dir + ' ' + plan);
