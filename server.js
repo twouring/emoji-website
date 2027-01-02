@@ -6358,13 +6358,29 @@ async function applyYanForCheckout(client, { user, orderId, amount, brand, prepa
   await persistYanDiff(client, before, rows);
   return { earned, redeemed, balance: yan.balance(rows) };
 }
+/* 整單作廢：沖回這張單的累點與兌換（含取消品項後重算的 <單號>#n 列）；回 { earn, redeem } 本次實際變動點數 */
 async function reverseYanForOrder(client, orderId) {
-  const existing = (await client.query('SELECT user_id FROM yan_ledger WHERE ref_id=$1 LIMIT 1',[orderId])).rows[0];
-  if (!existing) return;
+  const existing = (await client.query("SELECT user_id FROM yan_ledger WHERE ref_id=$1 OR ref_id LIKE $2 LIMIT 1",[orderId, orderId + '#%'])).rows[0];
+  if (!existing) return { earn: 0, redeem: 0 };
+  await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,2))',[existing.user_id]);
   const before = await yanRowsFor(client, existing.user_id);
-  let rows = yan.applyVoidEarn(before, { orderId }).rows;
-  rows = yan.applyVoidRedeem(rows, { orderId }).rows;
-  await persistYanDiff(client, before, rows);
+  const e = yan.applyVoidEarn(before, { orderId });
+  const r = yan.applyVoidRedeem(e.rows, { orderId });
+  await persistYanDiff(client, before, r.rows);
+  return { earn: e.delta, redeem: r.delta };
+}
+/* 取消單一品項（KK 1/2）：累點依剩餘實收重算（沖掉原累點、以 <單號>#n 重新累點），櫃檯兌換的品項被取消就退回該品項點數（重扣剩餘兌換）。
+   回 { earn（淨變動，通常 ≤0）, redeem（退回點數 ≥0） }；沒會員的單回 0 */
+async function adjustYanForOrder(client, order, { amount, redeemPoints }) {
+  const existing = (await client.query("SELECT user_id FROM yan_ledger WHERE ref_id=$1 OR ref_id LIKE $2 LIMIT 1",[order.id, order.id + '#%'])).rows[0];
+  if (!existing) return { earn: 0, redeem: 0 };
+  await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,2))',[existing.user_id]);
+  const before = await yanRowsFor(client, existing.user_id);
+  const brand = ((order.items || []).find(l => l.venue) || {}).venue || '';
+  const e = yan.applyAdjustEarn(before, { orderId: order.id, amount, brand });
+  const r = yan.applyAdjustRedeem(e.rows, { orderId: order.id, points: redeemPoints });
+  await persistYanDiff(client, before, r.rows);
+  return { earn: e.delta, redeem: r.delta };
 }
 
 /* 會員錢包（現金點數，KK 12/10，lib/wallet.js）：入金／調整只在 POST /api/admin/yan/wallet（店長識別碼）；結帳折抵在 checkout 同一交易扣（ref_id＝單號、冪等）；
@@ -6424,13 +6440,16 @@ async function chargeAppRedeems(client, lines) {
   }
 }
 async function refundAppRedeems(client, lines) {
+  let back = 0;   // 本次實際退回的點數（已退過的行是空操作）
   for (const l of lines || []) {
     if (!l.app_redeem || !l.redeem_user) continue;
     await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,2))',[l.redeem_user]);
     const before = await yanRowsFor(client, l.redeem_user);
     const r = yan.applyVoidRedeem(before, { orderId: 'rl_' + l.line });
     await persistYanDiff(client, before, r.rows);
+    back += r.delta;
   }
+  return back;
 }
 app.post('/api/me/redeem', auth, requireDb, rateLimit({ max: 30, windowMs: 3600000 }), wrap(async (req, res) => {
   if (!req.auth.sub) return res.status(403).json({ error: '請以會員身分登入。' });
@@ -8551,8 +8570,11 @@ app.post('/api/admin/orders/:id/void',auth,adminOnly,requireDb,wrap(async(req,re
   const cash_refund=req.body?.refund_cash===true?Math.max(0,cashOriginal-cashRefunded):0;
   const event_key=cash_refund>0?`refund:${o.id}`:undefined;
   const payer={...o.payer,...(event_key?{drawer_refunds:{...o.payer?.drawer_refunds,[event_key]:cash_refund}}:{}),...(onlineRefundRec?{online_refund:onlineRefundRec}:{})};
-    await reverseYanForOrder(client,o.id);
+    const yan_refund={earn:0,redeem:0,...(await reverseYanForOrder(client,o.id)||{})};
     const wallet_refund=await reverseWalletForOrder(client,o.id);   // 僅回報本次實際退回的金額，已退品項不重複計算
+    // App 掃碼兌換的品項（點數在送單時已扣）：品項不回桌就退點；回到桌上則維持扣點，之後清桌或重結由既有流程處理（KK 1/2）
+    const backToTable=!!(s&&!o.payer?.prepay&&(wantReopen||s.status==='open'));
+    if(!backToTable)yan_refund.redeem+=await refundAppRedeems(client,(o.items||[]).filter(l=>l.app_redeem));
     await client.query("UPDATE table_orders SET status='void',void_reason=$2,voided_by=$3,voided_at=now(),invoice=$4,payer=$5 WHERE id=$1",[o.id,reason,actorOf(req.auth)||'',JSON.stringify(nextInvoice),JSON.stringify(payer)]);
     // 退回未結帳：會員價還原為原價；贈送（comp_reason）維持贈送
     // 部分付款（預收）單作廢：這張單的「部分付款」行與桌上的「已預收」抵扣行一起拿掉，不退回未結帳
@@ -8563,7 +8585,7 @@ app.post('/api/admin/orders/:id/void',auth,adminOnly,requireDb,wrap(async(req,re
     }
     else if(s&&s.status==='open')await client.query('UPDATE table_sessions SET items=$2,updated_at=now() WHERE id=$1',[s.id,backItems]);
     await client.query('COMMIT');committed=true;
-  res.json({ok:true,reason,method,cash_refund,wallet_refund:wallet_refund||undefined,event_key,online_refund:onlineRefundRec||o.payer?.online_refund||null,reopened,returned:!!(s&&!o.payer?.prepay&&(reopened||s.status==='open')),table_no:o.table_no});
+  res.json({ok:true,reason,method,cash_refund,wallet_refund:wallet_refund||undefined,yan_refund:yan_refund&&(yan_refund.earn||yan_refund.redeem)?yan_refund:undefined,event_key,online_refund:onlineRefundRec||o.payer?.online_refund||null,reopened,returned:!!(s&&!o.payer?.prepay&&(reopened||s.status==='open')),table_no:o.table_no});
   }finally{if(!committed)await client.query('ROLLBACK').catch(()=>{});client.release();}
 }));
 /* 取消已結帳單裡的單一品項（做不出來／客人退菜），不必作廢整張單：單價歸零、從單上金額扣除這項小計 */
@@ -8651,11 +8673,16 @@ app.post('/api/admin/orders/:id/items/:line/void',auth,adminOnly,requireDb,wrap(
   const cash_refund=req.body?.refund_cash===true?(allocation?Math.max(0,(allocation.by_method.cash||0)-(Number(o.payer?.payment_refunds?.cash)||0)):Math.min(refund,tableOrders.cashPaid(o.payer,o.amount))):0,event_key=cash_refund>0?`refund:${o.id}:${req.params.line}`:undefined;
   // 錢包優先退、其餘來源依原付款分攤；同一交易更新流水及付款方式淨額，不能同時退超過品項應退額
   const wallet_refund=await refundWalletForLine(client,o,String(req.params.line),allocation?allocation.wallet:refund);
+  // 會員點數（KK 1/2）：累點依剩餘實收重算；App 兌換的品項退回該品項點數；櫃檯兌換的品項退回其點數（重扣其餘仍兌換的）
+  const target=(o.items||[]).find(l=>l.line===String(req.params.line));
+  const appBack=target&&target.app_redeem?await refundAppRedeems(client,[target]):0;
+  const yan_adjust={earn:0,redeem:0,...(await adjustYanForOrder(client,o,{amount:out.amount-tableOrders.orderTip({...o,items:out.items}),redeemPoints:out.items.filter(l=>!l.cancelled&&!l.app_redeem&&Number(l.redeem_points)>0).reduce((n,l)=>n+Number(l.redeem_points),0)})||{})};
+  yan_adjust.redeem+=appBack;
   if(allocation&&wallet_refund!==allocation.wallet)throw Object.assign(Error('錢包退款與付款來源分攤不一致，已取消本次交易。'),{status:409});
   const payer={...o.payer,...(allocation?{payment_refunds:allocation.by_method}:{}),...(event_key?{drawer_refunds:{...o.payer?.drawer_refunds,[event_key]:cash_refund}}:{}),...(wallet_refund?{wallet_refunds:{...o.payer?.wallet_refunds,[`line:${req.params.line}`]:wallet_refund}}:{})};
   await client.query('UPDATE table_orders SET items=$2,amount=$3,payer=$4 WHERE id=$1',[o.id,JSON.stringify(out.items),out.amount,JSON.stringify(payer)]);
   await client.query('COMMIT');committed=true;
-  res.json({ok:true,reason:out.reason,refund,amount:out.amount,method,cash_refund,wallet_refund:wallet_refund||undefined,event_key,online_refund:onlineRefundRec});
+  res.json({ok:true,reason:out.reason,refund,amount:out.amount,method,cash_refund,wallet_refund:wallet_refund||undefined,yan_adjust:yan_adjust.earn||yan_adjust.redeem?yan_adjust:undefined,event_key,online_refund:onlineRefundRec});
   }finally{if(!committed)await client.query('ROLLBACK').catch(()=>{});client.release();}
 }));
 /* 估清（今日售完）與暫停點餐：只改單一欄位，不會蓋掉另一台平板正在編輯的菜單 */

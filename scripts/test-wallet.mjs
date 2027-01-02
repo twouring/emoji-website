@@ -125,7 +125,7 @@ test('server 接線：錢包帳本表、路由、結帳扣款、作廢退回、l
   assert.match(co, /applyWalletForCheckout\(client,\{user:memberUser,orderId,amount:walletAmt/);
   assert.match(co, /wallet:walletOut\|\|undefined/);
   const vo = server.slice(server.indexOf("app.post('/api/admin/orders/:id/void'"), server.indexOf("app.post('/api/admin/orders/:id/member'"));
-  assert.match(vo, /await reverseYanForOrder\(client,o\.id\);\s*const wallet_refund=await reverseWalletForOrder\(client,o\.id\);/);
+  assert.match(vo, /await reverseYanForOrder\(client,o\.id\)\|\|\{\}\)\};\s*const wallet_refund=await reverseWalletForOrder\(client,o\.id\);/);
   assert.match(vo, /wallet_refund:wallet_refund\|\|undefined/, '作廢回傳本次實際退回金額，而非原付款金額');
   assert.match(vo, /cashOriginal-cashRefunded/, '整單作廢不可重退已取消品項的現金');
   const lv = server.slice(server.indexOf("app.post('/api/admin/orders/:id/items/:line/void'"), server.indexOf('/* 估清（今日售完）'));
