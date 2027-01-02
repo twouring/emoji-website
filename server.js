@@ -10368,7 +10368,9 @@ app.post('/api/admin/orders/space/enter',auth,adminOnly,requireDb,wrap(async(req
 app.post('/api/admin/orders/space/complete-prepaid',auth,adminOnly,superOnly,requireDb,wrap(async(req,res)=>{
   const {venue,entries,reason,confirm_used}=req.body||{};
   if(venue!=='STAY'||pinVenue(req,venue)!=='STAY'||confirm_used!==true)return spaceErr(res,400,'請確認所選等等空間入場單均已用畢。');
-  const actor=actorOf(req.auth);
+  // 官網後台的實名超管由 admin_logs 記錄帳號，不把登入帳號誤記成現場員工。
+  const webAdmin=req.auth.super===true&&req.auth.sub&&!req.auth.operator_staff_id&&!req.auth.mcp&&!isPosHost(req);
+  const actor=actorOf(req.auth)||(webAdmin?'官網超級管理員':'');
   if(!actor)return spaceErr(res,403,'請先確認操作人員身分。');
   try {
     const result=await require('./lib/stay-prepaid-completion').completePrepaid(pool,{entries,reason,actor});
