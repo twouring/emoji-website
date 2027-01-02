@@ -34,7 +34,7 @@ function paintServiceCalls(kinds){
   box.hidden = false;
   box.innerHTML = `<div class="svc-head">${typeof POSIcon === 'function' ? POSIcon('bell') : ''}客人呼叫 <b>${SVC.list.length}</b></div>` + SVC.list.map(c => {
     const late = Date.now() - Date.parse(c.at) > SVC_LATE_MS;
-    return `<div class="svc-card${late ? ' is-late' : ''}"><span class="svc-table">${esc(c.table || '—')}</span><span class="svc-main"><b>${esc(svcLabel(c, kinds))}</b>${c.note ? `<small>${esc(c.note)}</small>` : ''}<small>${c.by ? esc(c.by) + '・' : ''}${esc(svcAgo(c.at))}</small></span><button type="button" data-svc-done="${esc(c.id)}"${SVC.busy[c.id] ? ' disabled' : ''}>處理</button></div>`;
+    return `<div class="svc-card${late ? ' is-late' : ''}"><span class="svc-table">${esc(spaceSeatLabel(c.table, c.venue) || '—')}</span><span class="svc-main"><b>${esc(svcLabel(c, kinds))}</b>${c.note ? `<small>${esc(c.note)}</small>` : ''}<small>${c.by ? esc(c.by) + '・' : ''}${esc(svcAgo(c.at))}</small></span><button type="button" data-svc-done="${esc(c.id)}"${SVC.busy[c.id] ? ' disabled' : ''}>處理</button></div>`;
   }).join('');
 }
 let SVC_KINDS = null;
