@@ -80,3 +80,13 @@ test('中文瀏覽器、站內切換、cookie、爬蟲與已帶語系的網址�
     assert.ok(!/^\/(en|ja)/.test(r.headers.get('location') || ''), `${host}${url} 不轉語系`);
   }
 });
+
+test('等等空間明確指定中文的區域介紹沿用中文，共用入口保留偏好', async t => {
+  const get = await server(t);
+  const headers = {host:'staysquare.emoji.tw', 'accept-language':'en', cookie:'site_lang=ja'};
+  const page = await get('/?utm_source=line&lang=zh', headers);
+  assert.equal(page.status, 200);
+  assert.match(page.body, /三樓開放區/);
+  assert.match(page.body, /二樓專屬區/);
+  assert.equal((await get('/', headers)).headers.get('location'), '/ja');
+});

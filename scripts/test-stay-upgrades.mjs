@@ -160,3 +160,25 @@ test('特定假日前夕依公告收尖峰價，作廢未付加購後可重新�
   assert.ok(!expired.upgrade_id);
   assert.deepEqual(expired.personal_ids, []);
 });
+
+test('等等空間升級和個人席加購有四語品名，僅補齊本店缺少的翻譯', () => {
+  const fees = space.STAY_ITEMS.filter(i => space.isStayUpgrade(i.id) || space.isPersonalFee(i.id));
+  assert.equal(fees.length, 9);
+  const rows = fees.map(({id, venue, zh, price}) => ({id, venue, zh, price, en:'', ja:'', ko:''}));
+  const other = {...rows[0], venue:'REST'};
+  const custom = {...rows[1], ko:'점포 전용'};
+  assert.deepEqual(space.backfillStayFees(rows), fees.map(i => i.id));
+  assert.deepEqual(space.backfillStayFees(rows), []);
+  for (const item of rows) {
+    const [line] = orders.posAddLine([], menu, { item_id: item.id, qty: 1 });
+    for (const lang of ['zh','en','ja','ko']) {
+      assert.ok(line[lang], item.id + ' ' + lang);
+      assert.equal(item[lang], line[lang]);
+    }
+    assert.doesNotMatch(item.en, /[樓區階층]/);
+    for (const lang of ['zh','ja','ko']) assert.doesNotMatch(item[lang], /Public Area|Private Area/);
+  }
+  assert.deepEqual(space.backfillStayFees([other, custom]), [custom.id]);
+  assert.equal(other.en, '');
+  assert.equal(custom.ko, '점포 전용');
+});

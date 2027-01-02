@@ -396,3 +396,22 @@ test('LINE 綁定跨瀏覽器確認：確認頁按下才綁；票券逾時、偽
   assert.equal((await fetch(base+'/auth/line/bind?t='+encodeURIComponent(stale),{redirect:'manual'})).status,400);
   assert.equal((await fetch(base+'/auth/line/bind?t=forged',{redirect:'manual'})).status,400);
 });
+
+test('LINE 等等空間卡片和邀請的兩區介紹直達對應語系', () => {
+  for (const [lang, pub, priv] of [['zh','三樓開放區','二樓專屬區'], ['en','Public Area','Private Area'], ['ja','3階開放エリア','2階専用エリア']]) {
+    const hub = line.hubCard({ lang }).contents.contents.find(c => c.footer?.contents[0]?.action.uri.includes('staysquare.emoji.tw'));
+    for (const card of [hub, ...['work','rest'].map(kind => line.inviteMessage(kind, {lang}).contents)]) {
+      const buttons = card.footer.contents;
+      for (const [index, name, hash] of [[1,pub,'#ss-area-public'], [2,priv,'#ss-area-private']]) {
+        const {label, uri} = buttons[index].action;
+        assert.ok(label.startsWith(name));
+        assert.ok(label.length <= 20);
+        const url = new URL(uri);
+        assert.equal(url.hostname, 'staysquare.emoji.tw');
+        assert.equal(url.pathname, lang === 'zh' ? '/' : '/' + lang);
+        if (lang === 'zh') assert.equal(url.searchParams.get('lang'), 'zh');
+        assert.equal(url.hash, hash);
+      }
+    }
+  }
+});

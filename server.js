@@ -832,6 +832,7 @@ async function migrate() {
   await alignStayMenuOnce('menu_stay_hourly_v1', posSpace.alignStayOvertime);
   await alignStayMenuOnce('menu_stay_zones_v1', posSpace.alignStayZones);
   await alignStayMenuOnce('menu_stay_localized_areas_v2', posSpace.alignStayZones);
+  await alignStayMenuOnce('menu_stay_fee_names_v1', posSpace.backfillStayFees);
   await seedSocialPosts();
   // 桌邊 QR 點餐：一桌一場（共桌購物車）＋每次付款一張出餐單
   await q(`CREATE TABLE IF NOT EXISTS table_sessions (

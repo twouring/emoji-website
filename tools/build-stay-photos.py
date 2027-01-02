@@ -120,7 +120,7 @@ def main_html(L):
   <div class="ss-wrap">
     <nav class="ss-ptabs" aria-label="{e(t['tabs'])}">{''.join(tabs)}</nav>
     {''.join(groups)}
-    <div class="ss-hero__acts ss-photos__acts"><a class="ss-btn ss-btn--primary" href="{pre}/venue#book">{e(t['cta1'])}</a><a class="ss-btn ss-btn--outline" href="{pre or ''}/#membership">{e(t['cta2'])}</a></div>
+    <div class="ss-hero__acts ss-photos__acts"><a class="ss-btn ss-btn--primary" href="{pre}/venue#book">{e(t['cta1'])}</a><a class="ss-btn ss-btn--outline" href="{pre or '/'}#membership">{e(t['cta2'])}</a></div>
   </div>
 </section>
 </main>
@@ -146,10 +146,8 @@ def build(L):
     swap = lambda s: (s.replace(f'{HOST}/venue"', f'{HOST}/photos"').replace(f'{HOST}/en/venue"', f'{HOST}/en/photos"')
                        .replace(f'{HOST}/ja/venue"', f'{HOST}/ja/photos"'))
     top, tail = swap(top), swap(tail)
-    top = top.replace(' aria-current="page">', '>').replace('<nav class="ss-lang"', '<nav class="ss-lang"')
-    # 語言切換仍標示目前語系
-    top = re.sub(rf'(<a href="{re.escape(HOST + t["pre"])}/photos"[^>]*?)>', r'\1 aria-current="page">', top)
-    tail = re.sub(rf'(<a href="{re.escape(HOST + t["pre"])}/photos"[^>]*?)>', r'\1 aria-current="page">', tail)
+    # 沿用同語系包場頁的語言切換標示，只移動目前頁面的導覽標示。
+    top = top.replace(f'<a href="{t["pre"]}/venue" aria-current="page">', f'<a href="{t["pre"]}/venue">')
     top = top.replace(f'<a href="{t["pre"]}/photos">', f'<a href="{t["pre"]}/photos" aria-current="page">')
     top = top.replace('href="#book">', f'href="{t["pre"]}/venue#book">')
     page = head(L) + top + main_html(L) + tail

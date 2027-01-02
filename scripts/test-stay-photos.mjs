@@ -40,3 +40,29 @@ test('server：/photos 路由與 sitemap', () => {
   assert.match(server, /stay-square-photos-cis\.html/);
   assert.match(server, /\['venue', 'photos'\]/);
 });
+
+test('等等空間首頁、預約、包場和照片頁保留語系，三處語言切換只標記目前頁面', () => {
+  const pages = [['cis', ''], ['book', '/book'], ['venue-cis', '/venue'], ['photos-cis', '/photos']];
+  const locales = [['', 'zh_TW'], ['en', 'en_US'], ['ja', 'ja_JP']];
+  for (const [dir, locale] of locales) {
+    const prefix = dir ? '/' + dir : '';
+    for (const [name, suffix] of pages) {
+      const file = path.join(BS, dir, 'stay-square-' + name + '.html');
+      const page = fs.readFileSync(file, 'utf8');
+      const current = 'https://staysquare.emoji.tw' + ((prefix + suffix) || '/');
+      assert.ok(page.includes('<meta property="og:locale" content="' + locale + '">'), file);
+      const menus = [...page.matchAll(/<nav class="ss-lang"[^>]*>(.*?)<\/nav>/gs)];
+      assert.equal(menus.length, 3, file);
+      for (const [, menu] of menus) {
+        assert.equal((menu.match(/aria-current="page"/g) || []).length, 1, file);
+        assert.equal(menu.match(/<a href="([^"]+)"[^>]*aria-current="page"/)?.[1], current, file);
+      }
+      for (const [, href] of page.matchAll(/<a [^>]*href="(\/[^"]*)"/g)) {
+        if (/^\/(?:auth\/|event-login\.html)/.test(href)) continue;
+        const dest = href.split('#')[0];
+        assert.ok(pages.some(([, sub]) => dest === ((prefix + sub) || '/')), file + ' → ' + href);
+      }
+      if (!suffix) assert.ok(page.includes('location.replace("' + prefix + '/venue?from=home"'), file);
+    }
+  }
+});

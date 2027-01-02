@@ -44,3 +44,20 @@ test('路由只給會員本人、App 有入口與三語字串', () => {
   assert.match(app, /get\('\/api\/me\/history'\)/);
   for (const k of ['history', 'histOrders', 'histPoints', 'histNoOrders']) assert.equal(app.split(k + ":'").length - 1, 3, k);
 });
+
+test('會員歷史紀錄依語系轉換等等空間舊品名，保留原始訂單與其他品牌', () => {
+  const order = {items:[
+    {venue:'STAY', zh:'指定席半日', en:'Assigned seat · 6 hours', ja:'指定席・半日6時間', ko:'지정석 · 6시간', qty:2, price:500},
+    {venue:'STAY', item_id:'m_stay_upgrade_open', zh:'三樓開放區 Public Zone｜半日升全日', price:150},
+    {venue:'REST', zh:'指定席'}
+  ]};
+  const before = structuredClone(order);
+  const {items} = H.orderView(order);
+  assert.deepEqual(items[0], {zh:'二樓專屬區半日', en:'Private Area · 6 hours', ja:'2階専用エリア・半日6時間', ko:'2층 전용 구역 · 6시간', qty:2, price:500});
+  assert.equal(items[1].zh,'三樓開放區｜半日升全日');
+  assert.match(items[1].en,/^Public Area/);
+  assert.match(items[1].ja,/^3階開放エリア/);
+  assert.match(items[1].ko,/^3층 개방 구역/);
+  assert.equal(items[2].zh,'指定席');
+  assert.deepEqual(order, before);
+});

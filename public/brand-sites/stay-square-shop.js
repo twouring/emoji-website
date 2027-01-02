@@ -91,13 +91,19 @@
   // 區域介紹獨立於登入與購買流程，關閉後回到原本的按鈕。
   $$('.ss-area-dialog').forEach(function (panel) {
     var trigger = null;
-    $$('[data-area-info][aria-controls="' + panel.id + '"]').forEach(function (button) {
+    var buttons = $$('[data-area-info][aria-controls="' + panel.id + '"]');
+    buttons.forEach(function (button) {
       button.addEventListener('click', function () {
         trigger = button;
         panel.showModal();
         $('.ss-area-dialog__body', panel).scrollTop = 0;
       });
     });
+    // LINE links open only the requested information panel.
+    if (location.hash === '#' + panel.id && buttons.length) {
+      buttons[0].click();
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
     $('[data-area-close]', panel).addEventListener('click', function () { panel.close(); });
     panel.addEventListener('click', function (event) { if (event.target === panel) panel.close(); });
     panel.addEventListener('close', function () {
