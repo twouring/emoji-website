@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
 
 const require=createRequire(import.meta.url);
 const {Pool}=require('pg');
@@ -18,6 +19,16 @@ test('補登限已登入的超級管理員確認，並列入 POS 操作紀錄',(
   assert.match(route,/^auth,adminOnly,superOnly,requireDb,/);
   assert.match(route,/pinVenue\(req,venue\)!=='STAY'\|\|confirm_used!==true/);
   assert.match(route,/req\.posLogDetail=/);
+  const check=route.slice(route.indexOf('const webAdmin='),route.indexOf('  if(!actor)'));
+  const identity=(auth,pos=false)=>vm.runInNewContext(check+'\nactor',{
+    req:{auth},isPosHost:()=>pos,actorOf:a=>a.pin_operator?.name||''
+  });
+  const web={super:true,sub:'admin-id'};
+  assert.equal(identity(web),'官網超級管理員');
+  assert.equal(identity(web,true),'');
+  assert.equal(identity({...web,super:false}),'');
+  assert.equal(identity({...web,mcp:'STAY'}),'');
+  assert.equal(identity({...web,pin_operator:{name:'經手人'}},true),'經手人');
   assert.equal(require('../lib/pos-log').describe('POST',path),'線上預付補登已使用完畢');
 });
 
