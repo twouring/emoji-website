@@ -51,6 +51,8 @@ test('等等空間首頁、預約、包場和照片頁保留語系，三處語�
       const page = fs.readFileSync(file, 'utf8');
       const current = 'https://staysquare.emoji.tw' + ((prefix + suffix) || '/');
       assert.ok(page.includes('<meta property="og:locale" content="' + locale + '">'), file);
+      const font = dir === 'ja' ? 'JP' : 'TC';
+      assert.ok(page.includes('family=Noto+Sans+' + font + ':'), file + ' web font');
       const menus = [...page.matchAll(/<nav class="ss-lang"[^>]*>(.*?)<\/nav>/gs)];
       assert.equal(menus.length, 3, file);
       for (const [, menu] of menus) {
