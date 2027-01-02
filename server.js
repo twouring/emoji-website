@@ -840,6 +840,7 @@ async function migrate() {
   await alignStayMenuOnce('menu_stay_localized_areas_v2', posSpace.alignStayZones);
   await alignStayMenuOnce('menu_stay_fee_names_v1', posSpace.backfillStayFees);
   await alignStayMenuOnce('menu_stay_pass_v2', posSpace.alignStayPasses);
+  await alignKioskCatalog();
   await seedSocialPosts();
   // 桌邊 QR 點餐：一桌一場（共桌購物車）＋每次付款一張出餐單
   await q(`CREATE TABLE IF NOT EXISTS table_sessions (
@@ -1488,6 +1489,20 @@ async function alignStayMenuOnce(mark = 'menu_stay_site_v1', align = posSpace.al
   } catch (e) {
     await Q('ROLLBACK').catch(() => {});
     console.warn('[menu-seed] 等等空間方案未更新：', e.message);
+  } finally { client.release(); }
+}
+async function alignKioskCatalog() {
+  const client = await pool.connect();
+  const query = client.query.bind(client);
+  try {
+    await query('BEGIN');
+    await menuLock(query);
+    const changed = await require('./lib/stay-catalog-view').alignCatalogView(query);
+    await query('COMMIT');
+    if (changed) console.log('[menu-seed] 自助機查價已同步二樓八種時數。');
+  } catch (error) {
+    await query('ROLLBACK').catch(() => {});
+    console.warn('[menu-seed] 自助機查價未更新', error.code || error.message);
   } finally { client.release(); }
 }
 /* 一次性遷移（menu_per_brand_v1）：舊 menu 拆成各品牌；甜點取消共用——近 30 天在別的品牌賣過的複製一份給那個品牌
