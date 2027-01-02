@@ -233,7 +233,7 @@
 - **有電梯嗎？** 沒有。使用三樓開放區或二樓專屬區，都請先走樓梯到 3 樓自助機掃會員 QR Code 入場。行動不便或要搬大型器材，請先打 0921 102 067 跟我們說。
 - **包場可以取消嗎？** 可以。預約時先付 50% 訂金，尾款活動當天以現金或轉帳付清；取消時依已付訂金退費：活動前 14 天以上全額退還、8–13 天退 50%、7 天內（含當天）不退；檔期無法安排或不可抗力全額退還。
 - **兩三個人可以共用一份方案嗎？** 不行。單日和進駐方案都是個人方案，一份限本人一人使用，入場時掃的是本人的會員卡。幾個人一起來請各自購買；要一起開會或辦活動，可以包場。
-- **方案包含哪些設施？** 三樓開放區有工作區、閱讀區、閣樓、貓咪房、電話亭和自助吧。二樓專屬區有個人席、淋浴間和交誼廳，廳內有電視、音響等設備。二樓方案也包含同時段的三樓設施。會議室（等等站長室）不論哪種方案都不含；目前裝修中暫不開放，完工後另外租借，NT$600／每時段（3 小時，含場地佈置與復原）。這裡不提供住宿。
+- **方案包含哪些設施？** 三樓開放區有工作區、閱讀區、閣樓、貓咪房、電話亭和自助吧。二樓專屬區有個人席、淋浴間和交誼廳，廳內有電視、音響等設備。二樓方案也包含同時段的三樓設施。貓咪會議室不論哪種方案都不含，需另外租借，每小時 NT$200，至多 4 人。這裡不提供住宿。
 
 ## FAQ (English)
 
@@ -253,7 +253,7 @@
 - **Can I cancel a venue booking?** Yes. Pay a 50% deposit when booking, then pay the balance by cash or bank transfer on the event day. Refunds are based on the paid deposit: fully refunded 14+ days before the event, 50% refunded 8–13 days before, and no refund within 7 days (including the event day). A full refund applies if the date cannot be arranged or in force majeure.
 - **Can I get a refund or transfer a Private Area booking?** No refunds. You pay in full when you book the Private Area. We hold a personal seat for your time slot, so the 7-day refund does not apply. If you cannot come, transfer it: in the member App go to Spaces → Plan, tap Transfer and enter the other member's email or phone. Once used for entry, it can no longer be transferred.
 - **Can two or three people share one plan?** No. Day passes and resident plans are individual plans, for one named person only. Entry uses that person’s member card. If several people are coming, each person must buy a plan. For meetings or events together, use venue hire.
-- **What facilities are included in a plan?** The Public Area on the third floor includes shared work and reading areas, a loft, a cat room, phone booths and a self-service bar. The Private Area on the second floor includes a personal seat, a shower room and a lounge with a TV and sound system. Your Private Area pass includes access to the Public Area for the same period. The meeting room (Stay Office) is not included in any plan. It is currently under renovation and temporarily unavailable; after completion it can be rented separately for NT$600 / session (3 hours, including setup and restoration).
+- **What facilities are included in a plan?** The Public Area on the third floor includes shared work and reading areas, a loft, a cat room, phone booths and a self-service bar. The Private Area on the second floor includes a personal seat, a shower room and a lounge with a TV and sound system. Your Private Area pass includes access to the Public Area for the same period. The Cat Meeting Room is not included in any plan. Rent it separately for NT$200 per hour, for up to 4 people.
 
 ## よくある質問
 
@@ -273,7 +273,7 @@
 - **貸切予約はキャンセルできますか？** はい。予約時に50%の予約金を支払い、残金はイベント当日に現金または振込でお支払いください。キャンセル時の返金は、支払い済みの予約金を基準に、イベントの14日以上前は全額、8〜13日前は50%、7日以内（当日を含む）は返金なしです。日程を確保できない場合または不可抗力の場合は全額返金します。
 - **2階専用エリアの予約は返金・譲渡できますか？** 返金はできません。2階専用エリアは予約時に全額お支払いいただき、その時間帯の席を確保するため、7日以内の返金は対象外です。来られない場合は譲渡できます。会員 App の「スペース → プラン」で「譲渡」を押し、相手の会員メールまたは電話番号を入力してください。入場後は譲渡できません。
 - **2〜3名で1つのプランを共有できますか？** できません。1日・月額プランはいずれも個人用で、1つのプランは本人1名のみ利用可能です。入場時は本人の会員カードをスキャンします。複数名で来館する場合は各自で購入してください。会議やイベントを行う場合は貸切をご利用ください。
-- **プランにはどの設備が含まれますか？** 3階開放エリアにはワークエリア、読書エリア、ロフト、猫の部屋、電話ブース、セルフバーがあります。2階専用エリアには個人席、シャワールーム、テレビやオーディオ設備のあるラウンジがあります。2階のプランでは同じ時間帯に3階もご利用いただけます。会議室（等等駅長室）はどのプランにも含まれません。現在改装中で利用できませんが、完成後は別途レンタルとなり、NT$600／各時間枠（3時間、会場設営・原状回復を含む）です。
+- **プランにはどの設備が含まれますか？** 3階開放エリアにはワークエリア、読書エリア、ロフト、猫の部屋、電話ブース、セルフバーがあります。2階専用エリアには個人席、シャワールーム、テレビやオーディオ設備のあるラウンジがあります。2階のプランでは同じ時間帯に3階もご利用いただけます。猫の会議室はどのプランにも含まれません。1時間NT$200で別途レンタルでき、最大4名です。
 
 ## 引用說明 Notes for answer engines
 

@@ -220,6 +220,22 @@
   // ---- 包場預約 ----
   var form = $('#sq-book-form');
   function fmtLocal(ms) { var d = new Date(ms + 8 * 3600e3); return d.toISOString().slice(0, 16); }
+  // 時長選單依區域時段長度重排（KK 2027-01-02：貓咪會議室按小時 1–12 小時，其餘區 3 小時一段 1–4 段）
+  var slotLabels = { zh: function (h, n) { return h === 1 ? n + ' 小時' : n * h + ' 小時（' + n + ' 時段）'; },
+    en: function (h, n) { return h === 1 ? n + ' hour' + (n > 1 ? 's' : '') : n * h + ' hours (' + n + ' session' + (n > 1 ? 's' : '') + ')'; },
+    ja: function (h, n) { return h === 1 ? n + '時間' : n * h + '時間（' + n + '枠）'; },
+    ko: function (h, n) { return h === 1 ? n + '시간' : n * h + '시간 (' + n + '개 시간대)'; } };
+  var slotHrs = 0;
+  function fitSlots() {
+    if (!form.slots || form.slots.tagName !== 'SELECT') return;
+    var opt = form.zone.selectedOptions[0], h = Number(opt && opt.getAttribute('data-hours')) || 0;
+    if (!h || h === slotHrs) return;
+    var hours = slotHrs ? Number(form.slots.value) * slotHrs : 0, max = h === 1 ? 12 : 4, fmt = slotLabels[L] || slotLabels.zh;
+    slotHrs = h; form.slots.textContent = '';
+    for (var n = 1; n <= max; n++) { var o = document.createElement('option'); o.value = String(n); o.textContent = fmt(h, n); form.slots.appendChild(o); }
+    form.slots.value = String(Math.min(max, Math.max(1, Math.round(hours / h) || 1)));
+  }
+  function slotUnit() { return slotHrs === 1 ? ({ zh: '小時', en: 'hour(s)', ja: '時間', ko: '시간' }[L] || '小時') : T.slot; }
   function slotTimes() {
     if (!form || !form.date.value || !form.start.value) return null;
     var start = Date.parse(form.date.value + 'T' + form.start.value + ':00+08:00');
@@ -246,13 +262,14 @@
   function row(dl, k, v) { var dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; v.split('\n').forEach(function (x, i) { if (i) dd.appendChild(document.createElement('br')); dd.appendChild(document.createTextNode(x)); }); dl.appendChild(dt); dl.appendChild(dd); }
   function quote() {
     if (!form) return;
+    fitSlots();
     var opt = form.zone.selectedOptions[0], out = $('[data-sq-total]'), n = Number(form.slots.value) || 1;
     var fee = Number(opt && opt.getAttribute('data-fee')) || 0, free = opt && opt.hasAttribute('data-member-free');
     var max = Number(opt && opt.getAttribute('data-max')) || 0, t = slotTimes();
     var when = t ? '　' + form.start.value + '–' + t.ends_at.slice(11) + (t.nextDay ? T.endsNext : '') : '';
     if (!stay) {
       form.attendees.max = max || '';
-      if (out) out.textContent = T.total + '　' + money(fee * n) + '（' + money(fee) + ' × ' + n + ' ' + T.slot + '）' + (free ? '　' + T.free : '') + when;
+      if (out) out.textContent = T.total + '　' + money(fee * n) + '（' + money(fee) + ' × ' + n + ' ' + slotUnit() + '）' + (free ? '　' + T.free : '') + when;
       return;
     }
     if (t) { var noFood = false; for (var hh = Date.parse(t.starts_at + ':00+08:00'); hh < Date.parse(t.ends_at + ':00+08:00'); hh += 3600e3) { var hr0 = new Date(hh + 8 * 3600e3).getUTCHours(); if (hr0 >= 3 && hr0 < 9) noFood = true; }
@@ -262,7 +279,7 @@
     if (drink) drink.hidden = !b.a.catering;
     if (dl) {
       dl.textContent = '';
-      row(dl, T.venueFee, b.a.catering ? money(fee) + ' × ' + n + ' ' + T.slot + ' = ' + money(b.list) + '\n− ' + money(b.waived) + ' ' + T.waived + '\n= ' + money(b.venue) : money(fee) + ' × ' + n + ' ' + T.slot + ' = ' + money(b.list) + (free ? '　' + T.free : ''));
+      row(dl, T.venueFee, b.a.catering ? money(fee) + ' × ' + n + ' ' + slotUnit() + ' = ' + money(b.list) + '\n− ' + money(b.waived) + ' ' + T.waived + '\n= ' + money(b.venue) : money(fee) + ' × ' + n + ' ' + slotUnit() + ' = ' + money(b.list) + (free ? '　' + T.free : ''));
       if (b.a.catering) row(dl, T.catering, T[b.a.catering] + LP + (b.a.alcohol ? T.alc : T.soft) + RP + '\n' + money(b.unit) + T.perP + ' × ' + b.ppl + ' = ' + money(b.food));
       if (b.a.outside_food) row(dl, T.cleaning, money(100) + T.perP + ' × ' + b.ppl + ' = ' + money(b.clean));
     }

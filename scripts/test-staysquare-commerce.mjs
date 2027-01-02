@@ -66,15 +66,18 @@ const base = {
 };
 
 test('分區場地費＝場地說明 2026-11 版（每時段 3 小時，Sam 12/21 由 2 小時改，價格不變）', () => {
-  const want = { A: 1800, B: 1400, C: 1400, D: 1200, E: 600, AB: 3000, ABC: 4200, ABCD: 5200, ALL: 6400 };
+  const want = { A: 1800, B: 1400, C: 1400, D: 1200, E: 200, AB: 3000, ABC: 4200, ABCD: 5200, ALL: 6400 };
   assert.deepEqual(Object.fromEntries(Object.entries(STAY_ZONES).map(([k, v]) => [k, v.fee])), want);
   assert.equal(quoteZoneFee({ zone: 'AB', slots: 2 }).fee_twd, 6000);
-  assert.equal(quoteZoneFee({ zone: 'E', slots: 1, member: true }).fee_twd, 600, 'E 會議室方案不含，會員也要租（Sam 12/07）');
-  assert.equal(quoteZoneFee({ zone: 'E', slots: 1 }).fee_twd, 600);
+  assert.equal(quoteZoneFee({ zone: 'E', slots: 1, member: true }).fee_twd, 200, 'E 貓咪會議室方案不含，會員也要租（Sam 12/07）');
+  assert.equal(quoteZoneFee({ zone: 'E', slots: 3 }).fee_twd, 600, '貓咪會議室每小時 NT$200（KK 2027-01-02）');
+  assert.equal(quoteZoneFee({ zone: 'E', slots: 12 }).fee_twd, 2400, '貓咪會議室最多 12 小時');
+  assert.ok(quoteZoneFee({ zone: 'E', slots: 13 }).error);
+  assert.ok(quoteZoneFee({ zone: 'E', slots: 1, attendees: 5 }).error, '貓咪會議室至多 4 人');
   assert.ok(quoteZoneFee({ zone: 'toString', slots: 1 }).error);
   assert.ok(quoteZoneFee({ zone: 'A', slots: 0 }).error);
   assert.ok(quoteZoneFee({ zone: 'D', slots: 1, attendees: 11 }).error, 'D 區至多 10 人');
-  for (const z of Object.keys(STAY_ZONES)) assert.equal(quoteZoneFee({ zone: z, slots: 1 }).slot_hours, 3, z + ' 每時段 3 小時');
+  for (const z of Object.keys(STAY_ZONES)) assert.equal(quoteZoneFee({ zone: z, slots: 1 }).slot_hours, z === 'E' ? 1 : 3, z + (z === 'E' ? ' 按小時計' : ' 每時段 3 小時'));
 });
 
 test('12/21 前送出的等等空間申請仍以 2 小時換算時段數（舊單對帳）', () => {
@@ -91,7 +94,12 @@ test('分區包場申請：整點、3 小時倍數、人數上限、只限 3F �
   assert.equal(v.zone, 'ABC');
   assert.equal(applicationDeposit(v), 4200, '總額 8,400 先收 50% 訂金');
   assert.equal(applicationVenueText(v), '等等空間共享活動區｜大廳＋通廊＋候車室');
-  assert.match(normalizeEventApplication({ ...base, zone: 'E', attendees: '4' }).error || '', /裝修中/, '站長室裝修中，不收預約（Sam 12/07）');
+  const cat = normalizeEventApplication({ ...base, zone: 'E', attendees: '4', ends_at: '2099-06-20T16:00' }).value;
+  assert.ok(cat, '貓咪會議室開放預約（KK 2027-01-02）');
+  assert.equal(zoneSlots(cat), 2, '2 小時＝2 個小時段');
+  assert.equal(applicationVenueText(cat), '等等空間共享活動區｜貓咪會議室');
+  assert.match(normalizeEventApplication({ ...base, zone: 'E', attendees: '5' }).error, /至多 4 人/);
+  assert.match(normalizeEventApplication({ ...base, zone: 'E', attendees: '4', starts_at: '2099-06-20T14:30', ends_at: '2099-06-20T15:30' }).error, /整點/);
   assert.match(normalizeEventApplication({ ...base, zone: 'A', ends_at: '2099-06-20T16:00' }).error, /3 小時/);
   assert.match(normalizeEventApplication({ ...base, zone: 'A', starts_at: '2099-06-20T14:30', ends_at: '2099-06-20T17:30' }).error, /整點/);
   assert.match(normalizeEventApplication({ ...base, zone: 'A', attendees: '16' }).error, /至多 15 人/);

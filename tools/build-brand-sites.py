@@ -756,7 +756,7 @@ SQ_ZONES = [
     ('B', ('投影幕', 'Projector screen', 'スクリーン'), '10–15', 'NT$1,400'),
     ('C', ('投影幕', 'Projector screen', 'スクリーン'), '10–15', 'NT$1,400'),
     ('D', ('榻榻米、小投影幕', 'Tatami, small screen', '畳・小型スクリーン'), '≤10', 'NT$1,200'),
-    ('E', ('四人會議室、電視（會員免費）', 'Four-seat meeting room with TV (free for members)', '4名用会議室・テレビ（会員は無料）'), '4', 'NT$600'),
+    ('E', ('貓咪會議室・四人、電視（每小時計）', 'Cat Meeting Room · 4 seats, TV (hourly)', '猫の会議室・4名、テレビ（1時間単位）'), '4', 'NT$200'),
 ]
 SQ_COMBOS = [('A+B', '20–30', 'NT$3,000'), ('A+B+C', '30–45', 'NT$4,200'), ('A+B+C+D', '40–55', 'NT$5,200')]
 
@@ -869,8 +869,8 @@ SQ_ZONE_CARDS = [  # (代碼, 照片, 中, 英, 日 名稱；中, 英, 日 說�
      ('較安靜的一側，有投影幕。適合小組討論、讀書會與分組工作。', 'The quieter side with a projector screen. For small-group discussion, study groups and breakouts.', '落ち着いた側、スクリーン付き。少人数の議論、読書会、グループワークに。')),
     ('D', 'loft', ('榻榻米閣樓', 'Tatami loft', '畳のロフト'),
      ('閣樓榻榻米，席地而坐，配小投影幕。適合 10 人內的分享、冥想或親密聚會。', 'A tatami loft with seating on mats and a small screen. For sharing sessions, meditation or close gatherings of up to 10.', '畳のロフト。床に座るスタイルで小型スクリーン付き。10名までのシェア会、瞑想、少人数の集まりに。')),
-    ('E', 'meeting', ('四人會議室', 'Meeting room', '会議室'),
-     ('四人會議室，有電視可投影，門關上就能專心談事。持有效方案免場地費。', 'A four-seat meeting room with a TV for screen sharing; close the door and focus. Free for plan holders.', 'テレビ付きの4名用会議室。扉を閉めて集中できます。有効なプランがあれば会場費無料。')),
+    ('E', 'meeting', ('貓咪會議室', 'Cat Meeting Room', '猫の会議室'),
+     ('四人會議室，有電視可投影，門關上就能專心談事。按小時租借，每小時 NT$200。', 'A four-seat meeting room with a TV for screen sharing; close the door and focus. Rented by the hour at NT$200.', 'テレビ付きの4名用会議室。扉を閉めて集中できます。1時間NT$200のレンタルです。')),
 ]
 
 
@@ -945,7 +945,7 @@ SQ_BOOK_ZONES = [  # (代碼, 中, 英, 日, 場地費／時段, 有桌椅上限
     ('B', 'B 區・投影幕', 'Zone B · projector', 'Bエリア・プロジェクター', 1400, 15, False),
     ('C', 'C 區・投影幕', 'Zone C · projector', 'Cエリア・プロジェクター', 1400, 15, False),
     ('D', 'D 榻榻米區・投影幕', 'Zone D · tatami, projector', 'Dエリア・畳、プロジェクター', 1200, 10, False),
-    ('E', 'E 會議室・電視', 'Room E · meeting room, TV', 'E会議室・テレビ', 600, 4, True),
+    ('E', 'E 貓咪會議室・電視', 'Room E · Cat Meeting Room, TV', 'E猫の会議室・テレビ', 200, 4, False),
     ('AB', 'A+B', 'Zones A+B', 'A+B', 3000, 30, False),
     ('ABC', 'A+B+C', 'Zones A+B+C', 'A+B+C', 4200, 45, False),
     ('ABCD', 'A+B+C+D', 'Zones A+B+C+D', 'A+B+C+D', 5200, 55, False),

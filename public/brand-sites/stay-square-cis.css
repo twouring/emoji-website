@@ -443,6 +443,7 @@ html:has(.ss-area-dialog[open]){overflow:hidden}
 /* 裝修中標示 */
 .ss-fig-reno{position:relative;margin:0;aspect-ratio:4/3;overflow:hidden}
 .ss-fig-reno img{width:100%;height:100%;object-fit:cover;filter:grayscale(.35) brightness(.92)}
+.ss-fig-open img{filter:none} /* 貓咪會議室已開放（KK 2027-01-02）：示意圖不再灰階 */
 .ss-reno{position:absolute;left:12px;top:12px;background:var(--vermilion);color:var(--ink);font-weight:900;font-size:16px;padding:6px 10px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.15)}
 .ss-fig-reno figcaption,.ss-fig-cap{position:absolute;right:10px;bottom:8px;font-size:16px;color:#fff;background:rgba(27,26,23,.55);padding:2px 7px;border-radius:5px}
 .ss-h1sub{display:block;font-size:1em;font-weight:700;color:var(--ink-soft);margin-top:8px;letter-spacing:0}
