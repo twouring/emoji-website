@@ -252,7 +252,7 @@ test('system zh page structure', () => {
   assert.match(html, /href="\/events#venue"/);
   assert.match(html, /href="\/at-cafe"/);
   assert.match(html, /href="\/3am"/);
-  assert.match(html, /NT\$5,000／月/); // 三樓開放區 Public Zone 月票
+  assert.match(html, /NT\$5,000／月/); // 三樓開放區月票
   assert.doesNotMatch(html.replace(/不是住宿|不提供住宿/g,''), /旅館|hotel|住宿|過夜|共居|居住|入住|酒吧|Cafe &amp; Bar|Cafe & Bar|Member Plaza|Talent Lounge/i);
 });
 

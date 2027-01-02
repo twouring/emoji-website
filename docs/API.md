@@ -310,10 +310,10 @@ TapPay Pay by Prime 結帳。body：`{ prime, lines?[], name, phone?, email? }`�
 等等空間包場查空檔（staysquare.emoji.tw/venue 用，公開、不快取）。query：`date=YYYY-MM-DD`（台灣日期，涵蓋當天 08:00 至隔天 08:00）、`days`（1–14，預設 1；行事曆一次取 7 天）。可帶 Bearer token（選填）。回 `{ date, days, business_day, business_days: {YYYY-MM-DD: boolean}, busy: [{ starts_at, ends_at, parts, zone, state, mine?, label?, who?, id? }] }`。`state`：`confirmed`（已通過）、`paid`（已付款待審）、`held`（剛送出待付款，保留 30 分鐘）、`event`（管理員建立的 3F 活動）。行事曆隱私（KK 11/29）：公開只給時段與狀態；登入者自己的申請另回 `mine:true`＋`label`（活動名稱）；管理員另回 `label`、`who`（團體或聯絡人）與申請 `id`：`parts` 為佔用的實體區塊（`A`–`E`，`P`＝電話亭；組合區展開，如 `AB`→`["A","B"]`、`ALL`→全部）。佔用來源：分區申請中已通過、已付款、免費待審，或 30 分鐘內剛送出待付款者；以及管理員直接建立、地點在 3F 的未取消活動（視為整層）。`business_day`＝台灣上班日，前台據此在平日 09:00–18:00 停用三區以上與整體空間。不含申請人資料。日期格式錯誤回 400。
 
 ### GET /api/stay/assigned
-等等空間二樓專屬區 Private Zone 預約查剩餘席位（KK 12/26，公開、不快取）。query：`plan`（`assigned_6h`｜`assigned_12h`｜`assigned_month`，預設 `assigned_6h`）、`entry_at`（ISO 時間，首次入場；月票忽略、以現在起算）。回 `{ plan, seats: 10, taken, left, starts_at, ends_at, price, peak }`。佔用依 `OCCUPY_SQL`（已付款的二樓專屬區 Private Zone entitlement 與時段重疊者），與結帳、webhook 同一套判斷；額滿時結帳回 409。
+等等空間二樓專屬區預約查剩餘席位（KK 12/26，公開、不快取）。query：`plan`（`assigned_6h`｜`assigned_12h`｜`assigned_month`，預設 `assigned_6h`）、`entry_at`（ISO 時間，首次入場；月票忽略、以現在起算）。回 `{ plan, seats: 10, taken, left, starts_at, ends_at, price, peak }`。佔用依 `OCCUPY_SQL`（已付款的二樓專屬區 entitlement 與時段重疊者），與結帳、webhook 同一套判斷；額滿時結帳回 409。
 
 ### POST /api/me/entitlements/:id/transfer
-會員把自己名下的二樓專屬區 Private Zone 轉讓給另一位會員（KK 12/26：二樓專屬區 Private Zone 全額付款、可轉讓、不可退費）。body：`{ to }`（受讓人的會員 Email 或台灣手機；對方須已有帳號）。只限 `assigned_*`；已過期、已入場使用（有 `access_scans`、POS 入場單已 `in_at`，或單次票已啟用）回 409；找不到受讓人回 404；不能轉給自己。成功時改 `entitlements.user_id`，記 `transferred_from`／`transferred_at`，線上已付、尚未入場的 POS 入場單一併改到受讓人名下（發票仍屬原購買人），寄信給雙方並通知店內 LINE。回 `{ ok: true, to }`。
+會員把自己名下的二樓專屬區轉讓給另一位會員（KK 12/26：二樓專屬區全額付款、可轉讓、不可退費）。body：`{ to }`（受讓人的會員 Email 或台灣手機；對方須已有帳號）。只限 `assigned_*`；已過期、已入場使用（有 `access_scans`、POS 入場單已 `in_at`，或單次票已啟用）回 409；找不到受讓人回 404；不能轉給自己。成功時改 `entitlements.user_id`，記 `transferred_from`／`transferred_at`，線上已付、尚未入場的 POS 入場單一併改到受讓人名下（發票仍屬原購買人），寄信給雙方並通知店內 LINE。回 `{ ok: true, to }`。
 
 ### Stripe 帳號
 所有結帳、活動付款、退款與 webhook 都必須使用 Stripe「Emoji 言文字」帳號 `acct_1Ts2y95NXMKDsl40`。
@@ -613,7 +613,7 @@ POS 用點數兌換空間時數。body `{ plan: day_4h|day_12h, user_id, operato
 櫃檯改未結帳品項。body `{ qty? }` 改數量（1–20），或 `{ free: true, reason }` 標記贈送（單價變 0、原價留在 `regular_price`、記 `comp_reason`，日結另列贈送件數）、`{ free: false }` 取消贈送，或 `{ note }`（160 字內，空字串＝清空）補／改這個品項的特別需求備註——任何品項（不只加點當下）都能補或改備註，可與 `qty`/`free` 同時送。已結帳品項回 409；品牌子帳號只能改自己店別的品項（403）。回更新後的場。
 
 ### POST /api/admin/orders/sessions/:id/move
-換桌／併桌。body `{ table_no }`。把這桌的未結帳品項與已結帳的單全部搬到目標桌：目標桌沒開就直接改桌號（換桌），已開著就接到目標桌後面並關掉來源桌（併桌）。`W01`–`W99` 外帶單號不能直接當 `table_no`（400）；要把內用單移到外帶區改送 `{ takeout: true }`，伺服器自動取最小空號 W01–W99（不併單；已是外帶單回 400、號碼用完回 409）。反過來外帶單（W 號）也能當來源送 `{ table_no }` 轉內用：空桌改桌號，已開的桌併進去。來源或目標含其他品牌品項時品牌子帳號回 403。空間情境入場單（`space` 不為空，KK 12/28）只能換到「營業情境」設定的空席位（等等空間＝固定位 S1–S10）：需要席位的方案（二樓專屬區 Private Zone、靜讀室）才能換、公共位（三樓開放區 Public Zone）不能換進固定位、目標使用中不併單、不能轉外帶，皆回 409；換位同步改 `space.seat`。回 `{ ok, from, table, merged, takeout, id }`。
+換桌／併桌。body `{ table_no }`。把這桌的未結帳品項與已結帳的單全部搬到目標桌：目標桌沒開就直接改桌號（換桌），已開著就接到目標桌後面並關掉來源桌（併桌）。`W01`–`W99` 外帶單號不能直接當 `table_no`（400）；要把內用單移到外帶區改送 `{ takeout: true }`，伺服器自動取最小空號 W01–W99（不併單；已是外帶單回 400、號碼用完回 409）。反過來外帶單（W 號）也能當來源送 `{ table_no }` 轉內用：空桌改桌號，已開的桌併進去。來源或目標含其他品牌品項時品牌子帳號回 403。空間情境入場單（`space` 不為空，KK 12/28）只能換到「營業情境」設定的空席位（等等空間＝固定位 S1–S10）：需要席位的方案（二樓專屬區、靜讀室）才能換、公共位（三樓開放區）不能換進固定位、目標使用中不併單、不能轉外帶，皆回 409；換位同步改 `space.seat`。回 `{ ok, from, table, merged, takeout, id }`。
 
 ### POST /api/admin/orders/sessions/:id/party
 POS 改來客人數。body `{ party_size, kids?, foreign? }`（1–20；`kids` 小孩數、`foreign` 外國人數（含小孩，0–總人數），不帶就保留原值）。存在 `table_sessions.party_votes.__pos`／`__kids`／`__foreign`；開桌 `POST /api/admin/orders/sessions` 也收同樣三個欄位。客人端不填人數，桌況 `sessions[].party_size`／`kids`／`foreign` 只來自這裡（未設定為 `null`）。回 `{ ok, party_size, kids, foreign }`；超出範圍 400，桌不存在或已結束 404。
@@ -666,7 +666,7 @@ POS 營業情境（KK 11/15，`lib/pos-space.js`）：讀取品牌的情境設�
 修改營業情境設定（需店長識別碼 `X-Manager-Pin`，超管免）。Body 任選：`mode`、`grace_min`（寬限分，0–120，預設 15）、`unit_min`（超時計費單位分，預設 60）、`max_hours`（連續使用上限，0＝不限）、`warn_min`（到時前提醒分）、`capacity`（在場人數上限，0＝不限）、`seats`（可選席號清單，陣列或以逗號分隔）、`seat_cats`（要選擇席號的方案分類，例 `["QUIET"]`）、`wifi_ssid`／`wifi_pass`（印在入場單上的 Wi-Fi，預設 emoji／meetfriends；名稱留白＝不印）。從空間切回餐飲時，還有未離場的入場單回 409。
 
 ### POST /api/admin/orders/space/entries
-空間情境開入場單：Body `{venue,item_id,headcount,seat?,operator_id}`。`item_id` 必須是 `space_role:'plan'` 的方案品項；`seat_cats` 內的分類，以及等等空間二樓專屬區 Private Zone 方案（`m_stay_space_assigned_*`，坐固定位 S1–S10，KK 12/28）要帶 `seat`（一席一人，使用中 409）。沒有席號自動編 E01–E99。會加上方案品項（數量＝人數、未付），回 `{id,table,seat,headcount,item,amount}`。**收款（checkout）當下開始計時**（寫 `space.in_at`，checkout 回應附 `space_started:{in_at,due_at,seat,headcount,plan}` 供印入場單）；客人按離場前結清也不清單。超過 `capacity` 409。
+空間情境開入場單：Body `{venue,item_id,headcount,seat?,operator_id}`。`item_id` 必須是 `space_role:'plan'` 的方案品項；`seat_cats` 內的分類，以及等等空間二樓專屬區方案（`m_stay_space_assigned_*`，坐固定位 S1–S10，KK 12/28）要帶 `seat`（一席一人，使用中 409）。沒有席號自動編 E01–E99。會加上方案品項（數量＝人數、未付），回 `{id,table,seat,headcount,item,amount}`。**收款（checkout）當下開始計時**（寫 `space.in_at`，checkout 回應附 `space_started:{in_at,due_at,seat,headcount,plan}` 供印入場單）；客人按離場前結清也不清單。超過 `capacity` 409。
 
 ### POST /api/admin/orders/sessions/:id/space/extend
 延長：在入場單加一個計時方案（每人一份，未付），預計離場時間往後推。延長後方案總時數超過 `max_hours` 回 400（請先離場再重新入場）。已離場 409。
@@ -679,10 +679,10 @@ POS 營業情境（KK 11/15，`lib/pos-space.js`）：讀取品牌的情境設�
 
 
 ### POST /api/admin/orders/space/scan
-掃碼進出查詢（空間情境品牌 POS）。Body `{ token, venue? }`，token＝會員 App「會員卡」QR（`yan-card`，120 秒有效）。本支只查不寫入。回 `action`：`inside`（已在場內，`{id,table,member,in_at,plan}`，前端確認後接 `/space/leave`）；`checkin`（線上已付還沒入場，`{id,table,member,need_seat,plan}`，前端確認後接 `/space/checkin`）；`enter`（等等空間有效或待啟用會籍，`{member,plan,plan_label,pending,need_seat}`，`need_seat`＝二樓專屬區 Private Zone 會籍要選固定位，前端確認後接 `/space/enter`）。無效 QR 400、沒有方案 403／404、餐飲情境 409。
+掃碼進出查詢（空間情境品牌 POS）。Body `{ token, venue? }`，token＝會員 App「會員卡」QR（`yan-card`，120 秒有效）。本支只查不寫入。回 `action`：`inside`（已在場內，`{id,table,member,in_at,plan}`，前端確認後接 `/space/leave`）；`checkin`（線上已付還沒入場，`{id,table,member,need_seat,plan}`，前端確認後接 `/space/checkin`）；`enter`（等等空間有效或待啟用會籍，`{member,plan,plan_label,pending,need_seat}`，`need_seat`＝二樓專屬區會籍要選固定位，前端確認後接 `/space/enter`）。無效 QR 400、沒有方案 403／404、餐飲情境 409。
 
 ### POST /api/admin/orders/space/enter
-掃碼確認入場（等等空間）。Body `{ token, venue?, seat?, operator_id? }`。開 0 元「會員入場」單並開始計時；二樓專屬區 Private Zone 會籍（`assigned_*`）要帶 `seat`＝空的固定位（入場單號＝席號、`space.assigned=true`、不佔公共位容量，缺席號 400、使用中 409），其餘編 E01 起；待首次進場的會籍同時啟用、寫 `access_scans`。201 回 `{action:'entered',id,table,member,plan,activated,space_started}`。已在場內或有線上已付未入場 409、沒有會籍 403、容量滿 409。約書旅請走 `/space/checkin`。
+掃碼確認入場（等等空間）。Body `{ token, venue?, seat?, operator_id? }`。開 0 元「會員入場」單並開始計時；二樓專屬區會籍（`assigned_*`）要帶 `seat`＝空的固定位（入場單號＝席號、`space.assigned=true`、不佔公共位容量，缺席號 400、使用中 409），其餘編 E01 起；待首次進場的會籍同時啟用、寫 `access_scans`。201 回 `{action:'entered',id,table,member,plan,activated,space_started}`。已在場內或有線上已付未入場 409、沒有會籍 403、容量滿 409。約書旅請走 `/space/checkin`。
 
 ### POST /api/admin/orders/sessions/:id/space/checkin
 會員 App 線上已付（`space.prepaid`）的入場單到場入場：開始計時（`in_at`＝現在）。靜讀室等需選擇席號的分類要帶 `{ seat }`，入場單號改成席號（訂單同步改桌號）。回 `{ ok, id, table, space_started }`；不是線上已付未入場的單 404、席位使用中 409。

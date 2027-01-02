@@ -82,7 +82,7 @@ test('等等空間菜單遷移可回滾重試，兩服務並行只套用一次�
     const ids = new Set(doc.items.map(it => it.id));
     assert.equal(ids.size, doc.items.length);
     for (const { id } of posSpace.STAY_ITEMS) assert.ok(ids.has(id), id);
-    for (const [id, price, minutes, label] of [[half, 250, 360, '三樓開放區 Public Zone 半日 6 小時'], [full, 400, 720, '三樓開放區 Public Zone 全日 12 小時']]) {
+    for (const [id, price, minutes, label] of [[half, 250, 360, '三樓開放區半日 6 小時'], [full, 400, 720, '三樓開放區全日 12 小時']]) {
       const seat = doc.items.find(it => it.id === id);
       assert.ok(changes.includes(id));
       assert.deepEqual([seat.price, seat.space_minutes, seat.zh], [price, minutes, '空間使用費｜' + label]);
@@ -110,7 +110,7 @@ test('等等空間菜單遷移可回滾重試，兩服務並行只套用一次�
     const updated = JSON.parse(migrated.find(row => row.key === 'menu:STAY').value);
     assert.equal(updated.items.find(i => i.id === half).price, 200);
     assert.deepEqual(updated.items.filter(i => posSpace.isStayHour(i.id)).map(i => [i.zh, i.price]), [
-      ['空間使用費｜三樓開放區 Public Zone 超時 1 小時', 50], ['空間使用費｜二樓專屬區 Private Zone 一般超時 1 小時', 100], ['空間使用費｜二樓專屬區 Private Zone 尖峰超時 1 小時', 150],
+      ['空間使用費｜三樓開放區超時 1 小時', 50], ['空間使用費｜二樓專屬區一般超時 1 小時', 100], ['空間使用費｜二樓專屬區尖峰超時 1 小時', 150],
     ]);
     await hourly();
     assert.deepEqual(warnings, []);
@@ -126,11 +126,26 @@ test('等等空間菜單遷移可回滾重試，兩服務並行只套用一次�
     const renamed = await content();
     const row = key => renamed.find(r => r.key === key);
     const item = JSON.parse(row('menu:STAY').value).items.find(i => i.id === half);
-    assert.deepEqual(item, {...pass, zh:'門市三樓開放區 Public Zone 半日', en:'3F Public Zone · 6 hours'});
+    assert.deepEqual(item, {...pass, zh:'門市三樓開放區半日', en:'Public Area · 6 hours'});
     assert.deepEqual(JSON.parse(row('menu_stay_zones_v1').value), [half]);
     assert.deepEqual(row('menu:REST'), before.find(r => r.key === 'menu:REST'));
     await zones();
     assert.deepEqual(await content(), renamed);
+
+    // 已有 v1 標記的雙語品項，官網與 POS 同時啟動只轉換一次。
+    Object.assign(pass, {zh:'門市三樓開放區 Public Zone 半日', en:'3F Public Zone · 6 hours',
+      ja:'3階開放エリア Public Zone・半日6時間', ko:'3층 개방 구역 Public Zone · 6시간'});
+    await query("UPDATE site_content SET value=$1 WHERE key='menu:STAY'", [updated]);
+    const marker = 'menu_stay_localized_areas_v2';
+    const localize = () => Promise.all([website, pos].map(run => run(marker, posSpace.alignStayZones)));
+    await localize();
+    const localized = await content();
+    const menu = JSON.parse(localized.find(r => r.key === 'menu:STAY').value);
+    assert.deepEqual(menu.items.find(i => i.id === half), {...pass, zh:'門市三樓開放區半日',
+      en:'Public Area · 6 hours', ja:'3階開放エリア・半日6時間', ko:'3층 개방 구역 · 6시간'});
+    assert.deepEqual(JSON.parse(localized.find(r => r.key === marker).value), [half]);
+    await localize();
+    assert.deepEqual(await content(), localized);
     assert.deepEqual(await orders(), paid);
     assert.deepEqual(warnings, []);
   } finally {

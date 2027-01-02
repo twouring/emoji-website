@@ -16,7 +16,8 @@ test('legacy CMS copy is projected without changing storage, IDs, menu or assets
   const raw={space_4f_zh:'頂樓洗衣，穿越三樓',space_2f_en:'Members-only floor',menu:'{"id":"1F","image":"/assets/space/1f-concept.jpg"}',space_4f_image:'/assets/space/4f-concept.jpg'};
   const out=publicContent(raw);
   assert.doesNotMatch(out.space_4f_zh,/樓/);
-  assert.doesNotMatch(out.space_2f_en,/floor/);
+  assert.doesNotMatch(out.space_2f_en,/Members-only floor|Public Zone|Private Zone/);
+  assert.match(out.space_2f_en,/Private Area on the second floor.*includes the Public Area/);
   assert.equal(raw.space_4f_zh,'頂樓洗衣，穿越三樓');
   assert.equal(out.menu,raw.menu);assert.equal(out.space_4f_image,raw.space_4f_image);
   const ev={id:'3F',venue:'4F',slug:'3F-party',location:'三樓共享空間',description:'在二樓交誼廳交流',translations:{en:{location:'3F shared space'}},content_html:'<p>3F event</p><img src="/assets/space/3f-concept.jpg">'};

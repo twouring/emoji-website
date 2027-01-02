@@ -5,18 +5,31 @@ import { createRequire } from 'node:module';
 import vm from 'node:vm';
 const require = createRequire(import.meta.url);
 const space = require('../lib/pos-space');
+const { zoneText, checkoutProduct } = require('../lib/stay-zones');
 const { publicText, publicContent } = require('../lib/public-copy');
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
-const open = '三樓開放區 Public Zone', privateZone = '二樓專屬區 Private Zone';
+const open = '三樓開放區', privateZone = '二樓專屬區';
 
 test('等等空間三語購票頁與會員 App 同時標示區名與設施', () => {
   for (const [lang, names, terms] of [
     ['', [open, privateZone], ['閣樓', '貓咪房', '電話亭', '淋浴間', '交誼廳', '電視', '音響']],
-    ['en/', ['3F Public Zone', '2F Private Zone'], ['loft', 'cat room', 'phone booth', 'shower', 'lounge', 'TV', 'sound system']],
-    ['ja/', ['3階開放エリア Public Zone', '2階専用エリア Private Zone'], ['ロフト', '猫', '電話ブース', 'シャワー', 'ラウンジ', 'テレビ', 'オーディオ']]
+    ['en/', ['Public Area', 'Private Area'], ['loft', 'cat room', 'phone booth', 'shower', 'lounge', 'TV', 'sound system']],
+    ['ja/', ['3階開放エリア', '2階専用エリア'], ['ロフト', '猫', '電話ブース', 'シャワー', 'ラウンジ', 'テレビ', 'オーディオ']]
   ]) {
     for (const file of ['public/m.html', 'public/' + lang + 'system.html', ...['cis','book'].map(page => 'public/brand-sites/' + lang + 'stay-square-' + page + '.html')]) {
       const page = read(file);
+      if (file !== 'public/m.html') {
+        for (const name of [open, privateZone, 'Public Area', 'Private Area', '3階開放エリア', '2階専用エリア']) {
+          assert.equal(page.includes(name), names.includes(name), file + ' ' + name);
+        }
+        assert.doesNotMatch(page, /Public Zone|Private Zone/);
+        if (file.includes('brand-sites')) {
+          for (const area of ['public','private']) {
+            assert.ok(page.includes('data-area-info="' + area + '"'));
+            assert.ok(page.includes('id="ss-area-' + area + '"'));
+          }
+        }
+      }
       for (const word of [...names, ...terms]) assert.ok(page.includes(word), file + ' ' + word);
       assert.doesNotMatch(page, /自由席|指定席|\b(?:open|assigned)[ -]seats?\b(?!-\d)/i, file);
     }
@@ -26,7 +39,7 @@ test('等等空間三語購票頁與會員 App 同時標示區名與設施', () 
     assert.ok(item.zh.includes(privateZone));
     for (const term of [open,'淋浴間','交誼廳','電視','音響']) assert.ok(item.note.includes(term), id + ' ' + term);
   }
-  assert.match(read('server.js'), /alignStayMenuOnce\('menu_stay_zones_v1', posSpace.alignStayZones\)/);
+  assert.match(read('server.js'), /alignStayMenuOnce\('menu_stay_localized_areas_v2', posSpace.alignStayZones\)/);
 });
 
 test('POS 的舊品名只換文字，保留自訂價格、備註、其他品牌與交易識別碼', () => {
@@ -37,10 +50,10 @@ test('POS 的舊品名只換文字，保留自訂價格、備註、其他品牌�
   const rest = {venue:'REST',id:'rest',zh:'指定席號'};
   const items = structuredClone([day,ticket,rest]);
   assert.deepEqual(space.alignStayZones(items), [day.id,ticket.id]);
-  assert.equal(items[0].zh, open + ' 半日 6 小時');
+  assert.equal(items[0].zh, open + '半日 6 小時');
   assert.match(items[0].note,/閣樓、貓咪房、電話亭/);
-  assert.deepEqual(items[1], {...ticket,zh:'空間使用費｜' + privateZone + ' 全日 12 小時（尖峰）',
-    en:'2F Private Zone · 12 hours (peak)',ja:'2階専用エリア Private Zone・全日12時間（ピーク）',ko:'2층 전용 구역 Private Zone · 12시간（피크）'});
+  assert.deepEqual(items[1], {...ticket,zh:'空間使用費｜' + privateZone + '全日 12 小時（尖峰）',
+    en:'Private Area · 12 hours (peak)',ja:'2階専用エリア・全日12時間（ピーク）',ko:'2층 전용 구역 · 12시간（피크）'});
   assert.deepEqual(items[2],rest);
   assert.deepEqual(space.alignStayZones(items), []);
 });
@@ -60,8 +73,36 @@ test('CMS 保留區名、閣樓和連結，也能顯示過往公告的新區名'
   const body = '<b>' + privateZone + '</b> 包含' + open + '，可使用閣樓、貓咪房和電話亭。';
   assert.equal(publicText(body), body);
   assert.equal(publicContent({space_3f_zh:body}).space_3f_zh, body);
-  assert.equal(publicText('自由席半日'),open + ' 半日');
-  assert.equal(publicText('2F Private Zone includes 3F Public Zone.', 'en'),'2F Private Zone includes 3F Public Zone.');
-  assert.equal(publicText('指定席・半日','ja'),'2階専用エリア Private Zone・半日');
+  assert.equal(publicText('自由席半日'),open + '半日');
+  assert.equal(publicText('Private Area includes Public Area.', 'en'),'Private Area includes Public Area.');
+  assert.equal(publicText('指定席・半日','ja'),'2階専用エリア・半日');
   assert.equal(publicText('<a href="/3f">指定席</a>'), '<a href="/3f">' + privateZone + '</a>');
+});
+
+test('舊雙語區名依品項語系顯示，重複轉換結果不變', () => {
+  for (const [lang, pub, priv] of [
+    ['zh', open, privateZone], ['en', 'Public Area', 'Private Area'],
+    ['ja', '3階開放エリア', '2階専用エリア'], ['ko', '3층 개방 구역', '2층 전용 구역']
+  ]) {
+    const previous = lang === 'en' ? '3F Public Zone / 2F Private Zone' : pub + ' Public Zone / ' + priv + ' Private Zone';
+    const text = zoneText(previous, lang);
+    assert.equal(text, pub + ' / ' + priv);
+    assert.equal(zoneText(text, lang), text);
+  }
+});
+
+test('單次、包月及年約結帳沿用顧客的語系及區域權益', () => {
+  const fallback = {name:open};
+  for (const plan of ['day_4h', 'day_12h', 'resident', 'assigned_6h', 'assigned_12h', 'assigned_month']) {
+    assert.equal(checkoutProduct(plan, 'zh', fallback), fallback);
+    const fixed = plan.startsWith('assigned_');
+    for (const [lang, pub, priv] of [['en', 'Public Area', 'Private Area'], ['ja', '3階開放エリア', '2階専用エリア']]) {
+      const {name, description} = checkoutProduct(plan, lang, fallback);
+      assert.ok(name.includes(fixed ? priv : pub), plan + ' ' + lang);
+      assert.doesNotMatch(name + description, /三樓開放區|二樓專屬區|Public Zone|Private Zone/);
+      if (fixed) assert.ok(description.includes(pub));
+    }
+  }
+  assert.equal(checkoutProduct('unknown', 'en', fallback), fallback);
+  assert.equal(read('server.js').match(/product_data: checkoutProduct\(plan, lang,/g).length, 2);
 });

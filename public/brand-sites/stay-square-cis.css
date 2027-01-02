@@ -124,10 +124,49 @@ body.ss{margin:0;font-family:var(--f-zh);background:var(--paper);color:var(--ink
 .ss-member{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:var(--cobalt-t);border-radius:16px;padding:16px 20px;margin-bottom:20px}
 .ss-member p{font-size:16px}
 .ss-member__acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+/* 區域介紹 */
+.ss-area-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:22px}
+.ss-area-preview,.ss-area-more{display:flex;align-items:center;gap:10px;text-align:left;min-height:44px;background:white;color:var(--navy);border:1px solid var(--navy-t);border-radius:14px}
+.ss-area-preview{padding:8px 14px 8px 8px;line-height:1.45;box-shadow:0 3px 0 var(--navy-t)}
+.ss-area-preview img{width:clamp(54px,5.5vw,64px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:9px}
+.ss-area-preview b{font-size:1.08rem;font-weight:900}
+.ss-area-preview span span{display:block;color:var(--cobalt);font-size:1rem}
+.ss-area-preview::after,.ss-area-more::after{content:"";display:block;flex:none;width:8px;height:8px;margin-left:auto;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}
+.ss-plan__title{display:flex;align-items:center;flex-wrap:wrap;gap:4px 14px;justify-content:space-between}
+.ss-area-more{font-size:1rem;color:var(--cobalt);border-radius:24px;padding:0 16px 0 12px;background:var(--paper)}
+.ss-plan--dark .ss-area-more{color:white;background:transparent;border-color:var(--sky)}
+.ss-area-preview:hover,.ss-area-more:hover{border-color:var(--cobalt);background:var(--cobalt-t);color:var(--navy)}
+.ss-plan--dark .ss-area-more:focus-visible{outline-color:var(--yellow)}
+@media (max-width:530px),(min-width:901px) and (max-width:1060px){
+  .ss-area-preview{position:relative;display:block;padding:8px 10px}
+  .ss-area-preview img{width:100%;height:64px;margin-bottom:6px}
+  .ss-area-preview::after{position:absolute;bottom:16px;right:14px}
+  .ss-area-preview b{font-size:1rem}
+}
+@media (max-width:359px){
+  .ss-area-preview{padding:6px}
+  .ss-area-preview::after{display:none}
+}
+html:has(.ss-area-dialog[open]){overflow:hidden}
+.ss-area-dialog{padding:0;border:0;border-radius:22px;background:var(--paper);color:var(--ink);width:min(38rem,calc(100% - 28px));max-height:88vh;max-height:88dvh;box-shadow:0 18px 80px #11182e52;overflow:hidden}
+.ss-area-dialog[open]{display:flex;flex-direction:column}
+.ss-area-dialog::backdrop{background:rgba(12,27,54,.58)}
+.ss-area-dialog__head{display:flex;flex:none;align-items:center;justify-content:space-between;gap:8px;background:var(--navy);color:#fff;padding:14px clamp(16px,4vw,28px)}
+.ss-area-dialog__head h2{font-size:clamp(1.2rem,4vw,1.6rem);font-weight:900}
+.ss-area-dialog__head button{min-height:44px;display:flex;align-items:center;gap:7px;padding:0 12px;font-weight:700;background:transparent;color:white;border:1px solid var(--sky);border-radius:12px;white-space:nowrap}
+.ss-area-dialog__head button:hover{background:#fff;color:var(--navy)}
+.ss-area-dialog__head button:focus-visible{outline-color:var(--yellow)}
+.ss-area-dialog__head button span{font-size:1.5em;line-height:1}
+.ss-area-dialog__body{overscroll-behavior:contain;overflow-y:auto;min-height:0;padding:20px clamp(16px,4vw,28px) 24px;outline-offset:-4px}
+.ss-area-dialog__body p{font-size:1.08rem;font-weight:700;color:var(--navy)}
+.ss-area-dialog__body dl>div{display:grid;gap:8px;grid-template-columns:8em minmax(0,1fr);margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.ss-area-dialog__body dt{font-weight:700;color:var(--cobalt)}
+@media (max-width:550px){.ss-area-dialog__body dl>div{grid-template-columns:1fr;gap:3px}}
+
 .ss-plans{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
 .ss-plan{border-radius:20px;padding:32px;background:#fff;border:2px solid var(--line);display:flex;flex-direction:column;gap:6px}
 .ss-plan--dark{background:var(--navy);color:#fff;border-color:var(--navy)}
-/* 二樓專屬區 Private Zone 方案卡實景照（KK 12/26） */
+/* 二樓專屬區方案卡實景照（KK 12/26） */
 .ss-plan__photo{margin:-12px -12px 14px;border-radius:14px;overflow:hidden;background:#1A2840}
 .ss-plan__photo img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
 .ss-plan h3{font-size:1.25rem;font-weight:700}
@@ -396,15 +435,6 @@ body.ss{margin:0;font-family:var(--f-zh);background:var(--paper);color:var(--ink
 .ss-plan--dark .ss-plan__who{color:rgba(255,255,255,.88)}
 .ss-plan__who b{color:var(--navy)}
 .ss-plan--dark .ss-plan__who b{color:var(--sky)}
-.ss-plan__scope{margin:4px 0 18px;padding:14px 16px;border-radius:14px;background:var(--paper-2);display:grid;gap:6px;font-size:16px}
-.ss-plan--dark .ss-plan__scope{background:rgba(255,255,255,.08)}
-.ss-plan__scope div{display:grid;grid-template-columns:3.6em 1fr;gap:8px}
-.ss-plan__scope dt{font-weight:900}
-.ss-plan__scope div:nth-child(1) dt{color:var(--moss)}
-.ss-plan__scope div:nth-child(2) dt{color:#B5300F}
-.ss-plan--dark .ss-plan__scope div:nth-child(1) dt{color:#8FD3B6}
-.ss-plan--dark .ss-plan__scope div:nth-child(2) dt{color:#FFB29E}
-.ss-plan__scope dd{margin:0}
 
 /* 開幕季的旋轉活動卡可超出自身視覺框，但不得擴張文件水平捲動範圍 */
 html,body{overflow-x:hidden}
@@ -422,11 +452,9 @@ html,body{overflow-x:hidden}
 .ss-plangroup__head h3{font-size:clamp(1.4rem,2.4vw,1.75rem);font-weight:900;margin:0}
 .ss-plangroup__head p{font-size:16px;color:var(--ink-soft);margin:0}
 .ss-plan h4{font-size:1.25rem;font-weight:700;margin:0;line-height:1.4;text-wrap:balance}
-.ss-plan:lang(en) .ss-plan__scope div{grid-template-columns:5em 1fr}
 .ss-plan--dark .sq-buylist span{color:inherit}
 @media (max-width:480px){
   .sq-buylist li{flex-direction:column;align-items:stretch;gap:6px}
-  .ss-plan__scope div{display:block}
   .ss-plan__price{flex-wrap:wrap}
 }
 .ss-plan--dark .ss-note{color:rgba(255,255,255,.82)}

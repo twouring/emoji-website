@@ -223,6 +223,17 @@ nav.tabs button[aria-current=true] svg{stroke-width:2.2}
 .btn2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.btn2>.btn{margin-top:0}
 .chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--ink);border-radius:999px;padding:6px 12px;background:var(--card);font-weight:500}
 .chip .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}.chip .dot.on{background:var(--accent);border:1px solid var(--ink)}
+.hello #guest-login{flex:0 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.area-info{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.area-info button{flex:1 1 128px;min-height:60px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-align:left;line-height:1.45}
+.area-info button strong,.area-info button span{display:block;font-size:1rem}
+.area-info button span{color:var(--muted)}
+.area-info button span:after{content:" ›";color:var(--ink)}
+.area-description{width:min(90vw,26rem);max-height:85dvh;overflow:auto;background:var(--card);color:var(--ink);border:0;border-radius:20px;padding:24px;box-sizing:border-box}
+.area-description::backdrop{background:rgba(12,22,32,.5)}
+.area-description h2{margin:0 0 16px;font-size:1.4rem}
+.area-description p{margin:12px 0;line-height:1.65}
+.area-description button{width:100%}
 .plan.promo .tag{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--accent);color:var(--ink);font-size:1rem;font-weight:600;margin-left:0}
   /* 方案列：一律「名稱左、購買鍵右」同一列（長方案名在左欄自行換行）；窄於 360px 才整列堆疊、按鈕滿版 */
   .plan{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
@@ -326,8 +337,11 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
       install:'把會員卡放到主畫面',installSub:'結帳時一點就開，不用再找網址。',later:'稍後',installed:'已加到主畫面',home:'主畫面',
       nextEvent:'下一場活動',noEvents:'目前沒有開放報名的活動',registered:'已報名',evEnded:'已結束',pendingPay:'等待付款',full:'名額已滿',free:'免費',cap:(r,c)=>'名額 '+r+'／'+c,regCount:n=>'已報名 '+n+' 人',timeTbd:'時間待定',updates:'會員動態',noUpdates:'目前尚無會員動態。',events:'活動',
       plan:'共享空間',statusLabel:'目前狀態',statusActive:p=>p+'有效',statusPending:'待首次進場啟用',statusExpired:'方案已到期',statusNone:'尚未購買方案',daysLeft:n=>'還有 '+n+' 天',
-      plans:{day_4h:'三樓開放區 Public Zone 半日 6 小時',day_12h:'三樓開放區 Public Zone 全日 12 小時',assigned_6h:'二樓專屬區 Private Zone 半日 6 小時',assigned_12h:'二樓專屬區 Private Zone 全日 12 小時',assigned_month:'二樓專屬區 Private Zone 月票 NT$20,000',resident:'三樓開放區 Public Zone 月票｜年約 12 期，每月 NT$5,000',month:'月會員',quarter:'季會員',year:'年會員',year_promo:'開幕優惠 年會員 18 個月',founding:'創始會員',fallback:'權益'},
-      stayZones:'三樓開放區 Public Zone 有閣樓、貓咪房和電話亭。購買二樓專屬區 Private Zone 方案，除可使用淋浴間和交誼廳（備有電視、音響等），也可使用三樓開放區 Public Zone。',accessOn:'可進出等等空間',accessPending:'待啟用',accessOff:'目前不可進出',accessQr:'出示會員卡',accessNote:'持有效方案即可使用等等空間；到櫃檯出示會員卡，掃碼入場。',needPlan:'尚無可用方案，請先加入會員方案。',asgTitle:'我的二樓專屬區 Private Zone 票券',asgXfer:'轉讓',asgAsk:'輸入受讓人的會員 Email 或手機（對方需先登入過會員 App）。轉讓後無法取回，二樓專屬區 Private Zone 不可退費。',asgDone:n=>'已轉讓給 '+(n||'對方')+'。',asgBuyOk:'二樓專屬區 Private Zone 方案含三樓開放區 Public Zone。預約需全額付款，可轉讓給其他會員，不可退費。確定付款？',asgFrom:'受讓',
+      plans:{day_4h:'三樓開放區半日 6 小時',day_12h:'三樓開放區全日 12 小時',assigned_6h:'二樓專屬區半日 6 小時',assigned_12h:'二樓專屬區全日 12 小時',assigned_month:'二樓專屬區月票 NT$20,000',resident:'三樓開放區月票｜年約 12 期，每月 NT$5,000',month:'月會員',quarter:'季會員',year:'年會員',year_promo:'開幕優惠 年會員 18 個月',founding:'創始會員',fallback:'權益'},
+      areaDetails:'區域介紹',areaClose:'關閉',areas:[
+        ['三樓開放區','在共享工作區或閱讀區自由選位，不需指定座號。另有閣樓、貓咪房、電話亭、Wi-Fi、電源與自助吧。','單次票可選 6 或 12 小時，月票可全天進出。三樓方案不含二樓專屬區。'],
+        ['二樓專屬區','入場時選擇個人席。區內有淋浴間和交誼廳，廳內備有電視、音響等設備。','同一時段也可使用三樓開放區的工作區、閣樓、貓咪房、電話亭和自助吧，無須另購。單次票可選 6 或 12 小時，另有月票。']
+      ],areaArrival:'兩區都請先到三樓櫃檯出示會員卡。單次票首次入場時間為每日 08:00 起至隔日 03:00 前。',stayZones:'三樓開放區有閣樓、貓咪房和電話亭。購買二樓專屬區方案，除可使用淋浴間和交誼廳（備有電視、音響等），也可使用三樓開放區。',accessOn:'可進出等等空間',accessPending:'待啟用',accessOff:'目前不可進出',accessQr:'出示會員卡',accessNote:'持有效方案即可使用等等空間；到櫃檯出示會員卡，掃碼入場。',needPlan:'尚無可用方案，請先加入會員方案。',asgTitle:'我的二樓專屬區票券',asgXfer:'轉讓',asgAsk:'輸入受讓人的會員 Email 或手機（對方需先登入過會員 App）。轉讓後無法取回，二樓專屬區不可退費。',asgDone:n=>'已轉讓給 '+(n||'對方')+'。',asgBuyOk:'二樓專屬區方案含三樓開放區。預約需全額付款，可轉讓給其他會員，不可退費。確定付款？',asgFrom:'受讓',
       lgAgree:'購買即表示同意',lgLogin:'登入即表示同意',lgTerms:'服務條款',lgPrivacy:'隱私權政策',lgRefund:'退費政策',lgAnd:'、',lgEnd:'。',guestPlan:'不用登入也能先看方案與價格；按下購買後再登入並付款。',guestSignIn:'已有帳號？登入',loginToBuy:'請先登入，登入後會直接前往付款。',buy:'購買方案',renew:'續訂／升級',plansTitle:'方案',buyBtn:p=>'線上購買 NT$'+p.toLocaleString('en-US'),promoTag:'開幕優惠',promoName:'年會員 18 個月',promoNote:'同年會員價，多送 6 個月（共 18 個月）。優惠至 2026/12/31。',founderYes:'創始會員',planPaid:'方案已購買。單日方案首次進場時啟用；進駐方案已生效。',planCanceled:'已取消付款。',planVerifying:'確認付款中…',depPaid:'場地費已付款。團隊確認檔期後會以 Email 通知；無法安排時全額退費。',depVerifying:'確認付款中…',planFail:'目前無法線上購買，請到現場辦理。',
       me:'我的',name:'姓名',emailL:'Email',ebBind:'補上 Email',ebBindHint:'LINE 沒有提供信箱。補上 Email 才能報名活動、收票券；若這個信箱已有會員帳號，會自動合併。',ebSend:'寄驗證碼',ebCode:'6 位數驗證碼',ebConfirm:'確認',ebSent:'驗證碼已寄出，請收信',ebDone:'Email 已綁定',ebMerged:'已合併到這個 Email 的會員帳號',phone:'手機',phoneHint:'手機（09 開頭，結帳報號碼就能累點）',noPhone:'尚未填寫',edit:'更新資料',editBtn:'編輯',cancelEdit:'取消',save:'儲存',saved:'已儲存',saveFail:'儲存失敗',
       lineLink:'綁定 LINE・接收活動票券與訂位提醒',lineFail:'LINE 綁定失敗',feedback:'意見回饋',devKeys:'開發者 API 金鑰',devKeysHint:'給程式或 AI 代理串接言文字用，權限等同你的會員身分（不含後台）。文件：www.emoji.tw/developers',devKeyName:'金鑰名稱',devKeyNew:'產生金鑰',devKeyOnce:'完整金鑰只顯示這一次，請現在複製並妥善保存：',devKeyCopy:'複製',devKeyCopied:'已複製',devKeyRevoke:'撤銷',devKeyRevokeQ:'撤銷後使用這把金鑰的程式會立刻失效，確定？',devKeyRevoked:'已撤銷',devKeyNone:'還沒有金鑰。',devKeyUsed:'最後使用：',devKeyNever:'尚未使用',devKeyDocs:'看開發者文件',feedbackHint:'你的意見會直接送到店長，我們每天都會看。',feedbackKind:'想回饋什麼？',feedbackRating:'滿意度（選填）',feedbackPlaceholder:'請寫下你的意見',feedbackSend:'送出回饋',feedbackSent:'已收到，謝謝你的回饋。',feedbackPick:'請選擇回饋類別。',
@@ -350,8 +364,11 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
       install:'Add the card to your home screen',installSub:'One tap at checkout — no URL to find.',later:'Later',installed:'Added to home screen',home:'Home screen',
       nextEvent:'Next event',noEvents:'No open events right now',registered:'Registered',evEnded:'Ended',pendingPay:'Payment pending',full:'Full',free:'Free',cap:(r,c)=>r+' / '+c+' seats',regCount:n=>n+' registered',timeTbd:'Time TBD',updates:'Member updates',noUpdates:'No member updates yet.',events:'Events',
       plan:'Workspace',statusLabel:'Current status',statusActive:p=>p+' valid',statusPending:'Activates on first entry',statusExpired:'Membership expired',statusNone:'No membership yet',daysLeft:n=>n+' days left',
-      plans:{day_4h:'3F Public Zone · 6 hrs',day_12h:'3F Public Zone · 12 hrs',assigned_6h:'2F Private Zone · 6 hrs',assigned_12h:'2F Private Zone · 12 hrs',assigned_month:'2F Private Zone monthly NT$20,000',resident:'3F Public Zone monthly · 12 months, NT$5,000/month',month:'Monthly',quarter:'Quarterly',year:'Annual',year_promo:'Opening offer · Annual 18 months',founding:'Founding Member',fallback:'Plan'},
-      stayZones:'The 3F Public Zone has a loft, a cat room and phone booths. A 2F Private Zone pass includes access to the 3F Public Zone, showers and a lounge with a TV and sound system.',accessOn:'Stay Square access',accessPending:'Pending',accessOff:'No access',accessQr:'Show member card',accessNote:'A valid plan gets you into Stay Square — show your member card at the counter.',needPlan:'No valid membership yet — join a plan first.',asgTitle:'My 2F Private Zone passes',asgXfer:'Transfer',asgAsk:'Enter the other member\'s email or phone (they must have signed in to the member App). Transfers cannot be undone; 2F Private Zone passes are non-refundable.',asgDone:n=>'Transferred to '+(n||'the member')+'.',asgBuyOk:'2F Private Zone passes include the 3F Public Zone. They are paid in full and non-refundable, but can be transferred to another member. Continue to payment?',asgFrom:'Received',
+      plans:{day_4h:'Public Area · 6 hrs',day_12h:'Public Area · 12 hrs',assigned_6h:'Private Area · 6 hrs',assigned_12h:'Private Area · 12 hrs',assigned_month:'Private Area monthly NT$20,000',resident:'Public Area monthly · 12 months, NT$5,000/month',month:'Monthly',quarter:'Quarterly',year:'Annual',year_promo:'Opening offer · Annual 18 months',founding:'Founding Member',fallback:'Plan'},
+      areaDetails:'Area details',areaClose:'Close',areas:[
+        ['Public Area','On the third floor, choose any available seat for work or reading. You can also use the loft, cat room, phone booths, Wi-Fi, power outlets and self-service snack bar.','Choose a 6-hour or 12-hour pass, or a monthly pass with 24-hour access. This pass does not include the Private Area.'],
+        ['Private Area','Choose a personal seat on the second floor at check-in. There are showers and a lounge with a TV and sound system.','Your 6-hour, 12-hour or monthly pass also covers the Public Area for the same period, including the workspace, loft, cat room, phone booths and snack bar.']
+      ],areaArrival:'For either area, show your member card at the third-floor desk. Day pass check-in starts at 8 am and closes at 3 am the next day.',stayZones:'The Public Area has a loft, a cat room and phone booths. A Private Area pass includes access to the Public Area, showers and a lounge with a TV and sound system.',accessOn:'Stay Square access',accessPending:'Pending',accessOff:'No access',accessQr:'Show member card',accessNote:'A valid plan gets you into Stay Square — show your member card at the counter.',needPlan:'No valid membership yet — join a plan first.',asgTitle:'My Private Area passes',asgXfer:'Transfer',asgAsk:'Enter the other member\'s email or phone (they must have signed in to the member App). Transfers cannot be undone; Private Area passes are non-refundable.',asgDone:n=>'Transferred to '+(n||'the member')+'.',asgBuyOk:'Private Area passes include the Public Area. They are paid in full and non-refundable, but can be transferred to another member. Continue to payment?',asgFrom:'Received',
       lgAgree:'By purchasing you agree to the',lgLogin:'By signing in you agree to the',lgTerms:'Terms',lgPrivacy:'Privacy Policy',lgRefund:'Refund Policy',lgAnd:', ',lgEnd:'.',guestPlan:'Browse plans and prices without signing in. You will sign in when you buy.',guestSignIn:'Have an account? Sign in',loginToBuy:'Please sign in. You will go straight to payment afterwards.',buy:'Buy a plan',renew:'Renew / upgrade',plansTitle:'Plans',buyBtn:p=>'Buy online NT$'+p.toLocaleString('en-US'),promoTag:'Opening offer',promoName:'Annual · 18 months',promoNote:'Annual price, 6 extra months (18 total). Until Dec 31, 2026.',founderYes:'Founding Member',planPaid:'Plan purchased. Day passes start on first entry; the resident plan is active now.',planCanceled:'Payment cancelled.',planVerifying:'Confirming payment…',depPaid:'Venue fee paid. We will confirm the booking by email; if we cannot host it, you get a full refund.',depVerifying:'Confirming payment…',planFail:'Online purchase unavailable — please ask on-site.',
       me:'Me',name:'Name',emailL:'Email',ebBind:'Add your email',ebBindHint:'LINE did not share an email. Add one to register for events and receive tickets. If it already has an account, the two will be merged.',ebSend:'Send code',ebCode:'6-digit code',ebConfirm:'Confirm',ebSent:'Code sent. Check your inbox.',ebDone:'Email added',ebMerged:'Merged into the account for this email',phone:'Phone',phoneHint:'Phone (Taiwan mobile; give it at checkout to earn points)',noPhone:'Not set',edit:'Update profile',editBtn:'Edit',cancelEdit:'Cancel',save:'Save',saved:'Saved',saveFail:'Could not save',
       lineLink:'Link LINE · tickets & booking reminders',lineFail:'LINE linking failed',feedback:'Feedback',devKeys:'Developer API keys',devKeysHint:'For apps and AI agents. A key acts as your member account (no back-office access). Docs: www.emoji.tw/en/developers',devKeyName:'Key name',devKeyNew:'Create key',devKeyOnce:'This full key is shown only once. Copy it now and keep it safe:',devKeyCopy:'Copy',devKeyCopied:'Copied',devKeyRevoke:'Revoke',devKeyRevokeQ:'Apps using this key will stop working immediately. Revoke?',devKeyRevoked:'Revoked',devKeyNone:'No keys yet.',devKeyUsed:'Last used: ',devKeyNever:'never',devKeyDocs:'Developer docs',feedbackHint:'Your feedback goes straight to the manager. We read it every day.',feedbackKind:'What would you like to share?',feedbackRating:'Rating (optional)',feedbackPlaceholder:'Tell us what you think',feedbackSend:'Send feedback',feedbackSent:'Thank you — we received your feedback.',feedbackPick:'Please choose a feedback type.',
@@ -374,8 +391,11 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
       install:'会員カードをホーム画面に追加',installSub:'会計時にワンタップで開けます。',later:'あとで',installed:'ホーム画面に追加しました',home:'ホーム画面',
       nextEvent:'次のイベント',noEvents:'現在申し込み可能なイベントはありません',registered:'申込済',evEnded:'終了',pendingPay:'支払い待ち',full:'満席',free:'無料',cap:(r,c)=>'定員 '+r+'／'+c,regCount:n=>'申込 '+n+' 人',timeTbd:'日時未定',updates:'会員向けお知らせ',noUpdates:'お知らせはまだありません。',events:'イベント',
       plan:'ワークスペース',statusLabel:'現在のステータス',statusActive:p=>p+'：有効',statusPending:'初回入場で有効化',statusExpired:'期限切れ',statusNone:'まだ会員プランがありません',daysLeft:n=>'残り '+n+' 日',
-      plans:{day_4h:'3階開放エリア Public Zone・半日6時間',day_12h:'3階開放エリア Public Zone・全日12時間',assigned_6h:'2階専用エリア Private Zone・半日6時間',assigned_12h:'2階専用エリア Private Zone・全日12時間',assigned_month:'2階専用エリア Private Zone 月額 NT$20,000',resident:'3階開放エリア Public Zone 月額｜12か月契約・月 NT$5,000',month:'月会員',quarter:'四半期会員',year:'年会員',year_promo:'オープン特典 年会員18か月',founding:'創始会員',fallback:'プラン'},
-      stayZones:'3階開放エリア Public Zone にはロフト、猫の部屋、電話ブースがあります。2階専用エリア Private Zone のチケットで、シャワー室やテレビとオーディオを備えたラウンジに加え、3階開放エリア Public Zone も利用できます。',accessOn:'Stay Square 利用可',accessPending:'保留中',accessOff:'現在利用不可',accessQr:'会員カードを提示',accessNote:'有効なプランで Stay Square を利用できます。カウンターで会員カードを提示してください。',needPlan:'有効なプランがありません。先に会員プランに加入してください。',asgTitle:'2階専用エリア Private Zone の予約',asgXfer:'譲渡',asgAsk:'譲渡先の会員メールまたは電話番号を入力してください（相手は会員アプリにログイン済みである必要があります）。譲渡は取り消せません。2階専用エリア Private Zone のチケットは返金不可です。',asgDone:n=>(n||'相手')+' さんに譲渡しました。',asgBuyOk:'2階専用エリア Private Zone のチケットで3階開放エリア Public Zone も利用できます。予約時に全額お支払いいただき、返金はできません（他の会員へ譲渡は可能）。支払いに進みますか？',asgFrom:'譲受',
+      plans:{day_4h:'3階開放エリア・半日6時間',day_12h:'3階開放エリア・全日12時間',assigned_6h:'2階専用エリア・半日6時間',assigned_12h:'2階専用エリア・全日12時間',assigned_month:'2階専用エリア 月額 NT$20,000',resident:'3階開放エリア 月額｜12か月契約・月 NT$5,000',month:'月会員',quarter:'四半期会員',year:'年会員',year_promo:'オープン特典 年会員18か月',founding:'創始会員',fallback:'プラン'},
+      areaDetails:'エリア紹介',areaClose:'閉じる',areas:[
+        ['3階開放エリア','仕事や読書に使える空席をお選びください。座席の指定は不要です。ロフト、猫の部屋、電話ブース、Wi-Fi、電源、セルフサービスの軽食コーナーもあります。','都度券は6時間・12時間から選べます。月額プランは24時間利用できます。2階専用エリアの利用は含まれません。'],
+        ['2階専用エリア','入場時に個人席をお選びください。シャワー室と、テレビやオーディオを備えたラウンジがあります。','6時間券・12時間券・月額プランのいずれも、同じ時間帯に3階開放エリアの作業スペース、ロフト、猫の部屋、電話ブース、軽食コーナーも追加料金なしで利用できます。']
+      ],areaArrival:'どちらのエリアも3階の受付で会員証をご提示ください。都度券の初回入場は朝8時から翌朝3時前までです。',stayZones:'3階開放エリアにはロフト、猫の部屋、電話ブースがあります。2階専用エリアのチケットで、シャワー室やテレビとオーディオを備えたラウンジに加え、3階開放エリアも利用できます。',accessOn:'Stay Square 利用可',accessPending:'保留中',accessOff:'現在利用不可',accessQr:'会員カードを提示',accessNote:'有効なプランで Stay Square を利用できます。カウンターで会員カードを提示してください。',needPlan:'有効なプランがありません。先に会員プランに加入してください。',asgTitle:'2階専用エリアの予約',asgXfer:'譲渡',asgAsk:'譲渡先の会員メールまたは電話番号を入力してください（相手は会員アプリにログイン済みである必要があります）。譲渡は取り消せません。2階専用エリアのチケットは返金不可です。',asgDone:n=>(n||'相手')+' さんに譲渡しました。',asgBuyOk:'2階専用エリアのチケットで3階開放エリアも利用できます。予約時に全額お支払いいただき、返金はできません（他の会員へ譲渡は可能）。支払いに進みますか？',asgFrom:'譲受',
       lgAgree:'購入により次に同意したものとみなします：',lgLogin:'ログインにより次に同意したものとみなします：',lgTerms:'利用規約',lgPrivacy:'プライバシーポリシー',lgRefund:'返金ポリシー',lgAnd:'、',lgEnd:'。',guestPlan:'ログインしなくてもプランと料金を確認できます。購入時にログインします。',guestSignIn:'アカウントをお持ちですか？ログイン',loginToBuy:'ログインしてください。ログイン後そのまま支払いに進みます。',buy:'会員プランを購入',renew:'更新／アップグレード',plansTitle:'プラン',buyBtn:p=>'オンライン購入 NT$'+p.toLocaleString('en-US'),promoTag:'オープン特典',promoName:'年会員 18か月',promoNote:'年会員と同価格で6か月分おトク（計18か月）。2026/12/31まで。',founderYes:'創始会員',planPaid:'購入完了。1日利用は初回入場時に、レジデントプランはすぐに有効になります。',planCanceled:'支払いをキャンセルしました。',planVerifying:'支払いを確認中…',depPaid:'会場費のお支払いが完了しました。日程確認後にメールでお知らせします。実施できない場合は全額返金します。',depVerifying:'支払いを確認中…',planFail:'オンライン購入は現在利用できません。現地でお申し込みください。',
       me:'マイページ',name:'氏名',emailL:'メール',ebBind:'メールを登録',ebBindHint:'LINE からメールが提供されませんでした。イベント申込やチケット受取にはメール登録が必要です。既存アカウントのメールなら自動で統合します。',ebSend:'コードを送信',ebCode:'6桁の認証コード',ebConfirm:'確認',ebSent:'認証コードを送信しました',ebDone:'メールを登録しました',ebMerged:'このメールのアカウントに統合しました',phone:'携帯電話',phoneHint:'携帯電話（会計時に伝えるとポイントが貯まります）',noPhone:'未登録',edit:'プロフィールを更新',editBtn:'編集',cancelEdit:'キャンセル',save:'保存',saved:'保存しました',saveFail:'保存できませんでした',
       lineLink:'LINE 連携・チケットと予約リマインド',lineFail:'LINE 連携に失敗しました',feedback:'ご意見',devKeys:'開発者 API キー',devKeysHint:'アプリや AI エージェント連携用。会員本人と同じ権限です（管理画面は不可）。ドキュメント：www.emoji.tw/en/developers',devKeyName:'キー名',devKeyNew:'キーを作成',devKeyOnce:'完全なキーはこの一度だけ表示されます。今すぐコピーして保管してください：',devKeyCopy:'コピー',devKeyCopied:'コピーしました',devKeyRevoke:'無効化',devKeyRevokeQ:'このキーを使うアプリはすぐに使えなくなります。無効化しますか？',devKeyRevoked:'無効化しました',devKeyNone:'まだキーがありません。',devKeyUsed:'最終使用：',devKeyNever:'未使用',devKeyDocs:'開発者ドキュメント',feedbackHint:'ご意見は店長に直接届き、毎日確認しています。',feedbackKind:'どの内容についてですか？',feedbackRating:'満足度（任意）',feedbackPlaceholder:'ご意見をお聞かせください',feedbackSend:'送信する',feedbackSent:'ご意見を受け取りました。ありがとうございます。',feedbackPick:'回饋の種類を選んでください。',
@@ -558,8 +578,10 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
     el.innerHTML=`<header><button class="back" type="button"><b>‹</b><span>${esc(T.back)}</span></button><h3>${esc(tl(b.name))}</h3></header><div class="body">
       <div class="bp-hero">${brandImg(b,88)}<div><h2>${esc(tl(b.name))}${sub}</h2><p>${esc(tl(b.kind))}</p>${b.open?`<p class="bp-hours${b.open(tpMins())?' on':''}">${esc(brandLine(b))}</p>`:''}</div></div>
       ${note?`<p class="hint">${esc(note)}</p>`:''}
+      ${b.k==='stay'?areaButtons():''}
       <div class="bp-acts">${acts.map(([a,l,main])=>`<button type="button" class="btn${main?' solid':''}" data-ba="${a}">${esc(l)}</button>`).join('')}${b.k==='stay'?`<a class="btn" href="${b.site}#venue" target="_blank" rel="noopener">${esc(T.bHire)}</a>`:''}<a class="btn${acts.length?'':' solid'}" href="${b.site}${LANG==='zh'?'':LANG}" target="_blank" rel="noopener">${esc(T.bSite)}</a></div>
       ${mine}<p class="hint">${esc(T.bCard)}</p></div>`;
+    if(b.k==='stay')bindAreaButtons(el);
     document.body.appendChild(el);
     const close=pushPg(el);
     el.querySelector('.back').onclick=close;
@@ -607,7 +629,7 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
   function rewardList(){
     const r=data.rewards||{items:[],space:[]};
     const nm=x=>LANG==='ja'&&x.ja?x.ja:LANG==='en'&&x.en?x.en:x.zh;
-    return [].concat((r.items||[]).map(x=>({n:nm(x),p:x.points,id:x.id,img:x.image})),(r.space||[]).map(x=>({n:nm(x),p:x.points,space:true}))).sort((a,b)=>a.p-b.p);
+    return [].concat((r.items||[]).map(x=>({n:nm(x),p:x.points,id:x.id,img:x.image})),(r.space||[]).map(x=>({n:T.plans[x.plan]||nm(x),p:x.points,space:true}))).sort((a,b)=>a.p-b.p);
   }
   const rewardCard=(x,pts)=>{const ok=pts>=x.p;const ph=x.img?`<img class="ph" src="${esc(imgUrl(x.img))}" alt="${esc(x.n)}" loading="lazy">`:`<div class="ph">${x.space?SVG_CLOCK:SVG_CUP}</div>`;
     return `<div class="rcard${ok?'':' lock'}">${ph}<div class="bd"><span class="nm">${esc(x.n)}</span><span class="pt">${esc(T.pts(x.p))}</span>${x.id&&ok?`<button class="rwb" type="button" data-rw="${esc(x.id)}" data-n="${esc(x.n)}" data-p="${x.p}">${esc(T.redeemBtn)}</button>`:`<small class="need">${ok?'':esc(T.short(x.p-pts))}</small>`}</div></div>`;};
@@ -936,8 +958,25 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
     const c=(data.commitments||[])[0]||null;
     return {active:!!a.active,act,pend,ents,c,canIssue:act.length>0||pend.length>0};
   }
+  function areaButtons(){
+    return `<div class="area-info">${T.areas.map(([name],i)=>`<button type="button" data-stay-info="${i}" aria-haspopup="dialog"><strong>${esc(name)}</strong><span>${esc(T.areaDetails)}</span></button>`).join('')}</div>`;
+  }
+  function bindAreaButtons(host){
+    host.querySelectorAll('[data-stay-info]').forEach(button=>button.onclick=()=>{
+      const [name,...copy]=T.areas[Number(button.dataset.stayInfo)];
+      const dlg=document.createElement('dialog');
+      dlg.className='area-description';
+      dlg.setAttribute('aria-label',name+' · '+T.areaDetails);
+      dlg.innerHTML=`<h2 tabindex="-1" autofocus>${esc(name)}</h2>${[...copy,T.areaArrival].map(text=>`<p>${esc(text)}</p>`).join('')}<button type="button" class="btn solid">${esc(T.areaClose)}</button>`;
+      dlg.querySelector('button').onclick=()=>dlg.close();
+      dlg.onclose=()=>{dlg.remove();button.focus();};
+      document.body.appendChild(dlg);
+      dlg.showModal();
+      dlg.scrollTop=0;
+    });
+  }
   function planRows(){
-    return `<p class="hint">${esc(T.stayZones)}</p>`+SALE_PLANS.map(id=>`<div class="plan"><span>${esc(T.plans[id])}</span><button type="button" data-plan="${id}">${esc(T.buyBtn(PLAN_PRICES[id]))}</button></div>`).join('')+`<p class="hint">${legalNote('buy')}</p>`;
+    return areaButtons()+SALE_PLANS.map(id=>`<div class="plan"><span>${esc(T.plans[id])}</span><button type="button" data-plan="${id}">${esc(T.buyBtn(PLAN_PRICES[id]))}</button></div>`).join('')+`<p class="hint">${legalNote('buy')}</p>`;
   }
   // 訪客的「櫃檯」：進站先看方案與價格；右上保留登入入口給已有帳號的人
   function guestPlan(){
@@ -945,6 +984,7 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
     <section class="panel"><div class="eyebrow">${esc(T.plansTitle)}</div><p class="hint">${esc(T.guestPlan)}</p>${planRows()}</section>`;
     document.getElementById('guest-login').onclick=()=>{tab='home';paint();};
     bindInstall();bindSpaceSeg();
+    bindAreaButtons(app);
     document.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>buyPlan(b.dataset.plan,b));
   }
   function plan(){
@@ -975,13 +1015,14 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
     bindSpaceSeg();
     const drawer=document.getElementById('plans');
     document.getElementById('plans-toggle').onclick=()=>{drawer.hidden=!drawer.hidden;};
+    bindAreaButtons(app);
     document.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>buyPlan(b.dataset.plan,b));
     const openAccess=()=>{if(!canIssue){toast(T.needPlan);return;}openCard();};
     document.getElementById('access-chip').onclick=openAccess;
     const aq=document.getElementById('card-open');if(aq)aq.onclick=openAccess;
     document.querySelectorAll('[data-xfer]').forEach(b=>b.onclick=()=>xferSeat(b.dataset.xfer,b));
   }
-  /* 二樓專屬區 Private Zone 轉讓（KK 12/26）：未入場、未過期的二樓專屬區 Private Zone 可轉給其他會員；不可退費 */
+  /* 二樓專屬區轉讓（KK 12/26）：未入場、未過期的二樓專屬區可轉給其他會員；不可退費 */
   const ASG=['assigned_6h','assigned_12h','assigned_month'];
   function asgList(ents){
     const now=Date.now(),mine=(ents||[]).filter(e=>ASG.includes(e.plan)&&(!e.ends_at||+new Date(e.ends_at)>now)&&(!e.activated_at||(e.plan!=='assigned_month'&&e.starts_at&&+new Date(e.starts_at)>now)));
@@ -992,7 +1033,7 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
   async function xferSeat(id,btn){
     const to=(prompt(T.asgAsk)||'').trim();if(!to)return;
     btn.disabled=true;
-    try{const d=await post('/api/me/entitlements/'+encodeURIComponent(id)+'/transfer',{to});toast(T.asgDone(d.to));await load();}
+    try{const d=await post('/api/me/entitlements/'+encodeURIComponent(id)+'/transfer',{to,lang:LANG});toast(T.asgDone(d.to));await load();}
     catch(e){toast(e.message||T.netFail);btn.disabled=false;}
   }
   /* ---- 貴賓室（KK 11/17）：線上購買約書旅計時方案（/api/me/lounge*）；付款後到櫃檯出示會員卡，POS 掃碼入場才開始計時 ---- */
@@ -1062,7 +1103,7 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
     if(q.get('plan_paid')!=='1')return;
     const s=q.get('s');if(!s||!token())return;
     toast(T.planVerifying);
-    try{const d=await post('/api/me/plans/verify',{session_id:s});if(d.ok===true){clean();toast(T.planPaid);tab='plan';}}
+    try{const d=await post('/api/me/plans/verify',{session_id:s,lang:LANG});if(d.ok===true){clean();toast(T.planPaid);tab='plan';}}
     catch(e){toast(e.message||T.netFail);}
   }
   /* ---- 消費與點數紀錄（/api/me/history）：整頁，分「消費紀錄／點數明細」 ---- */

@@ -37,7 +37,7 @@ test('公開文案（三語）改為依分區方案使用設備', () => {
     const html = read(f);
     assert.match(html, /id="facilities"/, f);
     assert.doesNotMatch(html, /70 點|100 點|70 points|100 points|70ポイント|100ポイント|贈點|gift points|bonus points|贈呈ポイント|不用點數|不使用點數|no points/, f);
-    assert.match(html, /Public Zone[\s\S]*?Private Zone/, f);
+    assert.match(html, /(?:三樓開放區|Public Area|3階開放エリア)[\s\S]*?(?:二樓專屬區|Private Area|2階専用エリア)/, f);
   }
   for (const f of ['public/index.html', 'public/en/index.html', 'public/ja/index.html', 'public/llms.txt', 'public/llms-full.txt',
     'public/cis/index.html']) {

@@ -387,7 +387,7 @@ test('AI 轉介跨品牌保留首次來源，最近轉介獨立且不快取，�
   assert.match(crawler.body,/平日不限時/);
 });
 
-test('三語三樓開放區 Public Zone 票價跟結帳一致，活動按台北時間分兩次下架', () => {
+test('三語三樓開放區票價跟結帳一致，活動按台北時間分兩次下架', () => {
   const {PLAN_PRICE_TWD: price} = require('../lib/plans');
   for (const lang of ['zh','en','ja']) {
     const h = read('public/brand-sites/'+(lang==='zh'?'':lang+'/')+'stay-square-cis.html');

@@ -1,4 +1,4 @@
-// 等等空間場地照片頁 /photos：三語檔案、區域分頁（含二樓專屬區 Private Zone／公共空間／視聽室）、導覽連結、server 路由與 sitemap
+// 等等空間場地照片頁 /photos：三語檔案、區域分頁（含二樓專屬區／公共空間／視聽室）、導覽連結、server 路由與 sitemap
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -22,7 +22,7 @@ test('場地照片頁三語皆有全部區域分頁與對應區塊', () => {
     }
   }
   const zh = fs.readFileSync(path.join(BS, 'stay-square-photos-cis.html'), 'utf8');
-  for (const name of ['二樓專屬區 Private Zone', '三樓開放區 Public Zone', '視聽室', '等等大廳', '等等通廊', '等等候車室', '等等天橋']) assert.ok(zh.includes(name), name);
+  for (const name of ['二樓專屬區', '三樓開放區', '視聽室', '等等大廳', '等等通廊', '等等候車室', '等等天橋']) assert.ok(zh.includes(name), name);
 });
 
 test('首頁與包場頁導覽有場地照片連結', () => {

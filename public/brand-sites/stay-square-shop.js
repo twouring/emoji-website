@@ -58,9 +58,9 @@
       endsNext: '（다음 날）' },
   }[L];
   var PLAN = {
-    zh: { day_4h: '三樓開放區 Public Zone 半日 6 小時', day_12h: '三樓開放區 Public Zone 全日 12 小時', assigned_6h: '二樓專屬區 Private Zone 半日 6 小時', assigned_12h: '二樓專屬區 Private Zone 全日 12 小時', assigned_month: '二樓專屬區 Private Zone 包月', opening_unlimited: '開幕季單日不限時', resident: '三樓開放區 Public Zone 包月', founding_resident_month: '創始進駐方案 1 個月', founding_resident_year: '創始進駐方案 12 個月', month: '月會員', quarter: '季會員', year: '年會員', year_promo: '開幕優惠 年會員 18 個月', founding: '創始會員' },
-    en: { day_4h: '3F Public Zone · 6 hrs', day_12h: '3F Public Zone · 12 hrs', assigned_6h: '2F Private Zone · 6 hrs', assigned_12h: '2F Private Zone · 12 hrs', assigned_month: '2F Private Zone monthly pass', opening_unlimited: 'Opening-season unlimited day pass', resident: '3F Public Zone monthly pass', founding_resident_month: 'Founding resident plan · 1 month', founding_resident_year: 'Founding resident plan · 12 months', month: 'Monthly', quarter: 'Quarterly', year: 'Annual', year_promo: 'Opening offer · Annual 18 months', founding: 'Founding Member' },
-    ja: { day_4h: '3階開放エリア Public Zone・半日6時間', day_12h: '3階開放エリア Public Zone・全日12時間', assigned_6h: '2階専用エリア Private Zone・半日6時間', assigned_12h: '2階専用エリア Private Zone・全日12時間', assigned_month: '2階専用エリア Private Zone 月額', opening_unlimited: 'オープニングシーズン・時間無制限', resident: '3階開放エリア Public Zone 月額', founding_resident_month: '創始レジデントプラン・1か月', founding_resident_year: '創始レジデントプラン・12か月', month: '月会員', quarter: '四半期会員', year: '年会員', year_promo: 'オープン特典 年会員18か月', founding: '創始会員' },
+    zh: { day_4h: '三樓開放區半日 6 小時', day_12h: '三樓開放區全日 12 小時', assigned_6h: '二樓專屬區半日 6 小時', assigned_12h: '二樓專屬區全日 12 小時', assigned_month: '二樓專屬區包月', opening_unlimited: '開幕季單日不限時', resident: '三樓開放區包月', founding_resident_month: '創始進駐方案 1 個月', founding_resident_year: '創始進駐方案 12 個月', month: '月會員', quarter: '季會員', year: '年會員', year_promo: '開幕優惠 年會員 18 個月', founding: '創始會員' },
+    en: { day_4h: 'Public Area · 6 hrs', day_12h: 'Public Area · 12 hrs', assigned_6h: 'Private Area · 6 hrs', assigned_12h: 'Private Area · 12 hrs', assigned_month: 'Private Area monthly pass', opening_unlimited: 'Opening-season unlimited day pass', resident: 'Public Area monthly pass', founding_resident_month: 'Founding resident plan · 1 month', founding_resident_year: 'Founding resident plan · 12 months', month: 'Monthly', quarter: 'Quarterly', year: 'Annual', year_promo: 'Opening offer · Annual 18 months', founding: 'Founding Member' },
+    ja: { day_4h: '3階開放エリア・半日6時間', day_12h: '3階開放エリア・全日12時間', assigned_6h: '2階専用エリア・半日6時間', assigned_12h: '2階専用エリア・全日12時間', assigned_month: '2階専用エリア 月額', opening_unlimited: 'オープニングシーズン・時間無制限', resident: '3階開放エリア 月額', founding_resident_month: '創始レジデントプラン・1か月', founding_resident_year: '創始レジデントプラン・12か月', month: '月会員', quarter: '四半期会員', year: '年会員', year_promo: 'オープン特典 年会員18か月', founding: '創始会員' },
   }[L] || {};
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var store = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -87,6 +87,23 @@
         if (!r.ok) { var e = new Error(j.error || (r.status === 401 ? T.expired : T.fail)); e.status = r.status; throw e; }
         return j; }); });
   }
+
+  // 區域介紹獨立於登入與購買流程，關閉後回到原本的按鈕。
+  $$('.ss-area-dialog').forEach(function (panel) {
+    var trigger = null;
+    $$('[data-area-info][aria-controls="' + panel.id + '"]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        trigger = button;
+        panel.showModal();
+        $('.ss-area-dialog__body', panel).scrollTop = 0;
+      });
+    });
+    $('[data-area-close]', panel).addEventListener('click', function () { panel.close(); });
+    panel.addEventListener('click', function (event) { if (event.target === panel) panel.close(); });
+    panel.addEventListener('close', function () {
+      if (trigger && !panel.open) trigger.focus({ preventScroll: true });
+    });
+  });
 
   // ---- 登入對話框 ----
   var dlg = $('#sq-login'), opener = null;
@@ -595,7 +612,7 @@
   (token || !SSO || lazy ? Promise.resolve(false) : SSO.silent(KEY)).then(function (going) { if (!going) start(); });
   function start() { loadMe().then(function (me) {
     if (qs.get('plan_paid') && qs.get('s') && me) {
-      api('/api/me/plans/verify', { session_id: qs.get('s') }).then(function () { say(T.paid); loadMe(); }, function (e) { say(e.message, true); });
+      api('/api/me/plans/verify', { session_id: qs.get('s'), lang: L }).then(function () { say(T.paid); loadMe(); }, function (e) { say(e.message, true); });
       clean = true;
     } else if (qs.get('plan_canceled') || qs.get('deposit_canceled')) { say(T.canceled); clean = true; }
     if (qs.get('deposit_paid') && me) {

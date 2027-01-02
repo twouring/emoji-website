@@ -30,7 +30,7 @@ test('前端與 POS 尖峰判斷與後端同一條規則', async () => {
   }
 });
 
-test('二樓專屬區 Private Zone 單次依入場收一般／尖峰；月票固定', () => {
+test('二樓專屬區單次依入場收一般／尖峰；月票固定', () => {
   assert.equal(A.assignedPrice('assigned_6h', '2026-12-17T10:00:00+08:00'), 500);
   assert.equal(A.assignedPrice('assigned_6h', '2026-12-18T19:00:00+08:00'), 700);
   assert.equal(A.assignedPrice('assigned_12h', '2026-12-19T09:00:00+08:00'), 1200);
@@ -45,13 +45,13 @@ test('佔用窗：半日 6 小時、月票 1 個月', () => {
   assert.equal(A.ASSIGNED_SEATS, 10);
 });
 
-test('POS 二樓專屬區 Private Zone 依入場切尖峰品項', () => {
+test('POS 二樓專屬區依入場切尖峰品項', () => {
   assert.equal(A.posAssignedItemId('m_stay_space_assigned_6_hours', '2026-12-17T10:00:00+08:00'), 'm_stay_space_assigned_6_hours');
   assert.equal(A.posAssignedItemId('m_stay_space_assigned_6_hours', '2026-12-18T19:00:00+08:00'), 'm_stay_space_assigned_6_hours_peak');
   assert.equal(A.posAssignedItemId('m_stay_space_assigned_6_hours_peak', '2026-12-17T10:00:00+08:00'), 'm_stay_space_assigned_6_hours');
 });
 
-test('二樓專屬區 Private Zone 單次可在 08:00 至半夜 03:00 前入場（KK 12/26）', () => {
+test('二樓專屬區單次可在 08:00 至半夜 03:00 前入場（KK 12/26）', () => {
   const now = new Date('2026-12-30T12:00:00+08:00');
   for (const t of ['2026-12-31T08:00:00+08:00', '2026-12-31T23:30:00+08:00', '2027-01-01T00:30:00+08:00', '2027-01-01T02:59:00+08:00'])
     assert.doesNotThrow(() => A.assertAssignedEntry('assigned_12h', new Date(t), now), t);
