@@ -71,11 +71,11 @@ for (const [dir, lang, late, hotel, limit] of [
       for (const h of pass.HOURS) {
         const plan = stay.groups.flatMap(g => g.plans).find(p => p.id === pass.planOf(h));
         assert.equal(plan.price, pass.price(h, false));
-        assert.equal(plan.peak, h === 4 ? null : pass.price(h, true));
+        assert.equal(plan.peak, pass.price(h, true));
         assert.ok(html.includes('data-plan="' + plan.id + '" data-price="' + plan.price + '"'));
         assert.ok(html.includes('<span>' + plan.label + '</span><b>'));
         assert.ok(html.includes('NT$' + plan.price.toLocaleString('en-US') + '</b>'));
-        if (h === 4) assert.match(plan.label, /不適用|N\/A|対象外/);
+        assert.ok(plan.label.includes('NT$' + plan.peak.toLocaleString('en-US')));
       }
     }
   });

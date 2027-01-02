@@ -183,15 +183,15 @@ function spacePlanCopy(item, lang) {
 }
 const STAY_TICKET_TEXT = {
   'zh-TW': {hours:' 小時', area:'二樓專屬區', tomorrow:'明日', open:'開放', buy:'可購買', paused:'暫停販售', sold:'售完', duration:'超過時數上限', total:'合計', unlimited:'不限時',
-    rule:'配合每日 10:00–12:00、20:00–22:00 清潔，暫停販售的時數會標示下次開放時間和票價。週五及週六各自 18:00 至隔日 06:00 前入場為尖峰價。'},
+    rule:'二樓單次票預計離場時間為 06:00–11:59 或 18:00–21:59。每日 10:00–12:00、20:00–22:00 清潔。週五及週六各自 18:00 至隔日 06:00 前入場為尖峰價。'},
   'zh-CN': {hours:' 小时', area:'二楼专属区', tomorrow:'明天', open:'开放', buy:'可购买', paused:'暂停销售', sold:'售罄', duration:'超过时长上限', total:'合计', unlimited:'不限时',
-    rule:'每日 10:00–12:00、20:00–22:00 清洁。因清洁暂停销售的票种会显示下次开放时间和票价。周五及周六各自 18:00 至次日 06:00 前入场适用高峰价。'},
+    rule:'二楼单次票预计离场时间为 06:00–11:59 或 18:00–21:59。每日 10:00–12:00、20:00–22:00 清洁。周五及周六各自 18:00 至次日 06:00 前入场适用高峰价。'},
   en: {hours:' hrs', area:'2F Private Area', tomorrow:'tomorrow', open:'Opens', buy:'Available', paused:'Unavailable', sold:'Sold out', duration:'Exceeds duration limit', total:'Total', unlimited:'Unlimited',
-    rule:'Cleaning is daily from 10:00–12:00 and 20:00–22:00. Affected passes show the next start time and price. Peak rates apply from 18:00 on Fridays and Saturdays until 06:00 the next day.'},
+    rule:'2F passes must end at 06:00–11:59 or 18:00–21:59. Cleaning is daily from 10:00–12:00 and 20:00–22:00. Peak rates apply from 18:00 on Fridays and Saturdays until 06:00 the next day.'},
   ja: {hours:'時間', area:'2階専用エリア', tomorrow:'明日', open:'から入場可', buy:'購入可', paused:'販売休止中', sold:'完売', duration:'利用時間の上限を超えています', total:'合計', unlimited:'時間無制限',
-    rule:'清掃時間は毎日10:00～12:00、20:00～22:00です。清掃のため販売休止中の券は、次回の入場時刻と料金を表示します。金曜と土曜の各18:00から翌朝06:00前までの入場にはピーク料金が適用されます。'},
+    rule:'2階の利用終了予定時刻は06:00～11:59または18:00～21:59です。清掃は毎日10:00～12:00、20:00～22:00です。金曜と土曜の各18:00から翌朝06:00前までの入場にはピーク料金が適用されます。'},
   ko: {hours:'시간', area:'2층 전용 구역', tomorrow:'내일', open:'입장 가능', buy:'구매 가능', paused:'판매 중지', sold:'매진', duration:'이용 시간 초과', total:'합계', unlimited:'시간 제한 없음',
-    rule:'매일 10:00–12:00, 20:00–22:00에 청소합니다. 청소로 판매가 중단된 이용권은 다음 입장 시각과 요금을 표시합니다. 금요일과 토요일 각각 18:00부터 다음 날 06:00 전까지 입장 시 피크 요금이 적용됩니다.'}
+    rule:'2층 1회권은 06:00–11:59 또는 18:00–21:59에 이용이 끝나야 합니다. 매일 10:00–12:00, 20:00–22:00에 청소합니다. 금요일과 토요일 각각 18:00부터 다음 날 06:00 전까지 입장 시 피크 요금이 적용됩니다.'}
 };
 // 入場時數一律依伺服器報價顯示。POS 裝置可能不是台灣時區。
 function stayOpeningLabel(next, now, lang = 'zh-TW'){

@@ -17,7 +17,7 @@
   const ui = {
     zh: {
       choose: '選擇其他入場時間', area: '二樓專屬區',
-      cleaning: '配合二樓座位清潔，部分時數暫不開放。每日清潔時間為 10:00–12:00、20:00–22:00。',
+      cleaning: '二樓單次票的預計離場時間須在 06:00–11:59 或 18:00–21:59。每日清潔時間為 10:00–12:00、20:00–22:00。',
       tomorrow: '明日', next: time => time + ' 開放', available: '可訂', select: '請選擇可訂時數',
       slot: '已預約二樓專屬區。請於預約時段在三樓自助機掃描會員卡 QR Code 入場。',
       at: '首次入場時間（台北時間）', mattress: '加購床墊（非住宿）', peak: '尖峰', regular: '一般',
@@ -27,7 +27,7 @@
     },
     en: {
       choose: 'Choose another check-in time', area: '2F Private Area',
-      cleaning: 'Some durations are unavailable due to seat cleaning from 10:00–12:00 and 20:00–22:00 daily.',
+      cleaning: '2F single visits must end at 06:00–11:59 or 18:00–21:59. Daily cleaning is from 10:00–12:00 and 20:00–22:00.',
       tomorrow: 'Tomorrow', next: time => 'Next start · ' + time, available: 'Available', select: 'Choose an available duration',
       slot: '2F Private Area booked. Scan your membership QR code at the 3F self-service kiosk at your reserved time.',
       at: 'First check-in (Taipei time)', mattress: 'Mattress add-on (no lodging)', peak: 'Peak', regular: 'Off-peak',
@@ -37,7 +37,7 @@
     },
     ja: {
       choose: '別の入場日時を選ぶ', area: '2階専用エリア',
-      cleaning: '毎日10:00～12:00、20:00～22:00に座席を清掃するため、一部の利用時間は選択できません。',
+      cleaning: '2階の単発利用は、終了予定時刻が06:00～11:59または18:00～21:59となる時間をお選びください。清掃は毎日10:00～12:00、20:00～22:00です。',
       tomorrow: '明日', next: time => time + ' から入場可', available: '予約可', select: '予約できる利用時間をお選びください',
       slot: '2階専用エリアの予約が完了しました。予約時間に3階のセルフ端末で会員証のQRコードを読み取ってください。',
       at: '初回入場日時（台北時間）', mattress: 'マット追加（宿泊ではありません）', peak: 'ピーク', regular: '通常',

@@ -318,7 +318,11 @@ TapPay Pay by Prime 結帳。body：`{ prime, lines?[], name, phone?, email? }`�
 ### GET /api/stay/assigned
 等等空間二樓專屬區公開報價，不快取。指定 `plan` 為 `assigned_2h`、`assigned_4h`、`assigned_6h`（預設）、`assigned_8h`、`assigned_10h`、`assigned_12h`、`assigned_14h`、`assigned_24h` 或 `assigned_month`。單次票全天皆可首次入場，以 ISO 時間 `entry_at` 指定入場時間，未指定時以現在起算。時間無效或早於現在超過 15 分鐘時回 400。月票一律以現在起算。`lang` 可選 zh、en、ja。
 
-回傳 `{ plan, seats, taken, left, starts_at, ends_at, price, peak, mattress_twd, allowed, reason, next_open, next_price, next_peak }`。單次票另帶 `all=1` 時，`options` 一併回傳全部八種時數的報價。`CLEANING_LIMIT` 表示到期時間未落在台北時間 10:00–12:00 或 20:00–22:00（不含終點），`taken` 為 null。`next_open` 是下次符合清潔規則的入場時間，`next_price` 和 `next_peak` 是該時段的票價與尖峰標記。其餘情況這三個欄位為 null。`SOLD_OUT` 表示此票種名額用盡。官網、會員 App、POS 和自助機共用 10 席，24 小時票同時最多 2 席。`left` 是該票種可購數，實際席位以結帳為準。每週五、週六各自 18:00 至隔日 06:00 前入場適用尖峰價，跨時段不變價。
+回傳 `{ plan, seats, taken, left, starts_at, ends_at, price, peak, mattress_twd, allowed, reason, next_open, next_price, next_peak }`。單次票另帶 `all=1` 時，`options` 一併回傳全部八種時數的報價。
+
+二樓單次票以預計離場時間 `ends_at` 判斷，跨日也適用。台北時間每日 06:00–12:00、18:00–22:00 可結束租借（含起點、不含終點）。清潔時間仍為 10:00–12:00、20:00–22:00。租借可在清潔開始前兩小時內或清潔期間結束，早上 06:00–08:00 離場另列為例外。座位須確認清潔完成後才能重售。
+
+`CLEANING_LIMIT` 表示預計離場時間不符合上述規則，`taken` 為 null。`next_open` 是該票種下次符合規則的**入場**時間，`next_price` 和 `next_peak` 是該時段的票價與尖峰標記。其餘情況這三個欄位為 null。`SOLD_OUT` 表示此票種名額用盡。官網、會員 App、POS 和自助機共用 10 席，24 小時票同時最多 2 席。`left` 是該票種可購數，實際席位以結帳為準。每週五、週六各自 18:00 至隔日 06:00 前入場適用尖峰價，跨時段不變價。
 
 ### POST /api/me/entitlements/:id/transfer
 會員把自己名下的二樓專屬區轉讓給另一位會員（KK 12/26：二樓專屬區全額付款、可轉讓、不可退費）。body：`{ to }`（受讓人的會員 Email 或台灣手機；對方須已有帳號）。只限 `assigned_*`；已過期、已入場使用（有 `access_scans`、POS 入場單已 `in_at`，或單次票已啟用）回 409；找不到受讓人回 404；不能轉給自己。成功時改 `entitlements.user_id`，記 `transferred_from`／`transferred_at`，線上已付、尚未入場的 POS 入場單一併改到受讓人名下（發票仍屬原購買人），寄信給雙方並通知店內 LINE。回 `{ ok: true, to }`。

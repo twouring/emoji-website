@@ -176,14 +176,8 @@ test('會員卡和官網共用中英日三語原文、售價、區域及實景�
           assert.ok(html.includes('data-plan="' + id + '" data-price="' + price + '"'));
           if (ASSIGNED_PEAK_TWD[id]) {
             assert.ok(html.includes(label), id + ' rate label');
-            if (id !== 'assigned_4h') {
-              assert.equal(peak, ASSIGNED_PEAK_TWD[id]);
-              assert.ok(label.includes('NT$' + peak.toLocaleString('en-US')));
-            } else {
-              assert.equal(peak, null);
-              assert.ok(label.includes(({ zh: '不適用', en: 'N/A', ja: '対象外' })[lang]));
-              assert.doesNotMatch(label, /NT\$/);
-            }
+            assert.equal(peak, ASSIGNED_PEAK_TWD[id]);
+            assert.ok(label.includes('NT$' + peak.toLocaleString('en-US')));
           }
         }
       }

@@ -19,7 +19,10 @@ const tariffs = [[2,300,400],[4,400,500],[6,500,700],[8,600,800],
   [10,700,1000],[12,800,1200],[14,900,1300],[24,1400,1800]];
 const at = clock => Date.parse('2027-01-02T' + clock + ':00+08:00');
 const hour = 3600000;
-const timetable = [[10],[8],[6],[4,14],[2,12],[10,24],[8],[6],[4],[2],[14,24],[12]];
+const timetable = [
+  [6,8,10], [4,6,8], [2,4,6,14], [2,4,12,14,24], [2,10,12,24], [8,10,24],
+  [6,8], [4,6], [2,4,14], [2,12,14,24], [10,12,14,24], [8,10,12]
+];
 
 test('every minute of the week has the approved Taipei prices and cleaning windows', () => {
   assert.deepEqual(pass.HOURS, tariffs.map(row => row[0]));
@@ -34,11 +37,30 @@ test('every minute of the week has the approved Taipei prices and cleaning windo
     assert.equal(pass.isPeakEntry(t), (m>=6840 && m<7560) || (m>=8280 && m<9000));
     assert.deepEqual(pass.HOURS.filter(h => !pass.entryLimit(t,h*hour)), timetable[Math.floor(m/120)%12]);
   }
-  assert.equal(pass.entryLimit(at('12:53'),12*hour).nextOpen,at('22:00'));
+  assert.equal(pass.entryLimit(at('12:53'),12*hour).nextOpen,at('18:00'));
   assert.equal(pass.entryLimit(at('12:53'),8*hour),null);
   assert.equal(pass.entryLimit(at('14:00')-1,8*hour),null);
   assert.ok(pass.entryLimit(at('14:00'),8*hour));
   assert.equal(pass.entryLimit(at('14:00'),6*hour),null);
+});
+
+test('departure cutoffs include 06:00 and 18:00, never 12:00 or 22:00, even overnight', () => {
+  for (const h of pass.HOURS) {
+    const limit = departure => pass.entryLimit(departure - h*hour, h*hour);
+    for (const [open,close,clean] of [['06:00','12:00','10:00'],['18:00','22:00','20:00']]) {
+      const before = limit(at(open)-1);
+      assert.equal(before.required, at(open));
+      assert.equal(before.nextOpen, at(open)-h*hour);
+      assert.equal(before.cleanFrom, at(clean));
+      assert.equal(before.cleanTo, at(close));
+      assert.equal(limit(at(open)),null);
+      assert.equal(limit(at(close)-1),null);
+      assert.ok(limit(at(close)));
+    }
+  }
+  assert.equal(pass.cleanUntil({out_at:at('06:00'),stay_pass_v:2}),Infinity);
+  assert.equal(pass.nextSeatOpening(at('06:00')),at('12:00'));
+  assert.equal(pass.nextSeatOpening(at('18:00')),at('22:00'));
 });
 
 // Exercise the shared member-app / website list renderer against the actual
@@ -128,8 +150,8 @@ test('shared DB: online holds, POS, kiosk check-in, upgrades, concurrent cap and
   }
   await t.test('website, member App, POS and kiosk agree all day, including closed durations and the next tariff', async () => {
     const times = Array.from({length:24},(_,h)=>String(h).padStart(2,'0')+':00');
-    times.push('00:15','02:30','02:59','03:59','04:37','05:59','07:59','08:30','10:15',
-      '12:53','14:01','16:20','17:59','18:40','20:15','22:20','23:59');
+    times.push('00:15','02:30','02:59','03:59','04:37','05:59','07:59','08:30','09:59','10:15',
+      '12:53','14:01','15:59','16:20','17:59','18:40','19:59','20:15','22:20','23:59');
     for (const hm of times.sort()) {
       const atTime = at(hm);
       const [online, point, catalog] = await Promise.all([
@@ -153,6 +175,14 @@ test('shared DB: online holds, POS, kiosk check-in, upgrades, concurrent cap and
         assert.deepEqual([web.allowed,!counter.reason,machine.allowed,!app.disabled],Array(4).fill(allowed),label);
         assert.deepEqual([web.price,counter.price,machine.price],Array(3).fill(peak ? busy : standard),label);
         assert.equal(app.dataset.state,allowed ? 'available' : 'cleaning',label);
+        if (allowed) {
+          const items = orders.posAddLine([],menu,{item_id:counter.id,qty:1});
+          items[0].order_id = 'paid';
+          const session = {venue:'STAY',space:{in_at:new Date(atTime).toISOString(),stay_pass_v:2},items};
+          const posChoice = pos.stayChoices(session,atTime), kioskChoice = kpos.stayChoices(session,atTime);
+          assert.equal(kioskChoice.upgrade_id,posChoice.upgrade_id,label);
+          assert.equal(kioskChoice.upgrade_hours ?? null,posChoice.upgrade_hours ?? null,label);
+        }
         let price = web.price;
         if (!allowed) {
           const nextSlot = slot + 1 + timetable.slice(slot + 1).concat(timetable)
