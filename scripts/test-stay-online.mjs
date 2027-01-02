@@ -21,15 +21,30 @@ test('web rates and next starts follow Taipei admission and cleaning hours', asy
   assert.deepEqual(sample.options.map(p => p.plan), pass.plans);
   assert.equal(sample.peak, false);
   assert.equal(sample.reason, 'CLEANING_LIMIT');
-  assert.equal(sample.next_open, at('22:00').toISOString());
-  assert.deepEqual(sample.options.filter(p => p.allowed).map(p => p.price), [600]);
+  assert.equal(sample.next_open, at('18:00').toISOString());
+  assert.deepEqual(sample.options.filter(p => p.allowed).map(p => p.price), [500,600]);
   assert.equal((await online.quote(db, 'assigned_6h', at('23:59'), 300)).next_open,
-    new Date(+at('04:00') + 86400000).toISOString(), 'self-service admits 6h passes from 04:00');
-  for (const [start, charge] of [['17:59',400],['18:00',400],['20:00',1300],['22:00',1200]]) {
+    new Date(+at('00:00') + 86400000).toISOString(), 'a midnight 6h pass ends at the morning exception boundary');
+  for (const [start, charge] of [['17:59',300],['18:00',400],['20:00',1000],['22:00',800]]) {
     const q = await online.quote(db, 'assigned_2h', at(start), 300, true);
     assert.equal(q.options.find(o => o.allowed).price, charge, start);
     assert.equal(q.peak, start >= '18:00');
   }
+});
+
+test('2h sales follow checkout cutoffs, including the 06:00 exception and exactly two hours before cleaning', async () => {
+  const db = { query: async () => ({ rows: [] }) };
+  for (const [start, allowed] of [
+    ['03:59',false], ['04:00',true], ['05:59',true], ['06:00',true], ['09:59',true], ['10:00',false],
+    ['15:59',false], ['16:00',true], ['17:59',true], ['18:00',true], ['19:59',true], ['20:00',false],
+  ]) {
+    const q = await online.quote(db, 'assigned_2h', at(start), 300);
+    assert.equal(q.allowed, allowed, start);
+    assert.equal(q.reason, allowed ? null : 'CLEANING_LIMIT', start);
+  }
+  const night = await online.quote(db, 'assigned_12h', at('18:00'), 300);
+  assert.equal(night.allowed, true);
+  assert.equal(night.ends_at, new Date(+at('06:00') + 86400000).toISOString());
 });
 
 test('every closed duration shows its next eligible Taipei start and the price at that time', async () => {
@@ -40,7 +55,7 @@ test('every closed duration shows its next eligible Taipei start and the price a
   const eligible = (ms,h) => {
     const start = local(ms).getUTCHours();
     const end = (start + h) % 24;
-    return [10,11,20,21].includes(end);
+    return (end >= 6 && end < 12) || (end >= 18 && end < 22);
   };
   for (let i = -24; i < 48; ++i) {
     const ms = +at('00:59') + i * hour;
@@ -90,7 +105,7 @@ test('self-service availability, next price and POS reserved seats agree across 
   }
   for (const h of pass.HOURS) for (const peak of [false,true]) {
     assert.equal(isFareAvailable(h,peak), seen.has(h+'-'+peak));
-    assert.equal(isFareAvailable(h,peak), !(h===4 && peak));
+    assert.equal(isFareAvailable(h,peak), true);
   }
 });
 
@@ -181,8 +196,10 @@ test('web checkout, POS booking, cancellation, concurrent holds and Stripe retry
   const preview = priceUrl.replace(encodeURIComponent(web.entry_at), encodeURIComponent(early));
   const dawn = await (await fetch(base + preview)).json();
   assert.equal(dawn.options.length,8);
-  assert.deepEqual(dawn.options.filter(p => p.allowed).map(p=>p.plan), ['assigned_6h']);
-  assert.equal(dawn.options[0].next_open,at('08:00').toISOString());
+  assert.deepEqual(dawn.options.filter(p => p.allowed).map(p=>p.plan), ['assigned_2h','assigned_4h','assigned_6h','assigned_14h']);
+  assert.equal(dawn.options[0].next_open,null);
+  assert.equal(dawn.options[1].price,500);
+  assert.equal(dawn.options[3].next_open,at('10:00').toISOString());
   assert.equal(dawn.options[2].price,700);
   assert.equal((await fetch(base + preview.replace('all=1','all=0'))).status,200);
   assert.equal((await fetch(base + preview.replace(encodeURIComponent(early),'2001-01-01T04:37:00%2B08:00'))).status,400);
@@ -249,7 +266,7 @@ test('web checkout, POS booking, cancellation, concurrent holds and Stripe retry
   // A link issued under the original Saturday daytime peak rule keeps its fare
   // and its six-hour duration, even though that duration is now unavailable.
   const legacy = { ...paid, id:'cs_old', payment_intent:'pi_old', amount_total:70000,
-    metadata:{kind:'plan',user_id:'a',plan:'assigned_6h',entry_at:at('12:53').toISOString(),peak:'1'} };
+    metadata:{kind:'plan',user_id:'a',plan:'assigned_6h',entry_at:at('11:53').toISOString(),peak:'1'} };
   sessions.set(legacy.id,legacy);
   await post('verify',{session_id:legacy.id},200);
   const old = (await query("SELECT s.items,o.amount FROM table_sessions s JOIN table_orders o ON s.id=o.session_id WHERE o.payer->>'stripe_session'=$1",[legacy.id])).rows[0];
@@ -259,17 +276,17 @@ test('web checkout, POS booking, cancellation, concurrent holds and Stripe retry
 
   // Exercise the same authenticated checkout used by the site and the member app.
   // A valid dawn fare must keep its exact start through payment and POS fulfilment.
-  const checkout = await post('checkout',{plan:'assigned_6h',entry_at:early,amount:700},200);
+  const checkout = await post('checkout',{plan:'assigned_2h',entry_at:early,amount:400},200);
   const dawnSession = sessions.get(checkout.url.split('/').at(-1));
-  assert.equal(dawnSession.amount_total,70000);
+  assert.equal(dawnSession.amount_total,40000);
   assert.equal(dawnSession.metadata.entry_at,early);
   dawnSession.payment_status = 'paid';
   dawnSession.status = 'complete';
   await post('verify',{session_id:dawnSession.id},200);
   const dawnOrder = (await query("SELECT s.space,s.items,o.amount FROM table_sessions s JOIN table_orders o ON s.id=o.session_id WHERE o.payer->>'stripe_session'=$1",[dawnSession.id])).rows[0];
   assert.equal(dawnOrder.space.starts_at,early);
-  assert.equal(dawnOrder.items[0].item_id,pass.itemId(6,true));
-  assert.equal(dawnOrder.amount,700);
+  assert.equal(dawnOrder.items[0].item_id,pass.itemId(2,true));
+  assert.equal(dawnOrder.amount,400);
   assert.equal(await holdCount(),0);
   assert.equal(refunds.length,1);
 });

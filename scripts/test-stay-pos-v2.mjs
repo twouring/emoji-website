@@ -18,7 +18,9 @@ const menu=tableOrders.menuIndex(menuDoc,'STAY',{posOnly:true});
 const start=Date.parse('2027-01-02T00:00:00+08:00');
 
 test('POS 八種票價、清潔鎖與四種二樓補差額，逐分鐘覆核週六兩段尖峰',()=>{
-  const expected=[[10],[8],[6],[4,14],[2,12],[10,24],[8],[6],[4],[2],[14,24],[12]];
+  const expected=[[6,8,10],[4,6,8],[2,4,6,14],[2,4,12,14,24],[2,10,12,24],[8,10,24],
+    [6,8],[4,6],[2,4,14],[2,12,14,24],[10,12,14,24],[8,10,12]];
+  const upgrades = {2:12,4:14,10:24,14:24};
   for(let minute=0;minute<1440;minute++){
     const now=start+minute*60000;
     const peak=minute<360||minute>=1080;
@@ -41,10 +43,12 @@ test('POS 八種票價、清潔鎖與四種二樓補差額，逐分鐘覆核週�
       s.items[0].order_id='paid';
       const o=posSpace.stayChoices(s,now);
       assert.throws(()=>posSpace.addStayHour(s,menu,tableOrders,'test',0));
-      if(p===open.at(-1)){assert.equal(o.upgrade_id,null);continue;}
+      const target = open.find(plan=>plan.hours===upgrades[p.hours]);
+      if(!target){assert.equal(o.upgrade_id,null);continue;}
+      assert.equal(o.upgrade_id,pass.upgradeId(p.hours,target.hours,peak));
       const next=posSpace.addStayUpgrade(s,menu,tableOrders,'test',o.upgrade_id,now);
-      assert.equal(posSpace.planMinutes(next),open.at(-1).hours*60);
-      assert.equal(next.at(-1).price+p.price,open.at(-1).price);
+      assert.equal(posSpace.planMinutes(next),target.hours*60);
+      assert.equal(next.at(-1).price+p.price,target.price);
       assert.equal(posSpace.stayChoices({...s,items:next},now).upgrade_id,null);
     }
   }

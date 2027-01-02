@@ -137,7 +137,7 @@ for (const dir of ['', 'en/', 'ja/']) {
     const rates = html.match(/class="sq-hourly"[^>]*>(.*?)<\/details>/s)?.[1];
     const amounts = [...rates.matchAll(/NT\$([\d,]+)/g)].map(m => Number(m[1].replace(/,/g, '')));
     const { ASSIGNED_PEAK_TWD } = require('../lib/assigned');
-    assert.deepEqual(amounts, hourlyPlans.flatMap(plan => plan === 'assigned_4h' ? [PLAN_PRICE_TWD[plan]] : [ASSIGNED_PEAK_TWD[plan], PLAN_PRICE_TWD[plan]]));
+    assert.deepEqual(amounts, hourlyPlans.flatMap(plan => [ASSIGNED_PEAK_TWD[plan], PLAN_PRICE_TWD[plan]]));
     for (const plan of hourlyPlans) assert.ok(html.includes('data-plan="' + plan + '" data-price="' + PLAN_PRICE_TWD[plan] + '"'));
     html = fs.readFileSync(`public/brand-sites/${dir}stay-square-venue.html`, 'utf8');  // 包場表單在 /venue（KK 11/29）
     assert.ok(html.includes('<script src="/sso-client.js" defer></script>\n<script src="/brand-sites/stay-square-shop.js" defer></script>'));

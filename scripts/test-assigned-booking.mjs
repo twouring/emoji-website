@@ -165,8 +165,12 @@ test('選時對話框直接列出八種時數，顯示下次價格並區分額�
     new Date(pending[1].args.get('entry_at')),300,true);
   pending[1].respond(dawn);
   await setImmediate();
-  assert.deepEqual(choices.children.filter(b => !b.disabled).map(b=>b.dataset.id), ['assigned_6h']);
+  assert.deepEqual(choices.children.filter(b => !b.disabled).map(b=>b.dataset.id),
+    ['assigned_2h','assigned_4h','assigned_6h','assigned_14h']);
+  assert.equal(choices.children[0].querySelector('[data-rate]').textContent,'尖峰 NT$400');
+  assert.equal(choices.children[1].querySelector('[data-rate]').textContent,'尖峰 NT$500');
   assert.equal(choices.children[2].querySelector('[data-rate]').textContent,'尖峰 NT$700');
+  assert.equal(choices.children[3].querySelector('[data-status]').textContent,'10:00 開放');
   assert.match(dlg.querySelector('[data-closed]').textContent, /清潔/);
   assert.equal(agree.checked, false);
   assert.equal(ok.disabled, true);
