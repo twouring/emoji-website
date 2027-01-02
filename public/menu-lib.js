@@ -385,6 +385,10 @@
       note_ja: String(raw.note_ja || '').trim(),
       note_en: String(raw.note_en || '').trim(),
       note_ko: String(raw.note_ko || '').trim(),
+      ...(venue === 'STAY' && {
+        zh_cn: String(raw.zh_cn || '').trim(),
+        note_zh_cn: String(raw.note_zh_cn || '').trim(),
+      }),
       series: String(raw.series || '').trim().slice(0, 80),
       image: String(raw.image || '').trim(),
       combo: cat === 'COMBO' ? normalizeCombo(raw.combo) : [],   // 套餐內容（只有 COMBO 類別有效）

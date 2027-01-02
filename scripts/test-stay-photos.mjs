@@ -11,6 +11,10 @@ const ZONES = ['lobby', 'passage', 'waiting', 'skybridge', 'assigned', 'common',
 test('場地照片頁三語皆有全部區域分頁與對應區塊', () => {
   for (const [dir, pre] of [['', ''], ['en', '/en'], ['ja', '/ja']]) {
     const html = fs.readFileSync(path.join(BS, dir, 'stay-square-photos-cis.html'), 'utf8');
+    if (dir === 'en') {
+      assert.ok(html.includes('2F Private Area'));
+      assert.ok(html.includes('3F Public Area'));
+    }
     assert.match(html, /data-zone="all"[^>]*aria-current="true"/, dir + ' 預設顯示全部');
     for (const z of ZONES) {
       assert.match(html, new RegExp(`class="ss-ptab" href="#${z}"`), dir + ' 分頁 ' + z);
@@ -41,8 +45,8 @@ test('server：/photos 路由與 sitemap', () => {
   assert.match(server, /\['venue', 'photos'\]/);
 });
 
-test('等等空間首頁、預約、包場和照片頁保留語系，三處語言切換只標記目前頁面', () => {
-  const pages = [['cis', ''], ['book', '/book'], ['venue-cis', '/venue'], ['photos-cis', '/photos']];
+test('等等空間首頁、預約、包場、照片和等等出發頁保留語系，三處語言切換只標記目前頁面', () => {
+  const pages = [['cis', ''], ['book', '/book'], ['venue-cis', '/venue'], ['photos-cis', '/photos'], ['departure', '/departure']];
   const locales = [['', 'zh_TW'], ['en', 'en_US'], ['ja', 'ja_JP']];
   for (const [dir, locale] of locales) {
     const prefix = dir ? '/' + dir : '';

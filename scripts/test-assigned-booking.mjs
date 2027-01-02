@@ -144,7 +144,7 @@ function sampleOptions(request) {
   }));
 }
 
-test('選時對話框直接列出八種時數，顯示下次價格並區分額滿與首次入場限制', async () => {
+test('選時對話框直接列出八種時數，顯示下次價格並區分額滿與凌晨可訂時數', async () => {
   const { pending, choices, at, ok, price, dlg, agree, confirmed } = mountEntry('assigned_8h');
   assert.doesNotMatch(dlg.innerHTML, /<details|<summary/);
   let options = sampleOptions(pending[0]);
@@ -160,12 +160,14 @@ test('選時對話框直接列出八種時數，顯示下次價格並區分額�
   agree.checked = true;
   at.value = '2027-01-02T04:00';
   at.oninput();
-  options = sampleOptions(pending[1]).map(o => ({ ...o, allowed: false, reason: 'ENTRY_CLOSED', left: 0,
-    next_open: '2027-01-02T14:00:00.000Z', next_price: 700, next_peak: true }));
-  pending[1].respond({ options });
+  const { quote } = require('../lib/stay-online');
+  const dawn = await quote({ query: async () => ({rows:[]}) },'assigned_8h',
+    new Date(pending[1].args.get('entry_at')),300,true);
+  pending[1].respond(dawn);
   await setImmediate();
-  assert.equal(choices.children.filter(b => b.disabled).length, 8);
-  assert.match(dlg.querySelector('[data-closed]').textContent, /08:00.*03:00/);
+  assert.deepEqual(choices.children.filter(b => !b.disabled).map(b=>b.dataset.id), ['assigned_6h']);
+  assert.equal(choices.children[2].querySelector('[data-rate]').textContent,'尖峰 NT$700');
+  assert.match(dlg.querySelector('[data-closed]').textContent, /清潔/);
   assert.equal(agree.checked, false);
   assert.equal(ok.disabled, true);
   agree.checked = true;
@@ -174,14 +176,14 @@ test('選時對話框直接列出八種時數，顯示下次價格並區分額�
   assert.equal(confirmed.length, 0);
 });
 
-test('三語時數表從 08:00 預約，跨日和額滿正確，重新整理不覆寫付款與新報價', async () => {
+test('三語時數表保留凌晨自助入場時間，跨日和額滿正確，重新整理不覆寫付款與新報價', async () => {
   for (const [lang, tomorrow, peak, full] of [['zh','明日','尖峰','已額滿'], ['en','Tomorrow','Peak','Fully booked'], ['ja','明日','ピーク','満席です']]) {
     const { pending, document, entry } = mountEntry(null, lang, '2027-01-02T04:00:00+08:00');
     assert.equal(entry.duration('assigned_2h',lang), { zh:'2 小時', en:'2 hrs', ja:'2時間' }[lang]);
     const buttons = pass.plans.map(optionNode);
     const root = { querySelectorAll: () => buttons };
     const initial = entry.bindHours(root, lang);
-    assert.equal(pending[0].args.get('entry_at'), '2027-01-02T00:00:00.000Z');
+    assert.equal(pending[0].args.get('entry_at'), '2027-01-01T20:00:00.000Z');
     const latest = document.visibilitychange();
     const options = sampleOptions(pending[1]);
     options[0].next_open = '2027-01-02T17:00:00.000Z';
@@ -193,7 +195,7 @@ test('三語時數表從 08:00 預約，跨日和額滿正確，重新整理不�
     assert.ok(buttons[0].querySelector('[data-status]').textContent.includes(tomorrow + ' 01:00'));
     assert.equal(buttons[0].querySelector('[data-rate]').textContent, peak + ' NT$400');
     assert.equal(buttons[3].disabled, false);
-    assert.ok(buttons[3].querySelector('[data-status]').textContent.includes('08:00'));
+    assert.ok(buttons[3].querySelector('[data-status]').textContent.includes('04:00'));
     assert.equal(buttons[7].dataset.state, 'sold-out');
     assert.equal(buttons[7].querySelector('[data-status]').textContent, full);
     buttons[3].setAttribute('aria-busy','true');

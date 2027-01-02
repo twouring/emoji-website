@@ -2,15 +2,15 @@
 (function () {
   'use strict';
   const labels = {
-    zh: { fallback: '權益', day_4h: '三樓開放區半日 6 小時', day_12h: '三樓開放區全日 12 小時', assigned_month: '二樓專屬區包月', opening_unlimited: '開幕季單日不限時', resident: '三樓開放區包月', founding_resident_month: '創始進駐方案 1 個月', founding_resident_year: '創始進駐方案 12 個月', month: '月會員', quarter: '季會員', year: '年會員', year_promo: '開幕優惠 年會員 18 個月', founding: '創始會員' },
-    en: { fallback: 'Access', day_4h: 'Public Area · 6 hrs', day_12h: 'Public Area · 12 hrs', assigned_month: 'Private Area monthly pass', opening_unlimited: 'Opening-season unlimited day pass', resident: 'Public Area monthly pass', founding_resident_month: 'Founding resident plan · 1 month', founding_resident_year: 'Founding resident plan · 12 months', month: 'Monthly', quarter: 'Quarterly', year: 'Annual', year_promo: 'Opening offer · Annual 18 months', founding: 'Founding Member' },
-    ja: { fallback: '権利', day_4h: '3階開放エリア・半日6時間', day_12h: '3階開放エリア・全日12時間', assigned_month: '2階専用エリア 月額', opening_unlimited: 'オープニングシーズン・時間無制限', resident: '3階開放エリア 月額', founding_resident_month: '創始レジデントプラン・1か月', founding_resident_year: '創始レジデントプラン・12か月', month: '月会員', quarter: '四半期会員', year: '年会員', year_promo: 'オープン特典 年会員18か月', founding: '創始会員' },
+    zh: { fallback: '權益', day_4h: '三樓開放區半日 6 小時', day_12h: '三樓開放區全日 12 小時', assigned_month: '二樓專屬區包月', opening_unlimited: '開幕季單日不限時', resident: '三樓開放區年約（月繳 12 期）', founding_resident_month: '創始進駐方案 1 個月', founding_resident_year: '創始進駐方案 12 個月', month: '月會員', quarter: '季會員', year: '年會員', year_promo: '開幕優惠 年會員 18 個月', founding: '創始會員' },
+    en: { fallback: 'Access', day_4h: '3F Public Area · 6 hrs', day_12h: '3F Public Area · 12 hrs', assigned_month: '2F Private Area monthly pass', opening_unlimited: 'Opening-season unlimited day pass', resident: '3F Public Area annual plan (12 monthly payments)', founding_resident_month: 'Founding resident plan · 1 month', founding_resident_year: 'Founding resident plan · 12 months', month: 'Monthly', quarter: 'Quarterly', year: 'Annual', year_promo: 'Opening offer · Annual 18 months', founding: 'Founding Member' },
+    ja: { fallback: '権利', day_4h: '3階開放エリア・半日6時間', day_12h: '3階開放エリア・全日12時間', assigned_month: '2階専用エリア 月額', opening_unlimited: 'オープニングシーズン・時間無制限', resident: '3階開放エリア 年間契約（月払い・全12回）', founding_resident_month: '創始レジデントプラン・1か月', founding_resident_year: '創始レジデントプラン・12か月', month: '月会員', quarter: '四半期会員', year: '年会員', year_promo: 'オープン特典 年会員18か月', founding: '創始会員' },
   };
 
   const hourly = [2, 4, 6, 8, 10, 12, 14, 24].map(hours => {
     const id = 'assigned_' + hours + 'h';
     labels.zh[id] = '二樓專屬區 ' + hours + ' 小時';
-    labels.en[id] = 'Private Area · ' + hours + ' hrs';
+    labels.en[id] = '2F Private Area · ' + hours + ' hrs';
     labels.ja[id] = '2階専用エリア・' + hours + '時間';
     return id;
   });
@@ -19,19 +19,17 @@
       choose: '選擇其他入場時間', area: '二樓專屬區',
       cleaning: '配合二樓座位清潔，部分時數暫不開放。每日清潔時間為 10:00–12:00、20:00–22:00。',
       tomorrow: '明日', next: time => time + ' 開放', available: '可訂', select: '請選擇可訂時數',
-      closed: '首次入場時間為每日 08:00 至隔日 03:00 前，請更改入場時間。',
-      slot: '已預約二樓專屬區。請依預約時段到三樓櫃台出示會員卡。',
+      slot: '已預約二樓專屬區。請於預約時段在三樓自助機掃描會員卡 QR Code 入場。',
       at: '首次入場時間（台北時間）', mattress: '加購床墊（非住宿）', peak: '尖峰', regular: '一般',
       agree: '預約需全額付款，可轉讓給其他會員，不可退費。', cancel: '取消', pay: '付款',
       loading: '查詢剩餘席位與金額中…', failed: '暫時無法查詢席位與金額。', retry: '重試',
       seats: (left, total) => '剩餘 ' + left + '／' + total + ' 席', full: '已額滿'
     },
     en: {
-      choose: 'Choose another check-in time', area: 'Private Area',
+      choose: 'Choose another check-in time', area: '2F Private Area',
       cleaning: 'Some durations are unavailable due to seat cleaning from 10:00–12:00 and 20:00–22:00 daily.',
       tomorrow: 'Tomorrow', next: time => 'Next start · ' + time, available: 'Available', select: 'Choose an available duration',
-      closed: 'Please choose a check-in time from 08:00 until before 03:00 the next day.',
-      slot: 'Private Area booked. Show your member card at reception on the third floor for your reserved time.',
+      slot: '2F Private Area booked. Scan your membership QR code at the 3F self-service kiosk at your reserved time.',
       at: 'First check-in (Taipei time)', mattress: 'Mattress add-on (no lodging)', peak: 'Peak', regular: 'Off-peak',
       agree: 'Full payment at booking. Transferable to another member. Non-refundable.', cancel: 'Cancel', pay: 'Pay',
       loading: 'Checking seats and price…', failed: 'Unable to check seats and price.', retry: 'Retry',
@@ -41,8 +39,7 @@
       choose: '別の入場日時を選ぶ', area: '2階専用エリア',
       cleaning: '毎日10:00～12:00、20:00～22:00に座席を清掃するため、一部の利用時間は選択できません。',
       tomorrow: '明日', next: time => time + ' から入場可', available: '予約可', select: '予約できる利用時間をお選びください',
-      closed: '初回入場は毎日08:00から翌日03:00前までです。入場日時を変更してください。',
-      slot: '2階専用エリアの予約が完了しました。予約時間に3階の受付で会員証をご提示ください。',
+      slot: '2階専用エリアの予約が完了しました。予約時間に3階のセルフ端末で会員証のQRコードを読み取ってください。',
       at: '初回入場日時（台北時間）', mattress: 'マット追加（宿泊ではありません）', peak: 'ピーク', regular: '通常',
       agree: '予約時に全額お支払い。他の会員へ譲渡できますが、返金はできません。', cancel: 'キャンセル', pay: '支払う',
       loading: '残席と料金を確認中…', failed: '残席と料金を確認できませんでした。', retry: '再試行',
@@ -52,11 +49,6 @@
   const money = n => 'NT$' + n.toLocaleString('en-US');
   // datetime-local 沒有時區。輸入、顯示及送出一律採台北時間，不依裝置時區。
   const localValue = ms => new Date(ms + 8 * 3600e3).toISOString().slice(0, 16);
-  const startValue = ms => {
-    const at = localValue(ms);
-    const hour = Number(at.slice(11, 13));
-    return hour >= 3 && hour < 8 ? at.slice(0, 11) + '08:00' : at;
-  };
   const duration = (id, lang) => (labels[lang] || labels.zh)[id].replace((ui[lang] || ui.zh).area, '').replace(/[·・]/,'').trim();
   function displayTime(iso, start, t) {
     const date = localValue(Date.parse(iso)), day = date.slice(0, 10);
@@ -75,8 +67,8 @@
     return hourly.map(id => {
       const p = options.find(o => o.plan === id);
       if (!p || !validQuote(p, start) || !(Date.parse(p.ends_at) > Date.parse(start)) ||
-          (p.left > 0 ? p.allowed !== true || p.reason : p.allowed !== false || !['CLEANING_LIMIT','ENTRY_CLOSED','SOLD_OUT'].includes(p.reason)) ||
-          (['CLEANING_LIMIT','ENTRY_CLOSED'].includes(p.reason) && (!(Date.parse(p.next_open) > Date.parse(start)) ||
+          (p.left > 0 ? p.allowed !== true || p.reason : p.allowed !== false || !['CLEANING_LIMIT','SOLD_OUT'].includes(p.reason)) ||
+          (p.reason === 'CLEANING_LIMIT' && (!(Date.parse(p.next_open) > Date.parse(start)) ||
             !Number.isInteger(p.next_price) || p.next_price <= 0 || typeof p.next_peak !== 'boolean'))) {
         throw new Error('Invalid availability');
       }
@@ -85,7 +77,7 @@
   }
   // The next opening can have a different price from the selected check-in.
   function paintOption(button, p, t) {
-    const later = p.reason === 'CLEANING_LIMIT' || p.reason === 'ENTRY_CLOSED';
+    const later = p.reason === 'CLEANING_LIMIT';
     const peak = later ? p.next_peak : p.peak;
     const rate = (peak ? t.peak : t.regular) + ' ' + money(later ? p.next_price : p.price);
     const status = p.allowed ? t.available + ' · ' + localValue(Date.parse(p.starts_at)).slice(11) + '–' + displayTime(p.ends_at, p.starts_at, t) :
@@ -124,7 +116,7 @@
       clearTimeout(timer);
       if (!buttons.some(b => b.isConnected)) return dispose();
       if (document.hidden) return;
-      const start = new Date(startValue(Date.now()) + '+08:00').toISOString();
+      const start = new Date(localValue(Date.now()) + '+08:00').toISOString();
       try {
         const data = await requestQuote(hourly[0], lang, start);
         if (sequence !== current) return;
@@ -205,7 +197,7 @@
     at.parentElement.hidden = at.disabled = month;
     const previous = Date.parse(pending?.entry_at);
     at.min = localValue(Date.now());
-    at.value = startValue(previous > Date.now() ? previous : Date.now());
+    at.value = localValue(previous > Date.now() ? previous : Date.now());
     mattress.checked = !month && pending?.mattress === true;
     const entryAt = () => month ? undefined : new Date(at.value + '+08:00').toISOString();
     let quote = null, sequence = 0;
@@ -241,9 +233,8 @@
         choices.append(item);
       }
       choices.hidden = false;
-      const entryClosed = options.some(p => p.reason === 'ENTRY_CLOSED');
-      closed.hidden = !entryClosed && !options.some(p => p.reason === 'CLEANING_LIMIT');
-      closed.textContent = entryClosed ? t.closed : t.cleaning;
+      closed.hidden = !options.some(p => p.reason === 'CLEANING_LIMIT');
+      closed.textContent = t.cleaning;
       const selected = options.find(p => p.plan === plan && p.allowed);
       select(auto ? options.find(p => p.allowed) : selected);
       if (!options.some(p => p.allowed)) {

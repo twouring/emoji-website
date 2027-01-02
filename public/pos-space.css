@@ -87,6 +87,8 @@
 .pos-layout.is-space #pos-notice{display:none}
 .pos-layout.is-space .pos-part-wrap{display:none}
 /* 入場對話框 */
+.sp-plan-language{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.sp-plan-language select{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 10px}
 .op-card.sp-dialog{max-width:560px;max-height:92dvh;overflow:auto}
 .sp-plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .sp-plan-opt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:56px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);font-size:1rem}

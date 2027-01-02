@@ -5,7 +5,7 @@ import fs from 'node:fs';
 const pages = ['index','space','system','at-cafe','3am','stay-square','access','about','events','cis/index','startup/index'];
 const floors = /(?:[一二三四五]樓|二、三樓|二三樓|樓層|閣樓|頂樓|樓上|[1-5]F\b|[1-5]階|屋上|屋根裏|上階|フロア|\b(?:floors?|rooftop|attic|upstairs|three-story|three-storey)\b)/i;
 // Stay Square sells floor-specific passes. Other brands keep the no-level rule.
-const withoutZones = text => text.replace(/三樓開放區|二樓專屬區|Public Area|Private Area|3階開放エリア|2階専用エリア|閣樓|on the (?:third|second) floor|3階の受付/g, '');
+const withoutZones = text => text.replace(/三樓開放區|二樓專屬區|(?:3F )?Public Area|(?:2F )?Private Area|3階開放エリア|2階専用エリア|閣樓|on the (?:third|second) floor|3階の受付|3階のセルフ端末|三樓自助機|3F kiosk/g, '');
 test('machine-readable public descriptions only use levels for Stay Square', () => {
   for (const file of ['public/llms.txt','public/llms-full.txt','public/feed.xml',...fs.readdirSync('public/ai').filter(f=>f.endsWith('.json')).map(f=>'public/ai/'+f)]) {
     const copy = fs.readFileSync(file,'utf8');
