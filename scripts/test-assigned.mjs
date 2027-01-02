@@ -79,6 +79,6 @@ test('週六白天適用一般票價，週四假日前夕不另加價', () => {
     [20,'05:59',true],[20,'06:00',false],[20,'18:00',false],[31,'18:00',false]]) {
     const when = '2026-12-'+day+'T'+at+':00+08:00';
     assert.equal(A.isPeakEntry(when),expected,when);
-    assert.equal(A.assignedPrice('assigned_8h',when),expected ? 800 : 600);
+    assert.equal(A.assignedPrice('assigned_8h',when),expected ? 900 : 600);
   }
 });

@@ -839,7 +839,7 @@ async function migrate() {
   await alignStayMenuOnce('menu_stay_zones_v1', posSpace.alignStayZones);
   await alignStayMenuOnce('menu_stay_localized_areas_v2', posSpace.alignStayZones);
   await alignStayMenuOnce('menu_stay_fee_names_v1', posSpace.backfillStayFees);
-  await alignStayMenuOnce('menu_stay_pass_v2', posSpace.alignStayPasses);
+  await alignStayMenuOnce('menu_stay_pass_v3', posSpace.alignStayPasses);
   await alignStayMenuOnce('menu_stay_five_languages_v1', posSpace.alignStayTranslations);
   await alignKioskCatalog();
   await seedSocialPosts();
@@ -1500,7 +1500,7 @@ async function alignKioskCatalog() {
     await menuLock(query);
     const changed = await require('./lib/stay-catalog-view').alignCatalogView(query);
     await query('COMMIT');
-    if (changed) console.log('[menu-seed] 自助機查價已同步二樓八種時數。');
+    if (changed) console.log('[menu-seed] 自助機查價已同步二樓九種時數。');
   } catch (error) {
     await query('ROLLBACK').catch(() => {});
     console.warn('[menu-seed] 自助機查價未更新', error.code || error.message);
@@ -1736,17 +1736,26 @@ function mattressPaidTwd(meta) { const v = Number(meta && meta.mattress_twd); re
 
 /* 已結帳的二樓專屬區依結帳當下記在 metadata 的 peak 旗標計價（KK 12/31 尖峰規則改版前的訂單不受新規則影響）；舊單沒旗標才依入場時間重算 */
 function paidAssignedPrice(plan, meta, entryAt) {
+  // Stripe sessions issued before the new tariff keep their original peak amount.
+  if (!meta.fare_v && meta.peak === '1') {
+    if (plan === 'assigned_8h') return 800;
+    if (plan === 'assigned_10h') return 1000;
+  }
   if (ASSIGNED_PEAK_TWD[plan] && (meta?.peak === '1' || meta?.peak === '0')) return meta.peak === '1' ? ASSIGNED_PEAK_TWD[plan] : PLAN_PRICE_TWD[plan];
   return assignedPrice(plan, entryAt);
 }
 async function stayPlanLines(plan, price, extra = {}) {
   let itemKey = plan;
   const base = ASSIGNED_PLANS.includes(plan) ? (extra.base || assignedPrice(plan, extra.entryAt || new Date())) : (PLAN_PRICE_TWD[plan] || price);
-  if (ASSIGNED_PEAK_TWD[plan] && base === ASSIGNED_PEAK_TWD[plan]) itemKey = plan + '_peak';
+  if (ASSIGNED_PEAK_TWD[plan] && (extra.paidPeak || base === ASSIGNED_PEAK_TWD[plan])) itemKey = plan + '_peak';
   const itemId = posSpace.STAY_PLAN_ITEMS[itemKey];
   if (itemId) {
     const menu = extra.client ? (await menuRead(extra.client.query.bind(extra.client))).json : await contentValue('menu');
     const menuAll = tableOrders.menuIndex(menu, 'STAY', { posOnly: true });
+    if (extra.base) {
+      const item = posSpace.issuedTicket(menuAll, itemId);
+      if (item && extra.paidPeak && base !== ASSIGNED_PEAK_TWD[plan]) menuAll.set(itemId, { ...item, price: base });
+    }
     try {
       let lines = tableOrders.posAddLine([], menuAll, { item_id: itemId, qty: 1, device_name: '官網' });
       if (extra.mattress) {
@@ -1799,7 +1808,7 @@ async function fulfillPlanCheckout(session) {
       assigned: true, entitlement: id, plan: meta.plan, starts_at: startsAt, ends_at: endsAt,
       ...(meta.stay_pass_v === '2' && meta.plan !== 'assigned_month' ? { stay_pass_v: 2 } : {})
     } : undefined;
-    const built = await stayPlanLines(meta.plan, amount, { client, mattress: meta.mattress === '1', entryAt, base: booking ? planBase : undefined });
+    const built = await stayPlanLines(meta.plan, amount, { client, mattress: meta.mattress === '1', entryAt, paidPeak: meta.peak === '1', base: booking ? planBase : undefined });
     if (booking?.stay_pass_v && (!built.prepaid || built.lines.reduce((sum, l) => sum + l.qty * l.price, 0) !== amount)) {
       throw new Error('二樓專屬區 POS 品項或金額不符');
     }
@@ -1863,7 +1872,7 @@ async function fulfillResidentInvoice(invoiceOrId) {
 }
 
 /* ---------- 交易通知信（失敗只記 log） ---------- */
-const PLAN_LABEL = { opening_unlimited: '開幕季單日不限時', founding_resident_month: '創始進駐方案 1 個月', founding_resident_year: '創始進駐方案 12 個月', day_4h: '三樓開放區半日 6 小時', day_12h: '三樓開放區全日 12 小時', ...Object.fromEntries(require('./lib/stay-pass').HOURS.map(h => ['assigned_' + h + 'h', '二樓專屬區 ' + h + ' 小時'])), assigned_month: '二樓專屬區包月', resident: '三樓開放區年約（月繳 12 期）', month: '月會員', quarter: '季會員', year: '年會員', founding: '創始會員', year_promo: '開幕優惠 年會員 18 個月' };
+const PLAN_LABEL = { opening_unlimited: '開幕季單日不限時', founding_resident_month: '創始進駐方案 1 個月', founding_resident_year: '創始進駐方案 12 個月', day_4h: '三樓開放區半日 6 小時', day_12h: '三樓開放區全日 12 小時', ...Object.fromEntries(require('./lib/stay-pass').ALL_HOURS.map(h => ['assigned_' + h + 'h', '二樓專屬區 ' + h + ' 小時'])), assigned_month: '二樓專屬區包月', resident: '三樓開放區年約（月繳 12 期）', month: '月會員', quarter: '季會員', year: '年會員', founding: '創始會員', year_promo: '開幕優惠 年會員 18 個月' };
 const fmtTaipei = d => d ? new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(d)) : '';
 const fmtTaipeiDate = d => d ? new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(d)) : '';
 const appKind = a => a.kind === 'business' ? '企業包場' : '社群活動';
@@ -3879,7 +3888,7 @@ app.post('/api/admin/commitments/:id/confirm', auth, adminOnly, requireDb, wrap(
 app.post('/api/admin/entitlements', auth, adminOnly, requireDb, wrap(async (req, res) => {
   const userId = (req.body.user_id || '').trim();
   const plan = req.body.plan;
-  if (!userId || !FLOOR_PLANS.includes(plan))
+  if (!userId || !FLOOR_PLANS.includes(plan) || plan === 'assigned_14h')
     return res.status(400).json({ error: '需要 user_id 與合法 plan（day_4h／day_12h／month／quarter／year）。' });
   const u = (await q(`SELECT id FROM users WHERE id=$1`, [userId])).rows[0];
   if (!u) return res.status(404).json({ error: '找不到使用者。' });
@@ -7053,6 +7062,7 @@ function requestedStayEntry(plan, raw, lang, res) {
 app.get('/api/stay/assigned', requireDb, wrap(async (req, res) => {
   const plan = String(req.query.plan || 'assigned_6h');
   if (!ASSIGNED_PLANS.includes(plan)) return res.status(400).json({ error: '未知方案。' });
+  if (!SALE_PLANS.includes(plan)) return res.status(410).json({ error: '這個方案已停售。' });
   const all = req.query.all === '1';
   const entryAt = requestedStayEntry(plan, req.query.entry_at, req.query.lang, res);
   if (!entryAt) return;
@@ -7162,6 +7172,7 @@ app.post('/api/me/plans/checkout', auth, requireDb, wrap(async (req, res) => {
     unitAmount = assignedPrice(plan, entryAt) * 100;
     metaOne.entry_at = entryAt.toISOString();
     metaOne.peak = isPeakEntry(entryAt) ? '1' : '0';
+    metaOne.fare_v = '3';
     if (plan !== 'assigned_month' && (req.body?.mattress === true || req.body?.mattress === '1')) { unitAmount += MATTRESS_TWD * 100; metaOne.mattress = '1'; metaOne.mattress_twd = String(MATTRESS_TWD); }
     if (req.body.amount != null && req.body.amount !== unitAmount / 100) return res.status(409).json({ error: stayMessage(req, '票價已更新，請重新確認。', 'The price changed. Please confirm again.', '料金が変わりました。再度ご確認ください。') });
     if (plan !== 'assigned_month') {
@@ -10254,7 +10265,7 @@ app.post('/api/admin/orders/sessions/:id/space/leave',auth,adminOnly,requireDb,w
       if(s.venue==='STAY'&&!fixed&&req.body?.check_upgrade===true){
         const choice=posSpace.stayChoices(s,+outAt),offer=menuAll.get(choice.upgrade_id);
         if(offer&&units+choice.hourly_count>=4&&(!cfg.max_hours||cfg.max_hours>=12)){
-          const hourly_due=units*hc*ot.price,upgrade_due=Math.max(0,offer.price-choice.hourly_credit)*hc;
+          const hourly_due=units*hc*ot.price,upgrade_due=Math.max(0,(choice.upgrade_price ?? offer.price)-choice.hourly_credit)*hc;
           if(upgrade_due<hourly_due){
             const quote_id=[offer.id,choice.hourly_count,units,hc,upgrade_due,hourly_due].join(':');
             if(req.body.quote_id!==quote_id||!['hourly','upgrade'].includes(req.body.decision)){
@@ -10365,7 +10376,7 @@ app.post('/api/admin/orders/space/enter',auth,adminOnly,requireDb,wrap(async(req
     const timed=seatNeed&&ent.plan!=='assigned_month';
     const start=timed&&ent.starts_at?+ent.starts_at:+now;
     const end=seatNeed?+(ent.ends_at||endsAtAfterActivation(ent.plan,now)):null;
-    const ticket=timed?menuAll.get(posAssignedItemId(posSpace.STAY_PLAN_ITEMS[ent.plan],start)):it;
+    const ticket=timed?posSpace.issuedTicket(menuAll,posAssignedItemId(posSpace.STAY_PLAN_ITEMS[ent.plan],start)):it;
     if(seatNeed){
       await posCapacity.lock(client);
       if(!ticket||timed&&(ent.source==='stripe'||ticket.space_minutes*60000!==end-start)){

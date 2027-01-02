@@ -24,13 +24,16 @@ test('only expand the known kiosk list and preserve the view security options', 
   assert.throws(() => view.expandView(select, ['unknown=yes']));
   const expanded = view.expandView(select, ['security_barrier=true']);
   assert.ok(expanded.includes('WITH (security_barrier=true)'));
-  assert.equal((expanded.match(/m_stay_space_assigned_/g) || []).length, 16);
+  assert.equal((expanded.match(/m_stay_space_assigned_/g) || []).length, 18);
   assert.equal(view.expandView(expanded), null);
+  const previous = expanded.slice(expanded.indexOf('SELECT key'))
+    .replaceAll('_16_hours','_14_hours').replace(/'m_stay_space_assigned_20_hours(?:_peak)?'::text, /g,'');
+  assert.equal(view.expandView(previous, ['security_barrier=true']),expanded);
 });
 
 const host = process.env.STAY_BAGS_TEST_SOCKET;
-test('PostgreSQL projection exposes both rates for all eight passes, no other rows or fields', {skip:!host}, async () => {
-  assert.ok(host.startsWith('/tmp/') && realpathSync(host) === host);
+test('PostgreSQL projection exposes both rates for all nine passes, no other rows or fields', {skip:!host}, async () => {
+  assert.ok(host.startsWith(realpathSync('/tmp') + '/') && realpathSync(host) === host);
   const db = new Client({host,port:Number(process.env.STAY_BAGS_TEST_PORT),user:userInfo().username,database:'stay_bags_test'});
   await db.connect();
   const q = db.query.bind(db);
@@ -49,11 +52,11 @@ test('PostgreSQL projection exposes both rates for all eight passes, no other ro
     const rows = await read();
     assert.equal(rows.length,1);
     const items = rows[0].value.items;
-    assert.equal(items.length,18);
+    assert.equal(items.length,20);
     assert.ok(items.every(x=>Object.keys(x).length===2 && x.id && x.price));
     for (const id of old) assert.ok(items.some(x=>x.id===id));
     assert.deepEqual(items.filter(x=>x.id.includes('assigned')).map(x=>x.price).sort((a,b)=>a-b),
-      [300,400,400,500,500,600,700,700,800,800,900,1000,1200,1300,1400,1800]);
+      [300,400,400,500,500,600,700,700,800,900,1000,1050,1200,1200,1400,1400,1600,1800]);
     const rel = await q("SELECT reloptions FROM pg_class WHERE oid='kiosk_catalog.site_content'::regclass");
     assert.deepEqual(rel.rows[0].reloptions,['security_barrier=true']);
   } finally {

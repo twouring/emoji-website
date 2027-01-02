@@ -316,9 +316,9 @@ TapPay Pay by Prime 結帳。body：`{ prime, lines?[], name, phone?, email? }`�
 會員卡唯讀菜單和官網共用同一份公開資料及渲染函式。`venue` 必填，限 `CAFE` 或 `BAR`。`lang` 同上。回 `{ html }`，只含該品牌已公開的菜單片段。來源暫時不可用時回 503。不需登入，不快取。
 
 ### GET /api/stay/assigned
-等等空間二樓專屬區公開報價，不快取。指定 `plan` 為 `assigned_2h`、`assigned_4h`、`assigned_6h`（預設）、`assigned_8h`、`assigned_10h`、`assigned_12h`、`assigned_14h`、`assigned_24h` 或 `assigned_month`。單次票全天皆可首次入場，以 ISO 時間 `entry_at` 指定入場時間，未指定時以現在起算。時間無效或早於現在超過 15 分鐘時回 400。月票一律以現在起算。`lang` 可選 zh、en、ja。
+等等空間二樓專屬區公開報價，不快取。指定 `plan` 為 `assigned_2h`、`assigned_4h`、`assigned_6h`（預設）、`assigned_8h`、`assigned_10h`、`assigned_12h`、`assigned_16h`、`assigned_20h`、`assigned_24h` 或 `assigned_month`。單次票全天皆可首次入場，以 ISO 時間 `entry_at` 指定入場時間，未指定時以現在起算。時間無效或早於現在超過 15 分鐘時回 400。月票一律以現在起算。`lang` 可選 zh、en、ja。
 
-回傳 `{ plan, seats, taken, left, starts_at, ends_at, price, peak, mattress_twd, allowed, reason, next_open, next_price, next_peak }`。單次票另帶 `all=1` 時，`options` 一併回傳全部八種時數的報價。
+回傳 `{ plan, seats, taken, left, starts_at, ends_at, price, peak, mattress_twd, allowed, reason, next_open, next_price, next_peak }`。單次票另帶 `all=1` 時，`options` 一併回傳全部九種時數的報價。
 
 二樓單次票以預計離場時間 `ends_at` 判斷，跨日也適用。台北時間每日 06:00–12:00、18:00–22:00 可結束租借（含起點、不含終點）。清潔時間仍為 10:00–12:00、20:00–22:00。租借可在清潔開始前兩小時內或清潔期間結束，早上 06:00–08:00 離場另列為例外。座位須確認清潔完成後才能重售。
 
@@ -683,7 +683,7 @@ POS 營業情境（KK 11/15，`lib/pos-space.js`）：讀取品牌的情境設�
 
 ### POST /api/admin/orders/space/entries
 等等空間店員點選「保留位」開二樓單次票時帶 `reserved:true`，`seat` 必須是 `space_settings.stay_passes.reserved` 中的 POS 席號，方案依 `reserved_plans`。保留位不可換至公開席。仍需確認操作員、收款、清潔及全店 24 小時票上限。退場清潔後仍只供 POS 開單。
-二樓單次票從 `GET /api/admin/orders?venue=STAY` 的 `space_settings.stay_passes.plans` 選擇 `reason` 為空的品項。固定 2、4、6、8、10、12、14、24 小時，週五、週六各 18:00 至次日 06:00 前採尖峰費率。配合清潔暫不開放回 `reason=cleaning` 及 `next`（毫秒時間戳）。售完回 `sold`。售票時持鎖重檢預約空位，24 小時票同時最多兩席。
+二樓單次票從 `GET /api/admin/orders?venue=STAY` 的 `space_settings.stay_passes.plans` 選擇 `reason` 為空的品項。固定 2、4、6、8、10、12、16、20、24 小時，週五、週六各 18:00 至次日 06:00 前採尖峰費率。配合清潔暫不開放回 `reason=cleaning` 及 `next`（毫秒時間戳）。售完回 `sold`。售票時持鎖重檢預約空位，24 小時票同時最多兩席。
 空間情境開入場單：Body `{venue,item_id,headcount,seat?,operator_id}`。`item_id` 必須是 `space_role:'plan'` 的方案品項；`seat_cats` 內的分類，以及等等空間二樓專屬區方案（`m_stay_space_assigned_*`，坐固定位 S1–S10，KK 12/28）要帶 `seat`（一席一人，使用中 409）。沒有席號自動編 E01–E99。會加上方案品項（數量＝人數、未付），回 `{id,table,seat,headcount,item,amount}`。**收款（checkout）當下開始計時**（寫 `space.in_at`，checkout 回應附 `space_started:{in_at,due_at,seat,headcount,plan}` 供印入場單）；客人按離場前結清也不清單。超過 `capacity` 409。
 
 ### POST /api/admin/orders/sessions/:id/space/extend

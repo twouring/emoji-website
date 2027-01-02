@@ -23,7 +23,7 @@ function grid(data, reserved = false, lang = 'zh-TW') {
   const doc = parseDocument(html);
   assert.equal(DomUtils.getElementsByTagName('details', doc.children).length, 0);
   const buttons = DomUtils.getElementsByTagName('button', doc.children);
-  assert.equal(buttons.length, 8);
+  assert.equal(buttons.length, 9);
   return buttons.map((b,i) => {
     assert.equal(b.attribs['data-plan'],tickets[i].id);
     assert.equal('disabled' in b.attribs, !!tickets[i].reason);
@@ -31,14 +31,14 @@ function grid(data, reserved = false, lang = 'zh-TW') {
   });
 }
 
-test('二樓公開席與保留位都直接列八種時數，使用下次開放票價與台灣日期', () => {
+test('二樓公開席與保留位都直接列九種時數，使用下次開放票價與台灣日期', () => {
   for (const reserved of [false,true]) {
     const rows = grid(catalog('12:53'), reserved);
-    assert.deepEqual(rows.map(row=>Number.parseInt(row)), [2,4,6,8,10,12,14,24]);
+    assert.deepEqual(rows.map(row=>Number.parseInt(row)), [2,4,6,8,10,12,16,20,24]);
     assert.match(rows[0], /2 小時NT\$30016:00 開放/);
     assert.match(rows[2], /6 小時NT\$500可購買/);
     assert.match(rows[3], /8 小時NT\$600可購買/);
-    assert.match(rows[4], /10 小時NT\$100020:00 開放/);
+    assert.match(rows[4], /10 小時NT\$105020:00 開放/);
     assert.match(rows[5], /12 小時NT\$120018:00 開放/);
     assert.match(grid(catalog('23:59'), reserved)[0], /NT\$400明日 04:00 開放/);
     assert.match(grid(catalog('00:00'), reserved)[0], /NT\$40004:00 開放/);
@@ -64,18 +64,18 @@ test('五語時數表顯示可售、下次開放及售完，跨時段以實際�
       assert.equal(after[0], '2' + unit + 'NT$400' + buy);
       assert.equal(after[1], '4' + unit + 'NT$500' + tomorrow);
       assert.equal(after[5], '12' + unit + 'NT$1200' + buy);
-      assert.equal(grid(catalog('20:00',0,false),reserved,lang)[7], '24' + unit + 'NT$1800' + sold);
+      assert.equal(grid(catalog('20:00',0,false),reserved,lang)[8], '24' + unit + 'NT$1800' + sold);
     }
   }
 });
 
 test('滿位只標售完，不推測開放時間，保留位的可售狀態獨立判斷', () => {
   const data = catalog('20:00', 0, false);
-  assert.match(grid(data)[6], /售完$/);
+  assert.match(grid(data)[4], /售完$/);
   const reserved = grid(data, true);
-  assert.match(reserved[6], /可購買$/);
-  assert.match(reserved[7], /售完$/);
-  assert.doesNotMatch(reserved[7], /開放/);
+  assert.match(reserved[4], /可購買$/);
+  assert.match(reserved[8], /售完$/);
+  assert.doesNotMatch(reserved[8], /開放/);
 });
 
 test('保留位選票視窗跨尖峰整點會重查，停售的原票不會被直接改成新票', async () => {

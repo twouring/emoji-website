@@ -7,13 +7,14 @@
     ja: { fallback: '権利', day_4h: '3階開放エリア・半日6時間', day_12h: '3階開放エリア・全日12時間', assigned_month: '2階専用エリア 月額', opening_unlimited: 'オープニングシーズン・時間無制限', resident: '3階開放エリア 年間契約（月払い・全12回）', founding_resident_month: '創始レジデントプラン・1か月', founding_resident_year: '創始レジデントプラン・12か月', month: '月会員', quarter: '四半期会員', year: '年会員', year_promo: 'オープン特典 年会員18か月', founding: '創始会員' },
   };
 
-  const hourly = [2, 4, 6, 8, 10, 12, 14, 24].map(hours => {
+  const issuedHourly = [2, 4, 6, 8, 10, 12, 14, 16, 20, 24].map(hours => {
     const id = 'assigned_' + hours + 'h';
     labels.zh[id] = '二樓專屬區 ' + hours + ' 小時';
     labels.en[id] = '2F Private Area · ' + hours + ' hrs';
     labels.ja[id] = '2階専用エリア・' + hours + '時間';
     return id;
   });
+  const hourly = issuedHourly.filter(id => id !== 'assigned_14h');
   const ui = {
     zh: {
       choose: '選擇其他入場時間', area: '二樓專屬區',
@@ -101,7 +102,12 @@
   const bindings = new WeakMap();
   function bindHours(root, lang) {
     bindings.get(root)?.();
-    const buttons = [...root.querySelectorAll('[data-hourly-list] button[data-plan]')];
+    // 舊頁面殘留的停售按鈕沒有報價，不應讓整份清單無法顯示。
+    const buttons = [...root.querySelectorAll('[data-hourly-list] button[data-plan]')].filter(b => {
+      if (hourly.includes(b.dataset.plan)) return true;
+      b.remove();
+      return false;
+    });
     if (!buttons.length) return;
     const t = ui[lang] || ui.zh;
     let timer, sequence = 0;
@@ -280,5 +286,5 @@
     refresh();
   }
 
-  window.StayEntry = { labels, open, hourly, ui, duration, bindHours };
+  window.StayEntry = { labels, open, hourly, issuedHourly, ui, duration, bindHours };
 })();

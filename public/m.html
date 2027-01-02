@@ -348,7 +348,7 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
 <script src="/sso-client.js"></script>
 <script src="/menu-lib.js?v=options-i18n-1"></script>
 <script src="/order-lib.js?v=options-i18n-1"></script>
-<script src="/brand-sites/stay-entry.js?v=stay-departure-20270102"></script>
+<script src="/brand-sites/stay-entry.js?v=stay-fares-20270102"></script>
 <script src="/m-host.js"></script>
 <script src="/brand-sites/stay-area-photos.js"></script>
 <script src="/brand-sites/stay-area-gallery.js"></script>
@@ -1141,7 +1141,7 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
     document.querySelectorAll('[data-xfer]').forEach(b=>b.onclick=()=>xferSeat(b.dataset.xfer,b));
   }
   /* 二樓專屬區轉讓（KK 12/26）：未入場、未過期的二樓專屬區可轉給其他會員；不可退費 */
-  const ASG=[...(window.StayEntry?.hourly||[]),'assigned_month'];
+  const ASG=[...(window.StayEntry?.issuedHourly||[]),'assigned_month'];
   function asgList(ents){
     const now=Date.now(),mine=(ents||[]).filter(e=>ASG.includes(e.plan)&&(!e.ends_at||+new Date(e.ends_at)>now)&&(!e.activated_at||(e.plan!=='assigned_month'&&e.starts_at&&+new Date(e.starts_at)>now)));
     if(!mine.length)return '';
@@ -1234,7 +1234,7 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
     if(q.get('plan_paid')!=='1')return;
     const s=q.get('s');if(!s||!token())return;
     toast(T.planVerifying);
-    try{const d=await post('/api/me/plans/verify',{session_id:s,lang:LANG});if(d.ok===true){clean();toast(window.StayEntry?.hourly.includes(d.plan)?StayEntry.ui[LANG].slot:T.planPaid);tab='plan';}}
+    try{const d=await post('/api/me/plans/verify',{session_id:s,lang:LANG});if(d.ok===true){clean();toast(window.StayEntry?.issuedHourly.includes(d.plan)?StayEntry.ui[LANG].slot:T.planPaid);tab='plan';}}
     catch(e){toast(e.message||T.netFail);}
   }
   /* ---- 消費與點數紀錄（/api/me/history）：整頁，分「消費紀錄／點數明細」 ---- */

@@ -237,6 +237,7 @@ function pickSpacePlan({ seat = '', reserved = false, title = '入場', timedOnl
       const fixed = timedOnly && SCOPE === 'STAY' && (space?.fixed_upgrades || space?.assigned || space?.plans?.some(line => spaceAssignedId(line.item_id)));
       const tickets = SCOPE === 'STAY' && !timedOnly ? (reserved ? c.stay_passes?.reserved_plans : c.stay_passes?.plans) || [] : [];
       if (timedOnly && SCOPE === 'STAY') plans = plans.filter(p => fixed ? p.id === upgradeId : !spaceAssignedId(p.id));
+      if (fixed && space.upgrade_price) plans = plans.map(p => ({ ...p, price: space.upgrade_price }));
       plans = plans.filter(p => !tickets.some(t => t.id === p.id && t.reason));
       const stay = timedOnly && SCOPE === 'STAY' && !fixed && space?.hourly_id;
       const pending = stay && (space.hourly_pending || space.plans?.some(p => !p.paid));

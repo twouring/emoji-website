@@ -841,9 +841,9 @@ def sq_membership():
     # Use the same live quotation page as the main CIS site.
     url = ('/' + L if L != 'zh' else '') + '/book#plan'
     return sq_lead('membership', 'Plans', t('使用方案', 'Passes', '利用プラン'),
-        t('全天可在三樓自助機掃會員 QR Code 入場。三樓開放區單次票首次掃碼入場後才開始計時。二樓專屬區依預約時段使用，有 2、4、6、8、10、12、14、24 小時票，NT$300 起。可購票種依入場與清潔時段而定。',
-          'Scan your member QR code at the 3F kiosk any time. 3F Public Area passes start at check-in. 2F Private Area bookings last 2, 4, 6, 8, 10, 12, 14 or 24 hours, from NT$300. Availability depends on entry and cleaning times.',
-          '3階のセルフ端末で会員QRコードをスキャンして24時間入場できます。3階開放エリアの都度券は入場時のスキャンから計時します。2階専用エリアは予約制で、2・4・6・8・10・12・14・24時間券、NT$300から。入場時刻と清掃時間により選べる券種が異なります。'), True) + \
+        t('全天可在三樓自助機掃會員 QR Code 入場。三樓開放區單次票首次掃碼入場後才開始計時。二樓專屬區依預約時段使用，有 2、4、6、8、10、12、16、20、24 小時票，NT$300 起。可購票種依入場與清潔時段而定。',
+          'Scan your member QR code at the 3F kiosk any time. 3F Public Area passes start at check-in. 2F Private Area bookings last 2, 4, 6, 8, 10, 12, 16, 20 or 24 hours, from NT$300. Availability depends on entry and cleaning times.',
+          '3階のセルフ端末で会員QRコードをスキャンして24時間入場できます。3階開放エリアの都度券は入場時のスキャンから計時します。2階専用エリアは予約制で、2・4・6・8・10・12・16・20・24時間券、NT$300から。入場時刻と清掃時間により選べる券種が異なります。'), True) + \
         f'<section class="sq-planpages"><a class="sq-btn" href="{url}">{t("查看方案與空位", "View passes and seats", "プランと空席を確認")}</a></section>'
 
 

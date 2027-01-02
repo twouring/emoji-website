@@ -599,7 +599,7 @@
   (token || !SSO || lazy ? Promise.resolve(false) : SSO.silent(KEY)).then(function (going) { if (!going) start(); });
   function start() { loadMe().then(function (me) {
     if (qs.get('plan_paid') && qs.get('s') && me) {
-      api('/api/me/plans/verify', { session_id: qs.get('s'), lang: L }).then(function (p) { say(window.StayEntry?.hourly.includes(p.plan) ? StayEntry.ui[L].slot : T.paid); loadMe(); }, function (e) { say(e.message, true); });
+      api('/api/me/plans/verify', { session_id: qs.get('s'), lang: L }).then(function (p) { say(window.StayEntry?.issuedHourly.includes(p.plan) ? StayEntry.ui[L].slot : T.paid); loadMe(); }, function (e) { say(e.message, true); });
       clean = true;
     } else if (qs.get('plan_canceled') && qs.get('cancel_ref')) {
       if (me) {

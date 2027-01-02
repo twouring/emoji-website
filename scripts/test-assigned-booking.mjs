@@ -42,8 +42,8 @@ test('三語官網：二樓專屬區照片、預約按鈕、不可退費可轉�
     const list = h.match(/<div data-hourly-list>(.*?)<\/div>/s)?.[1];
     assert.ok(list && !list.includes('<details'));
     assert.deepEqual([...list.matchAll(/data-plan="([^"]+)"/g)].map(m => m[1]), require('../lib/stay-pass').plans);
-    assert.equal((list.match(/data-status/g) || []).length, 8);
-    assert.equal((list.match(/data-rate/g) || []).length, 8);
+    assert.equal((list.match(/data-status/g) || []).length, 9);
+    assert.equal((list.match(/data-rate/g) || []).length, 9);
     assert.doesNotMatch(h, /假日前夕|holiday eves|祝日の前夜/);
     assert.match(h, /class="ss-plan__photo"><img src="\/brand-sites\/assets\/stay\/photo\/assigned-seat-800\.webp"/, dir);
     for (const w of words) assert.ok(h.includes(w), dir + ' ' + w);
@@ -144,7 +144,7 @@ function sampleOptions(request) {
   }));
 }
 
-test('選時對話框直接列出八種時數，顯示下次價格並區分額滿與凌晨可訂時數', async () => {
+test('選時對話框直接列出九種時數，顯示下次價格並區分額滿與凌晨可訂時數', async () => {
   const { pending, choices, at, ok, price, dlg, agree, confirmed } = mountEntry('assigned_8h');
   assert.doesNotMatch(dlg.innerHTML, /<details|<summary/);
   let options = sampleOptions(pending[0]);
@@ -154,8 +154,8 @@ test('選時對話框直接列出八種時數，顯示下次價格並區分額�
   assert.equal(choices.children[3].getAttribute('aria-pressed'), 'true');
   assert.equal(choices.children[2].querySelector('[data-rate]').textContent, '尖峰 NT$700');
   assert.equal(choices.children[2].querySelector('[data-status]').textContent, '22:00 開放');
-  assert.equal(choices.children[7].querySelector('[data-status]').textContent, '已額滿');
-  assert.equal(choices.children.filter(b => b.disabled).length, 7);
+  assert.equal(choices.children[8].querySelector('[data-status]').textContent, '已額滿');
+  assert.equal(choices.children.filter(b => b.disabled).length, 8);
   assert.equal(price.textContent, 'NT$600 · 一般');
   agree.checked = true;
   at.value = '2027-01-02T04:00';
@@ -166,7 +166,7 @@ test('選時對話框直接列出八種時數，顯示下次價格並區分額�
   pending[1].respond(dawn);
   await setImmediate();
   assert.deepEqual(choices.children.filter(b => !b.disabled).map(b=>b.dataset.id),
-    ['assigned_2h','assigned_4h','assigned_6h','assigned_14h']);
+    ['assigned_2h','assigned_4h','assigned_6h','assigned_16h']);
   assert.equal(choices.children[0].querySelector('[data-rate]').textContent,'尖峰 NT$400');
   assert.equal(choices.children[1].querySelector('[data-rate]').textContent,'尖峰 NT$500');
   assert.equal(choices.children[2].querySelector('[data-rate]').textContent,'尖峰 NT$700');
@@ -200,8 +200,8 @@ test('三語時數表保留凌晨自助入場時間，跨日和額滿正確，�
     assert.equal(buttons[0].querySelector('[data-rate]').textContent, peak + ' NT$400');
     assert.equal(buttons[3].disabled, false);
     assert.ok(buttons[3].querySelector('[data-status]').textContent.includes('04:00'));
-    assert.equal(buttons[7].dataset.state, 'sold-out');
-    assert.equal(buttons[7].querySelector('[data-status]').textContent, full);
+    assert.equal(buttons[8].dataset.state, 'sold-out');
+    assert.equal(buttons[8].querySelector('[data-status]').textContent, full);
     buttons[3].setAttribute('aria-busy','true');
     const whilePaying = document.visibilitychange();
     pending[2].respond({ options });

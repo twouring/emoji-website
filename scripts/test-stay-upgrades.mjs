@@ -163,7 +163,7 @@ test('週四假日前夕照平日價，作廢未付加購後可重新選擇，�
 
 test('等等空間升級和個人席加購有四語品名，僅補齊本店缺少的翻譯', () => {
   const fees = space.STAY_ITEMS.filter(i => space.isStayUpgrade(i.id) || space.isPersonalFee(i.id));
-  assert.equal(fees.length, 17);
+  assert.equal(fees.length, 15);
   const rows = fees.map(({id, venue, zh, price}) => ({id, venue, zh, price, en:'', ja:'', ko:''}));
   const other = {...rows[0], venue:'REST'};
   const custom = {...rows[1], ko:'점포 전용'};

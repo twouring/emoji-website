@@ -134,7 +134,11 @@ test('會員卡和官網共用中英日三語原文、售價、區域及實景�
   assert.equal(script.status, 200);
   const window = {};
   vm.runInNewContext(script.body, { window });
+  const { hourly, issuedHourly, labels } = window.StayEntry;
+  assert.deepEqual([...hourly], require('../lib/stay-pass').plans);
+  assert.ok(issuedHourly.includes('assigned_14h') && !hourly.includes('assigned_14h'));
   for (const lang of ['zh', 'en', 'ja']) {
+    assert.match(labels[lang].assigned_14h, /14/);
     const page = lang === 'zh' ? '/' : '/' + lang;
     const response = await get('/api/brand-catalog?lang=' + lang, appHost);
     assert.equal(response.status, 200);
@@ -160,6 +164,7 @@ test('會員卡和官網共用中英日三語原文、售價、區域及實景�
         continue;
       }
       const ids = b.groups.flatMap(g => g.plans.map(p => p.id));
+      assert.deepEqual(ids.filter(id => /^assigned_\d+h$/.test(id)), [...hourly]);
       assert.deepEqual(ids, [...html.matchAll(/data-plan="([^"]+)"/g)].map(m => m[1]));
       assert.deepEqual(b.areas.map(a => a.floor), [3, 2]);
       for (const area of b.areas) {

@@ -22,10 +22,10 @@ test('web rates and next starts follow Taipei admission and cleaning hours', asy
   assert.equal(sample.peak, false);
   assert.equal(sample.reason, 'CLEANING_LIMIT');
   assert.equal(sample.next_open, at('18:00').toISOString());
-  assert.deepEqual(sample.options.filter(p => p.allowed).map(p => p.price), [500,600]);
+  assert.deepEqual(sample.options.filter(p => p.allowed).map(p => p.price), [500,600,1200]);
   assert.equal((await online.quote(db, 'assigned_6h', at('23:59'), 300)).next_open,
     new Date(+at('00:00') + 86400000).toISOString(), 'a midnight 6h pass ends at the morning exception boundary');
-  for (const [start, charge] of [['17:59',300],['18:00',400],['20:00',1000],['22:00',800]]) {
+  for (const [start, charge] of [['17:59',300],['18:00',400],['20:00',1050],['22:00',900]]) {
     const q = await online.quote(db, 'assigned_2h', at(start), 300, true);
     assert.equal(q.options.find(o => o.allowed).price, charge, start);
     assert.equal(q.peak, start >= '18:00');
@@ -111,7 +111,7 @@ test('self-service availability, next price and POS reserved seats agree across 
 
 const socket = process.env.STAY_BAGS_TEST_SOCKET;
 test('web checkout, POS booking, cancellation, concurrent holds and Stripe retry paths', { skip: !socket, timeout: 25000 }, async t => {
-  assert.ok(socket.startsWith('/tmp/') && fs.realpathSync(socket) === socket);
+  assert.ok(socket.startsWith(fs.realpathSync('/tmp') + '/') && fs.realpathSync(socket) === socket);
   const schema = 'stay_web_' + randomBytes(8).toString('hex');
   const db = new Pool({
     host: socket, port: Number(process.env.STAY_BAGS_TEST_PORT), database: 'stay_bags_test',
@@ -195,8 +195,8 @@ test('web checkout, POS booking, cancellation, concurrent holds and Stripe retry
   const early = at('04:37').toISOString();
   const preview = priceUrl.replace(encodeURIComponent(web.entry_at), encodeURIComponent(early));
   const dawn = await (await fetch(base + preview)).json();
-  assert.equal(dawn.options.length,8);
-  assert.deepEqual(dawn.options.filter(p => p.allowed).map(p=>p.plan), ['assigned_2h','assigned_4h','assigned_6h','assigned_14h']);
+  assert.equal(dawn.options.length,9);
+  assert.deepEqual(dawn.options.filter(p => p.allowed).map(p=>p.plan), ['assigned_2h','assigned_4h','assigned_6h','assigned_16h']);
   assert.equal(dawn.options[0].next_open,null);
   assert.equal(dawn.options[1].price,500);
   assert.equal(dawn.options[3].next_open,at('10:00').toISOString());
@@ -289,4 +289,25 @@ test('web checkout, POS booking, cancellation, concurrent holds and Stripe retry
   assert.equal(dawnOrder.amount,400);
   assert.equal(await holdCount(),0);
   assert.equal(refunds.length,1);
+
+  assert.equal((await fetch(base+priceUrl.replace('assigned_24h','assigned_14h'))).status,410);
+  await post('checkout',{...web,plan:'assigned_14h',amount:1300},410);
+  for (const [hours,time,price] of [[8,'22:00',900],[10,'20:00',1050],[16,'18:00',1400],[20,'22:00',1600]]) {
+    const body = {plan:pass.planOf(hours),entry_at:at(time),amount:price};
+    await post('checkout',{...body,amount:price-50},409);
+    const result = await post('checkout',body,200);
+    const current = sessions.get(result.url.split('/').at(-1));
+    assert.equal(current.amount_total,price*100);
+    assert.equal(current.metadata.fare_v,'3');
+    current.payment_status='paid';
+    await post('verify',{session_id:current.id},200);
+  }
+  for (const [hours,time,price] of [[8,'22:00',800],[10,'20:00',1000],[14,'20:00',1300]]) {
+    const id='cs_prior_'+hours;
+    sessions.set(id,{...legacy,id,amount_total:price*100,metadata:{...legacy.metadata,plan:pass.planOf(hours),
+      entry_at:at(time).toISOString(),stay_pass_v:'2'}});
+    await post('verify',{session_id:id},200);
+    const row=(await query("SELECT items,amount FROM table_orders WHERE payer->>'stripe_session'=$1",[id])).rows[0];
+    assert.deepEqual([row.items[0].item_id,row.items[0].price,row.amount],[pass.itemId(hours,true),price,price]);
+  }
 });

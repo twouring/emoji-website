@@ -15,13 +15,13 @@ const site = require('../lib/stay-online');
 const shared = require('../lib/stay-capacity');
 const pos = require('../lib/pos-space');
 const desk = require('../lib/pos-stay');
-const tariffs = [[2,300,400],[4,400,500],[6,500,700],[8,600,800],
-  [10,700,1000],[12,800,1200],[14,900,1300],[24,1400,1800]];
+const tariffs = [[2,300,400],[4,400,500],[6,500,700],[8,600,900],
+  [10,700,1050],[12,800,1200],[16,1000,1400],[20,1200,1600],[24,1400,1800]];
 const at = clock => Date.parse('2027-01-02T' + clock + ':00+08:00');
 const hour = 3600000;
 const timetable = [
-  [6,8,10], [4,6,8], [2,4,6,14], [2,4,12,14,24], [2,10,12,24], [8,10,24],
-  [6,8], [4,6], [2,4,14], [2,12,14,24], [10,12,14,24], [8,10,12]
+  [6,8,10,20], [4,6,8,16], [2,4,6,16], [2,4,12,24], [2,10,12,24], [8,10,20,24],
+  [6,8,20], [4,6,16,20], [2,4,16], [2,12,16,24], [10,12,24], [8,10,12,20]
 ];
 
 test('every minute of the week has the approved Taipei prices and cleaning windows', () => {
@@ -92,7 +92,7 @@ const socket = process.env.STAY_BAGS_TEST_SOCKET;
 test('shared DB: online holds, POS, kiosk check-in, upgrades, concurrent cap and cleaning', {
   skip: !socket || !kioskRoot, timeout:30000
 }, async t => {
-  assert.ok(socket.startsWith('/tmp/') && fs.realpathSync(socket) === socket);
+  assert.ok(socket.startsWith(fs.realpathSync('/tmp') + '/') && fs.realpathSync(socket) === socket);
   const kiosk = createRequire(resolve(kioskRoot, 'server.js'));
   for (const file of ['stay-pass','stay-capacity']) {
     assert.equal(fs.readFileSync(require.resolve('../lib/'+file),'utf8'), fs.readFileSync(kiosk.resolve('./lib/'+file),'utf8'));
@@ -308,7 +308,7 @@ test('shared DB: online holds, POS, kiosk check-in, upgrades, concurrent cap and
     assert.equal(result.find(x=>x.status==='rejected').reason.code,'ASSIGNED_FULL');
     assert.equal((await shared.snapshot(db,now)).left[24],0);
     assert.equal((await site.reserve(db,'assigned_24h',new Date(now))).error,'SOLD_OUT');
-    assert.equal((await site.quote(db,'assigned_14h',new Date(now),300)).left,8);
+    assert.equal((await site.quote(db,'assigned_10h',new Date(now),300)).left,8);
     await site.expire(db,{kind:'plan',stay_hold:web.id});
     assert.equal((await shared.snapshot(db,now)).left[24],1);
   });

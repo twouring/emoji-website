@@ -17,10 +17,10 @@ const menuDoc=JSON.stringify({version:1,items:posSpace.STAY_ITEMS});
 const menu=tableOrders.menuIndex(menuDoc,'STAY',{posOnly:true});
 const start=Date.parse('2027-01-02T00:00:00+08:00');
 
-test('POS 八種票價、清潔鎖與四種二樓補差額，逐分鐘覆核週六兩段尖峰',()=>{
-  const expected=[[6,8,10],[4,6,8],[2,4,6,14],[2,4,12,14,24],[2,10,12,24],[8,10,24],
-    [6,8],[4,6],[2,4,14],[2,12,14,24],[10,12,14,24],[8,10,12]];
-  const upgrades = {2:12,4:14,10:24,14:24};
+test('POS 九種票價、清潔鎖與二樓補差額，逐分鐘覆核週六兩段尖峰',()=>{
+  const expected=[[6,8,10,20], [4,6,8,16], [2,4,6,16], [2,4,12,24], [2,10,12,24], [8,10,20,24],
+  [6,8,20], [4,6,16,20], [2,4,16], [2,12,16,24], [10,12,24], [8,10,12,20]];
+  const upgrades = {2:12,10:24};
   for(let minute=0;minute<1440;minute++){
     const now=start+minute*60000;
     const peak=minute<360||minute>=1080;
@@ -221,4 +221,26 @@ test('POS 交易整合：入場、補差額、退場、清潔確認、官網票�
   const race=await Promise.all(['S2','S3','S4'].map(seat=>enter(seat,24,null)));
   assert.deepEqual(race.map(r=>r.code).sort(),[201,201,409]);
   assert.equal((await cat()).plans.find(p=>p.hours===24).reason,'sold');
+});
+
+test('停售 14 小時與 4 升 14，舊票仍能入場，10 升 24 按原票補差額',()=>{
+  const retired=[pass.itemId(14,false),pass.itemId(14,true),pass.upgradeId(4,14,false),pass.upgradeId(4,14,true)];
+  const rows=retired.map(id=>({id,venue:'STAY',cat:'SPACE',published:true}));
+  posSpace.alignStayPasses(rows);
+  assert.ok(rows.filter(it=>retired.includes(it.id)).every(it=>it.published===false));
+  assert.deepEqual(posSpace.alignStayPasses(rows),[]);
+  const local=tableOrders.menuIndex(JSON.stringify({version:1,items:rows}),'STAY',{posOnly:true});
+  for(const id of retired) assert.ok(!local.has(id));
+  const now=start+20*3600000;
+  const issued=posSpace.issuedTicket(local,pass.itemId(14,true));
+  assert.equal(issued.space_minutes,840);
+  assert.throws(()=>posStay.validateTicket(issued,now),/票價/);
+  for(const [hours,price] of [[10,1000],[10,1050],[14,1300]]){
+    const items=tableOrders.posAddLine([],local,{item_id:pass.itemId(hours,true),qty:1});
+    Object.assign(items[0],{order_id:'paid',price});
+    const s={venue:'STAY',space:{in_at:new Date(now).toISOString(),stay_pass_v:2},items};
+    const next=posSpace.addStayUpgrade(s,local,tableOrders,'test',pass.upgradeId(hours,24,true),now);
+    assert.equal(next.at(-1).price,1800-price);
+    assert.equal(posSpace.planMinutes(next),1440);
+  }
 });
