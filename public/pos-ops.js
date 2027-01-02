@@ -117,7 +117,7 @@ function pickGuestNotice(cur){
     const ov=document.createElement('div');ov.className='op-overlay';document.body.appendChild(ov);
     const finish=v=>{if(ov.parentNode)ov.parentNode.removeChild(ov);resolve(v);};
     let kind='',minutes=10;
-    ov.innerHTML=`<div class="op-card pos-reason pos-notice-card" role="dialog" aria-label="通知 ${esc(cur.table)} 客人"><h2>通知 ${esc(cur.table)} 客人</h2>
+    ov.innerHTML=`<div class="op-card pos-reason pos-notice-card" role="dialog" aria-label="通知 ${esc(posSeatLabel(cur.table,cur.venue))} 客人"><h2>通知 ${esc(posSeatLabel(cur.table,cur.venue))} 客人</h2>
       <p class="pos-notice-hint">客人的點餐頁會立刻跳出這則訊息（自動依客人語言顯示中／英／日／韓）。</p>
       <div class="reason-chips" data-notice-kinds>${GUEST_NOTICE_KINDS.map(k=>`<button type="button" data-notice-kind="${k.id}" aria-pressed="false">${esc(k.label)}</button>`).join('')}</div>
       <div class="reason-chips" data-notice-min hidden>${GUEST_NOTICE_MINUTES.map(m=>`<button type="button" data-notice-m="${m}" aria-pressed="${m===minutes}">約 ${m} 分</button>`).join('')}</div>
@@ -518,7 +518,7 @@ async function refundDonePrompt(o,reload){
   if(!o)return;const p=o.payer||{};
   const guess=o.tappay?.rec_trade_id?'tappay':p.method==='stripe'?'stripe':p.method==='linepay'?'linepay':p.method==='transfer'?'transfer':p.method==='cash'?'cash':['ctbc','card','taishin'].includes(p.method)?'card':'';
   const opts=REFUND_DONE_METHODS.map(([v,l])=>({value:v,label:l,sub:v===guess?'原付款方式':''}));
-  const method=await pickFrom({title:`${o.table_no||''} 作廢單 NT$${num(o.amount)}：用什麼方式退給客人？`,hint:'確定已經退給客人再登記；登記後會顯示「已退款」，登錯請找言文字管理員。',cols:2,options:opts});if(method===null)return;
+  const method=await pickFrom({title:`${posSeatLabel(o.table_no,o.venue)||''} 作廢單 NT$${num(o.amount)}：用什麼方式退給客人？`,hint:'確定已經退給客人再登記；登記後會顯示「已退款」，登錯請找言文字管理員。',cols:2,options:opts});if(method===null)return;
   let note='';if(method==='other'){note=await pickReason({title:'怎麼退的？（必填）',presets:[],placeholder:'例如：客人改用現金退、轉帳末五碼'});if(note===null||!String(note).trim())return;}
   return ensureOperator(()=>opsThen(()=>api('/admin/orders/'+o.id+'/refund-done',{method:'POST',body:{method,note,operator_id:OPERATOR?.id}}),out=>`已登記退款 NT$${num(out.manual_refund.amount)}（${out.manual_refund.label}）`,reload));
 }
@@ -733,6 +733,8 @@ function starSendNow({canvas=null,drawer=false}={}){
   });
 }
 const DRAWER_ATTEMPTS=new Set(),CHECKOUT_BUSY=new Set();
+// 共用後台不載入 pos-space.js。僅換顯示席號，桌次、查單資料及列印來源保留原代碼。
+function posSeatLabel(seat,venue){return typeof spaceSeatLabel==='function'?spaceSeatLabel(seat,venue):seat;}
 /* 點支付方式就動作（KK 11/17）：現金＝立刻開錢櫃（記在認人的員工），線上刷卡＝立刻出付款 QR。
    現金先開過櫃的桌，收款時沿用同一位員工、不再重開櫃（DRAWER_PREOPEN，10 分鐘內有效） */
 const DRAWER_PREOPEN=new Map();
@@ -741,7 +743,7 @@ let OPERATOR_PRESET=null;
 function payMethodTap(v,cur,host){
   if(!cur||CHECKOUT_BUSY.has(cur.id))return;
   if(v==='card_qr'){if(POS_AA||cur.card_qr?.state==='paid')return;if(!cur.card_qr&&!POS_SOURCE){toast('請先選「怎麼知道我們」，再點線上刷卡');document.querySelector('.pos-blk--source')?.scrollIntoView({block:'center',behavior:'smooth'});return;}return ensureOperator(()=>runCheckoutOnce(cur.id,()=>cardQrCheckout(cur,document.getElementById('pos-body')||host)));}
-  if(v==='cash'){if(drawerPreopened(cur.id))return;return ensureOperator(async()=>{const op=OPERATOR;const ok=await manualCashDrawer(`現金收款（${cur.takeout?'外帶':'桌號'} ${cur.table}）`);if(ok)DRAWER_PREOPEN.set(cur.id,{op,at:Date.now()});});}
+  if(v==='cash'){if(drawerPreopened(cur.id))return;return ensureOperator(async()=>{const op=OPERATOR;const ok=await manualCashDrawer(`現金收款（${cur.takeout?'外帶':'桌號'} ${posSeatLabel(cur.table,cur.venue)}）`);if(ok)DRAWER_PREOPEN.set(cur.id,{op,at:Date.now()});});}
 }
 const POS_CLEAR_DELAY_MS=1000;
 async function runCheckoutOnce(id,fn){if(CHECKOUT_BUSY.has(id))return;CHECKOUT_BUSY.add(id);try{return await fn();}finally{CHECKOUT_BUSY.delete(id);}}
@@ -807,7 +809,7 @@ async function invoiceProofCanvas(o){
   const qrs=(await Promise.all([qrCanvas(ql,160),qrCanvas(qr,160)])).filter(Boolean);
   if(qrs.length){const size=160,gap=24,x0=Math.floor((W-(size*qrs.length+gap*(qrs.length-1)))/2);qrs.forEach((q,i)=>g.drawImage(q,x0+i*(size+gap),y,size,size));y+=size+10;}
   else{center('ezPay 未回傳 QR code；請以發票號碼查驗',18);}
-  center(`${isTakeoutNo(o.table_no)?'外帶':'桌號'} ${o.table_no||''} · 單號 ${o.id||o.order_id||''}`,18);
+  center(`${ticketTableLabel(o)} · 單號 ${o.id||o.order_id||''}`,18);
   const out=document.createElement('canvas');out.width=W;out.height=Math.ceil(y+8);const og=out.getContext('2d');og.fillStyle='#fff';og.fillRect(0,0,W,out.height);og.drawImage(c,0,0);return out;
 }
 // 列印與開錢櫃完全分開，補印永遠不觸發開櫃。
@@ -818,7 +820,7 @@ async function printInvoiceProof(o,{auto=false}={}){
 }
 // 出餐單／收據明細 58mm 點陣排版。出餐單給現場：桌號大字、依類別分段、品名×數量、備註（不印價錢）。收據明細給客人：品項金額、折扣、付款、發票。
 const ticketGroups=o=>groupByCat(orderLines(o).filter(l=>!l.cancelled));
-function ticketTableLabel(o){return `${isTakeoutNo(o.table_no)?'外帶':'桌號'} ${o.table_no||''}`;}
+function ticketTableLabel(o){return `${isTakeoutNo(o.table_no)?'外帶':'桌號'} ${posSeatLabel(o.table_no,o.venue)||''}`;}
 function ticketShop(o){return BRAND_LABEL[o.items?.[0]?.venue]||BRAND_LABEL[SCOPE]||'言文字';}
 function ticketLineMark(l){return l.cancelled?'（已取消）':l.comp_reason?'（贈送）':l.redeem_points>0?'（點數兌換）':'';}
 // 點數兌換：該行實收 0 元，收據／查單照原價列出，再另列「點數兌換 N 點　−原價」一列（像折扣）；小計＝實收＋折扣＋兌換折抵
@@ -935,7 +937,7 @@ function kitchenTicketSpec(o,kind,total=1){
   const takeout=isTakeoutNo(o.table_no),K=TICKET_KIND[kind];
   const spec=K?[{kind:'edge',style:K.banner},{kind:'center',text:'出餐單',size:22,bold:true},{kind:'banner',text:K.label,size:40,style:K.banner}]:[{kind:'center',text:'出餐單',size:22,bold:true}];
   if(o.reprint)spec.push({kind:'center',text:o.single?'【補印】單品':'【補印】最近一次送單',size:24,bold:true});
-  spec.push({kind:'center',text:takeout?'外帶':'桌號',size:20},{kind:'center',text:String(o.table_no||''),size:54,bold:true},{kind:'center',text:applicationTime(o.paid_at||o.placed_at),size:18});
+  spec.push({kind:'center',text:takeout?'外帶':'桌號',size:20},{kind:'center',text:String(posSeatLabel(o.table_no,o.venue)||''),size:54,bold:true},{kind:'center',text:applicationTime(o.paid_at||o.placed_at),size:18});
   spec.push('rule');
   /* 每份一行（KK 11/9：現場劃單）：數量 N 拆成 N 行「□ 品名」，套餐只印小字套餐名、內容品項各一行大字；一次送單仍一張 */
   let count=0;
@@ -985,7 +987,7 @@ function orderSlipSpec(o){
   const cafeSlip=lines.some(l=>l.venue==='CAFE');
   const who=[...new Set(lines.map(ordererOf).filter(Boolean))].join('、')||(lines.some(l=>String(l.by||'').trim()==='櫃檯')?'櫃檯':'客人');
   const spec=[{kind:'center',text:o.full?'點餐明細（整桌）':'點餐明細',size:22,bold:true},{kind:'center',text:ticketShop(o),size:18},
-    {kind:'row',left:(takeout?'外帶 ':'桌 ')+(o.table_no||''),right:tt&&tt.party?tt.party+' 位':'',size:32,bold:true},
+    {kind:'row',left:(takeout?'外帶 ':'桌 ')+(posSeatLabel(o.table_no,o.venue)||''),right:tt&&tt.party?tt.party+' 位':'',size:32,bold:true},
     {kind:'row',left:'點餐：'+who,right:'單號 '+String(o.id||o.order_id||'').slice(-6),size:18},
     {kind:'left',text:applicationTime(o.placed_at||o.paid_at),size:18},'dash'];
   let total=0,count=0;
@@ -1259,7 +1261,7 @@ function kitchenTicketHtml(o){
     return Array.from({length:n},(_,k)=>{const nth=n>1?`${k+1}/${n}`:'';
       if(ps.length){count+=ps.length;return `<div class="n">${esc(l.zh)}${comp} ${nth} ${esc(ordererOf(l))}</div>${ps.map(p=>`<div class="l k"><span>□ ${esc(p.zh)}</span></div>${p.note&&noteVals(p)?`<div class="n">　${esc(noteVals(p))}</div>`:''}`).join('')}${tail}`;}
       count++;return `<div class="l k"><span>□ ${esc(l.zh)}${comp}</span><span>${nth}</span></div>${ordererOf(l)?`<div class="n">${esc(ordererOf(l))}</div>`:''}${tail}`;}).join('');}).join('')).join('');
-  return `<h1 class="k">${isTakeoutNo(o.table_no)?'外帶':'桌號'} ${esc(o.table_no)}</h1><div class="m c">${esc(applicationTime(o.paid_at||o.placed_at))}</div>${sections}<hr class="sep"><div class="c">共 ${count} 件<br>單號 ${esc(o.id||o.order_id||'')}</div>`;
+  return `<h1 class="k">${esc(ticketTableLabel(o))}</h1><div class="m c">${esc(applicationTime(o.paid_at||o.placed_at))}</div>${sections}<hr class="sep"><div class="c">共 ${count} 件<br>單號 ${esc(o.id||o.order_id||'')}</div>`;
 }
 // 客人收據明細：店名、品項、小計／折扣／合計、付款方式、實收找零、發票號碼、單號（查單可重印）
 async function printReceipt(o,{auto=false}={}){
@@ -1268,7 +1270,7 @@ async function printReceipt(o,{auto=false}={}){
   const p=o.payer||{},d=p.discount,sc=p.service_charge,svcAmt=Number(sc?.amount)||0,inv=o.invoice||{},rd=redeemOf(o),sub=Number(o.amount)+(d?Number(d.amount)||0:0)+rd.value-svcAmt;
   const shop=ticketShop(o);
   const lines=(o.items||[]).map(l=>`<div class="l"><span>${esc(l.zh)} ×${l.qty}${l.cancelled?'（已取消'+(l.cancel_reason?'：'+esc(l.cancel_reason):'')+'）':l.comp_reason?'（贈送）':l.redeem_points>0?'（點數兌換）':''}</span><span>${num(lineShown(l))}</span></div>${l.note?`<div class="n">${esc(l.note)}</div>`:''}`).join('');
-  printWindow(`收據明細 ${o.table_no}`,`<h1>${esc(shop)}</h1><div class="c">收據明細</div><div class="m">言文字｜台灣人才聚落</div><div class="m">${esc(ticketTableLabel(o))} · ${esc(applicationTime(o.paid_at))}</div>${lines}
+  printWindow(`收據明細 ${posSeatLabel(o.table_no,o.venue)}`,`<h1>${esc(shop)}</h1><div class="c">收據明細</div><div class="m">言文字｜台灣人才聚落</div><div class="m">${esc(ticketTableLabel(o))} · ${esc(applicationTime(o.paid_at))}</div>${lines}
     ${d||rd.points||sc?`<div class="t"><span>小計</span><span>${num(sub)}</span></div>${d?`<div class="l"><span>折扣 ${esc(discountText(d))}</span><span>−${num(d.amount)}</span></div>`:''}${rd.points?`<div class="l"><span>點數兌換 ${num(rd.points)} 點</span><span>−${num(rd.value)}</span></div>`:''}${sc?`<div class="l"><span>服務費 10%${sc.waived?'（免收）':''}</span><span>${sc.waived?'0':'+'+num(svcAmt)}</span></div>`:''}`:''}
     <div class="t big"><span>合計</span><span>NT$${num(o.amount)}</span></div>
     <div class="l"><span>${esc(payText(o))}${p.member?' · 聚落價':''}</span><span>${p.received!=null?`實收 ${num(p.received)}　找零 ${num(p.change)}`:''}</span></div>
@@ -1280,11 +1282,12 @@ async function printReceipt(o,{auto=false}={}){
 // 已清桌的單作廢時可選「品項回到桌上」：重新打開那一桌，品項回未結帳可重結（BOWEN 11/6）；查單才知道桌是否還開著（session_open）
 async function voidOrderPrompt(id,reload,order){
   const reason=await pickReason({title:'作廢原因（會記在日結與操作紀錄）',presets:REASON_PRESETS.void_order});if(reason===null)return;
+  const tableLabel=code=>typeof spaceSeatLabel==='function'?spaceSeatLabel(code,order?.venue):code;
   let reopen=false;
-  if(order&&order.session_open===false&&!order.payer?.prepay){const v=await pickFrom({title:`${order.table_no} 已清桌，品項要回到桌上嗎？`,hint:'回到桌上：重新打開這一桌，品項退回未結帳，可直接重新結帳。只作廢：這張單不計營收，品項不回桌。',cols:2,options:[{value:'reopen',label:'回到桌上',sub:'重新結帳'},{value:'only',label:'只作廢',sub:'品項不回桌'}]});if(v===null)return;reopen=v==='reopen';}
+  if(order&&order.session_open===false&&!order.payer?.prepay){const v=await pickFrom({title:`${tableLabel(order.table_no)} 已清桌，品項要回到桌上嗎？`,hint:'回到桌上：重新打開這一桌，品項退回未結帳，可直接重新結帳。只作廢：這張單不計營收，品項不回桌。',cols:2,options:[{value:'reopen',label:'回到桌上',sub:'重新結帳'},{value:'only',label:'只作廢',sub:'品項不回桌'}]});if(v===null)return;reopen=v==='reopen';}
   if(onlineCardOf(order)&&!order.payer?.online_refund&&!await posConfirm(`這張是${onlineCardOf(order)}線上刷卡單，作廢會自動退款 NT$${num(order.amount)} 到客人的卡，確定作廢？`,{ok:'作廢並退款',cancel:'先不要'}))return;
   const refundCash=cashPaidOf(order)>0&&await posConfirm('這次作廢要退現金給客人嗎？',{ok:'退現金並開錢櫃',cancel:'只更正帳務'});
-  return ensureOperator(()=>opsThen(()=>api('/admin/orders/'+id+'/void',{method:'POST',body:{reason,reopen,refund_cash:refundCash,operator_id:OPERATOR?.id}}),async out=>{const ok=await autoCashDrawer({kind:'refund',order_id:id,cash_refund:out.cash_refund});const rf=out.cash_refund>0||typeof voidRefundInfo!=='function'?null:voidRefundInfo({...order,id,status:'void',payer:{...order?.payer,online_refund:out.online_refund||order?.payer?.online_refund}});return (out.reopened?`已作廢，${out.table_no||''} 已重新開桌、品項回到未結帳`:out.returned===false?'已作廢':'已作廢，品項退回未結帳')+(rf?`。${rf.text}`:'')+(out.cash_refund>0?`；請退現金 NT$${num(out.cash_refund)}`:'')+(ok===false?'；未確認開櫃成功，請按「錢櫃」重試':'');},reload));
+  return ensureOperator(()=>opsThen(()=>api('/admin/orders/'+id+'/void',{method:'POST',body:{reason,reopen,refund_cash:refundCash,operator_id:OPERATOR?.id}}),async out=>{const ok=await autoCashDrawer({kind:'refund',order_id:id,cash_refund:out.cash_refund});const rf=out.cash_refund>0||typeof voidRefundInfo!=='function'?null:voidRefundInfo({...order,id,status:'void',payer:{...order?.payer,online_refund:out.online_refund||order?.payer?.online_refund}});return (out.reopened?`已作廢，${tableLabel(out.table_no)||''} 已重新開桌、品項回到未結帳`:out.returned===false?'已作廢':'已作廢，品項退回未結帳')+(rf?`。${rf.text}`:'')+(out.cash_refund>0?`；請退現金 NT$${num(out.cash_refund)}`:'')+(ok===false?'；未確認開櫃成功，請按「錢櫃」重試':'');},reload));
 }
 /* 線上刷卡單（桌邊 TapPay／櫃檯 QR、App 商店 Stripe）作廢或取消品項會自動退款（KK 11/17）；回提供者名稱或空字串 */
 const onlineCardOf=o=>o?.tappay?.rec_trade_id?'TapPay ':o?.payer?.method==='stripe'&&!o.payer.stripe_manual?'Stripe ':'';
@@ -1406,7 +1409,7 @@ async function loadOrders(){
   // 卡片看板（參考市售 KDS：Toast／Square／iCHEF 出餐確認）：一張單一張卡、舊單在前；卡頭＝桌號大字＋等候分鐘（8 分轉琥珀、15 分轉紅），不放金額／付款；卡尾一顆主鍵
   const ageClass=at=>{const m=(Date.now()-new Date(at))/60000;return m>=15?' kds-late':m>=8?' kds-warn':'';};
   // 卡頭／卡尾用 div 不用 header/footer：全站 style.css 的 footer{background:var(--ink-surface)} 會把卡尾染黑、主鍵看不見
-  const cardHead=(o,at,state)=>`<div class="kds-head"><b class="kds-table">${isTakeoutNo(o.table_no)?'<small>外帶</small>':''}${esc(o.table_no)}</b>${state?`<span class="kds-state">${state}</span>`:''}<span class="kds-age" title="${esc(applicationTime(at))}">${elapsedText(at)}</span></div>`;
+  const cardHead=(o,at,state)=>`<div class="kds-head"><b class="kds-table">${isTakeoutNo(o.table_no)?'<small>外帶</small>':''}${esc(posSeatLabel(o.table_no,o.venue))}</b>${state?`<span class="kds-state">${state}</span>`:''}<span class="kds-age" title="${esc(applicationTime(at))}">${elapsedText(at)}</span></div>`;
   const card=(o,at,state,btns)=>`<article class="kds-card${o.status==='placed'?' ops-placed':o.status==='ready'?' ops-ready':''}${o.status==='ready'?'':ageClass(at)}" data-kds="${esc(o.id)}">${cardHead(o,at,state)}${linesHtml(o)}<div class="kds-foot">${btns}</div></article>`;
   const printBtn=o=>`<button class="btn btn--ghost btn-sm" data-print="${esc(o.id)}">列印</button>`;
   const cards=board.map(o=>o.status==='placed'
@@ -1936,7 +1939,7 @@ async function printCardQr(a){
   line(`NT$${num(a.amount)}`,40,true,12);
   y+=16;g.drawImage(q,(W-256)/2,y);y+=256+28;   /* QR 上下留白 ≥4 模組，熱感紙也掃得到 */
   line('手機相機掃描 QR 刷卡',20,false,4);line('Scan with your phone camera to pay',17,false,8);
-  line(`${a.table?a.table+'　・　':''}${p(t.getUTCHours())}:${p(t.getUTCMinutes())} 前有效`,17,false,4);
+  line(`${a.table?posSeatLabel(a.table,a.venue)+'　・　':''}${p(t.getUTCHours())}:${p(t.getUTCMinutes())} 前有效`,17,false,4);
   const out=document.createElement('canvas');out.width=W;out.height=Math.ceil(y+24);const og=out.getContext('2d');og.fillStyle='#fff';og.fillRect(0,0,W,out.height);og.drawImage(c,0,0);
   return await starSend({canvas:out});
 }
@@ -2057,7 +2060,7 @@ async function posWedgeScan(v){
   if(typeof TAB!=='undefined'&&TAB!=='pos')return;
   const host=document.getElementById('pos-body');if(!host||!POS_DATA)return;
   const reload=()=>{host.dataset.sig='';return loadPos();};
-  if(/[?&]s=/.test(v)){let hit=tableFromScan(v,POS_DATA.sessions);if(hit?.missing){await reload();hit=tableFromScan(v,POS_DATA.sessions);}if(!hit||hit.missing){toast('這張 QR 的桌已結帳清桌，或不是本店的桌');return;}posSelectTable(hit.table);paintPos();toast(`已切到 ${hit.table} 結帳`);return;}
+  if(/[?&]s=/.test(v)){let hit=tableFromScan(v,POS_DATA.sessions);if(hit?.missing){await reload();hit=tableFromScan(v,POS_DATA.sessions);}if(!hit||hit.missing){toast('這張 QR 的桌已結帳清桌，或不是本店的桌');return;}posSelectTable(hit.table);paintPos();toast(`已切到 ${typeof spaceSeatLabel==='function'?spaceSeatLabel(hit.table,hit.venue):hit.table} 結帳`);return;}
   if(!POS_CARD_RE.test(v)){toast('掃到的不是會員卡或點餐 QR');return;}
   if(typeof posSpaceOn==='function'&&posSpaceOn()&&typeof spaceScan==='function')return spaceScan(reload,v);
   const cur=(POS_DATA.sessions||[]).find(s=>s.table===POS_TABLE);
@@ -2073,8 +2076,8 @@ function tableFromScan(v,sessions){
   if(!sid&&/^ts_[\w-]+$/.test(raw))sid=raw;
   const list=sessions||[];
   if(sid)return list.find(s=>s.id===sid)||{missing:true,sid};
-  const t=raw.toUpperCase();
-  return list.find(s=>String(s.table).toUpperCase()===t)||{missing:true,table:t};
+  const t=raw.toUpperCase(),code=typeof spaceSeatCode==='function'?spaceSeatCode(t):t;
+  return list.find(s=>String(s.table).toUpperCase()===code)||{missing:true,table:t};
 }
 function pickTableScan(){
   return new Promise(resolve=>{
@@ -2097,8 +2100,8 @@ async function posScanCheckout(reload){
   const v=await pickTableScan();if(!v)return;
   let hit=tableFromScan(v,POS_DATA?.sessions);
   if(hit?.missing&&reload){await reload();hit=tableFromScan(v,POS_DATA?.sessions);} // 剛開的桌可能還沒同步，重抓一次
-  if(!hit||hit.missing){toast(hit?.table?`${hit.table} 沒有開著的單`:'這張 QR 的桌已結帳清桌，或不是本店的桌');return;}
-  posSelectTable(hit.table);toast(`已切到 ${hit.table} 結帳`);
+  if(!hit||hit.missing){toast(hit?.table?`${posSeatLabel(hit.table,hit.venue)} 沒有開著的單`:'這張 QR 的桌已結帳清桌，或不是本店的桌');return;}
+  posSelectTable(hit.table);toast(`已切到 ${posSeatLabel(hit.table,hit.venue)} 結帳`);
 }
 /* 混桌裡別的品牌的品項（KK 11/16）：灰色唯讀，只列品名＋份數＋品牌，不帶價格、不進小計、沒有勾選／操作鍵（後端也拒絕改對方品項） */
 function otherLinesHtml(cur){
@@ -2211,7 +2214,7 @@ function paintPos(){
     const quick=[...new Set([cashDue,Math.ceil(cashDue/100)*100,Math.ceil(cashDue/500)*500,Math.ceil(cashDue/1000)*1000].filter(n=>n>=cashDue&&n>0))].slice(0,4);
     const splitUI=mixed?`<div class="pos-split" id="pos-split"><div class="hint hint--row">每種方式各收多少，合計要等於應收 NT$${num(total)}</div>${splitList.map(p=>`<label class="pos-split-row"><span>${esc(p.label)}</span><input type="number" inputmode="numeric" min="0" step="1" data-split="${esc(p.code)}" value="${p.amount||''}" placeholder="0" aria-label="${esc(p.label)} 金額"><button type="button" class="btn btn--ghost btn-xs" data-split-rest="${esc(p.code)}">餘額</button></label>`).join('')}<div class="pos-split-left ${splitLeft===0?'ok':''}"><span>${splitLeft>0?'還差':splitLeft<0?'超收':'合計正確'}</span><b id="pos-split-left">${splitLeft?'NT$'+num(Math.abs(splitLeft)):'✓'}</b></div></div>`:'';
     const discountUI=POS_DISC_OPEN?`<div class="pos-discount-form" id="pos-disc-form"><select id="pos-disc-type" aria-label="折扣類型"><option value="percent" ${POS_DISCOUNT?.type!=='amount'?'selected':''}>折 ％</option><option value="amount" ${POS_DISCOUNT?.type==='amount'?'selected':''}>折抵 NT$</option></select><input id="pos-disc-value" type="number" inputmode="numeric" min="1" step="1" placeholder="數字" value="${POS_DISCOUNT?esc(POS_DISCOUNT.value):''}" aria-label="折扣數值"><input id="pos-disc-reason" maxlength="40" placeholder="原因（必填）選下面或自己填" value="${POS_DISCOUNT?esc(POS_DISCOUNT.reason):''}" aria-label="折扣原因"><button type="button" class="btn btn--solid btn-sm" id="pos-disc-apply">套用</button><button type="button" class="btn btn--ghost btn-sm" id="pos-disc-cancel">取消</button><div class="reason-chips reason-chips--inline" role="group" aria-label="常用折扣">${[['percent',10,'9 折'],['percent',15,'85 折'],['percent',20,'8 折'],['percent',30,'7 折'],['amount',50,'折 $50'],['amount',100,'折 $100']].map(([t,v,l])=>`<button type="button" data-disc-quick="${t}:${v}">${l}</button>`).join('')}</div>${reasonChips('pos-disc-reason',REASON_PRESETS.discount)}</div>`:'';    panel=`<div class="a-sec pos-panel"><div class="pos-panel-scroll">
-      <h2><button type="button" class="btn btn--ghost btn-sm pos-back" id="pos-back">← 桌況</button>${cur.takeout?'外帶':'桌號'} ${esc(cur.table)} ${cur.takeout?'':'<button type="button" class="btn btn--ghost btn-xs pos-qr-btn" id="pos-table-qr" aria-label="這桌的點餐 QR">QR</button>'}<span class="pill ${TABLE_STATE[cur.state]?.[0]||''}">${TABLE_STATE[cur.state]?.[1]||''}</span>${cur.pickup_at?`<span class="pill pill-draft">預約取餐 ${esc(clockText(cur.pickup_at))}</span>`:''}${tipIcon(CHECKOUT_TIP)}<span class="hint hint--end">${cur.created_at&&!cur.takeout?(SCOPE==='CAFE'?`用餐時間 ${elapsedText(cur.created_at)}（${cafeDineHint(cur.created_at)}） · `:`⏱ 已用餐 ${elapsedText(cur.created_at)} · `):''}最後動作 ${esc(clockText(cur.updated_at))}</span></h2>
+      <h2><button type="button" class="btn btn--ghost btn-sm pos-back" id="pos-back">← 桌況</button>${cur.takeout?'外帶':'桌號'} ${esc(posSeatLabel(cur.table,cur.venue))} ${cur.takeout?'':'<button type="button" class="btn btn--ghost btn-xs pos-qr-btn" id="pos-table-qr" aria-label="這桌的點餐 QR">QR</button>'}<span class="pill ${TABLE_STATE[cur.state]?.[0]||''}">${TABLE_STATE[cur.state]?.[1]||''}</span>${cur.pickup_at?`<span class="pill pill-draft">預約取餐 ${esc(clockText(cur.pickup_at))}</span>`:''}${tipIcon(CHECKOUT_TIP)}<span class="hint hint--end">${cur.created_at&&!cur.takeout?(SCOPE==='CAFE'?`用餐時間 ${elapsedText(cur.created_at)}（${cafeDineHint(cur.created_at)}） · `:`⏱ 已用餐 ${elapsedText(cur.created_at)} · `):''}最後動作 ${esc(clockText(cur.updated_at))}</span></h2>
       ${cur.mixed?'<p class="hint"><span class="pill pill-bad">混桌</span> 這桌含其他品牌的品項：只能結自己店別的；兩邊都結清後最後結帳的一方會自動清桌，也可直接清桌。</p>':''}
       ${cur.pay_requests?.length?`<div class="pos-payreqs">${cur.pay_requests.map(r=>`<div class="pos-payreq ${POS_PAYREQ===r.id?'on':''}"><button type="button" class="pos-payreq-apply" data-payreq="${esc(r.id)}"><span class="pill pill-wait">要結帳</span><b>${esc(r.name)}</b><span>${r.scope==='split'?`平均分攤 ${r.people} 人 · 每人 NT$${num(r.each||0)}`:r.scope==='mine'?'各付各的':'全部付款'} · ${r.count} 項 · NT$${num(r.amount)}</span><small>${esc(clockText(r.at))}</small></button><button type="button" class="btn btn--ghost btn-xs" data-payreq-dismiss="${esc(r.id)}" aria-label="關閉 ${esc(r.name)} 的結帳需求">✕</button></div>`).join('')}</div>`:''}
       ${unsentGuestHint}
@@ -2437,8 +2440,8 @@ function paintPos(){
       if(mixed&&payments.length===1){toast('只有一種付款方式，請直接選那個方式');return;}
       const rec=cash&&POS_RECEIVED!==''?Number(POS_RECEIVED):undefined;
       if(rec!==undefined&&rec<cashDue){toast('實收不能少於應收的現金');return;}
-      if(aa.index===1&&!await minSpendGate(cur,`桌號 ${cur.table}`))return;
-      if(!await posConfirm(`${cur.takeout?'外帶':'桌號'} ${cur.table}：平均分攤第 ${aa.index}／${aa.people} 人，收 NT$${num(aa.each)}（${mixed?'混合付款':payMethodLabel(method)}${POS_INVOICE.mode?'，'+INV_LABEL[POS_INVOICE.mode]+'發票':''}）？`,{ok:'收這一人'}))return;
+      if(aa.index===1&&!await minSpendGate(cur,`桌號 ${posSeatLabel(cur.table,cur.venue)}`))return;
+      if(!await posConfirm(`${cur.takeout?'外帶':'桌號'} ${posSeatLabel(cur.table,cur.venue)}：平均分攤第 ${aa.index}／${aa.people} 人，收 NT$${num(aa.each)}（${mixed?'混合付款':payMethodLabel(method)}${POS_INVOICE.mode?'，'+INV_LABEL[POS_INVOICE.mode]+'發票':''}）？`,{ok:'收這一人'}))return;
       const zh=`平均分攤 第 ${aa.index}／${aa.people} 人`;
       const pre=method==='cash'?drawerPreopened(cur.id):null;OPERATOR_PRESET=pre?.op||null;return ensureOperator(()=>runCheckoutOnce(cur.id,async()=>{const checkout=host.querySelector('#pos-checkout');checkout.disabled=true;try{return await opsThen(()=>api('/admin/orders/sessions/'+cur.id+'/checkout',{method:'POST',body:{prepay:aa.each,split:{people:aa.people,index:aa.index},method,payments,invoice:invoiceBody(host),received:rec,operator_id:OPERATOR?.id}}),async out=>{const order={id:out.order_id,order_id:out.order_id,table_no:cur.table,items:[{zh,qty:1,price:out.amount}],amount:out.amount,invoice:out.invoice,paid_at:new Date().toISOString(),payer:{method,payments:out.payments,prepay:true,received:rec,change:out.change}};const nextIdx=aa.index+1;const text=`已收第 ${aa.index}／${aa.people} 人 NT$${num(out.amount)}${out.change?`，找零 NT$${num(out.change)}`:''}${out.invoice?.status==='issued'?`，發票 ${out.invoice.number||'已開立'}`:''}；${nextIdx>=aa.people?`最後一人收 NT$${num(out.remaining)}`:`第 ${nextIdx} 人請接著收`}`;(pre&&DRAWER_PREOPEN.delete(cur.id),checkoutHardware({kind:'checkout',order_id:out.order_id,method:out.method||method,amount:out.amount,payments:out.payments,preopened:!!pre},order,text));spaceAfterCheckout(out,cur);return text;},()=>{POS_SPLIT={};POS_RECEIVED='';POS_INV_VALS={};POS_INVOICE.mode='paper';return reload();});}finally{checkout.disabled=false;}}));
     }
@@ -2448,10 +2451,10 @@ function paintPos(){
     const rec=cash&&POS_RECEIVED!==''?Number(POS_RECEIVED):undefined;
     if(rec!==undefined&&rec<cashDue){toast('實收不能少於應收的現金');return;}
     if(!POS_SOURCE){toast('請先選「怎麼知道我們」');host.querySelector('.pos-blk--source')?.scrollIntoView({block:'center',behavior:'smooth'});return;}
-    if(!(aa&&aa.index>1)&&!await minSpendGate(cur,`${cur.takeout?'外帶':'桌號'} ${cur.table}`))return;
+    if(!(aa&&aa.index>1)&&!await minSpendGate(cur,`${cur.takeout?'外帶':'桌號'} ${posSeatLabel(cur.table,cur.venue)}`))return;
     // 收款前先確認餐點都上齊了；還沒標「已出餐」的品項會列出來提醒
     const unserved=picked.filter(l=>!l.credit_of&&!l.served_at);
-    if(!await posConfirm(`${cur.takeout?'外帶':'桌號'} ${cur.table}：${aa?`平均分攤最後一人，收剩餘 NT$${num(total)}。`:''}餐點都到齊了嗎？${unserved.length?`\n尚未出餐：${unserved.map(l=>`${l.zh}×${POS_QTY[l.line]||l.qty}`).join('、')}`:''}`,{ok:'已到齊，收款'}))return;
+    if(!await posConfirm(`${cur.takeout?'外帶':'桌號'} ${posSeatLabel(cur.table,cur.venue)}：${aa?`平均分攤最後一人，收剩餘 NT$${num(total)}。`:''}餐點都到齊了嗎？${unserved.length?`\n尚未出餐：${unserved.map(l=>`${l.zh}×${POS_QTY[l.line]||l.qty}`).join('、')}`:''}`,{ok:'已到齊，收款'}))return;
     // 收款前一定要先認人（沒選過操作人員會先跳鍵盤），讓每一筆單都記得是誰經手
     const pre=method==='cash'?drawerPreopened(cur.id):null;OPERATOR_PRESET=pre?.op||null;return ensureOperator(()=>runCheckoutOnce(cur.id,async()=>{const checkout=host.querySelector('#pos-checkout');checkout.disabled=true;try{const member_id=POS_YAN.id||undefined;const member_phone=member_id?undefined:((host.querySelector('#pos-yan-phone')?.value||POS_YAN.phone||'').trim()||undefined);return await opsThen(()=>api('/admin/orders/sessions/'+cur.id+'/checkout',{method:'POST',body:{method:total>0?method:undefined,wallet_amount:wallet.amount,payments,source:POS_SOURCE||undefined,member:POS_MEMBER,member_id,member_phone,member_ticket:POS_YAN.member_ticket||undefined,redeem_lines:(member_id&&POS_YAN.redeemSet?.size)?picked.filter(l=>POS_YAN.redeemSet.has(l.line)).map(l=>l.part_of||l.line):undefined,redeem_lines:(member_id&&POS_YAN.redeemSet?.size)?picked.filter(l=>POS_YAN.redeemSet.has(l.line)).map(l=>l.part_of||l.line):undefined,lines:POS_PICK?[...POS_PICK]:picked.map(l=>l.part_of||l.line),quantities:Object.keys(POS_QTY).length?{...POS_QTY}:undefined,invoice:invoiceBody(host),discount:POS_DISCOUNT||undefined,service_waive:POS_SVC_WAIVE||undefined,received:rec,operator_id:OPERATOR?.id}}),async out=>{const order={id:out.order_id,order_id:out.order_id,table_no:cur.table,items:picked.map(l=>{const rs=POS_YAN.redeemSet?.has(l.line)&&priceOf(l)===0&&!l.comp_reason;const it=rs?(MENU_DOC?.items||[]).find(x=>x.id===l.item_id):null;return rs&&it?{...l,price:0,regular_price:l.price,redeem_points:it.points*l.qty}:{...l,price:priceOf(l)};}),amount:out.amount,invoice:out.invoice,paid_at:new Date().toISOString(),payer:{method,payments:out.payments,member:POS_MEMBER,discount:out.discount||POS_DISCOUNT,service_charge:out.service_charge,received:rec,change:out.change}};const text=`已收款 NT$${num(out.amount)}${out.change?`，找零 NT$${num(out.change)}`:''}${out.member_created?'，已新增會員':''}${out.yan?.earned?`，累積 ${out.yan.earned} 點（餘 ${out.yan.balance}）`:''}${out.wallet?.debited?`，錢包折抵 NT$${num(out.wallet.debited)}（餘 NT$${num(out.wallet.balance)}）`:''}${out.invoice?.status==='issued'?`，發票 ${out.invoice.number||'已開立'}`:out.invoice?.status==='failed'?`，發票開立失敗可補開` : ''}${out.remaining?`，這桌還有 NT$${num(out.remaining)} 未結`:out.closed?(cur.takeout?'，已收掉外帶單':'，已自動清桌'):'，這桌已結清'}${out.warning?`。${out.warning}`:''}`;(pre&&DRAWER_PREOPEN.delete(cur.id),checkoutHardware({kind:'checkout',order_id:out.order_id,method:out.method||method,amount:out.amount,payments:out.payments,preopened:!!pre},order,text));spaceAfterCheckout(out,cur);return text;},out=>{if(typeof POS_AUTO_SKIP!=='undefined')POS_AUTO_SKIP.add(cur.id);POS_PICK=null;POS_QTY={};POS_SPLIT={};POS_MEMBER=false;POS_YAN={phone:'',name:'',balance:null};POS_DISCOUNT=null;POS_SOURCE='';POS_METHOD='';POS_SVC_WAIVE=null;POS_SVC_OPEN=false;POS_RECEIVED='';POS_INV_VALS={};POS_INVOICE.mode='paper';POS_AA=null;/* 清桌前停 1 秒（KK 11/7）：讓店員看清已收款，CHECKOUT_BUSY 期間輪詢不重繪 *//* reload 時 CHECKOUT_BUSY 仍含這桌，loadPos 會跳過重繪；結完帳要自己 paintPos，整桌結清才會回桌況（KK 11/9） */const repaint=()=>reload().then(()=>{if(out?.closed)POS_TABLE='';paintPos();});return out?.closed?new Promise(r=>setTimeout(r,POS_CLEAR_DELAY_MS)).then(repaint):repaint();});}finally{checkout.disabled=false;}}));
   };
@@ -2473,12 +2476,12 @@ function paintPos(){
   // 來客人數：客人端不填，統一由現場人員在這裡攤開 1–20 點選，點一下就存
   const pty=host.querySelector('#pos-party');if(pty)pty.onclick=async()=>{
     const n=Number(cur.party_size)||0,k=Number(cur.kids)||0;
-    const p=await pickParty(`${cur.table} 來客人數`,{adults:n?n-k:2,kids:k,foreign:Number(cur.foreign)||0,ok:'儲存'});if(!p)return;
-    opsThen(()=>api('/admin/orders/sessions/'+cur.id+'/party',{method:'POST',body:{party_size:p.party_size,kids:p.kids,foreign:p.foreign}}),out=>`${cur.table} 已改為 ${out.party_size} 位${out.kids?`（小孩 ${out.kids}）`:''}${out.foreign?`，外國 ${out.foreign}`:''}`,reload);
+    const p=await pickParty(`${posSeatLabel(cur.table,cur.venue)} 來客人數`,{adults:n?n-k:2,kids:k,foreign:Number(cur.foreign)||0,ok:'儲存'});if(!p)return;
+    opsThen(()=>api('/admin/orders/sessions/'+cur.id+'/party',{method:'POST',body:{party_size:p.party_size,kids:p.kids,foreign:p.foreign}}),out=>`${posSeatLabel(cur.table,cur.venue)} 已改為 ${out.party_size} 位${out.kids?`（小孩 ${out.kids}）`:''}${out.foreign?`，外國 ${out.foreign}`:''}`,reload);
   };
   const ntc=host.querySelector('#pos-notice');if(ntc)ntc.onclick=async()=>{
     const n=await pickGuestNotice(cur);if(!n)return;
-    opsThen(()=>api('/admin/orders/sessions/'+cur.id+'/notice',{method:'POST',body:n}),out=>`已通知 ${out.table}：${out.text}`,reload);
+    opsThen(()=>api('/admin/orders/sessions/'+cur.id+'/notice',{method:'POST',body:n}),out=>`已通知 ${posSeatLabel(out.table,cur.venue)}：${out.text}`,reload);
   };
   const mv=host.querySelector('#pos-move');if(mv)mv.onclick=()=>{
     if(SPACE_ON&&cur.space&&typeof spaceMove==='function')return spaceMove(cur,reload);   /* 空間情境換位只列桌況上的席位（KK 12/28） */
@@ -2496,7 +2499,7 @@ function paintPos(){
     document.body.appendChild(ov);
   };
   host.querySelector('#pos-close').onclick=async()=>{
-    if(!await posConfirm(cur.takeout?`收掉外帶單 ${cur.table}？`:`清桌 ${cur.table}？未取餐的單會標記已取餐，下一組客人掃碼會開新的一桌。`,{ok:cur.takeout?'收掉':'清桌',danger:true}))return;
+    if(!await posConfirm(SPACE_ON&&SCOPE==='STAY'&&cur.space?`清桌 ${posSeatLabel(cur.table,cur.venue)}？請先確認客人已離場。`:cur.takeout?`收掉外帶單 ${cur.table}？`:`清桌 ${cur.table}？未取餐的單會標記已取餐，下一組客人掃碼會開新的一桌。`,{ok:cur.takeout?'收掉':'清桌',danger:true}))return;
     try{await api('/admin/orders/sessions/'+cur.id+'/close',{method:'POST',body:{}});toast('已清桌');POS_TABLE='';await reload();}
     catch(e){
       // 有未結帳品項：要先結帳或逐項作廢；強制清桌（作廢全部未結）只限言文字管理員、只在 admin，POS 不顯示
@@ -2555,7 +2558,7 @@ async function loadHistory(){
     const open=HIST_OPEN.has(o.id),id=esc(o.id);
     return `<tr class="hist-row${o.status==='void'?' is-void':''}${open?' is-open':''}" data-hist-row="${id}" tabindex="0" role="button" aria-expanded="${open}">
       <td class="hist-time a-mono" title="${esc(applicationTime(o.paid_at))}">${esc(clockText(o.paid_at))}</td>
-      <td class="hist-table">${isTakeoutNo(o.table_no)?'<small>外帶</small>':''}<b>${esc(o.table_no)}</b></td>
+      <td class="hist-table">${isTakeoutNo(o.table_no)?'<small>外帶</small>':''}<b>${esc(posSeatLabel(o.table_no,o.venue))}</b></td>
       <td class="hist-id a-mono">#${esc(String(o.id).slice(-4).toUpperCase())}</td>
       <td class="hist-items">${summary}</td>
       <td class="hist-paycol">${esc(payText(o))}</td>
@@ -3123,14 +3126,14 @@ function prepaidHtml(r){
   const walletBlock=r.wallet_paid>0?`<div class="reg-shift reg-prepaid"><div class="ops-head"><h4>會員錢包折抵</h4>${tipIcon('客人用會員錢包（現金點數）付的金額：算營收，但不是店員收的錢，不進錢櫃、不用核對帳戶，關帳的訂單總額已扣掉。')}</div><p><b>NT$${num(r.wallet_paid)}</b>（算今天營收，不進帳戶核對）</p></div>`:'';
   if(!op.count&&!ci.length&&!w.count)return walletBlock;
   const li=(a)=>a.map(x=>`<li>${x}</li>`).join('');
-  const paid=op.count?`<p><b>線上收款 ${num(op.count)} 筆 NT$${num(op.amount)}</b>（算今天營收，總部對 Stripe）</p><ul class="reg-shift-list">${li(op.list.map(x=>`<b>${esc(x.table_no)}</b> ${esc(x.name||'會員')} NT$${num(x.amount)} <span class="hint">${esc(clockText(x.paid_at))}${x.invoice?` · ${esc(x.invoice)}`:' · 發票待開'}</span>`))}</ul>`:'';
-  const came=ci.length?`<p><b>到店核銷 ${num(ci.length)} 位</b>（${ci.filter(x=>x.earlier).length?'前幾天線上已付、':''}不計今天營收）</p><ul class="reg-shift-list">${li(ci.map(x=>`<b>${esc(x.table_no)}</b> ${esc(x.member||'會員')} ${esc(x.plan)} <span class="hint">${esc(mdClock(x.paid_at))} 付款 · ${esc(clockText(x.in_at))} 入場</span>`))}</ul>`:'';
-  const wait=w.count?`<p><b>已付款未到場 ${num(w.count)} 張 NT$${num(w.amount)}</b>${w.expired?` <span class="pill pill-bad">${num(w.expired)} 張超過 ${num(w.valid_days)} 天</span>`:''}</p><ul class="reg-shift-list">${li(w.list.map(x=>`<b>${esc(x.table_no)}</b> ${esc(x.member||'會員')} NT$${num(x.amount)} <span class="hint${x.expired?' reg-prepaid-expired':''}">${esc(mdClock(x.paid_at))} 付款・${x.days==null?'—':num(x.days)+' 天'}</span>`))}</ul>`:'';
+  const paid=op.count?`<p><b>線上收款 ${num(op.count)} 筆 NT$${num(op.amount)}</b>（算今天營收，總部對 Stripe）</p><ul class="reg-shift-list">${li(op.list.map(x=>`<b>${esc(posSeatLabel(x.table_no,r.venue))}</b> ${esc(x.name||'會員')} NT$${num(x.amount)} <span class="hint">${esc(clockText(x.paid_at))}${x.invoice?` · ${esc(x.invoice)}`:' · 發票待開'}</span>`))}</ul>`:'';
+  const came=ci.length?`<p><b>到店核銷 ${num(ci.length)} 位</b>（${ci.filter(x=>x.earlier).length?'前幾天線上已付、':''}不計今天營收）</p><ul class="reg-shift-list">${li(ci.map(x=>`<b>${esc(posSeatLabel(x.table_no,r.venue))}</b> ${esc(x.member||'會員')} ${esc(x.plan)} <span class="hint">${esc(mdClock(x.paid_at))} 付款 · ${esc(clockText(x.in_at))} 入場</span>`))}</ul>`:'';
+  const wait=w.count?`<p><b>已付款未到場 ${num(w.count)} 張 NT$${num(w.amount)}</b>${w.expired?` <span class="pill pill-bad">${num(w.expired)} 張超過 ${num(w.valid_days)} 天</span>`:''}</p><ul class="reg-shift-list">${li(w.list.map(x=>`<b>${esc(posSeatLabel(x.table_no,r.venue))}</b> ${esc(x.member||'會員')} NT$${num(x.amount)} <span class="hint${x.expired?' reg-prepaid-expired':''}">${esc(mdClock(x.paid_at))} 付款・${x.days==null?'—':num(x.days)+' 天'}</span>`))}</ul>`:'';
   return walletBlock+`<div class="reg-shift reg-prepaid"><div class="ops-head"><h4>線上預付</h4>${tipIcon('官網或 App 線上付款的單，營收算在付款那天，不用核對、不進錢櫃。客人到店掃會員卡入場就是核銷，不再收錢。付款超過 '+(w.valid_days||30)+' 天還沒來的，總部會決定退款或沒收。')}</div>${paid}${came}${wait}</div>`;
 }
 function shiftRevenueHtml(r){
   const paid=Number(r.sales?.amount)||0,p=r.pending||{tables:0,amount:0,list:[]},open=Number(p.amount)||0;
-  const list=(p.list||[]).map(t=>`<li><b>${esc(t.table_no)}</b> NT$${num(t.amount)}${t.unsent?'<span class="hint">（有未送單）</span>':''}</li>`).join('');
+  const list=(p.list||[]).map(t=>`<li><b>${esc(posSeatLabel(t.table_no,r.venue))}</b> NT$${num(t.amount)}${t.unsent?'<span class="hint">（有未送單）</span>':''}</li>`).join('');
   return `<div class="reg-shift"><div class="ops-head"><h4>當班營收</h4>${tipIcon('已結帳＝這本帳已收的營收（折扣後、不含打賞代收）。未結帳＝目前開著的桌上還沒結的品項（含三點水預估服務費，折扣與免收以結帳為準）。')}</div>
     <div class="reg-cash"><div><span>已結帳 ${num(r.sales?.orders||0)} 單</span><b>${num(paid)}</b></div><div><span>未結帳 ${num(p.tables)} 桌</span><b>${num(open)}</b></div><div class="reg-expected"><span>當班合計</span><b>NT$${num(paid+open)}</b></div></div>
     ${list?`<ul class="reg-shift-list">${list}</ul>`:''}</div>`;

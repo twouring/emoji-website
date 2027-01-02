@@ -1,9 +1,49 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const S = require('../lib/pos-space.js');
+
+test('等等空間看板、查單、掃碼與列印使用現場座號，保留交易用的 POS 席號', async () => {
+  const printed=[];
+  const ctx=vm.createContext({SCOPE:'STAY',BRAND_LABEL:{STAY:'等等空間'},POS_TABLE:'',
+    esc:String,num:String,canPrint:()=>true,clockText:String,applicationTime:String,toast:()=>{},
+    ticketCanvas:rows=>printed.push(rows),starSend:async()=>true});
+  const script=file=>fs.readFileSync(new URL('../public/'+file,import.meta.url),'utf8');
+  vm.runInContext(script('pos-space.js'),ctx);
+  const ops=script('pos-ops.js');
+  vm.runInContext(ops.slice(ops.indexOf('function tableFromScan('), ops.indexOf('function pickTableScan(')),ctx);
+  const labels=['A3','A4','A5','A6','A7','B3','B4','B5','B6','B7'];
+  const codes=S.DEFAULTS.STAY.seats;
+  const cfg=S.normalizeSettings({seats:codes.filter(t=>t!=='S1' && t!=='S6'),reserved_seats:['S1','S6']},'STAY');
+  cfg.stay_passes=S.stayCatalog({rows:[],blocked:[],now:Date.now(),cfg,left:{}});
+  ctx.POS_DATA={space_settings:cfg,sessions:[]};
+  const board=ctx.spaceBoardHtml(ctx.POS_DATA);
+  for (const [i,label] of labels.entries()) {
+    const code=codes[i];
+    assert.equal(ctx.spaceSeatLabel(code),label);
+    assert.equal(ctx.spaceSeatCode(label.toLowerCase()),code);
+    assert.equal(S.seatLabel(code,'STAY'),label);
+    assert.deepEqual(codes.filter(t=>S.matchesTable(t,'STAY',label)),[code]);
+    assert.equal(ctx.tableFromScan(label,codes.map(table=>({table}))).table,code);
+    assert.ok(board.includes('>'+label+'</b>'));
+    assert.ok(board.includes('data-space-'+(label.endsWith('3')?'reserved':'seat')+'="'+code+'"'));
+  }
+  assert.doesNotMatch(board.replace(/<[^>]+>/g,''),/\bS\d+\b/);
+  assert.equal(S.matchesTable('S10','STAY','S1'),false);
+  assert.equal(ctx.spaceSeatLabel('E01'),'E01');
+  ctx.spaceSlipExtras=()=>[];
+  await ctx.printSpaceEntry({seat:'S1'});
+  await ctx.printSpaceEntry({seat:'S10'},{reprint:true});
+  await ctx.printSpaceExit({table:'S6'});
+  assert.deepEqual(printed.map(rows=>rows[3].text),['A3','B7','B3']);
+  ctx.SCOPE='CAFE';
+  assert.equal(ctx.spaceSeatLabel('S1'),'S1');
+  assert.equal(ctx.spaceSeatCode('A3'),'A3');
+  assert.equal(S.seatLabel('S1','REST'),'S1');
+});
 
 test('等等空間預設固定位 S1–S10；舊設定空席位會換成預設，存過新版（seat_v 2）的空陣列保留', () => {
   const d = S.normalizeSettings('', 'STAY');

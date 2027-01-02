@@ -9150,7 +9150,7 @@ app.get('/api/admin/orders/history',auth,adminOnly,requireDb,wrap(async(req,res)
   const orders=(await q(`SELECT ${cols} FROM table_orders WHERE paid_at>=$1 AND paid_at<$2 ORDER BY paid_at DESC`,[w.padFrom,w.padTo])).rows
     .filter(o=>posRegister.orderLedgerDay(o,hregs)===day)
     .filter(o=>tableOrders.orderOwnedByVenues(o,venues))
-    .filter(o=>!needle||String(o.table_no).toUpperCase().includes(needle)||String(o.amount)===needle||String(o.invoice?.number||'').toUpperCase().includes(needle)||o.id.toUpperCase().endsWith(needle))
+    .filter(o=>!needle||posSpace.matchesTable(o.table_no,o.items?.[0]?.venue,needle)||String(o.amount)===needle||String(o.invoice?.number||'').toUpperCase().includes(needle)||o.id.toUpperCase().endsWith(needle))
     .map(o=>({...o,paid_at:new Date(o.paid_at).toISOString(),stations:tableOrders.splitByStation(o)}));
   const ledgerRows=orders.length?(await q('SELECT venue,day,opened_at,closed_at FROM pos_registers WHERE opened_at <= $1',[w.padTo])).rows.map(regDay):[];
   for(const o of orders){o.can_void=tableOrders.voidLedgerEligible(o,ledgerRows,{display:true});o.can_edit=posRegister.orderEditable(o,ledgerRows);}   /* 改付款方式：原帳本還開著（KK 12/19） */
@@ -10072,7 +10072,7 @@ app.post('/api/admin/orders/space/settings',rateLimit({max:20}),auth,adminOnly,r
   const cur=await spaceSettingsOf(v),next=posSpace.mergeSettings(cur,req.body,v);
   if(cur.mode==='space'&&next.mode!=='space'){
     const inside=(await q("SELECT table_no FROM table_sessions WHERE status='open' AND venue=$1 AND space IS NOT NULL",[v])).rows;
-    if(inside.length)return spaceErr(res,409,`還有 ${inside.length} 張入場單未離場（${inside.map(r=>r.table_no).join('、')}），請全部離場後再切換成餐飲。`);
+    if(inside.length)return spaceErr(res,409,`還有 ${inside.length} 張入場單未離場（${inside.map(r=>posSpace.seatLabel(r.table_no,v)).join('、')}），請全部離場後再切換成餐飲。`);
   }
   await q(`INSERT INTO site_content (key,value,updated_at) VALUES ($1,$2,now()) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value,updated_at=now()`,[posSpace.contentKey(v),JSON.stringify(next)]);
   req.posLogDetail=`${v} ${posSpace.MODE_LABEL[cur.mode]}→${posSpace.MODE_LABEL[next.mode]}；寬限 ${next.grace_min} 分、計費 ${next.unit_min} 分、上限 ${next.max_hours||'不限'} 小時、容量 ${next.capacity||'不限'}、席位 ${next.seats.length}`;
@@ -10092,7 +10092,7 @@ app.post('/api/admin/orders/space/cleaned',auth,adminOnly,requireDb,wrap(async(r
     await client.query('BEGIN');
     const result=await posStay.cleaned(client,{id,seat,out_at},operator?.id||actorOf(req.auth));
     await client.query('COMMIT');
-    req.posLogDetail=seat+' 座位已確認清潔完成';
+    req.posLogDetail=posSpace.seatLabel(seat,v)+' 座位已確認清潔完成';
     return res.json(result);
   } catch(e) {
     await client.query('ROLLBACK').catch(()=>{});
@@ -10140,7 +10140,7 @@ app.post('/api/admin/orders/space/entries',auth,adminOnly,requireDb,wrap(async(r
       }
     } else if(cfg.capacity&&posSpace.occupancy(open,{pending:true})+headcount>cfg.capacity){await client.query('ROLLBACK');return spaceErr(res,409,`已達容量上限 ${cfg.capacity} 人（目前 ${posSpace.occupancy(open,{pending:true})} 人）。`);}
     const used=new Set(open.map(r=>r.table_no));
-    if(seat&&used.has(seat)){await client.query('ROLLBACK');return spaceErr(res,409,`席位 ${seat} 使用中，請選別的席位。`);}
+    if(seat&&used.has(seat)){await client.query('ROLLBACK');return spaceErr(res,409,`席位 ${posSpace.seatLabel(seat,v)} 使用中，請選別的席位。`);}
     const table=seat||posSpace.nextEntryNo(used);if(!table){await client.query('ROLLBACK');return spaceErr(res,409,'入場單號已用完（E01–E99），請先讓離場的客人結清。');}
     const items=tableOrders.posAddLine([],menuAll,{item_id:it.id,qty:headcount,device_name:device?.label||'後台'});
     const limit=posSpace.checkLimit(items,cfg);if(limit){await client.query('ROLLBACK');return spaceErr(res,400,limit);}
@@ -10148,7 +10148,7 @@ app.post('/api/admin/orders/space/entries',auth,adminOnly,requireDb,wrap(async(r
       ...(v==='STAY'&&isAssignedMenuItem(it.id)?{stay_pass_v:2}:{})};
     const s=(await client.query('INSERT INTO table_sessions(id,table_no,opened_by_staff_id,opened_by_staff_name,party_votes,venue,items,space) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id,table_no,created_at',[uid('ts_'),table,operator?.id||null,operator?.name||null,JSON.stringify(tableOrders.partySetByPos({},headcount)),v,JSON.stringify(items),JSON.stringify(space)])).rows[0];
     await client.query('COMMIT');
-    if(reserved)req.posLogDetail='STAY 保留位 '+seat+' 開單';
+    if(reserved)req.posLogDetail='STAY 保留位 '+posSpace.seatLabel(seat,v)+' 開單';
     res.status(201).json({ok:true,id:s.id,table:s.table_no,seat,headcount,item:{id:it.id,zh:it.zh,price:it.price,minutes:it.space_minutes||0},amount:it.price*headcount});
   }catch(e){await client.query('ROLLBACK').catch(()=>{});if(e.status)return spaceErr(res,e.status,e.message);throw e;}finally{client.release();}
 }));
@@ -10252,7 +10252,7 @@ app.post('/api/admin/orders/sessions/:id/space/leave',auth,adminOnly,requireDb,w
     if(closed)await client.query("UPDATE table_orders SET status='done',done_at=now() WHERE session_id=$1 AND status IN ('paid','ready')",[s.id]);
     await client.query('UPDATE table_sessions SET items=$2,space=$3,status=$4,updated_at=now() WHERE id=$1',[s.id,JSON.stringify(items),JSON.stringify(space),closed?'closed':'open']);
     await client.query('COMMIT');
-    req.posLogDetail=`${s.table_no} 使用 ${used} 分／方案 ${plan||'不限'} 分，超時 ${units} 單位 × ${hc} 人${upgraded?'，升至 12 小時':''}${req.body?.out_at?'（補登離場時間）':''}`;
+    req.posLogDetail=`${posSpace.seatLabel(s.table_no,s.venue)} 使用 ${used} 分／方案 ${plan||'不限'} 分，超時 ${units} 單位 × ${hc} 人${upgraded?'，升至 12 小時':''}${req.body?.out_at?'（補登離場時間）':''}`;
     res.json({ok:true,id:s.id,table:s.table_no,in_at:s.space.in_at,out_at:space.out_at,used_minutes:used,plan_minutes:plan,overtime_units:units,upgraded,headcount:hc,due:tableOrders.sum(tableOrders.unpaid(items)),closed});
   }catch(e){await client.query('ROLLBACK').catch(()=>{});if(e.status)return spaceErr(res,e.status,e.message);throw e;}finally{client.release();}
 }));
@@ -10308,7 +10308,7 @@ app.post('/api/admin/orders/space/enter',auth,adminOnly,requireDb,wrap(async(req
   const user=(await q('SELECT id,name FROM users WHERE id=$1',[p.sub])).rows[0];if(!user)return spaceErr(res,404,'找不到這位會員。');
   const who=user.name||'這位會員';
   const mine=(await q("SELECT id,table_no,space FROM table_sessions WHERE status='open' AND venue=$1 AND space->>'member_id'=$2",[v,user.id])).rows;
-  if(mine.find(s=>s.space.in_at&&!s.space.out_at))return spaceErr(res,409,`${who} 已在場內（${mine.find(s=>s.space.in_at&&!s.space.out_at).table_no}）。要離場請再掃一次。`);
+  if(mine.find(s=>s.space.in_at&&!s.space.out_at))return spaceErr(res,409,`${who} 已在場內（${posSpace.seatLabel(mine.find(s=>s.space.in_at&&!s.space.out_at).table_no,v)}）。要離場請再掃一次。`);
   if(mine.find(s=>!s.space.in_at&&s.space.prepaid===true))return spaceErr(res,409,`${who} 有線上已付還沒入場的方案，請掃碼確認入場開始計時。`);
   const now=new Date(),ent=pickEntitlementForQr(await persistLazyActivations(await loadEntitlements(user.id),now),now);
   if(!ent)return spaceErr(res,403,`${who} 沒有有效會籍。請客人在 App「共享空間」購買，或按「＋ 入場」現場收款。`);
@@ -10329,7 +10329,7 @@ app.post('/api/admin/orders/space/enter',auth,adminOnly,requireDb,wrap(async(req
     const seatNeed=ASSIGNED_PLANS.includes(ent.plan);   /* 二樓專屬區會籍坐固定位（KK 12/28） */
     const seat=seatNeed?String(req.body?.seat||'').trim().toUpperCase():'';
     if(seatNeed&&!cfg.seats.includes(seat)){await client.query('ROLLBACK');return spaceErr(res,400,'二樓專屬區會員要選固定位。');}
-    if(seat&&here.some(r=>r.table_no===seat)){await client.query('ROLLBACK');return spaceErr(res,409,`固定位 ${seat} 使用中，請選別的席位。`);}
+    if(seat&&here.some(r=>r.table_no===seat)){await client.query('ROLLBACK');return spaceErr(res,409,`固定位 ${posSpace.seatLabel(seat,v)} 使用中，請選別的席位。`);}
     const table=seat||posSpace.nextEntryNo(new Set(open.map(r=>r.table_no)));if(!table){await client.query('ROLLBACK');return spaceErr(res,409,'入場單號已用完（E01–E99），請先讓離場的客人結清。');}
     const timed=seatNeed&&ent.plan!=='assigned_month';
     const start=timed&&ent.starts_at?+ent.starts_at:+now;
@@ -10360,7 +10360,7 @@ app.post('/api/admin/orders/space/enter',auth,adminOnly,requireDb,wrap(async(req
     }
     await client.query('INSERT INTO access_scans (id,entitlement_id,user_id,token_iat,scanned_at) VALUES ($1,$2,$3,$4,now()) ON CONFLICT (entitlement_id, token_iat) DO NOTHING',[uid('as_'),ent.id,user.id,p.iat]);
     await client.query('COMMIT');
-    req.posLogDetail=`${table} ${who} 會員掃碼確認入場（${ent.plan}${activated?'，首次進場啟用':''}）`;
+    req.posLogDetail=`${posSpace.seatLabel(table,v)} ${who} 會員掃碼確認入場（${ent.plan}${activated?'，首次進場啟用':''}）`;
     res.status(201).json({ok:true,action:'entered',id:sid,table,member:who,plan:ent.plan,activated,space_started:{paid_at:inAt,member_entry:true,in_at:inAt,due_at:timed?new Date(end).toISOString():null,seat:table,headcount:1,plan:ticket.zh}});
   }catch(e){await client.query('ROLLBACK').catch(()=>{});if(e.status&&e.status<500)return spaceErr(res,e.status,e.message);throw e;}finally{client.release();}
 }));
@@ -10388,7 +10388,7 @@ app.post('/api/admin/orders/sessions/:id/space/checkin',auth,adminOnly,requireDb
     let table=s.table_no,seat='';
     if(needSeat){seat=String(req.body?.seat||'').trim().toUpperCase();
       if(!cfg.seats.includes(seat)){await client.query('ROLLBACK');return spaceErr(res,400,`「${tableOrders.MenuLib.CAT_LABEL[cat]?.zh||cat}」要選擇席號。`);}
-      if(open.some(r=>r.table_no===seat)){await client.query('ROLLBACK');return spaceErr(res,409,`席位 ${seat} 使用中，請選別的席位。`);}
+      if(open.some(r=>r.table_no===seat)){await client.query('ROLLBACK');return spaceErr(res,409,`席位 ${posSpace.seatLabel(seat,s.venue)} 使用中，請選別的席位。`);}
       table=seat;}
     const space=s.venue==='STAY'&&posSpace.isAssignedSession(s)?await posStay.prepaid(client,s,seat,Date.now())
       :{...s.space,seat,in_at:new Date().toISOString(),prepaid:false};
@@ -10397,7 +10397,7 @@ app.post('/api/admin/orders/sessions/:id/space/checkin',auth,adminOnly,requireDb
     if(table!==s.table_no)await client.query('UPDATE table_orders SET table_no=$2 WHERE session_id=$1',[s.id,table]);
     await client.query('COMMIT');
     const m=posSpace.planMinutes(s.items),paidAt=posSpace.planPaidAt((await q("SELECT items,paid_at FROM table_orders WHERE session_id=$1 AND status<>'void'",[s.id])).rows);
-    req.posLogDetail=`${s.table_no}${table!==s.table_no?'→'+table:''} ${s.space.member_name||''} 線上已付入場`;
+    req.posLogDetail=`${posSpace.seatLabel(s.table_no,s.venue)}${table!==s.table_no?'→'+posSpace.seatLabel(table,s.venue):''} ${s.space.member_name||''} 線上已付入場`;
     res.json({ok:true,id:s.id,table,space_started:{paid_at:paidAt,online:true,in_at:inAt,due_at:m>0?new Date(Date.parse(inAt)+m*60000).toISOString():null,seat:table,headcount:1,hourly_id:posSpace.stayHourId(s.items),plan:posSpace.planLines(s.items).map(l=>l.zh).join('、')}});
   }catch(e){await client.query('ROLLBACK').catch(()=>{});if(e.status&&e.status<500)return spaceErr(res,e.status,e.message);throw e;}finally{client.release();}
 }));
@@ -10432,7 +10432,7 @@ app.post('/api/admin/orders/sessions/:id/space/refund',auth,adminOnly,requireDb,
     await client.query("UPDATE table_sessions SET status='closed',updated_at=now() WHERE id=$1",[s.id]);
     if(ent)await client.query('DELETE FROM entitlements WHERE id=$1 AND activated_at IS NULL',[ent.id]);
     await client.query('COMMIT');committed=true;
-    req.posLogDetail=`${s.table_no} ${s.space.member_name||''} 線上預付退單 NT$${chk.amount}${ent?`（收回會籍 ${ent.plan}）`:''}：${reason}`;
+    req.posLogDetail=`${posSpace.seatLabel(s.table_no,s.venue)} ${s.space.member_name||''} 線上預付退單 NT$${chk.amount}${ent?`（收回會籍 ${ent.plan}）`:''}：${reason}`;
     res.json({ok:true,table:s.table_no,amount:chk.amount,online_refund:rec,entitlement_removed:ent?ent.id:null,invoice_status:invoice.status||null});
   }finally{if(!committed)await client.query('ROLLBACK').catch(()=>{});client.release();}
 }));

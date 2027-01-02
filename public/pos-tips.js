@@ -53,7 +53,7 @@ function paintTips(){
         <button type="submit" class="btn btn--solid" ${TIPS.busy ? 'disabled' : ''}>登記支付</button>
         <p class="hint">${DATA && DATA.super ? '' : '需要店長識別碼。'}選「現金（錢櫃）」會同時在目前開著的帳本記一筆臨時支出，關帳點鈔才對得起來。</p>
       </form>
-      <details class="song-hist"><summary>打賞明細（${num((d.tips || []).length)} 筆）</summary>${(d.tips || []).length ? `<table class="a-tbl"><thead><tr><th>時間</th><th>桌</th><th>客人</th><th>表演者</th><th>音效</th><th>金額</th></tr></thead><tbody>${d.tips.map(t => `<tr><td>${esc(tipTime(t.paid_at))}</td><td>${esc(t.table)}</td><td>${esc(t.by)}</td><td>${esc(t.performer || '（未指定）')}</td><td>${esc(snd[t.sfx] || '')}</td><td>${NT(t.amount)}</td></tr>`).join('')}</tbody></table>` : '<p class="a-empty">沒有資料。</p>'}</details>
+      <details class="song-hist"><summary>打賞明細（${num((d.tips || []).length)} 筆）</summary>${(d.tips || []).length ? `<table class="a-tbl"><thead><tr><th>時間</th><th>桌</th><th>客人</th><th>表演者</th><th>音效</th><th>金額</th></tr></thead><tbody>${d.tips.map(t => `<tr><td>${esc(tipTime(t.paid_at))}</td><td>${esc(spaceSeatLabel(t.table, t.venue))}</td><td>${esc(t.by)}</td><td>${esc(t.performer || '（未指定）')}</td><td>${esc(snd[t.sfx] || '')}</td><td>${NT(t.amount)}</td></tr>`).join('')}</tbody></table>` : '<p class="a-empty">沒有資料。</p>'}</details>
       <details class="song-hist"><summary>支付紀錄（${num((d.payouts || []).length)} 筆）</summary>${(d.payouts || []).length ? `<table class="a-tbl"><thead><tr><th>時間</th><th>表演者</th><th>方式</th><th>金額</th><th>經手</th><th>備註</th></tr></thead><tbody>${d.payouts.map(p => `<tr><td>${esc(tipTime(p.at))}</td><td>${esc(p.performer)}</td><td>${esc((d.pay_methods || {})[p.method] || p.method)}</td><td>${NT(p.amount)}</td><td>${esc(p.by)}</td><td>${esc(p.note)}</td></tr>`).join('')}</tbody></table>` : '<p class="a-empty">沒有資料。</p>'}</details>
     </div>`;
 }
@@ -122,13 +122,13 @@ function paintTipRequests(){
   box.hidden = false;
   box.innerHTML = `<div class="tip-req-head">${typeof POSIcon === 'function' ? POSIcon('sparkles') : ''}打賞待確認 <b>${TIP_REQ.list.length}</b></div>` + TIP_REQ.list.map(r => {
     const busy = TIP_REQ.busy[r.id] ? ' disabled' : '';
-    return `<div class="tip-req-card"><span class="tip-req-table">${esc(r.table || '—')}</span><span class="tip-req-main"><b>${NT(r.amount)}</b><small>${r.by ? esc(r.by) + '・' : ''}${esc(TIP_SFX_LABEL[r.sfx] || '')}${r.performer ? '・給 ' + esc(r.performer) : ''}</small></span><span class="tip-req-acts"><button type="button" class="is-ok" data-tip-act="confirm" data-id="${esc(r.id)}"${busy}>確認</button><button type="button" data-tip-act="reject" data-id="${esc(r.id)}"${busy}>不收</button></span></div>`;
+    return `<div class="tip-req-card"><span class="tip-req-table">${esc(spaceSeatLabel(r.table, r.venue) || '—')}</span><span class="tip-req-main"><b>${NT(r.amount)}</b><small>${r.by ? esc(r.by) + '・' : ''}${esc(TIP_SFX_LABEL[r.sfx] || '')}${r.performer ? '・給 ' + esc(r.performer) : ''}</small></span><span class="tip-req-acts"><button type="button" class="is-ok" data-tip-act="confirm" data-id="${esc(r.id)}"${busy}>確認</button><button type="button" data-tip-act="reject" data-id="${esc(r.id)}"${busy}>不收</button></span></div>`;
   }).join('');
 }
 async function tipDecide(id, act){
   if (TIP_REQ.busy[id]) return;
   const r = TIP_REQ.list.find(x => x.id === id);
-  if (act === 'reject' && !await posConfirm(`不收桌 ${r ? r.table : ''} 的打賞 ${r ? NT(r.amount) : ''}？`, { ok: '不收', danger: true })) return;
+  if (act === 'reject' && !await posConfirm(`不收桌 ${r ? spaceSeatLabel(r.table, r.venue) : ''} 的打賞 ${r ? NT(r.amount) : ''}？`, { ok: '不收', danger: true })) return;
   TIP_REQ.busy[id] = true; paintTipRequests();
   try { await api('/admin/orders/tips/' + encodeURIComponent(id) + '/' + act, { method: 'POST', body: {} }); TIP_REQ.list = TIP_REQ.list.filter(x => x.id !== id); toast(act === 'confirm' ? '已確認，打賞記在這桌帳上' : '已不收'); }
   catch (e) { toast(e.message); }
@@ -140,7 +140,7 @@ function tipPop(ev){
   let box = document.getElementById('tip-pop');
   if (!box) { box = document.createElement('div'); box.id = 'tip-pop'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
   const el = document.createElement('div'); el.className = 'tip-pop-card';
-  el.innerHTML = `${typeof POSIcon === 'function' ? POSIcon('sparkles') : ''}<span><b>桌 ${esc(ev.table || '—')}${ev.by ? '・' + esc(ev.by) : ''} 打賞 ${NT(ev.amount)}</b><small>${ev.performer ? '給 ' + esc(ev.performer) + '・' : ''}${esc(ev.sfx_label || '')}</small></span>`;
+  el.innerHTML = `${typeof POSIcon === 'function' ? POSIcon('sparkles') : ''}<span><b>桌 ${esc(spaceSeatLabel(ev.table, ev.venue) || '—')}${ev.by ? '・' + esc(ev.by) : ''} 打賞 ${NT(ev.amount)}</b><small>${ev.performer ? '給 ' + esc(ev.performer) + '・' : ''}${esc(ev.sfx_label || '')}</small></span>`;
   box.appendChild(el); setTimeout(() => el.remove(), 8000);
 }
 function tipShouldPlay(){
