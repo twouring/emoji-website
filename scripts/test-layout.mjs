@@ -252,7 +252,7 @@ test('system zh page structure', () => {
   assert.match(html, /href="\/events#venue"/);
   assert.match(html, /href="\/at-cafe"/);
   assert.match(html, /href="\/3am"/);
-  assert.match(html, /NT\$5,000／月/); // 自由席月票
+  assert.match(html, /NT\$5,000／月/); // 三樓開放區 Public Zone 月票
   assert.doesNotMatch(html.replace(/不是住宿|不提供住宿/g,''), /旅館|hotel|住宿|過夜|共居|居住|入住|酒吧|Cafe &amp; Bar|Cafe & Bar|Member Plaza|Talent Lounge/i);
 });
 
@@ -464,7 +464,7 @@ test('sitemap 不列 /system 與重複的子品牌頁；/system noindex；www �
   for (const h of ['www', 'atcafe', '3am', 'staysquare', 'restbook']) assert.match(robots, new RegExp(`Sitemap: https://${h}\\.emoji\\.tw/sitemap\\.xml`));
 });
 
-test('llms.txt：官網總覽列出四個品牌與各自 llms.txt；不再寫過時的會籍價、膠囊、淋浴', () => {
+test('llms.txt：官網總覽列出四個品牌與各自 llms.txt；不再寫過時的會籍價、膠囊', () => {
   const llms = fs.readFileSync(path.join(PUB, 'llms.txt'), 'utf8');
   for (const h of ['atcafe', '3am', 'staysquare', 'restbook']) assert.match(llms, new RegExp(`https://${h}\\.emoji\\.tw/`));
   assert.doesNotMatch(llms, /NT\$|膠囊|capsule|條件式|人臉辨識/);

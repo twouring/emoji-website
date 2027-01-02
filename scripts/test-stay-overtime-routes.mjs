@@ -92,7 +92,7 @@ function success(r) {
   return r.data;
 }
 
-test('指定席尖峰加時拒絕其他票價及重送，抵扣實收後只補剩餘分鐘', async () => {
+test('二樓專屬區 Private Zone 尖峰加時拒絕其他票價及重送，抵扣實收後只補剩餘分鐘', async () => {
   const h = fixture('assigned_6h_peak', 400);
   const [sku, hourly, upgrade] = rate.assigned_6h_peak;
   assert.equal((await h.extend(rate.day_4h[0], 0)).code, 409);

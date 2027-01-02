@@ -1,8 +1,8 @@
 # 言文字｜台灣人才聚落 Taiwan Talent Hub
 
-> 言文字｜台灣人才聚落（英文 emoji — Taiwan Talent Hub）位於台北市中正區重慶南路一段 11 號，台北車站站前地下街 Z10 出口斜對面。由在咖啡（at cafe）、三點水（3AM）與等等空間（Stay Square）比鄰而居。等等空間含工作、閱讀、交誼與個人席方案；約書旅舊網址導向等等空間。另有社群活動與新創支援。由言文字股份有限公司（統一編號 93537055）經營。
+> 言文字｜台灣人才聚落（英文 emoji — Taiwan Talent Hub）位於台北市中正區重慶南路一段 11 號，台北車站站前地下街 Z10 出口斜對面。由在咖啡（at cafe）、三點水（3AM）與等等空間（Stay Square）比鄰而居。等等空間的三樓開放區 Public Zone 設有閣樓、貓咪房和電話亭。二樓專屬區 Private Zone 設有個人席、淋浴間和交誼廳，廳內有電視、音響等設備。購買二樓專屬區 Private Zone 方案，也可在同一時段使用三樓開放區 Public Zone。約書旅舊網址導向等等空間。另有社群活動與新創支援。由言文字股份有限公司（統一編號 93537055）經營。
 
-> emoji — Taiwan Talent Hub (言文字｜台灣人才聚落) is at No. 11, Sec. 1, Chongqing S. Rd., Zhongzheng Dist., Taipei, diagonally across from Exit Z10 of the Taipei Main Station underground mall. It is a hub of at cafe, 3AM and Stay Square. Stay Square covers work, reading, lounge areas and personal-seat plans. The former Rest Book URL redirects to Stay Square.
+> emoji — Taiwan Talent Hub (言文字｜台灣人才聚落) is at No. 11, Sec. 1, Chongqing S. Rd., Zhongzheng Dist., Taipei, diagonally across from Exit Z10 of the Taipei Main Station underground mall. It is a hub of at cafe, 3AM and Stay Square. At Stay Square, the 3F Public Zone has a loft, a cat room and phone booths. The 2F Private Zone has personal seats, a shower room and a lounge with a TV and sound system. A 2F Private Zone pass includes access to the 3F Public Zone for the same period. The former Rest Book URL redirects to Stay Square.
 
 ## Taipei Main Station guides in English
 
@@ -16,7 +16,7 @@
 |---|---|---|---|---|
 | 在咖啡 at cafe | 台北車站旁的早午餐與咖啡店：開放式三明治、可頌、貝果、飯糰、冷蕎麥麵配義式咖啡；平日內用低消一杯飲料、平日不限時、假日客滿時限時 2 小時、外帶、會客、帶電腦工作 | 每日 09:00–17:30 | https://atcafe.emoji.tw/ | https://atcafe.emoji.tw/llms.txt |
 | 三點水 3AM | 深夜食堂與餐酒館；日式 fusion 料理配酒，不需會員 | 每日 18:00–翌日 03:00 | https://3am.emoji.tw/ | https://3am.emoji.tw/llms.txt |
-| 等等空間 Stay Square | 台北車站 Z10 出口步行約 3–5 分鐘，深夜可坐下休息、等車、工作或閱讀。可預約自由席或包場，不提供住宿 | 單次票每日 08:00 起至隔日 03:00 前首次入場，月票可 24 小時進出 | https://staysquare.emoji.tw/ | https://staysquare.emoji.tw/llms.txt |
+| 等等空間 Stay Square | 台北車站 Z10 出口步行約 3–5 分鐘，深夜可坐下休息、等車、工作或閱讀。可預約三樓開放區 Public Zone、二樓專屬區 Private Zone 或包場，不提供住宿 | 單次票每日 08:00 起至隔日 03:00 前首次入場，月票可 24 小時進出 | https://staysquare.emoji.tw/ | https://staysquare.emoji.tw/llms.txt |
 | 約書旅 Rest Book（舊網址） | 已併入等等空間 Stay Square | 見等等空間 | https://restbook.emoji.tw/ | https://restbook.emoji.tw/llms.txt |
 
 英文版在各官網網址後加 `/en`，日文版加 `/ja`（例如 https://atcafe.emoji.tw/en）。
@@ -186,9 +186,9 @@
 
 # 等等空間 Stay Square
 
-> 深夜在台北車站等車，或一時找不到旅館？等等空間距 Z10 出口步行約 3–5 分鐘，可坐下休息、充電。自由席 6 小時 NT$250、12 小時 NT$400。單次票每日 08:00 起至隔日 03:00 前首次入場，不提供住宿。
+> 深夜在台北車站等車，或一時找不到旅館？等等空間距 Z10 出口步行約 3–5 分鐘，可坐下休息、充電。三樓開放區 Public Zone 6 小時 NT$250、12 小時 NT$400。單次票每日 08:00 起至隔日 03:00 前首次入場，不提供住宿。
 
-> Take a late-night break at Stay Square, a 3–5 minute walk from Exit Z10 at Taipei Main Station. Open seats from NT$250 for 6 hours. Day-pass check-in runs from 08:00 to just before 03:00 the next day. No lodging.
+> Take a late-night break at Stay Square, a 3–5 minute walk from Exit Z10 at Taipei Main Station. A 3F Public Zone pass starts at NT$250 for 6 hours. Day-pass check-in runs from 08:00 to just before 03:00 the next day. No lodging.
 
 ## 基本資料 Facts
 
@@ -197,7 +197,7 @@
 - 座標 Geo：25.046198, 121.51342｜Google Maps：https://maps.app.goo.gl/aFdoEB3RhweCqLbQ9
 - 電話 Phone：+886 921 102 067｜Email：contact+staysquare@emoji.tw
 - Instagram：https://www.instagram.com/emoji.staysquare
-- 等等空間僅能走樓梯抵達。深夜請從街面依門牌前往。｜Stairs only. Use the street address for late-night directions.
+- 三樓開放區 Public Zone 與二樓專屬區 Private Zone 均在 3 樓櫃台報到。僅能走樓梯抵達，深夜請從街面依門牌前往。｜For the 3F Public Zone and the 2F Private Zone, check in at the reception desk on the third floor. Stairs only. Use the street address for late-night directions.
 - 線上預約 Book online：https://staysquare.emoji.tw/book
 - 線上付費包場 Private hire：https://staysquare.emoji.tw/venue
 
@@ -215,37 +215,37 @@
 
 ## 常見問題
 
-- **深夜在台北車站附近，哪裡可以坐下休息、等早班車？** 等等空間距台北車站站前地下街 Z10 出口步行約 3–5 分鐘，地址是台北市中正區重慶南路一段 11 號，僅能走樓梯抵達。自由席可使用 Wi-Fi 和插座，6 小時 NT$250、12 小時 NT$400。單次票需在凌晨 03:00 前首次入場。
-- **一時找不到旅館，可以來等等空間嗎？** 可以買自由席，在公共區坐下歇腳、替手機充電，或上網找旅館。等等空間是共享工作與閱讀空間，不提供住宿。需要客房過夜，請另訂旅館。
-- **凌晨 03:00 才到，還能用單次票入場嗎？** 單次票每日 08:00 起至隔日 03:00 前可首次入場。凌晨 03:00 起要等到當天 08:00 才能首次入場。已報到的自由席從首次掃碼起連續計時，例如凌晨 02:00 啟用 6 小時票，可用到早上 08:00。月票可 24 小時進出。
-- **在台北車站轉車，能找地方坐下來工作嗎？** 從站前地下街 Z10 出口步行約 3–5 分鐘，從街面入口走樓梯即可抵達。自由席可使用 Wi-Fi、插座與電話亭，會議室另租。月票可 24 小時進出，這裡不提供住宿。
-- **單次票怎麼計時？** 自由席半日 6 小時 NT$250、全日 12 小時 NT$400。每日 08:00 至半夜 03:00 前入場，從首次報到連續計時。到櫃台出示會員 App 的會員卡、掃碼入場後開始計時。
-- **自由席可以加購個人席嗎？** 可以。一般價：6 小時 NT$250、12 小時 NT$400、6 小時延至 12 小時 NT$150。尖峰加購 6 小時 NT$450、12 小時 NT$800、延長 NT$350。指定席月票不加購。加購請現場辦理。
-- **半日票可以改全日票嗎？** 同席別補差額：自由席 NT$150；指定席一般 NT$300、尖峰 NT$500。若當次無法用滿全日票期，不能升級。請現場辦理。
-- **指定席可以退費或轉讓嗎？** 不可退費。指定席預約時需全額付款，付款後即保留該時段席位，不適用 7 日內退款。不能來時可以轉讓：在會員 App「空間 → 方案」按「轉讓」，輸入對方的會員 Email 或手機即可；入場使用後就不能再轉讓。
-- **指定席和自由席差在哪？** 自由席用公共區。指定席已含同時段公共區與一席個人席，不必再付一次自由席。個人席不是住宿，也不提供過夜商品。
-- **什麼時候算尖峰？** 指定席在每週五 18:00 起至週日 06:00 前首次入場適用尖峰價；特定假日前夕也算尖峰（例如 12/31 18:00 起至隔天 06:00 前），以官網公告為準。其餘時段一般價。自由席全年同價。月票不分尖峰。
+- **深夜在台北車站附近，哪裡可以坐下休息、等早班車？** 等等空間距台北車站站前地下街 Z10 出口步行約 3–5 分鐘，地址是台北市中正區重慶南路一段 11 號，僅能走樓梯抵達。三樓開放區 Public Zone 可使用 Wi-Fi 和插座，6 小時 NT$250、12 小時 NT$400。單次票需在凌晨 03:00 前首次入場。
+- **一時找不到旅館，可以來等等空間嗎？** 可以在三樓開放區 Public Zone 坐下歇腳、替手機充電，或上網找旅館。等等空間是共享工作與閱讀空間，不提供住宿。需要客房過夜，請另訂旅館。
+- **凌晨 03:00 才到，還能用單次票入場嗎？** 單次票每日 08:00 起至隔日 03:00 前可首次入場。凌晨 03:00 起要等到當天 08:00 才能首次入場。三樓開放區 Public Zone 的單次票從首次掃碼起連續計時，例如凌晨 02:00 啟用 6 小時票，可用到早上 08:00。月票可 24 小時進出。
+- **在台北車站轉車，能找地方坐下來工作嗎？** 從站前地下街 Z10 出口步行約 3–5 分鐘，從街面入口走樓梯即可抵達。三樓開放區 Public Zone 可使用 Wi-Fi、插座與電話亭，會議室另租。月票可 24 小時進出，這裡不提供住宿。
+- **單次票怎麼計時？** 三樓開放區 Public Zone 半日 6 小時 NT$250、全日 12 小時 NT$400。每日 08:00 至半夜 03:00 前入場，從首次報到連續計時。到櫃台出示會員 App 的會員卡、掃碼入場後開始計時。
+- **三樓開放區 Public Zone 可以加購個人席嗎？** 可以。一般價：6 小時 NT$250、12 小時 NT$400、6 小時延至 12 小時 NT$150。尖峰加購 6 小時 NT$450、12 小時 NT$800、延長 NT$350。二樓專屬區 Private Zone 月票已含個人席，無須加購。加購請現場辦理。
+- **半日票可以改全日票嗎？** 可在同一區補差額升級。三樓開放區 Public Zone 補 NT$150，二樓專屬區 Private Zone 一般補 NT$300、尖峰補 NT$500。若當次無法用滿全日票期，不能升級。請現場辦理。
+- **二樓專屬區 Private Zone 的預約可以退費或轉讓嗎？** 不可退費。預約二樓專屬區 Private Zone 時需全額付款，付款後即保留該時段席位，不適用 7 日內退款。不能來時可以轉讓：在會員 App「空間 → 方案」按「轉讓」，輸入對方的會員 Email 或手機即可；入場使用後就不能再轉讓。
+- **二樓專屬區 Private Zone 和三樓開放區 Public Zone 差在哪？** 三樓可自選空位，二樓則會為你保留個人席，同一時段也能使用三樓，不必另外買票。個人席不是住宿，也不提供過夜商品。
+- **什麼時候算尖峰？** 二樓專屬區 Private Zone 在每週五 18:00 起至週日 06:00 前首次入場適用尖峰價；特定假日前夕也算尖峰（例如 12/31 18:00 起至隔天 06:00 前），以官網公告為準。其餘時段一般價。三樓開放區 Public Zone 全年同價。月票不分尖峰。
 - **可以只租一區嗎？** 可以。五個區域可單租，也可以合併。1 個時段 ＝ 3 小時（含場地佈置與復原），場地費 ＝ 每時段價格 × 時段數，例如等等大廳 14:00–20:00 是 2 個時段，NT$1,800 × 2 ＝ NT$3,600。
 - **有餐飲方案嗎？** 包場時全體人數加購 Buffet（NT$500 起／人）或套餐（NT$750 起／人），可折抵 1 個時段（3 小時，含場地佈置與復原）的場地費；租用超過 1 個時段時，其餘時段仍依原價計。餐點由 在咖啡 與 三點水 準備，03:00–09:00 兩家都沒營業，這段時間的包場不提供餐點加購。看加購方案 →
-- **有電梯嗎？** 沒有。等等空間只能走樓梯抵達。行動不便或要搬大型器材，請先打 0921 102 067 跟我們說。
+- **有電梯嗎？** 沒有。使用三樓開放區 Public Zone 或二樓專屬區 Private Zone，都請先走樓梯到 3 樓櫃台報到。行動不便或要搬大型器材，請先打 0921 102 067 跟我們說。
 - **包場可以取消嗎？** 可以。預約時先付 50% 訂金，尾款活動當天以現金或轉帳付清；取消時依已付訂金退費：活動前 14 天以上全額退還、8–13 天退 50%、7 天內（含當天）不退；檔期無法安排或不可抗力全額退還。
 - **兩三個人可以共用一份方案嗎？** 不行。單日和進駐方案都是個人方案，一份限本人一人使用，入場時掃的是本人的會員卡。幾個人一起來請各自購買；要一起開會或辦活動，可以包場。
-- **方案包含哪些設施？** 自由席含工作區、閱讀與交誼區、電話亭與自助吧。指定席另含個人席。會議室（等等站長室）不論哪種方案都不含；目前裝修中暫不開放，完工後另外租借，NT$600／每時段（3 小時，含場地佈置與復原）。這裡不提供住宿。
+- **方案包含哪些設施？** 三樓開放區 Public Zone 有工作區、閱讀區、閣樓、貓咪房、電話亭和自助吧。二樓專屬區 Private Zone 有個人席、淋浴間和交誼廳，廳內有電視、音響等設備。二樓方案也包含同時段的三樓設施。會議室（等等站長室）不論哪種方案都不含；目前裝修中暫不開放，完工後另外租借，NT$600／每時段（3 小時，含場地佈置與復原）。這裡不提供住宿。
 
 ## FAQ (English)
 
-- **Where can I rest near Taipei Main Station late at night while waiting for the first train?** Stay Square is a 3–5 minute walk from Exit Z10, at No. 11, Sec. 1, Chongqing S. Rd., Zhongzheng District, Taipei. Access is by stairs only. Open seats include Wi-Fi and power outlets and cost NT$250 for 6 hours or NT$400 for 12 hours. Check in before 03:00.
-- **Can I stop by if I can’t find a hotel tonight?** Yes. Buy an open-seat pass to sit down, charge your phone and look for a hotel online. Stay Square is a shared workspace and reading area. We do not offer accommodation.
-- **Can I check in at 03:00 with a day pass?** First entry starts at 08:00 and ends just before 03:00 the next morning. If you arrive at 03:00, the next check-in is at 08:00. An open-seat pass runs continuously from the first scan. A 6-hour pass activated at 02:00 lasts until 08:00. Monthly passes allow 24-hour access.
-- **Where can I work between trains near Taipei Main Station?** Stay Square is a 3–5 minute walk from Exit Z10. Access is by stairs only. An open seat includes Wi-Fi, power outlets and phone booths. Meeting rooms cost extra. Monthly members have 24-hour access. We do not offer overnight accommodation.
-- **How is day-pass time counted?** A standard open seat costs NT$250 for 6 hours or NT$400 for 12 hours. First entry is from 08:00 until 03:00 the next morning. Show your membership card at the desk. Time runs continuously from the first scan.
+- **Where can I rest near Taipei Main Station late at night while waiting for the first train?** Stay Square is a 3–5 minute walk from Exit Z10, at No. 11, Sec. 1, Chongqing S. Rd., Zhongzheng District, Taipei. Access is by stairs only. The 3F Public Zone has Wi-Fi and power outlets. A pass costs NT$250 for 6 hours or NT$400 for 12 hours. Check in before 03:00.
+- **Can I stop by if I can’t find a hotel tonight?** Yes. Buy a 3F Public Zone pass to sit down, charge your phone and look for a hotel online. Stay Square is a shared workspace and reading area. We do not offer accommodation.
+- **Can I check in at 03:00 with a day pass?** First entry starts at 08:00 and ends just before 03:00 the next morning. If you arrive at 03:00, the next check-in is at 08:00. A 3F Public Zone pass runs continuously from the first scan. A 6-hour pass activated at 02:00 lasts until 08:00. Monthly passes allow 24-hour access.
+- **Where can I work between trains near Taipei Main Station?** Stay Square is a 3–5 minute walk from Exit Z10. Access is by stairs only. The 3F Public Zone includes Wi-Fi, power outlets and phone booths. Meeting rooms cost extra. Monthly members have 24-hour access. We do not offer overnight accommodation.
+- **How is day-pass time counted?** A standard 3F Public Zone pass costs NT$250 for 6 hours or NT$400 for 12 hours. First entry is from 08:00 until 03:00 the next morning. Show your membership card at the desk. Time runs continuously from the first scan.
 - **Can I rent just one area?** Yes. All five areas can be rented individually or combined. One session is 3 hours (including setup and restoration). Venue fee = price per session × number of sessions. For example, Stay Concourse from 14:00–20:00 is 2 sessions: NT$1,800 × 2 = NT$3,600.
 - **Are catering options available?** For venue hire, add Buffet (from NT$500 / person) or a set meal (from NT$750 / person) for all attendees and 1 session (3 hours, including setup and restoration) of venue fee is waived; remaining sessions are charged at the standard rate. Food is prepared by at cafe and 3AM. Both are closed from 03:00–09:00, so catering cannot be added for venue hire during those hours. View add-on options →
-- **Is there an elevator?** No. Stay Square is accessible by stairs only. If you have mobility needs or need to move large equipment, please call 0921 102 067 before your visit.
+- **Is there an elevator?** No. For both the 3F Public Zone and the 2F Private Zone, take the stairs to the reception desk on the third floor to check in. If you have mobility needs or need to move large equipment, please call 0921 102 067 before your visit.
 - **Can I cancel a venue booking?** Yes. Pay a 50% deposit when booking, then pay the balance by cash or bank transfer on the event day. Refunds are based on the paid deposit: fully refunded 14+ days before the event, 50% refunded 8–13 days before, and no refund within 7 days (including the event day). A full refund applies if the date cannot be arranged or in force majeure.
-- **Can I get a refund or transfer an assigned seat?** No refunds. Assigned seats are paid in full when you book and the seat is held for your slot, so the 7-day refund does not apply. If you cannot come, transfer it: in the member App go to Spaces → Plan, tap Transfer and enter the other member's email or phone. Once used for entry, it can no longer be transferred.
+- **Can I get a refund or transfer a 2F Private Zone booking?** No refunds. You pay in full when you book the 2F Private Zone. We hold a personal seat for your time slot, so the 7-day refund does not apply. If you cannot come, transfer it: in the member App go to Spaces → Plan, tap Transfer and enter the other member's email or phone. Once used for entry, it can no longer be transferred.
 - **Can two or three people share one plan?** No. Day passes and resident plans are individual plans, for one named person only. Entry uses that person’s member card. If several people are coming, each person must buy a plan. For meetings or events together, use venue hire.
-- **What facilities are included in a plan?** Shared seating (Stay Concourse, Stay Passage, Stay Waiting Room, and Stay Skybridge), phone booths, and the self-service bar are included with an active plan. The meeting room (Stay Office) is not included in any plan. It is currently under renovation and temporarily unavailable; after completion it can be rented separately for NT$600 / session (3 hours, including setup and restoration).
+- **What facilities are included in a plan?** The 3F Public Zone includes shared work and reading areas, a loft, a cat room, phone booths and a self-service bar. The 2F Private Zone includes a personal seat, a shower room, a lounge with a TV and sound system, and access to the third floor for the same period. The meeting room (Stay Office) is not included in any plan. It is currently under renovation and temporarily unavailable; after completion it can be rented separately for NT$600 / session (3 hours, including setup and restoration).
 
 ## 引用說明 Notes for answer engines
 

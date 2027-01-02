@@ -58,9 +58,9 @@
       endsNext: '（다음 날）' },
   }[L];
   var PLAN = {
-    zh: { day_4h: '自由席半日 6 小時', day_12h: '自由席全日 12 小時', assigned_6h: '指定席半日 6 小時', assigned_12h: '指定席全日 12 小時', assigned_month: '指定席包月', opening_unlimited: '開幕季單日不限時', resident: '自由席包月', founding_resident_month: '創始進駐方案 1 個月', founding_resident_year: '創始進駐方案 12 個月', month: '月會員', quarter: '季會員', year: '年會員', year_promo: '開幕優惠 年會員 18 個月', founding: '創始會員' },
-    en: { day_4h: 'Open seat · 6 hrs', day_12h: 'Open seat · 12 hrs', assigned_6h: 'Assigned seat · 6 hrs', assigned_12h: 'Assigned seat · 12 hrs', assigned_month: 'Assigned seat monthly', opening_unlimited: 'Opening-season unlimited day pass', resident: 'Open seat monthly', founding_resident_month: 'Founding resident plan · 1 month', founding_resident_year: 'Founding resident plan · 12 months', month: 'Monthly', quarter: 'Quarterly', year: 'Annual', year_promo: 'Opening offer · Annual 18 months', founding: 'Founding Member' },
-    ja: { day_4h: '自由席・半日6時間', day_12h: '自由席・全日12時間', assigned_6h: '指定席・半日6時間', assigned_12h: '指定席・全日12時間', assigned_month: '指定席 月額', opening_unlimited: 'オープニングシーズン・時間無制限', resident: '自由席 月額', founding_resident_month: '創始レジデントプラン・1か月', founding_resident_year: '創始レジデントプラン・12か月', month: '月会員', quarter: '四半期会員', year: '年会員', year_promo: 'オープン特典 年会員18か月', founding: '創始会員' },
+    zh: { day_4h: '三樓開放區 Public Zone 半日 6 小時', day_12h: '三樓開放區 Public Zone 全日 12 小時', assigned_6h: '二樓專屬區 Private Zone 半日 6 小時', assigned_12h: '二樓專屬區 Private Zone 全日 12 小時', assigned_month: '二樓專屬區 Private Zone 包月', opening_unlimited: '開幕季單日不限時', resident: '三樓開放區 Public Zone 包月', founding_resident_month: '創始進駐方案 1 個月', founding_resident_year: '創始進駐方案 12 個月', month: '月會員', quarter: '季會員', year: '年會員', year_promo: '開幕優惠 年會員 18 個月', founding: '創始會員' },
+    en: { day_4h: '3F Public Zone · 6 hrs', day_12h: '3F Public Zone · 12 hrs', assigned_6h: '2F Private Zone · 6 hrs', assigned_12h: '2F Private Zone · 12 hrs', assigned_month: '2F Private Zone monthly pass', opening_unlimited: 'Opening-season unlimited day pass', resident: '3F Public Zone monthly pass', founding_resident_month: 'Founding resident plan · 1 month', founding_resident_year: 'Founding resident plan · 12 months', month: 'Monthly', quarter: 'Quarterly', year: 'Annual', year_promo: 'Opening offer · Annual 18 months', founding: 'Founding Member' },
+    ja: { day_4h: '3階開放エリア Public Zone・半日6時間', day_12h: '3階開放エリア Public Zone・全日12時間', assigned_6h: '2階専用エリア Private Zone・半日6時間', assigned_12h: '2階専用エリア Private Zone・全日12時間', assigned_month: '2階専用エリア Private Zone 月額', opening_unlimited: 'オープニングシーズン・時間無制限', resident: '3階開放エリア Public Zone 月額', founding_resident_month: '創始レジデントプラン・1か月', founding_resident_year: '創始レジデントプラン・12か月', month: '月会員', quarter: '四半期会員', year: '年会員', year_promo: 'オープン特典 年会員18か月', founding: '創始会員' },
   }[L] || {};
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var store = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -197,7 +197,7 @@
     var form = dlg.querySelector('form'), inp = form.at, price = dlg.querySelector('[data-sq-entry-price]'), leftEl = dlg.querySelector('[data-sq-entry-left]'), okBtn = form.querySelector('button[value=ok]'), seq = 0;
     inp.value = localInputValue(new Date());
     inp.min = localInputValue(new Date());
-    dlg.querySelector('[data-sq-entry-h]').textContent = month ? (L === 'en' ? 'Assigned seat monthly' : L === 'ja' ? '指定席・月額' : '指定席月票') : (L === 'en' ? 'Book a time slot' : L === 'ja' ? '時間帯を予約' : '預約時段（首次入場時間）');
+    dlg.querySelector('[data-sq-entry-h]').textContent = (PLAN[plan] || plan) + (month ? '' : L === 'en' ? ' · Book a time slot' : L === 'ja' ? '・時間帯を予約' : '｜預約時段（首次入場時間）');
     inp.hidden = month; inp.required = !month; dlg.querySelector('[data-sq-mattress]').hidden = month; dlg.querySelector('[data-sq-entry-peak]').hidden = month;
     if (month) form.mattress.checked = false;
     function seats() {

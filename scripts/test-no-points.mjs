@@ -1,4 +1,4 @@
-// 2026-10-15：等等空間移除點數制，會員所有設備自由使用。
+// 2026-10-15：等等空間移除點數制，依分區方案使用設備。
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
@@ -32,12 +32,12 @@ test('後台會員名單沒有點數欄與發點表單', () => {
   assert.doesNotMatch(html, /points_balance|pg-go|data-grant-uid|\/admin\/points\/grants/);
 });
 
-test('公開文案（三語）改為會員所有設備自由使用', () => {
+test('公開文案（三語）改為依分區方案使用設備', () => {
   for (const f of ['public/system.html', 'public/en/system.html', 'public/ja/system.html']) {
     const html = read(f);
     assert.match(html, /id="facilities"/, f);
     assert.doesNotMatch(html, /70 點|100 點|70 points|100 points|70ポイント|100ポイント|贈點|gift points|bonus points|贈呈ポイント|不用點數|不使用點數|no points/, f);
-    assert.match(html, /有效方案可使用共享工作區|A valid plan covers the shared workspace|有効なプランで、共有ワークスペース/, f);
+    assert.match(html, /Public Zone[\s\S]*?Private Zone/, f);
   }
   for (const f of ['public/index.html', 'public/en/index.html', 'public/ja/index.html', 'public/llms.txt', 'public/llms-full.txt',
     'public/cis/index.html']) {

@@ -127,7 +127,7 @@ body.ss{margin:0;font-family:var(--f-zh);background:var(--paper);color:var(--ink
 .ss-plans{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
 .ss-plan{border-radius:20px;padding:32px;background:#fff;border:2px solid var(--line);display:flex;flex-direction:column;gap:6px}
 .ss-plan--dark{background:var(--navy);color:#fff;border-color:var(--navy)}
-/* 指定席方案卡實景照（KK 12/26） */
+/* 二樓專屬區 Private Zone 方案卡實景照（KK 12/26） */
 .ss-plan__photo{margin:-12px -12px 14px;border-radius:14px;overflow:hidden;background:#1A2840}
 .ss-plan__photo img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
 .ss-plan h3{font-size:1.25rem;font-weight:700}
@@ -421,7 +421,14 @@ html,body{overflow-x:hidden}
 .ss-plangroup__head{display:flex;align-items:baseline;gap:8px 16px;flex-wrap:wrap;margin-bottom:16px;padding-bottom:12px;border-bottom:2px solid var(--ink)}
 .ss-plangroup__head h3{font-size:clamp(1.4rem,2.4vw,1.75rem);font-weight:900;margin:0}
 .ss-plangroup__head p{font-size:16px;color:var(--ink-soft);margin:0}
-.ss-plan h4{font-size:1.25rem;font-weight:700;margin:0}
+.ss-plan h4{font-size:1.25rem;font-weight:700;margin:0;line-height:1.4;text-wrap:balance}
+.ss-plan:lang(en) .ss-plan__scope div{grid-template-columns:5em 1fr}
+.ss-plan--dark .sq-buylist span{color:inherit}
+@media (max-width:480px){
+  .sq-buylist li{flex-direction:column;align-items:stretch;gap:6px}
+  .ss-plan__scope div{display:block}
+  .ss-plan__price{flex-wrap:wrap}
+}
 .ss-plan--dark .ss-note{color:rgba(255,255,255,.82)}
 
 /* 方案：登入提示置於方案卡之前，黃底粗框強調 */
@@ -447,7 +454,7 @@ html,body{overflow-x:hidden}
 .ss-photos__zone{margin-bottom:40px;scroll-margin-top:140px}
 .ss-photos__zhead{display:flex;align-items:baseline;gap:12px;padding-bottom:10px;margin-bottom:16px;border-bottom:2px solid var(--ink)}
 .ss-photos__zhead h2{font-size:clamp(1.4rem,2.4vw,1.75rem);font-weight:900;margin:0}
-.ss-photos__zhead span{font-size:16px;color:var(--muted)}
+.ss-photos__zhead span{font-size:16px;color:var(--muted);white-space:nowrap}
 .ss-photos__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .ss-photo{margin:0;border-radius:16px;overflow:hidden;background:#fff;border:2px solid var(--line)}
 .ss-photo img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}

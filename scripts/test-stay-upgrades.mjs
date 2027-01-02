@@ -37,7 +37,7 @@ test('官網 FAQ 的三種升級、六種個人席加購均限等等空間 POS �
   };
   const upgrades = ['m_stay_upgrade_open', 'm_stay_upgrade_fixed', 'm_stay_upgrade_fixed_peak'];
   const personal = ['', '_peak'].flatMap(suffix => ['6h', '12h', 'extend'].map(type => 'm_stay_personal_' + type + suffix));
-  const prices = [...amounts('半日票可以改全日票嗎？'), ...amounts('自由席可以加購個人席嗎？')];
+  const prices = [...amounts('半日票可以改全日票嗎？'), ...amounts('三樓開放區 Public Zone 可以加購個人席嗎？')];
   assert.deepEqual(prices, [150, 300, 500, 250, 400, 150, 450, 800, 350]);
   const guest = orders.menuIndex(doc, 'STAY');
   const other = orders.menuIndex(doc, 'REST', { posOnly: true });
@@ -90,7 +90,7 @@ test('未付款、未入場、已離場、多張方案、舊四小時票和全�
 });
 
 for (const [start, suffix, full] of [[regular, '', 'assigned_12h'], [peak, '_peak', 'assigned_12h_peak']]) {
-  test('自由席加購個人席依首次入場計費，不重複加時或占用固定位（' + (suffix ? '尖峰' : '一般') + '）', () => {
+  test('三樓開放區 Public Zone 加購個人席依首次入場計費，不重複加時或占用固定位（' + (suffix ? '尖峰' : '一般') + '）', () => {
     const six = 'm_stay_personal_6h' + suffix;
     const twelve = 'm_stay_personal_12h' + suffix;
     const extend = 'm_stay_personal_extend' + suffix;

@@ -1364,8 +1364,8 @@ function tabMenu(d){
     ${(SCOPE || d?.brands) ? '' : (() => { let rw = {}; try { rw = JSON.parse(d?.content?.yan_rewards || '{}') || {}; } catch (e) {} return `<div class="a-form" id="yan-rewards" style="margin:0 0 14px;padding-bottom:14px;border-bottom:1px dashed var(--line)">
       <b style="flex-basis:100%">點數可兌換的空間服務</b>
       <p class="hint" style="flex-basis:100%;margin:0">會員用點數換單日會籍（立刻開通）。留 0＝不開放。餐飲品項的兌換點數在下方每個品項的「兌換點數」欄設定。點數只換品項與服務，不折抵金額。</p>
-      <label>自由席半日 6 小時<input id="yr-day_4h" type="number" min="0" value="${Number(rw.day_4h) || 0}" style="width:100px"> 點</label>
-      <label>自由席全日 12 小時<input id="yr-day_12h" type="number" min="0" value="${Number(rw.day_12h) || 0}" style="width:100px"> 點</label>
+      <label>三樓開放區 Public Zone 半日 6 小時<input id="yr-day_4h" type="number" min="0" value="${Number(rw.day_4h) || 0}" style="width:100px"> 點</label>
+      <label>三樓開放區 Public Zone 全日 12 小時<input id="yr-day_12h" type="number" min="0" value="${Number(rw.day_12h) || 0}" style="width:100px"> 點</label>
       <button class="btn btn--solid btn-sm" id="yr-save">儲存空間兌換點數</button>
     </div>`; })()}
     <div class="a-toolbar">

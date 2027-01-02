@@ -726,7 +726,7 @@ async function migrate() {
   // 活動模組：由既有免費報名原地升級；舊活動網址先沿用 id，避免資料遺失。
   await q(`ALTER TABLE event_applications ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'community'`);
   await q(`ALTER TABLE entitlements ADD COLUMN IF NOT EXISTS reminded_at TIMESTAMPTZ`);
-  await q(`ALTER TABLE entitlements ADD COLUMN IF NOT EXISTS transferred_from TEXT`);   // 指定席轉讓（KK 12/26）：原持有人
+  await q(`ALTER TABLE entitlements ADD COLUMN IF NOT EXISTS transferred_from TEXT`);   // 二樓專屬區 Private Zone 轉讓（KK 12/26）：原持有人
   await q(`ALTER TABLE entitlements ADD COLUMN IF NOT EXISTS transferred_at TIMESTAMPTZ`);
   await q(`ALTER TABLE event_applications ADD COLUMN IF NOT EXISTS venue TEXT NOT NULL DEFAULT '3F'`);
   // 可申請空間擴為四個：重建舊的 ('2F','3F') 檢查
@@ -829,6 +829,7 @@ async function migrate() {
   await seedMenuContent();
   await alignStayMenuOnce();
   await alignStayMenuOnce('menu_stay_hourly_v1', posSpace.alignStayOvertime);
+  await alignStayMenuOnce('menu_stay_zones_v1', posSpace.alignStayZones);
   await seedSocialPosts();
   // 桌邊 QR 點餐：一桌一場（共桌購物車）＋每次付款一張出餐單
   await q(`CREATE TABLE IF NOT EXISTS table_sessions (
@@ -1339,16 +1340,16 @@ async function seedMenuContent() {
         console.log('[menu-seed] 空間情境方案已補上計時欄位／等等空間方案：' + n + ' 項。');
       }
     } catch (e) { console.warn('[menu-seed] 空間情境方案略過：', e && e.message); }
-    try {   // 指定席尖峰／月票 POS 品項（既有 menu_space_plans_v1 不會再跑）
+    try {   // 二樓專屬區 Private Zone 尖峰／月票 POS 品項（既有 menu_space_plans_v1 不會再跑）
       const done = (await q(`SELECT 1 FROM site_content WHERE key='menu_space_assigned_peak_v1'`)).rows.length;
       if (!done) {
         const doc = JSON.parse(await menuJson());
         const n = posSpace.planBackfill(doc.items || (doc.items = []));
         if (n > 0) await menuReplace(JSON.stringify(doc));
         await q(`INSERT INTO site_content (key,value,updated_at) VALUES ('menu_space_assigned_peak_v1',$1,now()) ON CONFLICT (key) DO NOTHING`, [String(n)]);
-        console.log('[menu-seed] 指定席尖峰／月票 POS 品項：' + n + ' 項。');
+        console.log('[menu-seed] 二樓專屬區 Private Zone 尖峰／月票 POS 品項：' + n + ' 項。');
       }
-    } catch (e) { console.warn('[menu-seed] 指定席尖峰品項略過：', e && e.message); }
+    } catch (e) { console.warn('[menu-seed] 二樓專屬區 Private Zone 尖峰品項略過：', e && e.message); }
     try {   // 一次性（KK 12/28）：等等空間 POS 補「其他」（現場輸入金額），與在咖啡／三點水一致；只補缺的
       const done = (await q(`SELECT 1 FROM site_content WHERE key='menu_stay_other_v1'`)).rows.length;
       if (!done) {
@@ -1702,12 +1703,12 @@ async function ensureOnlineSpaceOrder(client, { venue, user, stripeSession, inte
     [orderId, sid, table, JSON.stringify(orderLines), amount, JSON.stringify(payer), user.id]);
   return { already: false, order_id: orderId, table, id: sid };
 }
-/* 指定席床墊加購單價（KK 12/25：500→300）；舊結帳單沒有 mattress_twd，沿用當時的 500 核對 */
+/* 二樓專屬區 Private Zone 床墊加購單價（KK 12/25：500→300）；舊結帳單沒有 mattress_twd，沿用當時的 500 核對 */
 const MATTRESS_TWD = 300;
 const MATTRESS_LEGACY_TWD = 500;
 function mattressPaidTwd(meta) { const v = Number(meta && meta.mattress_twd); return Number.isInteger(v) && v > 0 ? v : MATTRESS_LEGACY_TWD; }
 
-/* 已結帳的指定席依結帳當下記在 metadata 的 peak 旗標計價（KK 12/31 尖峰規則改版前的訂單不受新規則影響）；舊單沒旗標才依入場時間重算 */
+/* 已結帳的二樓專屬區 Private Zone 依結帳當下記在 metadata 的 peak 旗標計價（KK 12/31 尖峰規則改版前的訂單不受新規則影響）；舊單沒旗標才依入場時間重算 */
 function paidAssignedPrice(plan, meta, entryAt) {
   if (ASSIGNED_PEAK_TWD[plan] && (meta?.peak === '1' || meta?.peak === '0')) return meta.peak === '1' ? ASSIGNED_PEAK_TWD[plan] : PLAN_PRICE_TWD[plan];
   return assignedPrice(plan, entryAt);
@@ -1830,7 +1831,7 @@ async function fulfillResidentInvoice(invoiceOrId) {
 }
 
 /* ---------- 交易通知信（失敗只記 log） ---------- */
-const PLAN_LABEL = { opening_unlimited: '開幕季單日不限時', founding_resident_month: '創始進駐方案 1 個月', founding_resident_year: '創始進駐方案 12 個月', day_4h: '自由席半日 6 小時', day_12h: '自由席全日 12 小時', assigned_6h: '指定席半日 6 小時', assigned_12h: '指定席全日 12 小時', assigned_month: '指定席包月', resident: '自由席包月', month: '月會員', quarter: '季會員', year: '年會員', founding: '創始會員', year_promo: '開幕優惠 年會員 18 個月' };
+const PLAN_LABEL = { opening_unlimited: '開幕季單日不限時', founding_resident_month: '創始進駐方案 1 個月', founding_resident_year: '創始進駐方案 12 個月', day_4h: '三樓開放區 Public Zone 半日 6 小時', day_12h: '三樓開放區 Public Zone 全日 12 小時', assigned_6h: '二樓專屬區 Private Zone 半日 6 小時', assigned_12h: '二樓專屬區 Private Zone 全日 12 小時', assigned_month: '二樓專屬區 Private Zone 包月', resident: '三樓開放區 Public Zone 包月', month: '月會員', quarter: '季會員', year: '年會員', founding: '創始會員', year_promo: '開幕優惠 年會員 18 個月' };
 const fmtTaipei = d => d ? new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(d)) : '';
 const fmtTaipeiDate = d => d ? new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(d)) : '';
 const appKind = a => a.kind === 'business' ? '企業包場' : '社群活動';
@@ -6971,7 +6972,7 @@ function brandReturnBase(body) {
   return 'https://' + host + (pre || '/');
 }
 // 會員摘要（子品牌站登入後顯示姓名與會籍狀態用；不含點數與活動）
-/* 指定席預約（KK 12/26）：選首次入場時段、查剩餘席位；預約全額付款，可轉讓、不可退費。 */
+/* 二樓專屬區 Private Zone 預約（KK 12/26）：選首次入場時段、查剩餘席位；預約全額付款，可轉讓、不可退費。 */
 app.get('/api/stay/assigned', requireDb, wrap(async (req, res) => {
   const plan = String(req.query.plan || 'assigned_6h');
   if (!ASSIGNED_PLANS.includes(plan)) return res.status(400).json({ error: '未知方案。' });
@@ -6993,14 +6994,14 @@ app.post('/api/me/entitlements/:id/transfer', auth, requireDb, wrap(async (req, 
   try {
     await client.query('BEGIN');
     const ent = (await client.query(`SELECT ${SEL_ENT} FROM entitlements WHERE id=$1 FOR UPDATE`, [req.params.id])).rows[0];
-    if (!ent || ent.user_id !== req.auth.sub) { await client.query('ROLLBACK'); return res.status(404).json({ error: '找不到這張指定席。' }); }
-    if (!ASSIGNED_PLANS.includes(ent.plan)) { await client.query('ROLLBACK'); return res.status(400).json({ error: '只有指定席可以轉讓。' }); }
-    if (ent.ends_at && +new Date(ent.ends_at) <= Date.now()) { await client.query('ROLLBACK'); return res.status(409).json({ error: '這張指定席已過期，不能轉讓。' }); }
+    if (!ent || ent.user_id !== req.auth.sub) { await client.query('ROLLBACK'); return res.status(404).json({ error: '找不到這張二樓專屬區 Private Zone 票券。' }); }
+    if (!ASSIGNED_PLANS.includes(ent.plan)) { await client.query('ROLLBACK'); return res.status(400).json({ error: '只有二樓專屬區 Private Zone 票券可以轉讓。' }); }
+    if (ent.ends_at && +new Date(ent.ends_at) <= Date.now()) { await client.query('ROLLBACK'); return res.status(409).json({ error: '這張二樓專屬區 Private Zone 票券已過期，不能轉讓。' }); }
     const used = (await client.query('SELECT 1 FROM access_scans WHERE entitlement_id=$1 LIMIT 1', [ent.id])).rows[0]
       || (await client.query(`SELECT 1 FROM table_sessions WHERE space->>'entitlement'=$1 LIMIT 1`, [ent.id])).rows[0]
       || (await client.query(`SELECT 1 FROM table_orders o JOIN table_sessions s ON s.id=o.session_id
            WHERE o.payer->>'stripe_session'=$1 AND COALESCE(s.space->>'in_at','')<>'' LIMIT 1`, [ent.source_id || '-'])).rows[0];
-    if (used || (ent.activated_at && ent.plan !== 'assigned_month')) { await client.query('ROLLBACK'); return res.status(409).json({ error: '已入場使用的指定席不能轉讓。' }); }
+    if (used || (ent.activated_at && ent.plan !== 'assigned_month')) { await client.query('ROLLBACK'); return res.status(409).json({ error: '已入場使用的二樓專屬區 Private Zone 票券不能轉讓。' }); }
     const to = (await client.query(raw.includes('@') ? 'SELECT id,name,email FROM users WHERE lower(email)=lower($1) LIMIT 1' : 'SELECT id,name,email FROM users WHERE phone_e164=$1 LIMIT 1', [raw.includes('@') ? raw : phone || '-'])).rows[0];
     if (!to) { await client.query('ROLLBACK'); return res.status(404).json({ error: '找不到這位會員。請對方先登入會員 App 建立帳號，再用他的 Email 或手機轉讓。' }); }
     if (to.id === req.auth.sub) { await client.query('ROLLBACK'); return res.status(400).json({ error: '不能轉讓給自己。' }); }
@@ -7014,8 +7015,8 @@ app.post('/api/me/entitlements/:id/transfer', auth, requireDb, wrap(async (req, 
     const when = ent.starts_at ? fmtTaipei(ent.starts_at) + ' – ' + fmtTaipei(ent.ends_at) : '';
     const label = PLAN_LABEL[ent.plan] || ent.plan;
     if (to.email) sendMailQuietly({ to: to.email, subject: `等等空間：${from?.name || '會員'} 轉讓了一張${label}給你`, text: `${label}${when ? '\n時段：' + when : ''}\n到櫃檯出示會員 App 的會員卡即可入場。\n\n等等空間 Stay Square` });
-    if (from?.email) sendMailQuietly({ to: from.email, subject: `等等空間：${label}已轉讓`, text: `你的${label}${when ? '（' + when + '）' : ''}已轉讓給 ${to.name || to.email}。指定席不可退費，轉讓後無法取回。\n\n等等空間 Stay Square` });
-    lineService.notifyStaff(`🔁 等等空間指定席轉讓：${from?.name || '會員'} → ${to.name || '會員'}｜${label}${when ? '｜' + when : ''}`).catch(() => {});
+    if (from?.email) sendMailQuietly({ to: from.email, subject: `等等空間：${label}已轉讓`, text: `你的${label}${when ? '（' + when + '）' : ''}已轉讓給 ${to.name || to.email}。二樓專屬區 Private Zone 不可退費，轉讓後無法取回。\n\n等等空間 Stay Square` });
+    lineService.notifyStaff(`🔁 等等空間｜二樓專屬區 Private Zone 轉讓：${from?.name || '會員'} → ${to.name || '會員'}｜${label}${when ? '｜' + when : ''}`).catch(() => {});
     res.json({ ok: true, to: to.name || '' });
   } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; }
   finally { client.release(); }
@@ -7051,13 +7052,13 @@ app.post('/api/me/plans/checkout', auth, requireDb, wrap(async (req, res) => {
       line_items: [{
         price_data: {
           currency: 'twd',
-          product_data: { name: '等等空間 Stay Square 進駐方案（年約 12 期）', description: '每月自動扣款 NT$5,000，共 12 期；付款後立即生效，可使用等等空間共享工作區、電話亭與自助吧（會議室另外租借）' },
+          product_data: { name: '等等空間 Stay Square 進駐方案｜三樓開放區 Public Zone 包月（年約 12 期）', description: '每月自動扣款 NT$5,000，共 12 期；付款後立即生效，可使用共享工作區、閣樓、貓咪房、電話亭與自助吧（會議室另外租借）' },
           unit_amount: PLAN_PRICE_TWD.resident * 100,
           recurring: { interval: 'month' },
         },
         quantity: 1,
       }],
-      subscription_data: { metadata: meta, description: '進駐方案 年約 12 期，每月 NT$5,000' },
+      subscription_data: { metadata: meta, description: '三樓開放區 Public Zone 包月，年約 12 期，每月 NT$5,000' },
       success_url: appPaidUrl(req.body, 'plan_paid=1&s={CHECKOUT_SESSION_ID}'),
       cancel_url: `${brandReturnBase(req.body) || APP_BASE + '/'}?plan_canceled=1`,
       metadata: meta,
@@ -7072,9 +7073,9 @@ app.post('/api/me/plans/checkout', auth, requireDb, wrap(async (req, res) => {
       : plan === 'founding_resident_year'
         ? '創始進駐方案：一次付清 NT$30,000，付款後立即生效，效期 12 個月。'
         : plan === 'assigned_month'
-          ? '指定席月票：一次付清 NT$20,000，付款後立即生效，效期 1 個月。含公共區與個人席；整月保留 10 席中的 1 席。可轉讓，不可退費。'
-          : plan.startsWith('assigned_') ? '指定席預約，含所選時段的公共區與個人席。金額依首次入場時間（尖峰＝週五 18:00 至週日 06:00，及特定假日前夕如 12/31）。共 10 席。全額付款，可轉讓，不可退費。'
-          : plan.startsWith('day_') ? '等等空間自由席單次票，首次進場啟用' : '會員可使用等等空間公共區、電話亭與自助吧（會議室另外租借）';
+          ? '二樓專屬區 Private Zone 月票：一次付清 NT$20,000，付款後立即生效，效期 1 個月。含淋浴間、交誼廳（備有電視、音響等）及三樓開放區 Public Zone 設施，整月保留 10 席中的 1 席。可轉讓，不可退費。'
+          : plan.startsWith('assigned_') ? '二樓專屬區 Private Zone 預約，含個人席、淋浴間、交誼廳（備有電視、音響等）及同時段的三樓開放區 Public Zone 設施。金額依首次入場時間（尖峰＝週五 18:00 至週日 06:00，及特定假日前夕如 12/31）。共 10 席。全額付款，可轉讓，不可退費。'
+          : plan.startsWith('day_') ? '三樓開放區 Public Zone 單次票，首次進場啟用。可使用閣樓、貓咪房、電話亭與自助吧。' : '會員可使用等等空間公共區、電話亭與自助吧（會議室另外租借）';
   let unitAmount = PLAN_PRICE_TWD[plan] * 100;
   const metaOne = { kind: 'plan', plan, user_id: req.auth.sub, src: paymentSrc(req) };
   if (ASSIGNED_PLANS.includes(plan)) {
@@ -7082,7 +7083,7 @@ app.post('/api/me/plans/checkout', auth, requireDb, wrap(async (req, res) => {
     assertAssignedEntry(plan, entryAt);
     const win = assignedWindow(plan, entryAt);
     const n = (await q(OCCUPY_SQL, [win.start, win.end])).rows[0].n;
-    if (n >= ASSIGNED_SEATS) return res.status(409).json({ error: '指定席已滿（共 10 席），請改選其他時段或自由席。' });
+    if (n >= ASSIGNED_SEATS) return res.status(409).json({ error: '二樓專屬區 Private Zone 已滿（共 10 席），請改選其他時段或三樓開放區 Public Zone。' });
     unitAmount = assignedPrice(plan, entryAt) * 100;
     metaOne.entry_at = entryAt.toISOString();
     metaOne.peak = isPeakEntry(entryAt) ? '1' : '0';
@@ -7119,7 +7120,7 @@ app.post('/api/me/plans/verify', auth, requireDb, wrap(async (req, res) => {
   if (session.metadata?.kind !== 'plan' || session.metadata.user_id !== req.auth.sub) return res.status(404).json({ error: '找不到這筆方案付款。' });
   if (session.payment_status !== 'paid') return res.status(402).json({ error: '尚未付款。' });
   const result = await fulfillPlanCheckout(session);
-  if (result.soldOut) return res.status(409).json({ error: '指定席已滿（共 10 席），已退款。' });
+  if (result.soldOut) return res.status(409).json({ error: '二樓專屬區 Private Zone 已滿（共 10 席），已退款。' });
   res.json({ ok: true, already: result.already === true, plan: session.metadata.plan });
 }));
 
@@ -9969,7 +9970,7 @@ app.post('/api/admin/orders/space/settings',rateLimit({max:20}),auth,adminOnly,r
   req.posLogDetail=`${v} ${posSpace.MODE_LABEL[cur.mode]}→${posSpace.MODE_LABEL[next.mode]}；寬限 ${next.grace_min} 分、計費 ${next.unit_min} 分、上限 ${next.max_hours||'不限'} 小時、容量 ${next.capacity||'不限'}、席位 ${next.seats.length}`;
   res.json({ok:true,venue:v,settings:next});
 }));
-/* 入場：選方案＋人數（＋需要指定席號的分類要選席號）→ 開一張入場單、加上方案品項（未付）；收款後才開始計時 */
+/* 入場：選方案＋人數（＋需要選擇席號的分類要選席號）→ 開一張入場單、加上方案品項（未付）；收款後才開始計時 */
 app.post('/api/admin/orders/space/entries',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   const v=spaceVenue(req,res);if(!v)return;
   const cfg=await spaceSettingsOf(v);if(cfg.mode!=='space')return spaceErr(res,409,'這個品牌目前是餐飲情境，請到「設定 → 營業情境」切換成空間。');
@@ -9980,10 +9981,10 @@ app.post('/api/admin/orders/space/entries',auth,adminOnly,requireDb,wrap(async(r
   const it=menuAll.get(wantId)||menuAll.get(String(req.body?.item_id||''));
   if(!it||it.space_role!=='plan'||posSpace.isStayUpgrade(it.id))return spaceErr(res,400,'請選一個入場方案。');
   const headcount=Math.floor(Number(req.body?.headcount||1));if(!(headcount>=1&&headcount<=20))return spaceErr(res,400,'人數須為 1–20。');
-  const needSeat=posSpace.seatRequired(cfg,v,it);   // 約書旅靜讀室、等等空間指定席（固定位，KK 12/28）
+  const needSeat=posSpace.seatRequired(cfg,v,it);   // 約書旅靜讀室、等等空間二樓專屬區 Private Zone（固定位，KK 12/28）
   let seat=needSeat?String(req.body?.seat||'').trim().toUpperCase():'';
-  if(needSeat&&!cfg.seats.includes(seat))return spaceErr(res,400,`「${tableOrders.MenuLib.CAT_LABEL[it.cat]?.zh||it.cat}」要指定席號。`);
-  if(needSeat&&headcount!==1)return spaceErr(res,400,'指定席位一席一人，多人請分開入場。');
+  if(needSeat&&!cfg.seats.includes(seat))return spaceErr(res,400,`「${tableOrders.MenuLib.CAT_LABEL[it.cat]?.zh||it.cat}」要選擇席號。`);
+  if(needSeat&&headcount!==1)return spaceErr(res,400,'需選位的方案一席一人，多人請分開入場。');
   const client=await pool.connect();
   try{await client.query('BEGIN');await client.query('SELECT pg_advisory_xact_lock(hashtext($1))',['space:'+v]);
     const open=(await client.query("SELECT table_no,items,space,venue FROM table_sessions WHERE status='open' AND venue=$1",[v])).rows;
@@ -9994,10 +9995,10 @@ app.post('/api/admin/orders/space/entries',auth,adminOnly,requireDb,wrap(async(r
         const win=assignedWindow(it.id.includes('month')?'assigned_month':it.id.includes('12')?'assigned_12h':'assigned_6h', new Date());
         const nEnt=(await client.query(OCCUPY_SQL,[win.start,win.end])).rows[0].n;
         const nWalk=posSpace.occupancyAssigned(open,{pending:true});
-        if(nEnt+nWalk+headcount>ASSIGNED_SEATS){await client.query('ROLLBACK');return spaceErr(res,409,'指定席已滿（共 10 席）。');}
+        if(nEnt+nWalk+headcount>ASSIGNED_SEATS){await client.query('ROLLBACK');return spaceErr(res,409,'二樓專屬區 Private Zone 已滿（共 10 席）。');}
       } else if(!isAssignedMenuItem(it.id)){
         const cap=hireOn?10:50, n=posSpace.occupancyOpen(open,{pending:true});
-        if(n+headcount>cap){await client.query('ROLLBACK');return spaceErr(res,409,hireOn?`三樓包場中，自由席上限 10 人（目前 ${n} 人）。`:`自由席已滿（上限 50 人，目前 ${n} 人）。`);}
+        if(n+headcount>cap){await client.query('ROLLBACK');return spaceErr(res,409,hireOn?`三樓開放區 Public Zone 包場中，上限 10 人（目前 ${n} 人）。`:`三樓開放區 Public Zone 已滿（上限 50 人，目前 ${n} 人）。`);}
       }
     } else if(cfg.capacity&&posSpace.occupancy(open,{pending:true})+headcount>cfg.capacity){await client.query('ROLLBACK');return spaceErr(res,409,`已達容量上限 ${cfg.capacity} 人（目前 ${posSpace.occupancy(open,{pending:true})} 人）。`);}
     const used=new Set(open.map(r=>r.table_no));
@@ -10166,11 +10167,11 @@ app.post('/api/admin/orders/space/enter',auth,adminOnly,requireDb,wrap(async(req
     if(v==='STAY'){
       const hireOn=(await stayBusy(client,new Date(),new Date(Date.now()+60e3))).length>0;
       const cap=hireOn?10:50, n=posSpace.occupancyOpen(here,{pending:true});
-      if(!ASSIGNED_PLANS.includes(ent.plan)&&n+1>cap){await client.query('ROLLBACK');return spaceErr(res,409,hireOn?`三樓包場中，自由席上限 10 人（目前 ${n} 人）。`:`自由席已滿（上限 50 人，目前 ${n} 人）。`);}
+      if(!ASSIGNED_PLANS.includes(ent.plan)&&n+1>cap){await client.query('ROLLBACK');return spaceErr(res,409,hireOn?`三樓開放區 Public Zone 包場中，上限 10 人（目前 ${n} 人）。`:`三樓開放區 Public Zone 已滿（上限 50 人，目前 ${n} 人）。`);}
     } else if(cfg.capacity&&posSpace.occupancy(here,{pending:true})+1>cfg.capacity){await client.query('ROLLBACK');return spaceErr(res,409,`已達容量上限 ${cfg.capacity} 人（目前 ${posSpace.occupancy(here,{pending:true})} 人）。`);}
-    const seatNeed=ASSIGNED_PLANS.includes(ent.plan)&&cfg.seats.length>0;   /* 指定席會籍坐固定位（KK 12/28） */
+    const seatNeed=ASSIGNED_PLANS.includes(ent.plan)&&cfg.seats.length>0;   /* 二樓專屬區 Private Zone 會籍坐固定位（KK 12/28） */
     const seat=seatNeed?String(req.body?.seat||'').trim().toUpperCase():'';
-    if(seatNeed&&!cfg.seats.includes(seat)){await client.query('ROLLBACK');return spaceErr(res,400,'指定席會員要選固定位。');}
+    if(seatNeed&&!cfg.seats.includes(seat)){await client.query('ROLLBACK');return spaceErr(res,400,'二樓專屬區 Private Zone 會員要選固定位。');}
     if(seat&&here.some(r=>r.table_no===seat)){await client.query('ROLLBACK');return spaceErr(res,409,`固定位 ${seat} 使用中，請選別的席位。`);}
     const table=seat||posSpace.nextEntryNo(new Set(open.map(r=>r.table_no)));if(!table){await client.query('ROLLBACK');return spaceErr(res,409,'入場單號已用完（E01–E99），請先讓離場的客人結清。');}
     const orderId=uid('to_'),sid=uid('ts_'),inAt=new Date().toISOString();
@@ -10189,7 +10190,7 @@ app.post('/api/admin/orders/space/enter',auth,adminOnly,requireDb,wrap(async(req
     res.status(201).json({ok:true,action:'entered',id:sid,table,member:who,plan:ent.plan,activated,space_started:{paid_at:inAt,member_entry:true,in_at:inAt,due_at:null,seat:table,headcount:1,plan:it.zh}});
   }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
 }));
-/* 線上已付的入場單（會員 App 貴賓室）到場入場：開始計時；靜讀室要指定席號（入場單號改成席號） */
+/* 線上已付的入場單（會員 App 貴賓室）到場入場：開始計時；靜讀室要選擇席號（入場單號改成席號） */
 app.post('/api/admin/orders/sessions/:id/space/checkin',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   if(!ORDER_ID_RE.test(req.params.id))return spaceErr(res,404,'找不到這張入場單。');
   const client=await pool.connect();
@@ -10204,15 +10205,15 @@ app.post('/api/admin/orders/sessions/:id/space/checkin',auth,adminOnly,requireDb
       const here=open.filter(r=>r.venue==='STAY');
       const hireOn=(await stayBusy(client,new Date(),new Date(Date.now()+60e3))).length>0;
       if(posSpace.isAssignedSession(s)){
-        if(posSpace.occupancyAssigned(here,{pending:true})+1>ASSIGNED_SEATS){await client.query('ROLLBACK');return spaceErr(res,409,'指定席已滿（共 10 席）。');}
+        if(posSpace.occupancyAssigned(here,{pending:true})+1>ASSIGNED_SEATS){await client.query('ROLLBACK');return spaceErr(res,409,'二樓專屬區 Private Zone 已滿（共 10 席）。');}
       } else {
         const cap=hireOn?10:50, n=posSpace.occupancyOpen(here,{pending:true});
-        if(n+1>cap){await client.query('ROLLBACK');return spaceErr(res,409,hireOn?`三樓包場中，自由席上限 10 人（目前 ${n} 人）。`:`自由席已滿（上限 50 人，目前 ${n} 人）。`);}
+        if(n+1>cap){await client.query('ROLLBACK');return spaceErr(res,409,hireOn?`三樓開放區 Public Zone 包場中，上限 10 人（目前 ${n} 人）。`:`三樓開放區 Public Zone 已滿（上限 50 人，目前 ${n} 人）。`);}
       }
     } else if(cfg.capacity&&posSpace.occupancy(open.filter(r=>r.venue===s.venue&&r.space&&r.space.in_at),{pending:true})+1>cfg.capacity){await client.query('ROLLBACK');return spaceErr(res,409,`已達容量上限 ${cfg.capacity} 人。`);}
     let table=s.table_no,seat='';
     if(needSeat){seat=String(req.body?.seat||'').trim().toUpperCase();
-      if(!cfg.seats.includes(seat)){await client.query('ROLLBACK');return spaceErr(res,400,`「${tableOrders.MenuLib.CAT_LABEL[cat]?.zh||cat}」要指定席號。`);}
+      if(!cfg.seats.includes(seat)){await client.query('ROLLBACK');return spaceErr(res,400,`「${tableOrders.MenuLib.CAT_LABEL[cat]?.zh||cat}」要選擇席號。`);}
       if(open.some(r=>r.table_no===seat)){await client.query('ROLLBACK');return spaceErr(res,409,`席位 ${seat} 使用中，請選別的席位。`);}
       table=seat;}
     const inAt=new Date().toISOString(),space={...s.space,seat,in_at:inAt,prepaid:false};

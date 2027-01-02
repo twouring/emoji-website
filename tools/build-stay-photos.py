@@ -26,8 +26,11 @@ ZONES = [
     ('skybridge', '等等天橋', 'Stay Skybridge', '等等スカイブリッジ', [
         ('tatami', '閣樓榻榻米與白磚牆投影幕', 'Loft tatami and projection on the white brick wall', 'ロフトの畳と白レンガ壁のスクリーン'),
     ]),
-    ('assigned', '指定席位', 'Assigned seats', '指定席', []),
-    ('common', '公共空間', 'Shared areas', '共用スペース', [
+    ('assigned', '二樓專屬區 Private Zone', '2F Private Zone', '2階専用エリア Private Zone', [
+        ('assigned-seat', '個人席內部，床墊、枕頭、床頭燈與插座', 'Inside a personal seat with a mattress, pillow, reading light and outlets', '個人席の内部。マット、枕、読書灯、コンセント'),
+        ('assigned-row', '書牆下方的個人席與爬梯', 'Personal seats and ladder below the book wall', '本棚の下に並ぶ個人席とはしご'),
+    ]),
+    ('common', '三樓開放區 Public Zone', '3F Public Zone', '3階開放エリア Public Zone', [
         ('booth', '電話亭', 'Phone booth', '電話ブース'),
         ('bar', '自助吧', 'Self-service bar', 'セルフサービスバー'),
     ]),
@@ -36,17 +39,17 @@ ZONES = [
 
 T = {
     'zh': dict(lang='zh-Hant', ogl='zh_TW', pre='', nav='場地照片', title='場地照片｜等等空間 Stay Square',
-               desc='等等空間各區實景照片：等等大廳、等等通廊、等等候車室、等等天橋、指定席位、公共空間、視聽室。台北車站旁。',
+               desc='等等空間各區實景照片：等等大廳、等等通廊、等等候車室、等等天橋、二樓專屬區 Private Zone、三樓開放區 Public Zone、視聽室。台北車站旁。',
                h1='場地照片', sub='依區域查看等等空間實景', lead='點上方分頁切換區域；每一區都有固定網址，可直接分享。照片皆為現場實拍。',
                all='全部', empty='照片整理中，近期補上。', cnt='{n} 張', cta1='查空檔並預約包場', cta2='看方案',
                tabs='依區域篩選照片'),
     'en': dict(lang='en', ogl='en_US', pre='/en', nav='Photos', title='Photos | Stay Square',
-               desc='Photos of every area at Stay Square by Taipei Main Station: Concourse, Passage, Waiting Room, Skybridge, assigned seats, shared areas and AV room.',
+               desc='Photos of every area at Stay Square by Taipei Main Station: Concourse, Passage, Waiting Room, Skybridge, 2F Private Zone, 3F Public Zone and AV room.',
                h1='Photos', sub='See Stay Square area by area', lead='Use the tabs to switch areas; each area has its own link you can share. All photos are taken on site.',
                all='All', empty='Photos coming soon.', cnt='{n} photos', cta1='Check availability for venue hire', cta2='See plans',
                tabs='Filter photos by area'),
     'ja': dict(lang='ja', ogl='ja_JP', pre='/ja', nav='写真', title='写真｜等等空間 Stay Square',
-               desc='台北駅そばの等等空間、各エリアの写真：コンコース、通廊、待合室、スカイブリッジ、指定席、共用スペース、視聴覚室。',
+               desc='台北駅そばの等等空間、各エリアの写真：コンコース、通廊、待合室、スカイブリッジ、2階専用エリア Private Zone、3階開放エリア Public Zone、視聴覚室。',
                h1='写真', sub='エリアごとに等等空間を見る', lead='上のタブでエリアを切り替えます。エリアごとにリンクがあり、そのまま共有できます。写真はすべて現地で撮影しています。',
                all='すべて', empty='写真は準備中です。', cnt='{n} 枚', cta1='空き状況を確認して貸切予約', cta2='プランを見る',
                tabs='エリアで写真を絞り込む'),

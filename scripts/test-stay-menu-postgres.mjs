@@ -82,7 +82,7 @@ test('等等空間菜單遷移可回滾重試，兩服務並行只套用一次�
     const ids = new Set(doc.items.map(it => it.id));
     assert.equal(ids.size, doc.items.length);
     for (const { id } of posSpace.STAY_ITEMS) assert.ok(ids.has(id), id);
-    for (const [id, price, minutes, label] of [[half, 250, 360, '自由席半日 6 小時'], [full, 400, 720, '自由席全日 12 小時']]) {
+    for (const [id, price, minutes, label] of [[half, 250, 360, '三樓開放區 Public Zone 半日 6 小時'], [full, 400, 720, '三樓開放區 Public Zone 全日 12 小時']]) {
       const seat = doc.items.find(it => it.id === id);
       assert.ok(changes.includes(id));
       assert.deepEqual([seat.price, seat.space_minutes, seat.zh], [price, minutes, '空間使用費｜' + label]);
@@ -110,12 +110,29 @@ test('等等空間菜單遷移可回滾重試，兩服務並行只套用一次�
     const updated = JSON.parse(migrated.find(row => row.key === 'menu:STAY').value);
     assert.equal(updated.items.find(i => i.id === half).price, 200);
     assert.deepEqual(updated.items.filter(i => posSpace.isStayHour(i.id)).map(i => [i.zh, i.price]), [
-      ['空間使用費｜自由席超時 1 小時', 50], ['空間使用費｜指定席一般超時 1 小時', 100], ['空間使用費｜指定席尖峰超時 1 小時', 150],
+      ['空間使用費｜三樓開放區 Public Zone 超時 1 小時', 50], ['空間使用費｜二樓專屬區 Private Zone 一般超時 1 小時', 100], ['空間使用費｜二樓專屬區 Private Zone 尖峰超時 1 小時', 150],
     ]);
     await hourly();
     assert.deepEqual(warnings, []);
     assert.deepEqual(await content(), migrated);
     assert.deepEqual(await orders(), paid);
+
+    // Both earlier upgrade markers already exist. Names still need to migrate.
+    const pass = updated.items.find(i => i.id === half);
+    Object.assign(pass, {zh:'門市自由席半日', en:'Stay Square open seat · 6 hours', note:'請到櫃台報到'});
+    await query("UPDATE site_content SET value=$1 WHERE key='menu:STAY'", [updated]);
+    const zones = () => Promise.all([website, pos].map(run => run('menu_stay_zones_v1', posSpace.alignStayZones)));
+    await zones();
+    const renamed = await content();
+    const row = key => renamed.find(r => r.key === key);
+    const item = JSON.parse(row('menu:STAY').value).items.find(i => i.id === half);
+    assert.deepEqual(item, {...pass, zh:'門市三樓開放區 Public Zone 半日', en:'3F Public Zone · 6 hours'});
+    assert.deepEqual(JSON.parse(row('menu_stay_zones_v1').value), [half]);
+    assert.deepEqual(row('menu:REST'), before.find(r => r.key === 'menu:REST'));
+    await zones();
+    assert.deepEqual(await content(), renamed);
+    assert.deepEqual(await orders(), paid);
+    assert.deepEqual(warnings, []);
   } finally {
     await Promise.all(pools.map(pool => pool.end()));
     try { if (created) await admin.query(`DROP SCHEMA ${schema} CASCADE`); }
