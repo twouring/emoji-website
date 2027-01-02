@@ -256,4 +256,20 @@ test('web checkout, POS booking, cancellation, concurrent holds and Stripe retry
   assert.equal(old.amount,700);
   assert.equal(old.items[0].item_id,pass.itemId(6,true));
   assert.equal(refunds.length,1);
+
+  // Exercise the same authenticated checkout used by the site and the member app.
+  // A valid dawn fare must keep its exact start through payment and POS fulfilment.
+  const checkout = await post('checkout',{plan:'assigned_6h',entry_at:early,amount:700},200);
+  const dawnSession = sessions.get(checkout.url.split('/').at(-1));
+  assert.equal(dawnSession.amount_total,70000);
+  assert.equal(dawnSession.metadata.entry_at,early);
+  dawnSession.payment_status = 'paid';
+  dawnSession.status = 'complete';
+  await post('verify',{session_id:dawnSession.id},200);
+  const dawnOrder = (await query("SELECT s.space,s.items,o.amount FROM table_sessions s JOIN table_orders o ON s.id=o.session_id WHERE o.payer->>'stripe_session'=$1",[dawnSession.id])).rows[0];
+  assert.equal(dawnOrder.space.starts_at,early);
+  assert.equal(dawnOrder.items[0].item_id,pass.itemId(6,true));
+  assert.equal(dawnOrder.amount,700);
+  assert.equal(await holdCount(),0);
+  assert.equal(refunds.length,1);
 });
