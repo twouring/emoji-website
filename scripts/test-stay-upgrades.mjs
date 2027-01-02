@@ -28,7 +28,7 @@ function add(session, item_id) {
 // 查詢時已跨越尖峰邊界，仍應沿用原票與首次入場時段。
 const view = s => space.view(s, cfg, Date.parse(s.space.in_at || regular) + 4 * hour);
 
-test('官網 FAQ 的三種升級、六種個人席加購均限等等空間 POS 且按牌價補收', () => {
+test('官網 FAQ 的三樓升級與原有補費品項均限等等空間 POS 且按牌價補收', () => {
   const html = readFileSync(new URL('../public/brand-sites/stay-square-cis.html', import.meta.url), 'utf8');
   const amounts = question => {
     const answer = html.split('<summary>' + question + '</summary>')[1]?.split('</details>')[0];
@@ -37,8 +37,8 @@ test('官網 FAQ 的三種升級、六種個人席加購均限等等空間 POS �
   };
   const upgrades = ['m_stay_upgrade_open', 'm_stay_upgrade_fixed', 'm_stay_upgrade_fixed_peak'];
   const personal = ['', '_peak'].flatMap(suffix => ['6h', '12h', 'extend'].map(type => 'm_stay_personal_' + type + suffix));
-  const prices = [...amounts('半日票可以改全日票嗎？'), ...amounts('三樓開放區可以加購個人席嗎？')];
-  assert.deepEqual(prices, [150, 300, 500, 250, 400, 150, 450, 800, 350]);
+  assert.deepEqual(amounts('單次票如何加時？'), [150]);
+  const prices = [...amounts('單次票如何加時？'), 300, 500, 250, 400, 150, 450, 800, 350];
   const guest = orders.menuIndex(doc, 'STAY');
   const other = orders.menuIndex(doc, 'REST', { posOnly: true });
   for (const [i, id] of [...upgrades, ...personal].entries()) {
@@ -148,10 +148,10 @@ test('多人原票及升級分開付款，每次方案只計時一次', () => {
   assert.ok(!view(s).upgrade_id);
 });
 
-test('特定假日前夕依公告收尖峰價，作廢未付加購後可重新選擇，票期結束不再提供補款', () => {
+test('週四假日前夕照平日價，作廢未付加購後可重新選擇，票期結束不再提供補款', () => {
   const start = '2026-12-31T18:00:00+08:00';
   const s = entry('day_4h', start);
-  const id = 'm_stay_personal_6h_peak';
+  const id = 'm_stay_personal_6h';
   assert.deepEqual(view(s).personal_ids, [id]);
   const line = add(s, id);
   s.items = orders.voidLine(s.items, line.line, '測試取消');
@@ -163,7 +163,7 @@ test('特定假日前夕依公告收尖峰價，作廢未付加購後可重新�
 
 test('等等空間升級和個人席加購有四語品名，僅補齊本店缺少的翻譯', () => {
   const fees = space.STAY_ITEMS.filter(i => space.isStayUpgrade(i.id) || space.isPersonalFee(i.id));
-  assert.equal(fees.length, 9);
+  assert.equal(fees.length, 17);
   const rows = fees.map(({id, venue, zh, price}) => ({id, venue, zh, price, en:'', ja:'', ko:''}));
   const other = {...rows[0], venue:'REST'};
   const custom = {...rows[1], ko:'점포 전용'};

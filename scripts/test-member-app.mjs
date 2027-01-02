@@ -167,12 +167,15 @@ test('會員卡和官網共用中英日三語原文、售價、區域及實景�
       for (const g of b.groups) {
         assert.ok(html.includes(g.title));
         for (const note of g.notes) assert.ok(html.includes(note), note);
-        for (const { id, price, action } of g.plans) {
+        for (const { id, price, peak, label, action } of g.plans) {
           assert.ok(window.StayEntry.labels[lang][id], id);
           assert.equal(price, PLAN_PRICE_TWD[id]);
           assert.ok(action.includes('NT$' + price.toLocaleString('en-US')));
           assert.ok(html.includes('data-plan="' + id + '" data-price="' + price + '"'));
-          if (ASSIGNED_PEAK_TWD[id]) assert.ok(g.notes.join(' ').includes(ASSIGNED_PEAK_TWD[id].toLocaleString('en-US')));
+          if (ASSIGNED_PEAK_TWD[id]) {
+            assert.equal(peak, ASSIGNED_PEAK_TWD[id]);
+            assert.ok(label.includes('NT$' + peak.toLocaleString('en-US')));
+          }
         }
       }
       const book = await get((lang === 'zh' ? '' : '/' + lang) + '/book', {host, 'accept-language':'zh-TW'});

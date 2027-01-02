@@ -154,7 +154,7 @@
   function buy(plan, btn, entryAt, mattress, amount) {
     if (!token) return openLogin({ kind: 'plan', plan: plan, entry_at: entryAt || null, mattress: mattress || false });
     var ads = window.OpenAIAdsConsent, ref = ads && ads.readOppref();
-    if (!ref || !['day_4h','day_12h','assigned_6h','assigned_12h','opening_unlimited'].includes(plan) ||
+    if (!ref || (!['day_4h','day_12h','opening_unlimited'].includes(plan) && !window.StayEntry?.hourly.includes(plan)) ||
         typeof HTMLDialogElement === 'undefined') return checkout(plan, btn, entryAt, mattress, amount);
     var copy = {
       zh: ['日票付款', '選填。我同意付款成功後將金額、幣別、付款時間、品牌頁、去重碼與廣告點擊識別碼提供給 OpenAI 衡量廣告成效。不含姓名、聯絡方式或訂單編號。點擊識別碼加密暫存，最長有效 24 小時。不勾選也能購買。', '取消', '繼續付款'],
@@ -181,6 +181,7 @@
     var body = { plan: plan, return_host: location.hostname, lang: L };
     if (ref) { body.openai_ads_consent = true; body.openai_ads_oppref = ref; }
     if (entryAt) body.entry_at = entryAt;
+    if (entryAt && amount) body.amount = amount;
     if (mattress) body.mattress = true;
     if (window.EmojiTrack && amount > 0) EmojiTrack.checkout({ brand: 'STAY', kind: 'plan', item: plan, value: amount });
     api('/api/me/plans/checkout', body).then(function (j) { location.href = j.url; }, function (e) {
@@ -189,16 +190,19 @@
       say(e.message, true);
     });
   }
-  function askEntryThenBuy(plan, btn, pending) {
-    if (plan !== 'assigned_6h' && plan !== 'assigned_12h' && plan !== 'assigned_month') {
+  function askEntryThenBuy(plan, btn, pending, auto) {
+    if (!plan.startsWith('assigned_')) {
       return buy(plan, btn, null, false, Number(btn.dataset.price));
     }
     if (!window.StayEntry) return say(T.fail, true);
     window.StayEntry.open({
-      plan: plan, lang: L, pending: pending,
-      onConfirm: function (quote) { buy(plan, btn, quote.entry_at, quote.mattress, quote.amount); }
+      plan: plan, lang: L, pending: pending, auto: auto,
+      onConfirm: function (quote, selected) { buy(selected, btn, quote.entry_at, quote.mattress, quote.amount); }
     });
   }
+  $$('[data-hourly]').forEach(function (b) {
+    b.addEventListener('click', function () { askEntryThenBuy('assigned_6h', b, null, true); });
+  });
   $$('[data-plan]').forEach(function (b) {
     var until = b.getAttribute('data-until');
     if (until && new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10) > until) { b.closest('li').hidden = true; return; }
@@ -573,8 +577,13 @@
   (token || !SSO || lazy ? Promise.resolve(false) : SSO.silent(KEY)).then(function (going) { if (!going) start(); });
   function start() { loadMe().then(function (me) {
     if (qs.get('plan_paid') && qs.get('s') && me) {
-      api('/api/me/plans/verify', { session_id: qs.get('s'), lang: L }).then(function () { say(T.paid); loadMe(); }, function (e) { say(e.message, true); });
+      api('/api/me/plans/verify', { session_id: qs.get('s'), lang: L }).then(function (p) { say(window.StayEntry?.hourly.includes(p.plan) ? StayEntry.ui[L].slot : T.paid); loadMe(); }, function (e) { say(e.message, true); });
       clean = true;
+    } else if (qs.get('plan_canceled') && qs.get('cancel_ref')) {
+      if (me) {
+        api('/api/me/plans/cancel', { cancel_ref: qs.get('cancel_ref'), lang: L }).then(function () { say(T.canceled); }, function (e) { say(e.message, true); });
+        clean = true;
+      } else say(T.expired, true);
     } else if (qs.get('plan_canceled') || qs.get('deposit_canceled')) { say(T.canceled); clean = true; }
     if (qs.get('deposit_paid') && me) {
       api('/api/event-applications/deposit/verify', { session_id: qs.get('deposit_paid') }).then(function () { say(T.depPaid); loadApps(); }, function (e) { say(e.message, true); });

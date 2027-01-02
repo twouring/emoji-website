@@ -117,3 +117,12 @@
 .sp-mem-list{max-height:60vh;overflow:auto;display:grid;gap:8px}
 .sp-mem{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
 .sp-mem small{flex-basis:100%;color:var(--muted)}.sp-mem-in{background:#e3f4ea;color:#1d5c39}
+
+/* 二樓席位在工作人員確認清潔前保持鎖定。 */
+.sp-clean{background:color-mix(in srgb,var(--venue,var(--accent)) 8%,var(--card));color:var(--ink)}
+.sp-clean .sp-left{font-size:1rem}
+.sp-clean:disabled,.sp-plan-opt:disabled{cursor:not-allowed;color:var(--muted)}
+.sp-more-hours{margin:12px 0}
+.sp-more-hours summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px}
+.sp-more-hours summary::before{content:'＋'}
+.sp-more-hours[open] summary::before{content:'−'}

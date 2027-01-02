@@ -2,25 +2,44 @@
 (function () {
   'use strict';
   const labels = {
-    zh: { fallback: '權益', day_4h: '三樓開放區半日 6 小時', day_12h: '三樓開放區全日 12 小時', assigned_6h: '二樓專屬區半日 6 小時', assigned_12h: '二樓專屬區全日 12 小時', assigned_month: '二樓專屬區包月', opening_unlimited: '開幕季單日不限時', resident: '三樓開放區包月', founding_resident_month: '創始進駐方案 1 個月', founding_resident_year: '創始進駐方案 12 個月', month: '月會員', quarter: '季會員', year: '年會員', year_promo: '開幕優惠 年會員 18 個月', founding: '創始會員' },
-    en: { fallback: 'Access', day_4h: 'Public Area · 6 hrs', day_12h: 'Public Area · 12 hrs', assigned_6h: 'Private Area · 6 hrs', assigned_12h: 'Private Area · 12 hrs', assigned_month: 'Private Area monthly pass', opening_unlimited: 'Opening-season unlimited day pass', resident: 'Public Area monthly pass', founding_resident_month: 'Founding resident plan · 1 month', founding_resident_year: 'Founding resident plan · 12 months', month: 'Monthly', quarter: 'Quarterly', year: 'Annual', year_promo: 'Opening offer · Annual 18 months', founding: 'Founding Member' },
-    ja: { fallback: '権利', day_4h: '3階開放エリア・半日6時間', day_12h: '3階開放エリア・全日12時間', assigned_6h: '2階専用エリア・半日6時間', assigned_12h: '2階専用エリア・全日12時間', assigned_month: '2階専用エリア 月額', opening_unlimited: 'オープニングシーズン・時間無制限', resident: '3階開放エリア 月額', founding_resident_month: '創始レジデントプラン・1か月', founding_resident_year: '創始レジデントプラン・12か月', month: '月会員', quarter: '四半期会員', year: '年会員', year_promo: 'オープン特典 年会員18か月', founding: '創始会員' },
+    zh: { fallback: '權益', day_4h: '三樓開放區半日 6 小時', day_12h: '三樓開放區全日 12 小時', assigned_month: '二樓專屬區包月', opening_unlimited: '開幕季單日不限時', resident: '三樓開放區包月', founding_resident_month: '創始進駐方案 1 個月', founding_resident_year: '創始進駐方案 12 個月', month: '月會員', quarter: '季會員', year: '年會員', year_promo: '開幕優惠 年會員 18 個月', founding: '創始會員' },
+    en: { fallback: 'Access', day_4h: 'Public Area · 6 hrs', day_12h: 'Public Area · 12 hrs', assigned_month: 'Private Area monthly pass', opening_unlimited: 'Opening-season unlimited day pass', resident: 'Public Area monthly pass', founding_resident_month: 'Founding resident plan · 1 month', founding_resident_year: 'Founding resident plan · 12 months', month: 'Monthly', quarter: 'Quarterly', year: 'Annual', year_promo: 'Opening offer · Annual 18 months', founding: 'Founding Member' },
+    ja: { fallback: '権利', day_4h: '3階開放エリア・半日6時間', day_12h: '3階開放エリア・全日12時間', assigned_month: '2階専用エリア 月額', opening_unlimited: 'オープニングシーズン・時間無制限', resident: '3階開放エリア 月額', founding_resident_month: '創始レジデントプラン・1か月', founding_resident_year: '創始レジデントプラン・12か月', month: '月会員', quarter: '四半期会員', year: '年会員', year_promo: 'オープン特典 年会員18か月', founding: '創始会員' },
   };
 
+  const hourly = [2, 4, 6, 8, 10, 12, 14, 24].map(hours => {
+    const id = 'assigned_' + hours + 'h';
+    labels.zh[id] = '二樓專屬區 ' + hours + ' 小時';
+    labels.en[id] = 'Private Area · ' + hours + ' hrs';
+    labels.ja[id] = '2階専用エリア・' + hours + '時間';
+    return id;
+  });
   const ui = {
     zh: {
+      choose: '預約時數與席位', rates: '查看一般與尖峰價', area: '二樓專屬區',
+      cleaning: '配合二樓座位清潔，部分時數暫不開放。每日清潔時間為 10:00–12:00、20:00–22:00。',
+      other: '查看其他時數', next: '下次開放', select: '請選擇可訂時數', until: '使用至',
+      slot: '已預約二樓專屬區。請依預約時段到三樓櫃台出示會員卡。',
       at: '首次入場時間（台北時間）', mattress: '加購床墊（非住宿）', peak: '尖峰', regular: '一般',
       agree: '預約需全額付款，可轉讓給其他會員，不可退費。', cancel: '取消', pay: '付款',
       loading: '查詢剩餘席位與金額中…', failed: '暫時無法查詢席位與金額。', retry: '重試',
       seats: (left, total) => '剩餘 ' + left + '／' + total + ' 席', full: '已額滿'
     },
     en: {
+      choose: 'Check times and seats', rates: 'View regular and peak prices', area: 'Private Area',
+      cleaning: 'Some durations are unavailable due to seat cleaning from 10:00–12:00 and 20:00–22:00 daily.',
+      other: 'Other durations', next: 'Next start', select: 'Choose an available duration', until: 'Until',
+      slot: 'Private Area booked. Show your member card at reception on the third floor for your reserved time.',
       at: 'First check-in (Taipei time)', mattress: 'Mattress add-on (no lodging)', peak: 'Peak', regular: 'Off-peak',
       agree: 'Full payment at booking. Transferable to another member. Non-refundable.', cancel: 'Cancel', pay: 'Pay',
       loading: 'Checking seats and price…', failed: 'Unable to check seats and price.', retry: 'Retry',
       seats: (left, total) => left + ' of ' + total + ' seats left', full: 'Fully booked'
     },
     ja: {
+      choose: '利用時間と空席を確認', rates: '通常・ピーク料金を見る', area: '2階専用エリア',
+      cleaning: '毎日10:00～12:00、20:00～22:00に座席を清掃するため、一部の利用時間は選択できません。',
+      other: 'ほかの利用時間', next: '次回の入場', select: '予約できる利用時間をお選びください', until: '終了',
+      slot: '2階専用エリアの予約が完了しました。予約時間に3階の受付で会員証をご提示ください。',
       at: '初回入場日時（台北時間）', mattress: 'マット追加（宿泊ではありません）', peak: 'ピーク', regular: '通常',
       agree: '予約時に全額お支払い。他の会員へ譲渡できますが、返金はできません。', cancel: 'キャンセル', pay: '支払う',
       loading: '残席と料金を確認中…', failed: '残席と料金を確認できませんでした。', retry: '再試行',
@@ -31,7 +50,7 @@
   // datetime-local 沒有時區。輸入、顯示及送出一律採台北時間，不依裝置時區。
   const localValue = ms => new Date(ms + 8 * 3600e3).toISOString().slice(0, 16);
 
-  function open({ plan, lang, label, pending, onConfirm }) {
+  function open({ plan, lang, label, pending, onConfirm, auto = false }) {
     if (document.getElementById('sq-entry')) return;
     const t = ui[lang] || ui.zh;
     const month = plan === 'assigned_month';
@@ -52,11 +71,21 @@
         #sq-entry footer button{flex:1}
         #sq-entry button[value=ok]{font-weight:700;background:#2b4064;color:white}
         #sq-entry button:disabled{opacity:.5;cursor:default}
+        #sq-entry [data-options]{display:grid;gap:.5rem}
+        #sq-entry [data-options] button{text-align:left;font-variant-numeric:tabular-nums}
+        #sq-entry [data-options] button[aria-pressed=true]{background:#2b4064;color:#fff}
+        #sq-entry [data-options] button[aria-pressed=true] b:before{content:'✓ '}
+        #sq-entry [data-options] small{display:block;font-size:1rem}
+        #sq-entry [data-closed] p{margin:0 0 .6rem}
+        #sq-entry [data-closed] summary{cursor:pointer;text-decoration:underline;padding:.4rem 0}
+        #sq-entry [data-closed-list] div{padding:.5rem 0;border-top:1px solid #d4d2cb}
         #sq-entry [hidden]{display:none!important}
       </style>
       <form method="dialog">
         <strong id="sq-entry-title" data-sq-entry-h></strong>
         <div><label for="sq-entry-at">${t.at}</label><input type="datetime-local" id="sq-entry-at" name="at" required></div>
+        <div data-options hidden></div>
+        <div data-closed hidden><p>${t.cleaning}</p><details><summary>${t.other}</summary><div data-closed-list></div></details></div>
         <div aria-live="polite">
           <span data-sq-entry-left></span>
           <button type="button" data-retry hidden>${t.retry}</button>
@@ -75,6 +104,8 @@
     const previous = Date.parse(pending?.entry_at);
     at.min = localValue(Date.now());
     at.value = previous > Date.now() ? localValue(previous) : at.min;
+    const hour = Number(at.value.slice(11, 13));
+    if (!month && hour >= 3 && hour < 8) at.value = at.value.slice(0, 11) + '08:00';
     mattress.checked = !month && pending?.mattress === true;
     const entryAt = () => month ? undefined : new Date(at.value + '+08:00').toISOString();
     let quote = null, sequence = 0;
@@ -82,11 +113,63 @@
     function showTotal() {
       price.textContent = quote ? money(total()) + (month ? '' : ' · ' + (quote.peak ? t.peak : t.regular)) : '';
     }
+    const choices = find('[data-options]'), closed = find('[data-closed]');
+    const displayTime = iso => localValue(Date.parse(iso)).slice(5).replace('T', ' ');
+    const name = id => (labels[lang] || labels.zh)[id];
+    function select(data) {
+      quote = data;
+      ok.disabled = !quote;
+      agree.checked = false;
+      mattress.parentElement.hidden = month || !quote;
+      left.textContent = quote ? t.seats(data.left, data.seats) : t.select;
+      if (quote && !month) find('[data-sq-mattress] span').textContent = t.mattress + ' +' + money(data.mattress_twd);
+      if (!choices.hidden) {
+        find('[data-sq-entry-h]').textContent = t.area + ' · ' + (quote?.peak ? t.peak : quote ? t.regular : t.select);
+        for (const b of choices.children) b.setAttribute('aria-pressed', String(b.dataset.id === quote?.plan));
+      }
+      showTotal();
+    }
+    function displayOptions(options, start) {
+      if (options.length !== hourly.length || new Set(options.map(p => p.plan)).size !== hourly.length) throw new Error(t.failed);
+      for (const p of options) {
+        if (!hourly.includes(p.plan) || !validQuote(p, start) || !Number.isFinite(Date.parse(p.ends_at)) ||
+            p.allowed !== (p.left > 0 && !p.reason) || (p.reason === 'CLEANING_LIMIT' && !Number.isFinite(Date.parse(p.next_open)))) throw new Error(t.failed);
+      }
+      const list = find('[data-closed-list]');
+      choices.replaceChildren();
+      list.replaceChildren();
+      for (const p of options) {
+        const item = document.createElement(p.allowed ? 'button' : 'div');
+        const title = document.createElement('b');
+        title.textContent = name(p.plan).replace(t.area, '').replace('·','').trim() + ' · ' + money(p.price);
+        const detail = document.createElement('small');
+        detail.textContent = p.allowed ? t.until + ' ' + displayTime(p.ends_at) :
+          p.reason === 'CLEANING_LIMIT' ? t.next + ' ' + displayTime(p.next_open) : t.full;
+        item.append(title, detail);
+        if (p.allowed) {
+          item.type = 'button';
+          item.dataset.id = p.plan;
+          item.onclick = () => select(p);
+          choices.append(item);
+        } else list.append(item);
+      }
+      choices.hidden = closed.hidden = false;
+      find('[data-closed] details').open = !choices.children.length;
+      const selected = options.find(p => p.plan === plan && p.allowed);
+      select(auto ? options.find(p => p.allowed) : selected);
+      if (!choices.children.length) left.textContent = t.full;
+    }
+    function validQuote(p, start) {
+      return Number.isInteger(p.left) && Number.isInteger(p.seats) && p.left >= 0 && p.left <= p.seats &&
+        Number.isInteger(p.price) && p.price > 0 && typeof p.peak === 'boolean' &&
+        (month || (p.starts_at === start && Number.isInteger(p.mattress_twd) && p.mattress_twd >= 0));
+    }
     async function refresh() {
       const current = ++sequence;
       quote = null;
       showTotal();
       ok.disabled = retry.hidden = mattress.parentElement.hidden = true;
+      choices.hidden = closed.hidden = true;
       agree.checked = false;
       left.textContent = '';
       if (!at.validity.valid) return;
@@ -94,24 +177,14 @@
       const start = entryAt();
       try {
         const res = await fetch('/api/stay/assigned?plan=' + encodeURIComponent(plan) + '&lang=' + encodeURIComponent(lang)
-          + (month ? '' : '&entry_at=' + encodeURIComponent(start)), { cache: 'no-store' });
+          + (month ? '' : '&all=1&entry_at=' + encodeURIComponent(start)), { cache: 'no-store' });
         const data = await res.json();
         if (current !== sequence) return;
         if (res.status === 400 && data.error) { left.textContent = data.error; return; }
-        if (!res.ok || data.plan !== plan || !Number.isInteger(data.left) || !Number.isInteger(data.seats)
-            || !Number.isInteger(data.price) || data.price <= 0 || typeof data.peak !== 'boolean'
-            || (!month && (data.starts_at !== start || !Number.isInteger(data.mattress_twd) || data.mattress_twd < 0))) {
-          throw new Error(t.failed);
-        }
-        left.textContent = data.left > 0 ? t.seats(data.left, data.seats) : t.full;
-        if (data.left <= 0) return;
-        quote = data;
-        if (!month) {
-          find('[data-sq-mattress] span').textContent = t.mattress + ' +' + money(data.mattress_twd);
-          mattress.parentElement.hidden = false;
-        }
-        showTotal();
-        ok.disabled = false;
+        if (!res.ok || data.plan !== plan || !validQuote(data, start)) throw new Error(t.failed);
+        if (!month && Array.isArray(data.options)) return displayOptions(data.options, start);
+        if (data.left <= 0 || data.allowed === false) { left.textContent = data.reason === 'CLEANING_LIMIT' ? t.cleaning : t.full; return; }
+        select(data);
       } catch {
         if (current !== sequence) return;
         left.textContent = t.failed;
@@ -125,12 +198,12 @@
       dlg.remove();
       if (dlg.returnValue !== 'ok' || !quote || !agree.checked || !at.validity.valid) return;
       if (!month && quote.starts_at !== entryAt()) return;
-      onConfirm({ entry_at: entryAt(), mattress: !month && mattress.checked, amount: total() });
+      onConfirm({ entry_at: entryAt(), mattress: !month && mattress.checked, amount: total() }, quote.plan);
     };
     document.body.appendChild(dlg);
     dlg.showModal();
     refresh();
   }
 
-  window.StayEntry = { labels, open };
+  window.StayEntry = { labels, open, hourly, ui };
 })();
