@@ -46,7 +46,7 @@ function mcShrink(file){
 function mcSyncMenu(item){
   if(!MENU_DOC||!item)return;
   const i=MENU_DOC.items.findIndex(x=>x.id===item.id),cur=i>=0?MENU_DOC.items[i]:{};
-  const next={...cur,...item,sold_out:cur.sold_out||'',stock_day:cur.stock_day||'',stock_left:cur.stock_left??null,combo:item.combo_text!=null?MenuLib.comboFromText(item.combo_text):cur.combo,options:item.options_text!=null?MenuLib.optionsFromText(item.options_text):cur.options,auto_options:item.auto_options};
+  const next={...cur,...item,sold_out:cur.sold_out||'',stock_day:cur.stock_day||'',stock_left:cur.stock_left??null,combo:item.combo_text!=null?MenuLib.comboFromText(item.combo_text):cur.combo,options:item.options_text!=null?MenuLib.preserveOptionTranslations(item.options_i18n||cur.options,MenuLib.optionsFromText(item.options_text)):cur.options,auto_options:item.auto_options};
   if(i>=0)MENU_DOC.items[i]=next;else MENU_DOC.items.push(next);
 }
 function mcEdit(it,host){

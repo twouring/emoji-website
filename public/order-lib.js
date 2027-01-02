@@ -443,7 +443,13 @@
         const off = ctx && ctx.offNames;
         const choices = g.choices.filter(c => !(ML.optionChoiceOff && ML.optionChoiceOff(c.zh, off)));
         if (!choices.length) return null;
-        return { key: 'x' + i, label: g.label, choices: choices.map(ML.optionChoiceText), custom: true };
+        // 顯示譯名可以重複。表單值、訂單備註與加價永遠取自同一個過濾後的中文選項。
+        const noteChoices = choices.map(ML.optionChoiceText);
+        return {
+          key: 'x' + i, custom: true, noteLabel: g.label, noteChoices,
+          label: nameOf({ ...g, zh: g.label }, l),
+          choices: l === 'zh' ? noteChoices : choices.map(c => ML.optionChoiceText({ zh: nameOf(c, l), add: c.add })),
+        };
       }).filter(Boolean);
     const sweetPickEarly = SWEET_CHOICE[String(item?.zh || '').trim()];
     if (item && item.auto_options === false) {
@@ -516,11 +522,31 @@
           const key = slot.key + '__' + i + '__' + g.key;
           const when = [{ key: slot.key, value: o.label }];
           if (g.when) when.push({ key: slot.key + '__' + i + '__' + g.when.key, value: g.when.value });
-          groups.push({ key, label: o.name + '・' + g.label, choices: g.choices, when, sub: { slot: slot.key, label: o.label, zh: o.c.zh, optLabel: g.label } });
+          groups.push({ key, label: o.name + '・' + g.label, choices: g.choices, when,
+            ...(g.custom ? { noteLabel: g.noteLabel, noteChoices: g.noteChoices } : {}),
+            sub: { slot: slot.key, label: o.label, zh: o.c.zh, optLabel: g.label } });
         });
       });
     });
     return groups;
+  }
+  const choiceValues = group => group.noteChoices || group.choices;
+  function optionSegment(group, selected) {
+    const values = choiceValues(group);
+    const label = group.noteLabel || (group.sub ? group.sub.optLabel : group.label);
+    // 舊呼叫端以 choices 選取；新表單直接傳中文值，譯名相同也不會選錯。
+    const index = values.indexOf(selected);
+    return label + '：' + (values[index >= 0 ? index : group.choices.indexOf(selected)] || values[0]);
+  }
+  // 購物車只替換能精確對應的備註。舊餐點、自由備註與已改價的歷史訂單保留原文。
+  function displayOptionNote(item, note, lang) {
+    if (!note || lang === 'zh' || !item?.options?.length) return note;
+    const display = new Map();
+    for (const group of optionGroups(item, lang)) {
+      if (!group.custom) continue;
+      group.noteChoices.forEach((value, i) => display.set(group.noteLabel + '：' + value, group.label + '：' + group.choices[i]));
+    }
+    return String(note).split('；').map(part => display.get(part) || part).join('；');
   }
   /* 把選好的結果轉成後端要的 combo：{ main: { zh:'原味貝果', note:'飯量：正常飯' }, drink: { zh:'拿鐵咖啡', note:'溫度：熱；糖度：半糖' } } */
   function comboPayload(groups, picks) {
@@ -530,7 +556,7 @@
       const label = g.choices[i < 0 ? 0 : i];
       const subs = active.filter(s => s.sub && s.sub.slot === g.key && s.sub.label === label);
       if (!g.ids[i < 0 ? 0 : i]) { out[g.key] = { zh: g.values[i < 0 ? 0 : i] }; return; }   // 不加購
-      out[g.key] = { id: g.ids[i < 0 ? 0 : i], zh: g.values[i < 0 ? 0 : i], note: subs.map(s => s.sub.optLabel + '：' + (picks[s.key] || s.choices[0])).join('；') };
+      out[g.key] = { id: g.ids[i < 0 ? 0 : i], zh: g.values[i < 0 ? 0 : i], note: subs.map(s => optionSegment(s, picks[s.key])).join('；') };
     });
     return out;
   }
@@ -563,5 +589,5 @@
     }).join('；');
   }
   const LANGS = [{ id: 'zh', name: '中文' }, { id: 'en', name: 'English' }, { id: 'ja', name: '日本語' }, { id: 'ko', name: '한국어' }];
-  global.OrderLib = { LANGS, TEXT, text, splitBill, optionEn, optionZh, optionGroups, activeOptionGroups, missingRequired, comboGroups, comboPayload, slotLabel };
+  global.OrderLib = { LANGS, TEXT, text, splitBill, optionEn, optionZh, optionGroups, choiceValues, optionSegment, displayOptionNote, activeOptionGroups, missingRequired, comboGroups, comboPayload, slotLabel };
 })(typeof window !== 'undefined' ? window : globalThis);

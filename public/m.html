@@ -191,7 +191,7 @@ nav.tabs button[aria-current=true] svg{stroke-width:2.2}
 .fld input,.fld select,.fld textarea{display:block;width:100%;margin-top:6px;min-height:52px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-family:inherit;font-size:1rem;color:var(--ink)}
 .fld textarea{min-height:72px}
 .seg{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
-.seg button{min-height:48px;padding:0 16px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);font-size:1rem}
+.seg button{overflow-wrap:anywhere;min-height:48px;padding:0 16px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);font-size:1rem}
 .shots{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}.shots:empty{display:none}.shots>div{position:relative}.shots img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--alt)}.shots button{position:absolute;top:-8px;right:-8px;width:44px;height:44px;border:0;border-radius:999px;background:var(--ink);color:var(--paper);font-size:1.2rem;line-height:1}
 .seg button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--paper)}
 .seg#pkd button{white-space:nowrap;padding:6px 4px;border-radius:16px;line-height:1.35}
@@ -340,8 +340,8 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
 <script src="/vendor/qrcode.min.js"></script>
 <script src="/line-handoff.js"></script>
 <script src="/sso-client.js"></script>
-<script src="/menu-lib.js"></script>
-<script src="/order-lib.js"></script>
+<script src="/menu-lib.js?v=options-i18n-1"></script>
+<script src="/order-lib.js?v=options-i18n-1"></script>
 <script src="/brand-sites/stay-entry.js"></script>
 <script src="/m-host.js"></script>
 <script src="/brand-sites/stay-area-photos.js"></script>
@@ -958,23 +958,26 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
   // 套餐內容文字：「貝果：原味貝果／飲品：拿鐵咖啡（溫度：熱）」；來源是 PK.combos（尚未送出）或已建立預約的 line.parts
   const partName=p=>LANG==='ja'&&p.ja?p.ja:LANG==='en'&&p.en?p.en:p.zh;
   const comboLine=c=>(c.qty>1?'×'+c.qty+' ':'')+c.labels.join('／');
-  const partsText=l=>(l.parts||[]).map(p=>OrderLib.slotLabel(p.slot,LANG)+'：'+partName(p)+(p.note?'（'+p.note+'）':'')).join('／');
+  const partsText=l=>(l.parts||[]).map(p=>{
+    const note=OrderLib.displayOptionNote(MENU?.items?.find(it=>it.id===p.item_id),p.note,LANG);
+    return OrderLib.slotLabel(p.slot,LANG)+'：'+partName(p)+(note?'（'+note+'）':'');
+  }).join('／');
   function openComboPicker(it,venue){
     if(!it)return;
     const groups=OrderLib.comboGroups(it,MENU.items,LANG),picks={};let qty=1;
-    groups.forEach(g=>{picks[g.key]=g.choices[0];});
+    groups.forEach(g=>{picks[g.key]=OrderLib.choiceValues(g)[0];});
     const el=document.createElement('div');el.className='pg';
     const draw=()=>{
       const act=OrderLib.activeOptionGroups(groups,picks);
       el.querySelector('.body').innerHTML=`<h2>${esc(itemName(it))}</h2><p class="note">NT$${esc(it.price)}</p>`
         +`<div class="fld">${esc(T.comboQty)}<div class="seg" data-q>${[1,2,3,4].map(n=>`<button type="button" data-qn="${n}" aria-pressed="${qty===n}">${n}</button>`).join('')}</div></div>`
-        +act.map(g=>`<div class="fld">${esc(g.label)}<div class="seg" data-g="${esc(g.key)}">${g.choices.map(c=>`<button type="button" data-v="${esc(c)}" aria-pressed="${picks[g.key]===c}">${esc(c)}</button>`).join('')}</div></div>`).join('')
+        +act.map(g=>`<div class="fld">${esc(g.label)}<div class="seg" data-g="${esc(g.key)}">${g.choices.map((c,i)=>`<button type="button" data-v="${esc(OrderLib.choiceValues(g)[i])}" aria-pressed="${picks[g.key]===OrderLib.choiceValues(g)[i]}">${esc(c)}</button>`).join('')}</div></div>`).join('')
         +`<button class="btn solid" id="cadd" type="button">${esc(T.comboAdd)}</button>`;
       el.querySelectorAll('[data-qn]').forEach(b=>b.onclick=()=>{qty=Number(b.dataset.qn);draw();});
-      el.querySelectorAll('[data-g] button').forEach(b=>b.onclick=()=>{picks[b.parentNode.dataset.g]=b.dataset.v;groups.forEach(g=>{if(!picks[g.key])picks[g.key]=g.choices[0];});draw();});
+      el.querySelectorAll('[data-g] button').forEach(b=>b.onclick=()=>{picks[b.parentNode.dataset.g]=b.dataset.v;groups.forEach(g=>{if(!picks[g.key])picks[g.key]=OrderLib.choiceValues(g)[0];});draw();});
       el.querySelector('#cadd').onclick=()=>{
-        const payload=OrderLib.comboPayload(groups,picks),zhGroups=OrderLib.comboGroups(it,MENU.items,'zh');
-        const labels=groups.filter(g=>g.combo).map(g=>{const i=g.choices.indexOf(picks[g.key]);const v=payload[g.key];const sub=OrderLib.activeOptionGroups(groups,picks).filter(s=>s.sub&&s.sub.slot===g.key&&s.sub.label===g.choices[i<0?0:i]).map(s=>picks[s.key]||s.choices[0]);return g.label+'：'+g.choices[i<0?0:i].replace(/ \(\+\d+\)$/,'')+(sub.length?'（'+sub.join('、')+'）':'');});
+        const payload=OrderLib.comboPayload(groups,picks);
+        const labels=groups.filter(g=>g.combo).map(g=>{const i=g.choices.indexOf(picks[g.key]);const sub=OrderLib.activeOptionGroups(groups,picks).filter(s=>s.sub&&s.sub.slot===g.key&&s.sub.label===g.choices[i<0?0:i]).map(s=>s.choices[OrderLib.choiceValues(s).indexOf(picks[s.key])]||s.choices[0]);return g.label+'：'+g.choices[i<0?0:i].replace(/ \(\+\d+\)$/,'')+(sub.length?'（'+sub.join('、')+'）':'');});
         PK.combos.push({id:it.id,qty,combo:payload,labels});
         close();renderPickMenu(venue);syncPkGo();
       };

@@ -154,11 +154,13 @@ test('預約取餐：後端收 combo 並由 addLine 驗證；App 有選內容頁
   assert.equal(l.qty, 2);
   assert.throws(() => T.addLine([], menu, { item_id: p.items[0].item_id, qty: 1, guest: 'app12345678', combo: { main: { zh: '原味貝果' } } }), /還沒選/);
   const m = fs.readFileSync(new URL('../public/m.html', import.meta.url), 'utf8');
-  assert.match(m, /<script src="\/order-lib\.js"><\/script>/);
+  const orderAsset = m.match(/<script src="(\/order-lib\.js\?v=[\w.-]+)"><\/script>/)?.[1];
+  assert.ok(orderAsset, '會員頁應載入有版本的點餐程式');
   assert.match(m, /function openComboPicker\(/);
   assert.match(m, /concat\(\(PK\.combos\|\|\[\]\)\.map\(c=>\(\{item_id:c\.id,qty:c\.qty,combo:c\.combo\}\)\)\)/);
   assert.doesNotMatch(m, /it\.cat!=='COMBO'/, '預約取餐不再排除套餐');
-  assert.match(fs.readFileSync(new URL('../public/m-sw.js', import.meta.url), 'utf8'), /'\/order-lib\.js'/);
+  assert.ok(fs.readFileSync(new URL('../public/m-sw.js', import.meta.url), 'utf8').includes("'" + orderAsset + "'"),
+    '離線快取與會員頁使用同一版點餐程式');
   assert.match(fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8'), /combo: x\.combo/);
 });
 

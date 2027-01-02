@@ -875,7 +875,7 @@ POS 每 5 秒輪詢。回 `{ pending:[{id,session_id,table,by,amount,sfx,perform
 登記支付給表演者（超管直接過，其餘帶 `X-Manager-Pin` 店長識別碼）。body `{ performer, amount, method:'cash'|'transfer'|'other', note? }`。`cash` 會同時在目前開著的帳本記一筆 `pos_cash_moves` 臨時支出（沒開帳回 409）。紀錄存 `site_content.tip_payouts`。成功 201 `{ ok, payout:{id,performer,amount,method,note,by,cash_move,at} }`。
 
 ### GET /api/admin/menu/items
-菜單內容（編輯用，KK 11/15）。回 `{ can_edit, cats, venues, items:[{ id, venue, cat, zh, en, ja, ko, price, emo, member_price, points, note, note_en, note_ja, note_ko, image, published, pos_only, custom_price, alcohol, sort, available_from, available_to, hours_from, hours_to, display_cat, combo_only, combo_text, options_text, auto_options, sold_out, stock_left, shared }] }`。`options_text`＝自訂選項（每行「名稱：選項、選項+加價」），`auto_options`＝是否套系統預設選項（冰熱／冰塊／飯量／麵量／甜點上餐時間）。品牌帳號只看自己品牌（含兩店共用的甜點、商店，`shared:true`），可帶 `?venue=`；書籍預設不列（`?books=1` 才列）。`can_edit`＝目前登入者能不能改：Email 管理員／品牌帳號為 true；POS 用 4 位數識別碼登入的員工，職稱含「內容管理員」或「店長」才是 true。
+菜單內容（編輯用，KK 11/15）。回 `{ can_edit, cats, venues, items:[{ id, venue, cat, zh, en, ja, ko, price, emo, member_price, points, note, note_en, note_ja, note_ko, image, published, pos_only, custom_price, alcohol, sort, available_from, available_to, hours_from, hours_to, display_cat, combo_only, combo_text, options_text, options_i18n, auto_options, sold_out, stock_left, shared }] }`。`options_text`＝自訂選項（每行「名稱：選項、選項+加價」）。`options_i18n` 包含各組的中文 `label`、各選項的中文 `choices[].zh` 和已填寫的 `en`、`ja`、`ko`。加價保留在 `options_text`。`auto_options`＝是否套系統預設選項（冰熱／冰塊／飯量／麵量／甜點上餐時間）。品牌帳號只看自己品牌，可帶 `?venue=`；書籍預設不列（`?books=1` 才列）。`can_edit`＝目前登入者能不能改：Email 管理員／品牌帳號為 true；POS 用 4 位數識別碼登入的員工，職稱含「內容管理員」或「店長」才是 true。
 
 內容管理員 Email（系統設定 `CONTENT_MANAGER_EMAILS`，逗號分隔，KK 11/22）：該 Email 的會員登入 token（含遊遊愛馬仕 OAuth 服務帳號換到的 token）可呼叫 `/api/admin/menu/items*`（查詢、新增、修改、照片），範圍四品牌，其他後台 API 仍回 403。
 
@@ -883,7 +883,18 @@ POS 每 5 秒輪詢。回 `{ pending:[{id,session_id,table,by,amount,sfx,perform
 新增菜單品項（內容管理員）。body `{ zh（必填）, cat, price, emo, points, en, ja, ko, note, note_en, note_ja, note_ko, published, sort, available_from, available_to, hours_from, hours_to, display_cat, combo_only, alcohol, pos_only, custom_price, combo_text, options_text, auto_options, venue }`。`hours_from`／`hours_to`＝每日供應時段（台北時間 HH:MM，KK 11/22）：`hours_from` 起開放、`hours_to` 起停售、隔天自動恢復；兩個要同時給、不可相同，都給空字串＝不限，可跨午夜。`display_cat`＝顯示分類（KK 11/23）：只改官網、點餐頁、App、POS 的菜單分組與排序（例：`COMBO` 排進套餐區），計價、選項、出餐站、低消、會員價仍依 `cat`；空字串＝同 `cat`，套餐／商店／書籍／空間方案不適用。時段外客人掃碼點餐看不到、加點／送單／線上付款與 POS 加點／送單都回 409。`options_text`＝自訂選項（KK 11/18）：每行一組「辣度：不辣、小辣、大辣」「加料：不加、加蛋+20」，第一個為預設；名稱最多 6 字、每組 2–12 個選項、最多 6 組，看不懂的行回 400；客人與 POS 點餐時單選，加價由伺服器依備註計算（會員價只折本價），套餐不適用。`auto_options:false`＝不套系統預設選項。品牌帳號固定新增到自己品牌（`venue` 只有言文字管理員要帶）；新增預設不上架。不能新增書籍（走約書旅書冊）。POS 識別碼登入的員工職稱要含「內容管理員」或「店長」，否則 403 `need_content_role`；POS MCP 依已綁定員工的現職判斷。回 `{ ok, created:true, item }`，官網快取立即失效，記入 POS 操作紀錄。 `combo_only:true`＝只當套餐內容（不單獨出現在菜單與 POS 加點格，套餐照樣選得到）；`combo_text` 的選擇欄可寫「不加購」（不出品項、不加價，例「飲品：不加購、美式咖啡+80」）。
 
 ### PATCH /api/admin/menu/items/:id
-修改菜單品項（內容管理員，部分更新：只改有帶的欄位）。欄位同新增；估清、剩餘份數不會被這支改到（用 `/menu/sold-out`、`/menu/stock`）。只能改自己品牌的品項，兩店共用品項（甜點、商店）要言文字管理員改。權限同新增。回 `{ ok, created:false, item }`。
+修改菜單品項（內容管理員，部分更新：只改有帶的欄位）。欄位同新增；估清、剩餘份數不會被這支改到（用 `/menu/sold-out`、`/menu/stock`）。只能改自己品牌的品項。權限同新增。回 `{ ok, created:false, item }`。
+
+更新既有自訂選項的外文可傳 `{"options_i18n":[{"label":"加料","en":"Extras","choices":[{"zh":"加蛋","en":"Add egg","ja":"卵を追加","ko":"달걀 추가"}]}]}`。依原中文群組名稱和選項名稱核對。只更新所填的譯文，保留中文、加價、順序與其他選項。使用 `options_i18n` 時只能同時更新品名與說明的外文欄位。客人點餐透過 `GET /api/public` 讀取 `content.menu`，每個品項的 `options` 群組和 `choices` 保留已填寫的 `en`、`ja`、`ko`。
+
+### POST /api/admin/menu/items/translations
+一次更新同品牌 1 至 20 款既有品項的外文，權限同修改單筆品項。店長與內容管理員先用 `pos_menu_items` 查詢，再以 `pos_menu_save` 只傳 `translations`。個人 MCP 沿用本人的門市授權，不必提供識別碼。可管理多個品牌的 API 帳號需另指定 `venue`。
+
+```json
+{"translations":[{"id":"tea","source_zh":"蜂蜜紅茶","en":"Honey Black Tea","ja":"はちみつ紅茶","ko":"꿀 홍차"},{"id":"toast","source_zh":"吐司","options_i18n":[{"label":"加料","en":"Extras","choices":[{"zh":"加蛋","en":"Add egg"}]}]}]}
+```
+
+每項必填 `id` 與目前的中文品名 `source_zh`。只可修改 `en`、`ja`、`ko`、`note_en`、`note_ja`、`note_ko` 與 `options_i18n`，不可混用單筆欄位。每項至少提供一個非空白譯文。品名、選項和群組上限 80 字，介紹上限 600 字。若中文品名、群組或選項與現況不符，請重新讀取。任何一項失敗則整批不變，成功時回 `{ ok:true, count, items }`，包含每個品項更新後的欄位。
 
 ### POST /api/admin/menu/items/:id/photo
 更新菜單照片（內容管理員）。三擇一：multipart `file`、JSON `{ image_base64 }`（可含 `data:image/...;base64,` 前綴）、JSON `{ image_url }`（https，伺服器下載；擋內部網路、最多轉址 3 次、10 秒）。只收 JPEG／PNG／WebP、5MB 以下，以檔頭判斷格式。存到物件儲存（`/ig-media/assets/menu-*`）後寫回品項 `image`，回 `{ ok, item }`。權限同新增。

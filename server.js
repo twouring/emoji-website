@@ -2322,8 +2322,8 @@ app.post('/api/line/webhook', express.raw({ type: '*/*', limit: '256kb' }), asyn
   try { await lineService.handleWebhook(body); } catch (e) { console.error('[line] webhook：', e.message); }
   res.sendStatus(200);
 });
-const bigJson = express.json({ limit: '8mb' });   // 菜單照片 base64（POS／MCP，≤5MB 原檔）；body-parser 解析過的請求全域 json 會跳過（用函式判斷路徑：vm 測試裡跨 realm 的 RegExp 路徑 Express 不認）
-app.use((req, res, next) => (isMcpPath(req.path) || /^\/api\/(admin\/menu\/items\/[^/]+\/photo|mcp)$/.test(req.path) ? bigJson(req, res, next) : next()));
+const bigJson = express.json({ limit: '8mb' });   // 菜單照片（≤5MB 原檔）與批次多語選項；body-parser 解析過的請求全域 json 會跳過（用函式判斷路徑：vm 測試裡跨 realm 的 RegExp 路徑 Express 不認）
+app.use((req, res, next) => (isMcpPath(req.path) || /^\/api\/(admin\/menu\/items\/(?:[^/]+\/photo|translations)|mcp)$/.test(req.path) ? bigJson(req, res, next) : next()));
 app.use(express.json({ limit: '256kb' }));
 
 /* POS 操作紀錄：只記輸入識別碼的人（KK 12/4：嚴禁退回登入帳號） */
@@ -8612,7 +8612,23 @@ app.get('/api/admin/menu/items',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   res.set('Cache-Control','no-store');
   res.json({can_edit:can,cats:tableOrders.MenuLib.CATS.filter(c=>c!=='BOOK'),venues:venues||tableOrders.MenuLib.ITEM_VENUES,items:tableOrders.MenuLib.sortItems(items).map(menuContent.view)});
 }));
+app.post('/api/admin/menu/items/translations',auth,adminOnly,requireDb,contentEditor,wrap(async(req,res)=>{
+  const body=req.body||{},venues=posScope(req);
+  if(Object.keys(body).some(k=>!['translations','venue','operator_id'].includes(k)) ||
+     !Array.isArray(body.translations)||body.translations.length<1||body.translations.length>20)
+    return res.status(400).json({error:'批次翻譯限 1 至 20 項，不可混用單筆欄位。'});
+  const venue=String(body.venue||req.query?.venue||'').toUpperCase();
+  let out;
+  if(!await patchMenu(res,cur=>{
+    out=menuContent.translateItems(cur,body.translations,{venue,venues});
+    return out.json;
+  }))return;
+  snapshotCache.at=0;
+  req.posLogDetail=('更新外文 '+out.items.length+' 項：'+out.items.map(it=>it.zh).join('、')).slice(0,400);
+  res.json({ok:true,count:out.items.length,items:out.items.map(menuContent.view)});
+}));
 async function saveMenuItem(req,res,input){
+  if(Object.hasOwn(input,'translations'))return res.status(400).json({error:'批次翻譯請使用 /api/admin/menu/items/translations。'});
   const venues=posScope(req);let out;
   const ok=await patchMenu(res,cur=>{
     out=menuContent.editItem(cur,input,{venue:String(req.body?.venue||req.query?.venue||'').toUpperCase(),venues});return out.json;});

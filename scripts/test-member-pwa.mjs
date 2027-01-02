@@ -54,5 +54,7 @@ test('預約分頁：訂位／預約取餐／我的報名；首頁快捷；API �
   assert.match(s, /app\.post\('\/api\/me\/reservations', auth, requireDb, rateLimit/); assert.match(s, /app\.post\('\/api\/me\/pickups', auth, requireDb, rateLimit/);
   assert.match(s, /app\.delete\('\/api\/me\/reservations\/:id', auth/); assert.match(s, /app\.delete\('\/api\/me\/pickups\/:id', auth/);
   assert.match(h, /\/api\/events\/'\+encodeURIComponent\(eventId\)\+'\/ticket/, '票券 QR');
-  assert.match(h, /<script src="\/menu-lib\.js"><\/script>/); assert.match(read('public/m-sw.js'), /'\/menu-lib\.js'/);
+  const menuAsset = h.match(/<script src="(\/menu-lib\.js\?v=[\w.-]+)"><\/script>/)?.[1];
+  assert.ok(menuAsset, '會員頁應載入有版本的菜單程式');
+  assert.ok(read('public/m-sw.js').includes("'" + menuAsset + "'"), '離線快取與會員頁使用同一版菜單程式');
 });

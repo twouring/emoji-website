@@ -247,6 +247,21 @@
     }));
   }
 
+  // 翻譯只供顯示。選項比對、出單與計價一律沿用 label、zh 和 add。
+  function translationText(value, max = 80) {
+    if (typeof value !== 'string' || /[<>\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/u.test(value)) return '';
+    const text = value.trim();
+    return text.length <= max && /[^\s\p{Cf}]/u.test(text) ? text : '';
+  }
+  function optionLanguages(row) {
+    const result = {};
+    for (const lang of ['en', 'ja', 'ko']) {
+      const text = translationText(row && row[lang]);
+      if (text) result[lang] = text;
+    }
+    return result;
+  }
+
   /* 品項自訂選項（KK 11/18，子租戶可改）：[{label,choices:[{zh,add}]}]，單選、第一個為預設；add＝加價（伺服器依 note 計算，不信前端）。
    * 文字格式同套餐：每行一組「辣度：不辣、小辣、大辣」「加蛋：不加、加蛋+20」。標籤最多 6 字（POS 規格膠囊辨識上限） */
   function normalizeOptions(raw) {
@@ -259,12 +274,24 @@
         const zh = String(typeof c === 'string' ? c : (c && c.zh) || '').replace(/[：:；;、,，]/g, '').trim().slice(0, 20);
         const add = Math.max(0, Math.min(1000, Math.round(Number(c && c.add)) || 0));
         if (!zh || names.has(zh)) return null; names.add(zh);
-        return { zh, add };
+        return { zh, add, ...optionLanguages(c) };
       }).filter(Boolean);
       if (!label || choices.length < 2 || seen.has(label)) return null;
       seen.add(label);
-      return { label, choices };
+      return { label, choices, ...optionLanguages(g) };
     }).filter(Boolean);
+  }
+  // 舊編輯表單只懂中文與加價。依兩層中文鍵沿用伺服器譯文，不能依索引猜測改名的選項。
+  function preserveOptionTranslations(previousOptions, nextOptions) {
+    const previous = normalizeOptions(previousOptions);
+    return normalizeOptions(nextOptions).map(group => {
+      const old = previous.find(g => g.label === group.label);
+      const choices = group.choices.map(({ zh, add }) => {
+        const match = old && old.choices.find(c => c.zh === zh);
+        return { zh, add, ...optionLanguages(match) };
+      });
+      return { label: group.label, choices, ...optionLanguages(old) };
+    });
   }
   function optionsToText(options) {
     return normalizeOptions(options).map(g => g.label + '：' + g.choices.map(c => c.zh + (c.add ? '+' + c.add : '')).join('、')).join('\n');
@@ -664,6 +691,7 @@
   }
 
   global.MenuLib = {
+    translationText, preserveOptionTranslations,
     CATS, VENUES, ITEM_VENUES, CAT_LABEL, CAT_LABEL_VENUE, catLabelOf, VENUE_LABEL, BAR_CATS, BAR_STATION_CATS, MEMBER_RATE, HUB_PRICE_ON, BAR_POLICY_FROM, CAFE_POLICY_FROM, CAFE_SERVICE_FROM, CAFE_SERVICE_UNTIL, CAFE_SERVICE_RESUME, SERVICE_RATE, MIN_SPEND, CAFE_MIN_SPEND, CAFE_EXTRA_HOLIDAYS, cafeHoliday, barPolicyActive, cafePolicyActive, cafeServiceActive, minSpendOf, cafeMinimumOf, serviceCharge, memberPrice, activeVenue, CAFE_LAST_ORDER, orderWindow, guestVenue, orderableInWindow, businessDay, stationOf, uid, normalizeItem, parseMenuDoc, validateDoc,
     normalizeCombo, comboTarget, linkCombo, NONE_CHOICE, isNoneChoice, comboToText, comboFromText, normalizeOptions, optionsToText, optionsFromText, optionChoiceText, optionInvNames, optionChoiceOff, assertOptionSoldOut, optionAddonUsages, optionAdd, upsertItem, removeItem, publishedOnly, orderableOnly, isOrderable, comboChoiceOk, comboOffChoices, comboAvailable, isShop, SPACE_CATS, isBook, isRetail, normalizeIsbn, ISBN13_RE, isShared, isStoreItem, inVenue, forVenue, SHARED_CATS, soldOutToday, stockLeft, shownCat, hasServiceHours, inServiceHours, serviceHoursText, STOCK_MAX, fromSeedRows, stringifyDoc, sortItems, touch, renderMenuHtml, accelImage,
   };
