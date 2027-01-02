@@ -19,10 +19,12 @@ const SPACE_GROUPS = [
 let SPACE_ALERTED = new Set();
 function posSpaceOn(){ return !!(SCOPE && POS_DATA && POS_DATA.space_settings && POS_DATA.space_settings.mode === 'space'); }
 function spaceCfg(){ return (POS_DATA && POS_DATA.space_settings) || { grace_min: 15, unit_min: 60, max_hours: 0, warn_min: 10, capacity: 0, seats: [], seat_cats: [] }; }
-function spacePlans(upgradeId){
-  const tickets = SCOPE === 'STAY' ? spaceCfg().stay_passes?.plans : null;
+function spacePlans(upgradeId, reserved = false){
+  const passes = SCOPE === 'STAY' ? spaceCfg().stay_passes : null;
+  const tickets = reserved ? passes?.reserved_plans : passes?.plans;
   return (MENU_DOC?.items || []).filter(it => {
     if (!(it.published && it.venue === SCOPE && it.space_role === 'plan')) return false;
+    if (reserved && (!spaceAssignedId(it.id) || it.id === 'm_stay_space_assigned_month')) return false;
     if (String(it.id).startsWith('m_stay_upgrade_')) return it.id === upgradeId;
     if (SCOPE === 'STAY' && spaceAssignedId(it.id) && it.id !== 'm_stay_space_assigned_month') {
       return tickets?.some(p => p.id === it.id && p.price === it.price && p.hours*60 === it.space_minutes);
@@ -46,6 +48,13 @@ function spaceOvertimeItem(cat, info = {}){
 const spaceAssignedId = id => String(id || '').startsWith('m_stay_space_assigned_') && id !== 'm_stay_space_assigned_mattress';
 function spaceNeedSeat(it){ const c = spaceCfg(); return !!it && c.seats.length > 0 && (c.seat_cats.includes(it.cat) || (SCOPE === 'STAY' && spaceAssignedId(it.id || it.item_id))); }
 const spaceSeatTitle = () => SCOPE === 'STAY' ? '固定位' : '預選席位';
+function spaceReservedSeats(){
+  return SCOPE === 'STAY' ? (spaceCfg().stay_passes?.reserved || []) : [];
+}
+function spaceSeatLabel(seat){
+  const reserved = spaceReservedSeats().find(r => r.seat === seat);
+  return reserved ? `${reserved.label} (${seat})` : seat;
+}
 function spaceShortName(zh){
   let text = String(zh || '');
   if (SCOPE === 'STAY') text = text.replace(/自由席|三樓開放區 Public Zone ?/g, '三樓開放區').replace(/指定席|二樓專屬區 Private Zone ?/g, '二樓專屬區');
@@ -85,8 +94,8 @@ const spaceTextHtml = t => { const a = String(t).split('・'); return a.map((x, 
 function spaceCardHtml(s){
   const sp = s.space, live = spaceLive(sp), [cls, label] = SPACE_STATE[live.state] || SPACE_STATE.ok;
   const plan = (sp.plans || []).map(p => spaceShortName(p.zh)).join('＋') || '—';
-  return `<button type="button" class="sp-card ${cls}${s.table === POS_TABLE ? ' on' : ''}" data-pos-table="${esc(s.table)}" data-space-in="${esc(sp.in_at || '')}" data-space-due="${esc(sp.due_at || '')}" data-space-out="${esc(sp.out_at || '')}" aria-label="${esc(s.table)}，${esc(label)}，${esc(live.text)}">
-    <span class="sp-head"><b class="sp-no">${esc(s.table)}</b><span class="pill sp-pill" data-space-label>${esc(label)}</span>${sp.headcount > 1 ? `<span class="sp-hc">${Number(sp.headcount)} 位</span>` : ''}</span>
+  return `<button type="button" class="sp-card ${cls}${s.table === POS_TABLE ? ' on' : ''}" data-pos-table="${esc(s.table)}" data-space-in="${esc(sp.in_at || '')}" data-space-due="${esc(sp.due_at || '')}" data-space-out="${esc(sp.out_at || '')}" aria-label="${esc(spaceSeatLabel(s.table))}，${esc(label)}，${esc(live.text)}">
+    <span class="sp-head"><b class="sp-no">${esc(spaceSeatLabel(s.table))}</b><span class="pill sp-pill" data-space-label>${esc(label)}</span>${sp.headcount > 1 ? `<span class="sp-hc">${Number(sp.headcount)} 位</span>` : ''}</span>
     <span class="sp-plan">${esc(plan)}</span>
     <span class="sp-times"><span class="sp-nw">${sp.in_at ? `入 ${esc(clockText(sp.in_at))}` : '未入場'}</span>${sp.due_at ? ` <span class="sp-nw">→ <b>離 ${esc(clockText(sp.due_at))}</b></span>` : ''}</span>
     <span class="sp-left" data-space-text>${spaceTextHtml(live.text)}</span>
@@ -128,19 +137,27 @@ function spaceSeatTaken(){
 }
 function spaceCleaningCard(t, record){
   const detail = record ? '確認清潔完成' : '暫不開放';
-  return `<button type="button" class="sp-card sp-clean" ${record ? 'data-clean-seat="'+esc(t)+'"' : 'disabled'}><span class="sp-head"><b class="sp-no">${esc(t)}</b></span><span class="sp-plan">待清潔</span><span class="sp-left">${detail}</span></button>`;
+  return `<button type="button" class="sp-card sp-clean" ${record ? 'data-clean-seat="'+esc(t)+'"' : 'disabled'}><span class="sp-head"><b class="sp-no">${esc(spaceSeatLabel(t))}</b></span><span class="sp-plan">待清潔</span><span class="sp-left">${detail}</span></button>`;
 }
 function spaceBoardHtml(d){
   const c = spaceCfg(), sum = d.space_summary || {}, sessions = (d.sessions || []).filter(s => s.space), legacy = (d.sessions || []).filter(s => !s.space);   // 切成空間前開的一般桌，照樣列出來結帳
   const bySeat = new Map(sessions.map(s => [s.table, s]));
   const blocked = new Set(c.stay_passes?.blocked || []);
-  const seats = c.seats.map(t => bySeat.get(t) ? spaceCardHtml(bySeat.get(t)) : blocked.has(t) ? spaceCleaningCard(t,c.stay_passes?.cleaning?.[t]) : `<button type="button" class="sp-card sp-free" data-space-seat="${esc(t)}" aria-label="${esc(t)} 空席，點一下入場"><span class="sp-head"><b class="sp-no">${esc(t)}</b></span><span class="sp-plan">空席</span><span class="sp-left">＋ 入場</span></button>`).join('');
-  const others = sessions.filter(s => !c.seats.includes(s.table)).sort((a, b) => String(a.table).localeCompare(String(b.table), 'zh-Hant', { numeric: true }));
+  const reserved = spaceReservedSeats();
+  const seatCard = (t, staffOnly) => {
+    if (bySeat.has(t)) return spaceCardHtml(bySeat.get(t));
+    if (blocked.has(t)) return spaceCleaningCard(t, c.stay_passes?.cleaning?.[t]);
+    if (staffOnly) return `<button type="button" class="sp-card sp-reserved" data-space-reserved="${esc(t)}"><span class="sp-head"><b class="sp-no">${esc(spaceSeatLabel(t))}</b></span><span class="sp-plan">保留位</span><span class="sp-left">＋ 現場開單</span></button>`;
+    return `<button type="button" class="sp-card sp-free" data-space-seat="${esc(t)}" aria-label="${esc(t)} 空席，點一下入場"><span class="sp-head"><b class="sp-no">${esc(t)}</b></span><span class="sp-plan">空席</span><span class="sp-left">＋ 入場</span></button>`;
+  };
+  const seats = c.seats.map(t => seatCard(t, false)).join('');
+  const others = sessions.filter(s => !c.seats.includes(s.table) && !reserved.some(r => r.seat === s.table)).sort((a, b) => String(a.table).localeCompare(String(b.table), 'zh-Hant', { numeric: true }));
   const inside = sum.inside ?? sessions.filter(s => !s.space.out_at).reduce((a, s) => a + (s.space.headcount || 1), 0);
   const stat = (k, v) => `<span class="sp-stat"><small>${esc(k)}</small><b>${v}</b></span>`;
   return `<div class="sp-board"><div class="ops-head"><h2>入場管理</h2><div class="sp-head-acts"><button type="button" class="btn btn--solid" id="sp-scan">掃碼進出</button><button type="button" class="btn btn--ghost" id="sp-enter">＋ 入場</button>${SCOPE === 'STAY' ? '<button type="button" class="btn btn--ghost" id="sp-members">會員</button>' : ''}</div></div>
     <div class="sp-stats" aria-label="今日統計">${stat('在場', `${num(inside)}${c.capacity ? `／${num(c.capacity)}` : ''} 人`)}${stat('今日人次', num(sum.people || 0))}${stat('平均停留', sum.avg_stay_min != null ? spaceDur(sum.avg_stay_min) : '—')}${stat('超時收入', 'NT$' + num(sum.overtime_amount || 0))}</div>
     ${c.seats.length ? `<h3 class="sp-sub sp-sub--seats">${SCOPE === 'STAY' ? '二樓專屬區' : spaceSeatTitle()} ${spaceAreaButton('private')} <span class="kds-count">${c.seats.filter(t => bySeat.has(t) || blocked.has(t)).length}／${c.seats.length}</span><small>${SCOPE === 'STAY' ? '固定位・點空位入場' : esc(c.seat_cats.map(x => MenuLib.CAT_LABEL[x]?.zh || x).join('、'))}</small></h3><div class="sp-grid" data-space-zone="seats">${seats}</div>` : ''}
+    ${reserved.length ? `<h3 class="sp-sub sp-sub--seats">二樓保留位 <span class="kds-count">${reserved.filter(r => bySeat.has(r.seat) || blocked.has(r.seat)).length}／${reserved.length}</span><small>僅限店員開單，不對外開放</small></h3><div class="sp-grid" data-space-zone="reserved">${reserved.map(r => seatCard(r.seat, true)).join('')}</div>` : ''}
     ${SCOPE === 'STAY' ? `<h3 class="sp-sub sp-sub--public">三樓開放區 ${spaceAreaButton('public')} <small>不編號，入場單 E01 起・在場 ${num(others.filter(s => s.space.in_at && !s.space.out_at).reduce((a, s) => a + (s.space.headcount || 1), 0))} 人</small></h3>` : ''}
     ${others.length ? SPACE_GROUPS.map(g => { const l = others.filter(s => g.states.includes(spaceLive(s.space).state)); return l.length ? `<h3 class="sp-sub sp-sub--${g.key}">${esc(g.label)} <span class="kds-count">${l.length}</span>${g.hint ? `<small>${esc(g.hint)}</small>` : ''}</h3><div class="sp-grid" data-space-group="${g.key}">${l.map(spaceCardHtml).join('')}</div>` : ''; }).join('') : (SCOPE === 'STAY' ? '<p class="hint">目前沒有人入場。' : '<h3 class="sp-sub">入場單</h3><p class="hint">目前沒有入場單。') + '會員出示 App 會員卡按「掃碼進出」；現場購買按「＋ 入場」。</p>'}
     ${legacy.length ? `<h3 class="sp-sub">一般單 <small>切換情境前開的單，結清後照舊清桌</small></h3><div class="sp-grid">${legacy.map(s => `<button type="button" class="sp-card sp-unpaid${s.table === POS_TABLE ? ' on' : ''}" data-pos-table="${esc(s.table)}" aria-label="${esc(s.table)} 一般單"><span class="sp-head"><b class="sp-no">${esc(s.table)}</b><span class="pill sp-pill">一般單</span></span><span class="sp-plan">${Number(s.lines?.length || 0)} 項</span>${s.unpaid_amount ? `<span class="sp-due">待收 NT$${num(s.unpaid_amount)}</span>` : ''}</button>`).join('')}</div>` : ''}
@@ -155,13 +172,17 @@ function stayPlanReason(p){
   return p.reason === 'duration' ? '超過時數上限' : '售完';
 }
 /* 入場對話框：選方案（＋人數／席號）→ 回傳 {item_id,headcount,seat} 或 null */
-function pickSpacePlan({ seat = '', title = '入場', timedOnly = false, headcount: hc0 = 1, fixedHeadcount = false, upgradeId, space } = {}){
+function pickSpacePlan({ seat = '', reserved = false, title = '入場', timedOnly = false, headcount: hc0 = 1, fixedHeadcount = false, upgradeId, space } = {}){
   return new Promise(resolve => {
     const c = spaceCfg(), used = spaceSeatTaken();
-    const free = c.seats.filter(t => !used.has(t));
-    let plans = spacePlans(timedOnly ? upgradeId : null).filter(p => !timedOnly || p.space_minutes > 0);
+    if (reserved && (used.has(seat) || !spaceReservedSeats().some(r => r.seat === seat))) {
+      toast('保留位狀態已變動，請重新選位。');
+      return resolve(null);
+    }
+    const free = reserved ? [seat] : c.seats.filter(t => !used.has(t));
+    let plans = spacePlans(timedOnly ? upgradeId : null, reserved).filter(p => !timedOnly || p.space_minutes > 0);
     const fixed = timedOnly && SCOPE === 'STAY' && (space?.fixed_upgrades || space?.assigned || space?.plans?.some(line => spaceAssignedId(line.item_id)));
-    const tickets = SCOPE === 'STAY' && !timedOnly ? c.stay_passes?.plans || [] : [];
+    const tickets = SCOPE === 'STAY' && !timedOnly ? (reserved ? c.stay_passes?.reserved_plans : c.stay_passes?.plans) || [] : [];
     const unavailable = tickets.filter(t => t.reason && plans.some(p => p.id === t.id));
     if (timedOnly && SCOPE === 'STAY') plans = plans.filter(p => fixed ? p.id === upgradeId : !spaceAssignedId(p.id));
     plans = plans.filter(p => !unavailable.some(t => t.id === p.id));
@@ -180,7 +201,7 @@ function pickSpacePlan({ seat = '', title = '入場', timedOnly = false, headcou
         plans.unshift(...(recommend ? [full, single] : [single, full]));
       } else plans.unshift(single);
     }
-    if (seat) plans = plans.filter(p => spaceNeedSeat(p));   // 點空的固定位：只列要坐固定位的方案
+    if (seat && !reserved) plans = plans.filter(p => spaceNeedSeat(p));   // 點空的固定位：只列要坐固定位的方案
     if (fixed && !plans.length) {
       toast('目前無符合清潔及時數限制的升級方案。');
       return resolve(null);
@@ -189,17 +210,18 @@ function pickSpacePlan({ seat = '', title = '入場', timedOnly = false, headcou
     const ov = document.createElement('div'); ov.className = 'op-overlay'; document.body.appendChild(ov);
     const done = v => { if (ov.parentNode) ov.parentNode.removeChild(ov); resolve(v); };
     const paint = () => {
-      const it = plans.find(p => p.id === pick), needSeat = spaceNeedSeat(it) && !timedOnly;
+      const it = plans.find(p => p.id === pick), needSeat = (reserved || spaceNeedSeat(it)) && !timedOnly;
       if (needSeat) hc = 1;
       const groups = [...new Set(plans.map(p => p.cat))];
       ov.innerHTML = `<div class="op-card sp-dialog" role="dialog" aria-label="${esc(title)}"><h2>${esc(title)}</h2>
+        ${reserved ? '<p class="sp-reserved-note">限現場單人入場。開單後仍不對外開放。</p>' : ''}
         ${pending ? '<p class="hint">先結清原票與加時費，即可再選超時 1 小時。</p>' : ''}
         ${upgrade ? `<p class="hint">${recommend ? '<b>建議升至 12 小時</b>，比逐時計費省。' : '從第 4 個計費小時起，建議升至 12 小時。'}${count ? `已加 ${count} 小時，每人可折抵 NT$${num(Math.min(space.hourly_credit, upgrade.price))}。` : ''}</p>` : ''}
         ${tickets.length ? '<p class="hint">二樓每日 10:00–12:00、20:00–22:00 清潔。週五及週六各自 18:00 至隔日 06:00 前入場為尖峰價。</p>' : ''}
         ${plans.length ? groups.map(g => `<h3 class="sp-sub">${esc(MenuLib.CAT_LABEL[g]?.zh || g)}</h3><div class="sp-plans">${plans.filter(p => p.cat === g).map(p => `<button type="button" class="sp-plan-opt" data-plan="${esc(p.id)}" aria-pressed="${p.id === pick}"><b>${esc(spaceShortName(p.zh))}</b><span>${p.price ? 'NT$' + num(p.price) : '0 元'}${p.space_minutes ? '' : '・不限時'}</span></button>`).join('')}</div>`).join('') : unavailable.length ? '<p class="a-empty">目前沒有可售時數。</p>' : '<p class="a-empty">這個品牌還沒有計時方案，請到後台菜單新增（space_role: plan）。</p>'}
         ${unavailable.length ? `<details class="sp-more-hours"><summary>查看其他時數</summary><div class="sp-plans">${unavailable.map(t => `<button type="button" class="sp-plan-opt" disabled><b>${Number(t.hours)} 小時 · NT$${num(t.price)}</b><span>${esc(stayPlanReason(t))}</span></button>`).join('')}</div></details>` : ''}
         ${!timedOnly && SCOPE === 'STAY' && it?.note ? `<p class="hint">${esc(it.note)} ${it.id === 'm_stay_space_member_entry' ? '' : spaceAreaButton(spaceAssignedId(it.id) ? 'private' : 'public')}</p>` : ''}
-        ${needSeat ? `<h3 class="sp-sub">席位</h3><div class="sp-plans">${free.map(t => `<button type="button" class="sp-plan-opt sp-seat-opt" data-seat="${esc(t)}" aria-pressed="${t === st}"><b>${esc(t)}</b></button>`).join('') || '<p class="a-empty">席位已滿</p>'}</div>` : ''}
+        ${needSeat && !reserved ? `<h3 class="sp-sub">席位</h3><div class="sp-plans">${free.map(t => `<button type="button" class="sp-plan-opt sp-seat-opt" data-seat="${esc(t)}" aria-pressed="${t === st}"><b>${esc(t)}</b></button>`).join('') || '<p class="a-empty">席位已滿</p>'}</div>` : ''}
         ${!needSeat && !fixedHeadcount ? `<h3 class="sp-sub">人數</h3><div class="sp-hc-row"><button type="button" class="btn btn--ghost" data-hc="-1" aria-label="減少人數">−</button><b aria-live="polite">${hc} 位</b><button type="button" class="btn btn--ghost" data-hc="1" aria-label="增加人數">＋</button></div>` : ''}
         ${it && it.id === upgradeId ? `<p class="hint">升級後從原入場時間起算 ${Number(space?.upgrade_hours || 12)} 小時，僅補原票差額。</p>` : ''}
         ${it ? `<p class="sp-total">合計 <b>NT$${num(it.price * hc)}</b>${it.space_minutes ? `・${spaceDur(it.space_minutes)}` : '・不限時'}</p>` : ''}
@@ -209,17 +231,18 @@ function pickSpacePlan({ seat = '', title = '入場', timedOnly = false, headcou
       ov.querySelectorAll('[data-seat]').forEach(b => b.onclick = () => { st = b.dataset.seat; paint(); });
       ov.querySelectorAll('[data-hc]').forEach(b => b.onclick = () => { hc = Math.min(20, Math.max(1, hc + Number(b.dataset.hc))); paint(); });
       ov.querySelector('[data-cancel]').onclick = () => done(null);
-      const ok = ov.querySelector('[data-ok]'); if (ok) ok.onclick = () => done({ item_id: pick, headcount: hc, seat: needSeat ? st : '' });
+      const ok = ov.querySelector('[data-ok]'); if (ok) ok.onclick = () => done({ item_id: pick, headcount: hc, seat: needSeat ? st : '', ...(reserved && {reserved:true}) });
     };
     paint();
   });
 }
-async function spaceEnter(seat, reload){
-  const p = await pickSpacePlan({ seat, title: seat ? `${seat} 入場` : '入場' }); if (!p) return;
+async function spaceEnter(seat, reload, reserved = false){
+  const title = reserved ? `${spaceSeatLabel(seat)} 保留位` : seat ? `${seat} 入場` : '入場';
+  const p = await pickSpacePlan({ seat, reserved, title }); if (!p) return;
   return ensureOperator(async () => {
     try {
       const out = await api('/admin/orders/space/entries', { method: 'POST', body: { ...p, venue: SCOPE, operator_id: OPERATOR?.id } });
-      toast(`已開入場單 ${out.table}，請收款 NT$${num(out.amount)}${out.item.price ? '' : '（0 元直接結帳即開始計時）'}`);
+      toast(`已開入場單 ${spaceSeatLabel(out.table)}，請收款 NT$${num(out.amount)}${out.item.price ? '' : '（0 元直接結帳即開始計時）'}`);
       await reload(); posSelectTable(out.table);
     } catch (e) { toast(e.message); }
   });
@@ -233,15 +256,19 @@ function bindSpaceBoard(host, reload){
     const seat = b.dataset.cleanSeat, record = spaceCfg().stay_passes?.cleaning?.[seat];
     if (!record) return reload();
     return ensureOperator(async () => {
-      if (!await posConfirm(seat + ' 已實際完成清潔，可以重新販售？', {title:'確認座位清潔',ok:'已清潔'})) return;
+      const question = spaceReservedSeats().some(r => r.seat === seat)
+        ? spaceSeatLabel(seat) + ' 已完成清潔，可再次由店員開單？'
+        : seat + ' 已實際完成清潔，可以重新販售？';
+      if (!await posConfirm(question, {title:'確認座位清潔',ok:'已清潔'})) return;
       try {
         await api('/admin/orders/space/cleaned',{method:'POST',body:{venue:'STAY',seat,id:record.id,out_at:record.out_at,operator_id:OPERATOR?.id}});
-        toast(seat + ' 已確認清潔完成');
+        toast(spaceSeatLabel(seat) + ' 已確認清潔完成');
       } catch (e) { toast(e.message); }
       await reload();
     });
   });
   host.querySelectorAll('[data-space-seat]').forEach(b => b.onclick = () => spaceEnter(b.dataset.spaceSeat, reload));
+  host.querySelectorAll('[data-space-reserved]').forEach(b => b.onclick = () => spaceEnter(b.dataset.spaceReserved, reload, true));
   host.querySelectorAll('.sp-card[data-pos-table]').forEach(b => b.onclick = () => posSelectTable(b.dataset.posTable));
 }
 /* 結帳面板左欄上方：入場資訊卡（KK 11/19 改版）。由上到下：狀態＋剩餘／超時（主角）→ 方案與人數 → 時間格 → 主動作 → 次要動作；補印降成文字鍵 */
@@ -347,6 +374,7 @@ function spaceMoveTargets(cur){
   return c.seats.filter(t => t !== cur.table).map(t => ({ table: t, busy: busy.has(t) }));
 }
 function spaceMove(cur, reload){
+  if (spaceReservedSeats().some(r => r.seat === cur.table)) return posConfirm('保留位入場單不能換位。', { title: '換位', ok: '知道了', cancel: null });
   const need = cur.space?.assigned === true || (cur.space?.plans || []).some(p => spaceNeedSeat(p));
   if (!need) return posConfirm(`${cur.table} 不需選位或換位。\n${SCOPE === 'STAY' ? '如需固定位，請先離場，再以二樓專屬區方案入場。' : '如需選位，請先離場，再以需選位的方案入場。'}`, { title: '換位', ok: '知道了', cancel: null });
   const opts = spaceMoveTargets(cur);

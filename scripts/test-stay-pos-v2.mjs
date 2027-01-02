@@ -63,6 +63,19 @@ test('POS 只遷移二樓單次票，重跑不新增或覆蓋現場下架狀態'
   assert.deepEqual(posSpace.alignStayPasses(rows),[]);
 });
 
+const publicSeats=['S2','S3','S4','S5','S7','S8','S9','S10'];
+const separated=posSpace.mergeSettings(cfg,{seats:publicSeats,reserved_seats:['S1','S6']},'STAY');
+test('保留位由店長明確設定，停用席位不自動成為保留位',()=>{
+  assert.deepEqual(posSpace.normalizeSettings({seats:publicSeats},'STAY').reserved_seats,[]);
+  assert.deepEqual(posSpace.mergeSettings(separated,{warn_min:5},'STAY').reserved_seats,['S1','S6']);
+  assert.deepEqual(posSpace.mergeSettings(separated,{reserved_seats:['S1','S2','S11','E01']},'STAY').reserved_seats,['S1']);
+  assert.equal(posSpace.mergeSettings(cfg,{reserved_seats:['S1']},'REST').reserved_seats,undefined);
+  const cat=posSpace.stayCatalog({rows:[],blocked:[],now:start+8.5*3600000,cfg:separated,left:{}});
+  assert.deepEqual(cat.reserved,[{seat:'S1',label:'A3'},{seat:'S6',label:'B3'}]);
+  assert.equal(cat.plans.find(p=>p.hours===2).reason,'sold');
+  assert.equal(cat.reserved_plans.find(p=>p.hours===2).reason,null);
+});
+
 const source=readFileSync(new URL('../server.js',import.meta.url),'utf8');
 function routeCode(start,stop){
   const a=source.indexOf(start),b=source.indexOf(stop,a);
@@ -127,6 +140,47 @@ test('POS 交易整合：入場、補差額、退場、清潔確認、官網票�
   const pay=(id,code)=>call('checkout',{method:'cash',received:2000},id,code);
   const cat=async()=>posSpace.stayCatalog(await posCapacity.snapshot(pool,now));
   const row=async id=>(await q('SELECT * FROM table_sessions WHERE id=$1',[id])).rows[0];
+  await t.test('保留位須明確選擇，開單、結帳、升級、清潔都不改公售名額',async()=>{
+    await q("INSERT INTO site_content(key,value) VALUES('pos_mode:STAY',$1)",[JSON.stringify(separated)]);
+    ctx.spaceSettingsOf=async()=>separated;
+    const sell=(seat,h,expected=201)=>call('space/entries',{seat,reserved:true,item_id:pass.itemId(h,pass.isPeakEntry(now))},null,expected);
+    await enter('S1',2,400);
+    await sell('S2',2,400);
+    await sell('S1',4,409);
+    await call('space/entries',{seat:'S1',reserved:true,item_id:posSpace.STAY_PLAN_ITEMS.assigned_month},null,400);
+    await call('space/entries',{seat:'S1',reserved:true,item_id:posSpace.STAY_PLAN_ITEMS.day_4h},null,400);
+    await assert.rejects(posCapacity.checkAssigned(pool,{seat:'S1',now,end:now+2*3600000,reserved:true}),{code:'INVALID_SEAT'});
+    const race=await Promise.all([sell('S1',2,null),sell('S1',2,null)]);
+    assert.deepEqual(race.map(r=>r.code).sort(),[201,409]);
+    const id=race.find(r=>r.code===201).data.id;
+    assert.equal((await row(id)).space.pos_reserved,true);
+    assert.equal((await pay(id)).data.amount,300);
+    await call('space/extend',{item_id:pass.upgradeId(2,12,false)},id);
+    assert.equal((await pay(id)).data.amount,500);
+    assert.equal((await posCapacity.snapshot(pool,now)).left[2],8);
+    assert.match(posSpace.moveCheck(await row(id),'S3',{cfg:separated,venue:'STAY'}),/保留位/);
+    now+=60000;
+    await call('space/leave',{},id);
+    await sell('S1',2,409);
+    await call('space/cleaned',{...(await cat()).cleaning.S1,seat:'S1'});
+    assert.equal((await cat()).blocked.includes('S1'),false);
+    assert.deepEqual((await posCapacity.snapshot(pool,now)).cfg.seats,publicSeats);
+    await enter('S1',2,400);
+    for(const seat of publicSeats) await enter(seat,2);
+    assert.equal((await posCapacity.snapshot(pool,now)).left[2],0);
+    await sell('S1',2);
+    await sell('S6',2);
+    await q('DELETE FROM table_sessions');
+    now=start+10.5*3600000;
+    const daily=await Promise.all([sell('S1',24,null),sell('S6',24,null),enter('S2',24,null)]);
+    assert.deepEqual(daily.map(r=>r.code).sort(),[201,201,409]);
+    assert.equal((await cat()).reserved_plans.find(p=>p.hours===24).reason,'sold');
+    assert.equal((await cat()).plans.find(p=>p.hours===24).reason,'sold');
+    await q('DELETE FROM table_sessions');
+    await q("DELETE FROM site_content WHERE key='pos_mode:STAY'");
+    ctx.spaceSettingsOf=async()=>cfg;
+    now=start+8.5*3600000;
+  });
   await enter('S1',4,409);
   const {data:{id}}=await enter('S1',2);
   await enter('S1',2,409);
