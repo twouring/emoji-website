@@ -128,7 +128,9 @@ test('會員卡和官網共用中英日三語原文、售價、區域及實景�
   const { PLAN_PRICE_TWD } = require('../lib/plans');
   const { ASSIGNED_PEAK_TWD } = require('../lib/assigned');
   const appHost = { host: 'app.emoji.tw' };
-  const script = await get('/brand-sites/stay-entry.js', appHost);
+  const entryUrl = read('public/m.html').match(/src="(\/brand-sites\/stay-entry\.js\?v=[^"]+)"/)?.[1];
+  assert.ok(entryUrl && read('public/m-sw.js').includes("'" + entryUrl + "'"));
+  const script = await get(entryUrl, appHost);
   assert.equal(script.status, 200);
   const window = {};
   vm.runInNewContext(script.body, { window });
@@ -180,7 +182,10 @@ test('會員卡和官網共用中英日三語原文、售價、區域及實景�
       }
       const book = await get((lang === 'zh' ? '' : '/' + lang) + '/book', {host, 'accept-language':'zh-TW'});
       for (const body of [html, book.body]) {
-        assert.ok(body.includes('/brand-sites/stay-entry.js'));
+        assert.ok(body.includes('src="' + entryUrl + '"'));
+        for (const file of ['stay-square-shop.js','stay-square-cis.css']) {
+          assert.ok(body.includes('/brand-sites/' + file + '?' + entryUrl.split('?')[1] + '"'));
+        }
         assert.ok(body.indexOf('/brand-sites/stay-entry.js') < body.indexOf('/brand-sites/stay-square-shop.js'));
         assert.ok(body.includes('data-plan="day_4h" data-price="' + PLAN_PRICE_TWD.day_4h + '"'));
       }
