@@ -10364,6 +10364,21 @@ app.post('/api/admin/orders/space/enter',auth,adminOnly,requireDb,wrap(async(req
     res.status(201).json({ok:true,action:'entered',id:sid,table,member:who,plan:ent.plan,activated,space_started:{paid_at:inAt,member_entry:true,in_at:inAt,due_at:timed?new Date(end).toISOString():null,seat:table,headcount:1,plan:ticket.zh}});
   }catch(e){await client.query('ROLLBACK').catch(()=>{});if(e.status&&e.status<500)return spaceErr(res,e.status,e.message);throw e;}finally{client.release();}
 }));
+// 三樓單次票已實際使用、未刷入場。只處理管理員逐筆核對的單號，不會自動結束之後的預付單。
+app.post('/api/admin/orders/space/complete-prepaid',auth,adminOnly,superOnly,requireDb,wrap(async(req,res)=>{
+  const {venue,entries,reason,confirm_used}=req.body||{};
+  if(venue!=='STAY'||pinVenue(req,venue)!=='STAY'||confirm_used!==true)return spaceErr(res,400,'請確認所選等等空間入場單均已用畢。');
+  const actor=actorOf(req.auth);
+  if(!actor)return spaceErr(res,403,'請先確認操作人員身分。');
+  try {
+    const result=await require('./lib/stay-prepaid-completion').completePrepaid(pool,{entries,reason,actor});
+    req.posLogDetail=`補登已使用完畢 ${result.count} 筆，${reason.trim()}（${entries.map(e=>e.id).join('、')}）`;
+    res.json({ok:true,...result});
+  } catch(e) {
+    if(e.status===400||e.status===409)return spaceErr(res,e.status,e.message);
+    throw e;
+  }
+}));
 /* 線上已付的入場單（會員 App 貴賓室）到場入場：開始計時；靜讀室要選擇席號（入場單號改成席號） */
 app.post('/api/admin/orders/sessions/:id/space/checkin',auth,adminOnly,requireDb,wrap(async(req,res)=>{
   if(!ORDER_ID_RE.test(req.params.id))return spaceErr(res,404,'找不到這張入場單。');
