@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -9,6 +10,7 @@ import { Pool } from 'pg';
 
 const require = createRequire(import.meta.url);
 const pass = require('../lib/stay-pass');
+const { assertAssignedEntry } = require('../lib/assigned');
 const site = require('../lib/stay-online');
 const shared = require('../lib/stay-capacity');
 const pos = require('../lib/pos-space');
@@ -38,6 +40,30 @@ test('every minute of the week has the approved Taipei prices and cleaning windo
   assert.ok(pass.entryLimit(at('14:00'),8*hour));
   assert.equal(pass.entryLimit(at('14:00'),6*hour),null);
 });
+
+// Exercise the shared member-app / website list renderer against the actual
+// database quote. Only the browser's fetch transport, DOM and timers are stubs.
+const entryScript = fs.readFileSync(new URL('../public/brand-sites/stay-entry.js',import.meta.url),'utf8');
+async function memberButtons(time, quote) {
+  const buttons = pass.plans.map(plan => {
+    const rate = {}, status = {};
+    return { dataset:{plan}, isConnected:true, rate, status, getAttribute:()=>null,
+      querySelector:key=>key==='[data-rate]' ? rate : status };
+  });
+  let requested;
+  const ctx = { window:{}, document:{addEventListener(){}}, setTimeout(){}, clearTimeout(){},
+    Date:class extends Date { static now(){return time;} },
+    async fetch(path) {
+      requested = new URL(path,'https://example.test');
+      return {ok:true,status:200,json:async()=>quote};
+    } };
+  vm.runInNewContext(entryScript,ctx);
+  await ctx.window.StayEntry.bindHours({querySelectorAll:()=>buttons},'zh');
+  assert.equal(requested.pathname,'/api/stay/assigned');
+  assert.equal(requested.searchParams.get('all'),'1');
+  assert.equal(requested.searchParams.get('entry_at'),new Date(time).toISOString());
+  return buttons;
+}
 
 const kioskRoot = process.env.STAY_KIOSK_DIR;
 const socket = process.env.STAY_BAGS_TEST_SOCKET;
@@ -78,7 +104,7 @@ test('shared DB: online holds, POS, kiosk check-in, upgrades, concurrent cap and
       deposit_twd int,created_at timestamptz,event_id text);
     CREATE TABLE events(id text,location text,status text,starts_at timestamptz,ends_at timestamptz);
   `);
-  let now = at('08:30');
+  let now = at('00:00');
   t.mock.timers.enable({apis:['Date'],now});
   async function tx(fn) {
     const client = await db.connect();
@@ -100,40 +126,109 @@ test('shared DB: online holds, POS, kiosk check-in, upgrades, concurrent cap and
     const id = pass.itemId(h,peak);
     assert.equal(menu.get(id).price, kpos.STAY_ITEMS.find(i=>i.id===id).price);
   }
-  await t.test('same hourly options in the website, POS and kiosk catalogues', async () => {
-    for (const hm of ['00:15','02:30','08:30','10:15','12:53','14:01','16:20','18:40','20:15','22:20']) {
+  await t.test('website, member App, POS and kiosk agree all day, including closed durations and the next tariff', async () => {
+    const times = Array.from({length:24},(_,h)=>String(h).padStart(2,'0')+':00');
+    times.push('00:15','02:30','02:59','03:59','04:37','05:59','07:59','08:30','10:15',
+      '12:53','14:01','16:20','17:59','18:40','20:15','22:20','23:59');
+    for (const hm of times.sort()) {
       const atTime = at(hm);
       const [online, point, catalog] = await Promise.all([
-        site.quote(db,'assigned_8h',new Date(atTime),300,true),
+        site.quote(db,'assigned_2h',new Date(atTime),300,true),
         shared.snapshot(db,atTime).then(pos.stayCatalog),
         inventory.readCatalog(db,atTime)
       ]);
-      const options = online.options.filter(v=>v.allowed).map(v=>[pass.hoursOf(v.plan),v.price]);
-      assert.deepEqual(point.plans.filter(v=>!v.reason).map(v=>[v.hours,v.price]),options,hm);
-      assert.deepEqual(catalog.plans.filter(v=>v.floor===2 && v.allowed).map(v=>[v.hours,v.price]),options,hm);
+      const buttons = await memberButtons(atTime,online);
+      const kioskPlans = catalog.plans.filter(v=>v.floor===2);
+      assert.deepEqual(kioskPlans.map(p=>p.hours),pass.HOURS,hm);
+      assert.deepEqual(point.plans.map(p=>p.hours),pass.HOURS,hm);
+      assert.deepEqual(online.options.map(p=>p.plan),pass.plans,hm);
       assert.deepEqual(catalog.plans.filter(v=>v.floor===3).map(v=>v.price),[250,400]);
-      if (hm === '12:53') assert.deepEqual(options,[[8,600]]);
+      const peak = hm < '06:00' || hm >= '18:00'; // Saturday in Taipei
+      assert.deepEqual([online.peak,point.peak,catalog.peak],[peak,peak,peak],hm);
+      const slot = Math.floor(Number(hm.slice(0,2))/2);
+      for (const [i,[hours,standard,busy]] of tariffs.entries()) {
+        const web = online.options[i], counter = point.plans[i], machine = kioskPlans[i], app = buttons[i];
+        const label = hm + ' ' + hours + 'h';
+        const allowed = timetable[slot].includes(hours);
+        assert.deepEqual([web.allowed,!counter.reason,machine.allowed,!app.disabled],Array(4).fill(allowed),label);
+        assert.deepEqual([web.price,counter.price,machine.price],Array(3).fill(peak ? busy : standard),label);
+        assert.equal(app.dataset.state,allowed ? 'available' : 'cleaning',label);
+        let price = web.price;
+        if (!allowed) {
+          const nextSlot = slot + 1 + timetable.slice(slot + 1).concat(timetable)
+            .findIndex(open => open.includes(hours));
+          assert.ok(nextSlot > slot && nextSlot <= slot + 12,label);
+          const next = at('00:00') + nextSlot * 2 * hour;
+          // Saturday 18:00–Sunday 06:00 and the tail of Friday's peak window.
+          const nextPeak = next < at('06:00') || (next >= at('18:00') && next < at('06:00') + 24*hour);
+          price = nextPeak ? busy : standard;
+          assert.deepEqual([web.reason,counter.reason],['CLEANING_LIMIT','cleaning'],label);
+          assert.deepEqual([Date.parse(web.next_open),counter.next,machine.limit?.nextOpen],Array(3).fill(next),label);
+          assert.deepEqual([web.next_peak,machine.nextPeak],[nextPeak,nextPeak],label);
+          const rate = catalog.rates[machine.nextPeak ? 'peak' : 'normal'][i];
+          assert.deepEqual([web.next_price,counter.nextPrice,rate],Array(3).fill(price),label);
+          const time = String(nextSlot*2 % 24).padStart(2,'0') + ':00';
+          assert.equal(app.status.textContent,(nextSlot >= 12 ? '明日 ' : '') + time + ' 開放',label);
+        }
+        assert.ok(app.rate.textContent.endsWith('NT$' + price.toLocaleString('en-US')),label);
+      }
     }
   });
 
-  await t.test('website paid 2h → kiosk admission → POS upgrade by NT$500 → verified cleaning',async () => {
-    const r = await site.reserve(db,'assigned_2h',new Date(now));
-    assert.equal((await shared.snapshot(db,now)).left[2],9);
-    const meta = {kind:'plan',plan:'assigned_2h',stay_hold:r.id,stay_pass_v:'2'};
-    const paid = {id:'cs_example',metadata:meta};
-    const ticket = orders.posAddLine([],menu,{item_id:pass.itemId(2,false),qty:1}).map(l=>({...l,order_id:'payment'}));
-    const space = {member_id:'user',entitlement:'pass',prepaid:true,headcount:1,seat:'',assigned:true,stay_pass_v:2};
+  async function bookAndEnter(id,hours,price,start,arrive) {
+    now = start;
+    t.mock.timers.setTime(now);
+    const plan = pass.planOf(hours), entryAt = new Date(start);
+    assertAssignedEntry(plan,entryAt);
+    const quote = await site.quote(db,plan,entryAt,300);
+    assert.deepEqual([quote.allowed,quote.price],[true,price]);
+    const r = await site.reserve(db,plan,entryAt);
+    assert.ok(r.id);
+    assert.equal((await shared.snapshot(db,now)).left[hours],9);
+    const paid = {id:'cs_'+id,metadata:{kind:'plan',plan,stay_hold:r.id,stay_pass_v:'2'}};
+    const entitlement = 'pass_'+id, payment = 'payment_'+id;
+    const ticket = orders.posAddLine([],menu,{item_id:pass.itemId(hours,quote.peak),qty:1})
+      .map(l=>({...l,order_id:payment}));
+    assert.equal(ticket[0].price,price);
+    const space = {member_id:'user',entitlement,prepaid:true,headcount:1,seat:'',assigned:true,stay_pass_v:2};
     await tx(async client => {
-      assert.equal(await site.checkPaid(client,paid,new Date(now)),'ok');
-      await client.query("INSERT INTO entitlements VALUES ('pass','user','stripe','cs_example','assigned_2h',$1,$1,$2,NULL)",[new Date(now),new Date(now+2*hour)]);
-      await client.query("INSERT INTO table_sessions(id,venue,table_no,user_id,space,items) VALUES('visit','STAY','E01','user',$1,$2)",[space,JSON.stringify(ticket)]);
-      await client.query("INSERT INTO table_orders VALUES('payment','visit','E01',$1,'done',300)",[{stripe_session:'cs_example'}]);
+      assert.equal(await site.checkPaid(client,paid,entryAt),'ok');
+      await client.query("INSERT INTO entitlements VALUES ($1,'user','stripe',$2,$3,$4,$4,$5,NULL)",
+        [entitlement,paid.id,plan,entryAt,new Date(start+hours*hour)]);
+      await client.query("INSERT INTO table_sessions(id,venue,table_no,user_id,space,items) VALUES($1,'STAY','E01','user',$2,$3)",
+        [id,space,JSON.stringify(ticket)]);
+      await client.query("INSERT INTO table_orders VALUES($1,$2,'E01',$3,'done',$4)",[payment,id,{stripe_session:paid.id},price]);
     });
-    assert.equal(await tx(c=>site.checkPaid(c,paid,new Date(now))),'already');
-    const scan = await tx(client=>service.enterPass(client,{userId:'user',passId:'pass',floor:2,seat:'A3',
+    assert.equal(await tx(c=>site.checkPaid(c,paid,entryAt)),'already');
+    now = arrive;
+    t.mock.timers.setTime(now);
+    const scan = await tx(client=>service.enterPass(client,{userId:'user',passId:entitlement,floor:2,seat:'A3',
       device:{id:'test'},now,uid:()=>randomUUID(),menu,tokenIat:123}));
     assert.equal(scan.session.table_no,'S1');
-    assert.equal((await shared.snapshot(db,now)).left[2],9);
+    assert.equal((await shared.snapshot(db,now)).left[hours],9);
+    assert.equal(scan.session.items[0].price,price);
+    assert.equal(scan.session.space.in_at,entryAt.toISOString());
+    assert.equal(scan.end,start+hours*hour);
+    return scan;
+  }
+
+  for (const [id,start,arrival,end] of [
+    ['dawn','04:37','04:38','10:37'],
+    ['boundary','05:59','06:01','11:59'],
+  ]) {
+    await t.test(start+' peak booking keeps its NT$700 price and '+end+' expiry when scanned at '+arrival,async () => {
+      const scan = await bookAndEnter(id,6,700,at(start),at(arrival));
+      assert.equal(scan.session.space.kiosk_entered_at,new Date(at(arrival)).toISOString());
+      assert.equal(scan.end,at(end));
+      const out_at = new Date(at(arrival)+10*60000).toISOString();
+      t.mock.timers.setTime(at(arrival)+15*60000);
+      await q("UPDATE table_sessions SET status='closed',space=space || $1 WHERE id=$2",[{out_at,cleaning_required:true},id]);
+      await tx(c=>desk.cleaned(c,{id,seat:'S1',out_at},'test'));
+    });
+  }
+
+  await t.test('website paid 2h → kiosk admission → POS upgrade by NT$500 → verified cleaning',async () => {
+    const scan = await bookAndEnter('visit',2,300,at('08:30'),at('08:30'));
     const visit = scan.session, offer = rules.quoteVisit(visit,now,menu).upgrade;
     assert.equal(offer.price,500);
     assert.equal(offer.end,at('20:30'));
