@@ -26,11 +26,11 @@ ZONES = [
     ('skybridge', '等等天橋', 'Stay Skybridge', '等等スカイブリッジ', [
         ('tatami', '閣樓榻榻米與白磚牆投影幕', 'Loft tatami and projection on the white brick wall', 'ロフトの畳と白レンガ壁のスクリーン'),
     ]),
-    ('assigned', '二樓專屬區', 'Private Area', '2階専用エリア', [
+    ('assigned', '二樓專屬區', '2F Private Area', '2階専用エリア', [
         ('assigned-seat', '個人席內部，床墊、枕頭、床頭燈與插座', 'Inside a personal seat with a mattress, pillow, reading light and outlets', '個人席の内部。マット、枕、読書灯、コンセント'),
         ('assigned-row', '書牆下方的個人席與爬梯', 'Personal seats and ladder below the book wall', '本棚の下に並ぶ個人席とはしご'),
     ]),
-    ('common', '三樓開放區', 'Public Area', '3階開放エリア', [
+    ('common', '三樓開放區', '3F Public Area', '3階開放エリア', [
         ('booth', '電話亭', 'Phone booth', '電話ブース'),
         ('bar', '自助吧', 'Self-service bar', 'セルフサービスバー'),
     ]),
@@ -44,7 +44,7 @@ T = {
                all='全部', empty='照片整理中，近期補上。', cnt='{n} 張', cta1='查空檔並預約包場', cta2='看方案',
                tabs='依區域篩選照片'),
     'en': dict(lang='en', ogl='en_US', pre='/en', nav='Photos', title='Photos | Stay Square',
-               desc='Photos of every area at Stay Square by Taipei Main Station: Concourse, Passage, Waiting Room, Skybridge, Private Area, Public Area and AV room.',
+               desc='Photos of every area at Stay Square by Taipei Main Station: Concourse, Passage, Waiting Room, Skybridge, 2F Private Area, 3F Public Area and AV room.',
                h1='Photos', sub='See Stay Square area by area', lead='Use the tabs to switch areas; each area has its own link you can share. All photos are taken on site.',
                all='All', empty='Photos coming soon.', cnt='{n} photos', cta1='Check availability for venue hire', cta2='See plans',
                tabs='Filter photos by area'),

@@ -8,6 +8,7 @@
 改內容改這支再重跑：python3 tools/build-brand-sites.py"""
 import html, pathlib, re, sys, json
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import stay_departure
 import stay_book_cis  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -726,8 +727,9 @@ def sync_stay_home(directory):
     place = next(node for node in map(json.loads, ld.findall(src)) if node.get('@type') == 'LocalBusiness')
     place['description'] = html.unescape(re.search(r'<meta name="description" content="([^"]+)">', src)[1])
     place['inLanguage'] = HTML_LANG[L]
-    # 月票全天進出，單次票有首次入場限制，不能對所有訪客標示全天營業。
-    place.pop('openingHoursSpecification', None)
+    place['openingHoursSpecification'] = [{'@type': 'OpeningHoursSpecification', 'dayOfWeek': DAYS,
+                                           'opens': '00:00', 'closes': '23:59'}]
+    place.pop('priceRange', None)  # renderStaySales computes the range from plans currently for sale.
     # page_faq 也要收錄頁面上預設展開的問答。
     for_index = src.replace('<details open>', '<details>')
     faq = {'@context': 'https://schema.org', '@type': 'FAQPage', '@id': place['url'] + '#faq',
@@ -839,9 +841,9 @@ def sq_membership():
     # Use the same live quotation page as the main CIS site.
     url = ('/' + L if L != 'zh' else '') + '/book#plan'
     return sq_lead('membership', 'Plans', t('使用方案', 'Passes', '利用プラン'),
-        t('開放區單次票掃碼入場後才開始計時。專屬區依預約時段使用，有 2、4、6、8、10、12、14、24 小時票，NT$300 起。可購票種依入場與清潔時段而定。',
-          'Public Area passes start at check-in. Private Area bookings last 2, 4, 6, 8, 10, 12, 14 or 24 hours, from NT$300. Availability depends on entry and cleaning times.',
-          '開放エリアの都度券は入場時のスキャンから計時します。専用エリアは予約制で、2・4・6・8・10・12・14・24時間券、NT$300から。入場時刻と清掃時間により選べる券種が異なります。'), True) + \
+        t('全天可在三樓自助機掃會員 QR Code 入場。三樓開放區單次票首次掃碼入場後才開始計時。二樓專屬區依預約時段使用，有 2、4、6、8、10、12、14、24 小時票，NT$300 起。可購票種依入場與清潔時段而定。',
+          'Scan your member QR code at the 3F kiosk any time. 3F Public Area passes start at check-in. 2F Private Area bookings last 2, 4, 6, 8, 10, 12, 14 or 24 hours, from NT$300. Availability depends on entry and cleaning times.',
+          '3階のセルフ端末で会員QRコードをスキャンして24時間入場できます。3階開放エリアの都度券は入場時のスキャンから計時します。2階専用エリアは予約制で、2・4・6・8・10・12・14・24時間券、NT$300から。入場時刻と清掃時間により選べる券種が異なります。'), True) + \
         f'<section class="sq-planpages"><a class="sq-btn" href="{url}">{t("查看方案與空位", "View passes and seats", "プランと空席を確認")}</a></section>'
 
 
@@ -1573,12 +1575,12 @@ DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sun
 BIZ = {  # schema 類型、營業時間（opens, closes；closes 小於 opens 表示跨夜）、og 圖
     'at-cafe': (['CafeOrCoffeeShop'], ('09:00', '17:30'), 'brand-sites/assets/atcafe/latte-1080.webp'),
     '3am': (['BarOrPub', 'Restaurant'], ('18:00', '03:00'), 'brand-sites/assets/3am/spread-1440.webp'),
-    'stay-square': (['LocalBusiness'], None, 'brand-sites/assets/stay-square-avatar.webp'),
+    'stay-square': (['LocalBusiness'], ('00:00', '23:59'), 'brand-sites/assets/stay-square-avatar.webp'),
     'rest-book': (['BookStore'], ('00:00', '23:59'), 'brand-sites/assets/rest-book-avatar.webp'),
 }
 HOURS_TXT = {'at-cafe': ('每日 09:00–17:30（餐點最後點餐 16:45、飲品最後點餐 17:00）', 'Daily 09:00–17:30 (food last order 16:45, drinks 17:00)'),
              '3am': ('每日 18:00–翌日 03:00', 'Daily 18:00–03:00 next day'),
-             'stay-square': None,
+             'stay-square': ('24 小時自助入場，依清潔時段與空位開放', '24-hour self-service check-in, subject to cleaning times and seat availability'),
              'rest-book': ('24 小時', '24 hours')}
 
 
@@ -1628,7 +1630,7 @@ def with_seo(slug, page):
 
 
 def llms_txt(slug, pages):
-    """pages：{lang: [(url, html), ...]}；中文與英文寫進同一份，日文只列網址。"""
+    """pages：{lang: [(url, html), ...]}；中文與英文寫進同一份，等等空間也收錄日文問答。"""
     b = BRANDS[slug]
     zh_home, en_home = pages['zh'][0][1], pages['en'][0][1]
     def meta(h, k):
@@ -1645,6 +1647,7 @@ def llms_txt(slug, pages):
     if b['ig']:
         lines.append(f"- Instagram：https://www.instagram.com/{b['ig']}")
     if slug == 'stay-square':
+        lines.append('- 等等出發 Transit passes：https://staysquare.emoji.tw/departure')
         lines.append('- 等等空間僅能走樓梯抵達。深夜請從街面依門牌前往。｜Stairs only. Use the street address for late-night directions.')
     lines.append(f"- 線上預約 Book online：https://{b['host']}/book")
     if slug in HIRE:
@@ -1655,7 +1658,10 @@ def llms_txt(slug, pages):
     for lang in LANGS:
         for url, h in pages[lang]:
             lines.append(f"- [{meta(h, 'title')}]({url})")
-    for lang, head_ in (('zh', '## 常見問題'), ('en', '## FAQ (English)')):
+    faq_headers = [('zh', '## 常見問題'), ('en', '## FAQ (English)')]
+    if slug == 'stay-square':
+        faq_headers.append(('ja', '## よくある質問'))
+    for lang, head_ in faq_headers:
         qa = [x for _, h in pages[lang] for x in page_faq(h)]
         if qa:
             lines += ['', head_, ''] + [f"- **{q}** {a}" for q, a in qa]
@@ -1678,6 +1684,9 @@ def build():
             (d / f'{slug}.html').write_text(page, encoding='utf-8')
             if slug == 'stay-square':
                 page = sync_stay_home(d)
+                if L != 'zh':
+                    transit = stay_departure.build(L, OUT)
+                    (d / 'stay-square-departure.html').write_text(transit, encoding='utf-8')
             pages[slug][L].append((page_url(BRANDS[slug]['host'], L), page))
             print('wrote', d / f'{slug}.html')
         SUB = BOOK_SUB

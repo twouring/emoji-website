@@ -840,6 +840,7 @@ async function migrate() {
   await alignStayMenuOnce('menu_stay_localized_areas_v2', posSpace.alignStayZones);
   await alignStayMenuOnce('menu_stay_fee_names_v1', posSpace.backfillStayFees);
   await alignStayMenuOnce('menu_stay_pass_v2', posSpace.alignStayPasses);
+  await alignStayMenuOnce('menu_stay_five_languages_v1', posSpace.alignStayTranslations);
   await alignKioskCatalog();
   await seedSocialPosts();
   // 桌邊 QR 點餐：一桌一場（共桌購物車）＋每次付款一張出餐單
@@ -1862,7 +1863,7 @@ async function fulfillResidentInvoice(invoiceOrId) {
 }
 
 /* ---------- 交易通知信（失敗只記 log） ---------- */
-const PLAN_LABEL = { opening_unlimited: '開幕季單日不限時', founding_resident_month: '創始進駐方案 1 個月', founding_resident_year: '創始進駐方案 12 個月', day_4h: '三樓開放區半日 6 小時', day_12h: '三樓開放區全日 12 小時', ...Object.fromEntries(require('./lib/stay-pass').HOURS.map(h => ['assigned_' + h + 'h', '二樓專屬區 ' + h + ' 小時'])), assigned_month: '二樓專屬區包月', resident: '三樓開放區包月', month: '月會員', quarter: '季會員', year: '年會員', founding: '創始會員', year_promo: '開幕優惠 年會員 18 個月' };
+const PLAN_LABEL = { opening_unlimited: '開幕季單日不限時', founding_resident_month: '創始進駐方案 1 個月', founding_resident_year: '創始進駐方案 12 個月', day_4h: '三樓開放區半日 6 小時', day_12h: '三樓開放區全日 12 小時', ...Object.fromEntries(require('./lib/stay-pass').HOURS.map(h => ['assigned_' + h + 'h', '二樓專屬區 ' + h + ' 小時'])), assigned_month: '二樓專屬區包月', resident: '三樓開放區年約（月繳 12 期）', month: '月會員', quarter: '季會員', year: '年會員', founding: '創始會員', year_promo: '開幕優惠 年會員 18 個月' };
 const fmtTaipei = d => d ? new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(d)) : '';
 const fmtTaipeiDate = d => d ? new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(d)) : '';
 const appKind = a => a.kind === 'business' ? '企業包場' : '社群活動';
@@ -2174,11 +2175,13 @@ app.use((req, res, next) => {
     return res.redirect(301, 'https://' + host + '/');
   }
   // 三語：/ 中文、/en、/ja，以及等等空間 CIC 式子頁；內容依語系伺服器端填入
-  const departureM = slug === 'stay-square' && /^\/departure\/?$/.exec(req.path);
+  const departureM = slug === 'stay-square' && /^(?:\/(en|ja))?\/departure\/?$/.exec(req.path);
   if (departureM && (req.method === 'GET' || req.method === 'HEAD')) {
-    if (req.path !== '/departure') return res.redirect(302, '/departure');
+    const locale = departureM[1] || '';
+    const canonical = (locale ? '/' + locale : '') + '/departure';
+    if (req.path !== canonical) return res.redirect(302, canonical);
     publicPageCache(req, res);
-    return res.sendFile(path.join(PUB, 'brand-sites', 'stay-square-departure.html'));
+    return res.sendFile(path.join(PUB, 'brand-sites', locale, 'stay-square-departure.html'));
   }
   const querySuffix = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
   const staySub = slug === 'stay-square' && /^(?:\/(en|ja))?\/(about|spaces|membership|venue|photos|access)\/?$/.exec(req.path);
@@ -7017,10 +7020,10 @@ function brandReturnBase(body) {
 }
 // 會員摘要（子品牌站登入後顯示姓名與會籍狀態用；不含點數與活動）
 /* 二樓專屬區預約（KK 12/26）：選首次入場時段、查剩餘席位；預約全額付款，可轉讓、不可退費。 */
-function requestedStayEntry(plan, raw, lang, res, options) {
+function requestedStayEntry(plan, raw, lang, res) {
   try {
     const at = plan === 'assigned_month' ? new Date() : parseEntryAt(raw);
-    assertAssignedEntry(plan, at, new Date(), lang, options);
+    assertAssignedEntry(plan, at, new Date(), lang);
     return at;
   } catch (error) {
     if (error.status !== 400) throw error;
@@ -7031,12 +7034,11 @@ function requestedStayEntry(plan, raw, lang, res, options) {
 app.get('/api/stay/assigned', requireDb, wrap(async (req, res) => {
   const plan = String(req.query.plan || 'assigned_6h');
   if (!ASSIGNED_PLANS.includes(plan)) return res.status(400).json({ error: '未知方案。' });
-  // Only the read-only list may preview a time when first entry is closed.
-  const preview = req.query.all === '1';
-  const entryAt = requestedStayEntry(plan, req.query.entry_at, req.query.lang, res, { preview });
+  const all = req.query.all === '1';
+  const entryAt = requestedStayEntry(plan, req.query.entry_at, req.query.lang, res);
   if (!entryAt) return;
   res.set('Cache-Control', 'no-store');
-  res.json(await stayOnline.quote(pool, plan, entryAt, MATTRESS_TWD, preview));
+  res.json(await stayOnline.quote(pool, plan, entryAt, MATTRESS_TWD, all));
 }));
 
 const stayMessage = (req, zh, en, ja) => req.body?.lang === 'ja' ? ja : req.body?.lang === 'en' ? en : zh;
@@ -7114,7 +7116,7 @@ app.post('/api/me/plans/checkout', auth, requireDb, wrap(async (req, res) => {
         },
         quantity: 1,
       }],
-      subscription_data: { metadata: meta, description: stayMessage(req, '三樓開放區包月，年約 12 期，每月 NT$5,000', 'Public Area · NT$5,000 per month for 12 months', '3階開放エリア・12か月契約、月額NT$5,000') },
+      subscription_data: { metadata: meta, description: stayMessage(req, '三樓開放區包月，年約 12 期，每月 NT$5,000', '3F Public Area · NT$5,000 per month for 12 months', '3階開放エリア・12か月契約、月額NT$5,000') },
       success_url: appPaidUrl(req.body, 'plan_paid=1&s={CHECKOUT_SESSION_ID}'),
       cancel_url: `${brandReturnBase(req.body) || APP_BASE + '/'}?plan_canceled=1`,
       metadata: meta,

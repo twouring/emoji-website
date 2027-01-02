@@ -24,7 +24,7 @@ test('web rates and next starts follow Taipei admission and cleaning hours', asy
   assert.equal(sample.next_open, at('22:00').toISOString());
   assert.deepEqual(sample.options.filter(p => p.allowed).map(p => p.price), [600]);
   assert.equal((await online.quote(db, 'assigned_6h', at('23:59'), 300)).next_open,
-    new Date(+at('14:00') + 86400000).toISOString(), 'skip 04:00–06:00 when first entry is closed');
+    new Date(+at('04:00') + 86400000).toISOString(), 'self-service admits 6h passes from 04:00');
   for (const [start, charge] of [['17:59',400],['18:00',400],['20:00',1300],['22:00',1200]]) {
     const q = await online.quote(db, 'assigned_2h', at(start), 300, true);
     assert.equal(q.options.find(o => o.allowed).price, charge, start);
@@ -40,7 +40,7 @@ test('every closed duration shows its next eligible Taipei start and the price a
   const eligible = (ms,h) => {
     const start = local(ms).getUTCHours();
     const end = (start + h) % 24;
-    return (start < 3 || start >= 8) && [10,11,20,21].includes(end);
+    return [10,11,20,21].includes(end);
   };
   for (let i = -24; i < 48; ++i) {
     const ms = +at('00:59') + i * hour;
@@ -60,6 +60,37 @@ test('every closed duration shows its next eligible Taipei start and the price a
       assert.deepEqual([Date.parse(p.next_open),p.next_price,p.next_peak],
         [next,pass.price(h,peak),peak],new Date(ms).toISOString()+' '+h+'h');
     }
+  }
+});
+
+test('self-service availability, next price and POS reserved seats agree across a Taipei week', async () => {
+  const { stayCatalog } = require('./lib/pos-space');
+  const { isFareAvailable } = require('./lib/assigned');
+  const db = { query: async () => ({ rows: [] }) };
+  const left = Object.fromEntries(pass.HOURS.map(h => [h, 1]));
+  const seen = new Set();
+  for (let i=0; i<168; i++) {
+    const now = +at('00:00') + i*3600000;
+    const pos = stayCatalog({ now, rows:[], blocked:[], left, cfg:{reserved_seats:['S1']}, reservedDay:1 });
+    const web = await online.quote(db,'assigned_2h',new Date(now),300,true);
+    for (const list of [pos.plans, pos.reserved_plans]) for (const p of list) {
+      const q = web.options.find(x => x.plan===pass.planOf(p.hours));
+      assert.equal(q.allowed, !p.reason);
+      if (q.allowed) {
+        assert.equal(q.price, p.price);
+        seen.add(p.hours+'-'+q.peak);
+      } else {
+        assert.equal(+new Date(q.next_open),p.next);
+        const expected = pass.price(p.hours,pass.isPeakEntry(p.next));
+        assert.equal(q.next_price,expected);
+        assert.equal(p.nextPrice,expected);
+        assert.equal(pass.entryLimit(p.next,p.hours*3600000), null);
+      }
+    }
+  }
+  for (const h of pass.HOURS) for (const peak of [false,true]) {
+    assert.equal(isFareAvailable(h,peak), seen.has(h+'-'+peak));
+    assert.equal(isFareAvailable(h,peak), !(h===4 && peak));
   }
 });
 
@@ -148,19 +179,24 @@ test('web checkout, POS booking, cancellation, concurrent holds and Stripe retry
   assert.deepEqual([initial.left, initial.seats, initial.taken], [2, 2, 0]);
   const early = at('04:37').toISOString();
   const preview = priceUrl.replace(encodeURIComponent(web.entry_at), encodeURIComponent(early));
-  const closed = await (await fetch(base + preview)).json();
-  assert.equal(closed.options.length,8);
-  assert.ok(closed.options.every(p => !p.allowed && p.reason === 'ENTRY_CLOSED' && p.left === 0));
-  assert.equal(closed.options[0].next_open,at('08:00').toISOString());
-  assert.equal(closed.options[2].next_open,at('14:00').toISOString());
-  assert.equal((await fetch(base + preview.replace('all=1','all=0'))).status,400);
+  const dawn = await (await fetch(base + preview)).json();
+  assert.equal(dawn.options.length,8);
+  assert.deepEqual(dawn.options.filter(p => p.allowed).map(p=>p.plan), ['assigned_6h']);
+  assert.equal(dawn.options[0].next_open,at('08:00').toISOString());
+  assert.equal(dawn.options[2].price,700);
+  assert.equal((await fetch(base + preview.replace('all=1','all=0'))).status,200);
   assert.equal((await fetch(base + preview.replace(encodeURIComponent(early),'2001-01-01T04:37:00%2B08:00'))).status,400);
-  await post('checkout',{ ...web, plan:'assigned_6h', entry_at:early, amount:700, all:1, preview:true },400);
+  await post('checkout',{ ...web, plan:'assigned_6h', entry_at:early, amount:500, all:1, preview:true },409);
   assert.equal(await holdCount(),0);
   assert.equal(sessions.size,0);
   assert.equal((await post('checkout',{...web, entry_at:at('22:00')},409)).code,'CLEANING_LIMIT');
   await post('checkout',{...web, amount:1},409);
-  await post('checkout',{...web, entry_at:at('04:00')},400);
+  assert.equal((await post('checkout',{...web, entry_at:at('04:00')},409)).code,'CLEANING_LIMIT');
+  for (const lang of ['zh', 'en', 'ja']) {
+    const early = await (await fetch(base + '/api/stay/assigned?plan=assigned_6h&lang=' + lang +
+      '&entry_at=' + encodeURIComponent(at('04:00').toISOString()))).json();
+    assert.deepEqual([early.allowed,early.peak,early.price], [true,true,700]);
+  }
   assert.equal(sessions.size,0);
   fail=true;
   await post('checkout',web,500);

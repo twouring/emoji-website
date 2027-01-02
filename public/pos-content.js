@@ -22,7 +22,7 @@ function paintContent(host){
   const items=MC_DATA.items||[],can=MC_DATA.can_edit===true;
   const cats=[...new Set(items.map(it=>it.cat))];
   const tabs=[['','全部']].concat(cats.map(c=>[c,mcCatLabel(c)])).map(([k,v])=>`<button type="button" data-mc-cat="${esc(k)}" class="${MC_CAT===k?'on':''}">${esc(v)}</button>`).join('');
-  const cards=items.map(it=>`<button type="button" class="mc-card${it.published?'':' is-off'}" data-mc-item="${esc(it.id)}" data-cat="${esc(it.cat)}" data-text="${esc([it.zh,it.en,it.ja].join(' ').toLowerCase())}">${itemThumb(it,'mc-card__img')}<span class="mc-card-main"><b>${esc(it.zh)}</b><span>${esc(mcCatLabel(it.cat))}・NT$${num(it.price)}${SCOPE?'':'・'+esc(BRAND_LABEL[it.venue]||it.venue)}</span><span class="mc-pills">${it.published?'<span class="pill pill-ok">上架中</span>':'<span class="pill pill-draft">未上架</span>'}${it.image?'':'<span class="pill pill-wait">缺照片</span>'}${it.shared?'<span class="pill pill-draft">共用</span>':''}</span></span></button>`).join('');
+  const cards=items.map(it=>`<button type="button" class="mc-card${it.published?'':' is-off'}" data-mc-item="${esc(it.id)}" data-cat="${esc(it.cat)}" data-text="${esc([it.zh,it.zh_cn,it.en,it.ja,it.ko].join(' ').toLowerCase())}">${itemThumb(it,'mc-card__img')}<span class="mc-card-main"><b>${esc(it.zh)}</b><span>${esc(mcCatLabel(it.cat))}・NT$${num(it.price)}${SCOPE?'':'・'+esc(BRAND_LABEL[it.venue]||it.venue)}</span><span class="mc-pills">${it.published?'<span class="pill pill-ok">上架中</span>':'<span class="pill pill-draft">未上架</span>'}${it.image?'':'<span class="pill pill-wait">缺照片</span>'}${it.shared?'<span class="pill pill-draft">共用</span>':''}</span></span></button>`).join('');
   host.innerHTML=`<div class="ops-head"><h2>菜單內容</h2>${can?'<button type="button" class="btn btn--solid" id="mc-new">新增品項</button>':''}</div>
     <p class="hint">${can?'點品項修改品名、價格、說明、照片與上架狀態；存檔後官網、桌邊點餐與 POS 立即更新。估清請到「估清」分頁。':'目前登入的員工沒有內容權限，只能檢視。需要修改請管理員把職稱設為「內容管理員」或「店長」。'}</p>
     <div class="mc-tools"><input type="search" id="mc-q" placeholder="搜尋品名" value="${esc(MC_Q)}" aria-label="搜尋品名" maxlength="40" autocomplete="off"></div>
@@ -70,6 +70,10 @@ function mcEdit(it,host){
       <label>排序<input id="mc-sort" type="number" inputmode="numeric" min="0" max="100000" value="${esc(v.sort)}"${dis}></label>
       <label class="mc-wide">英文品名<input id="mc-en" maxlength="80" value="${esc(v.en)}" autocomplete="off"${dis}></label>
       <label class="mc-wide">日文品名<input id="mc-ja" maxlength="80" value="${esc(v.ja)}" autocomplete="off"${dis}></label>
+      ${(it?.venue || SCOPE) === 'STAY' ? `<label class="mc-wide">簡體中文品名<input id="mc-zh-cn" maxlength="80" value="${esc(v.zh_cn||'')}" autocomplete="off"${dis}></label>
+      <label class="mc-wide">韓文品名<input id="mc-ko" maxlength="80" value="${esc(v.ko||'')}" autocomplete="off"${dis}></label>
+      <label class="mc-full">簡體中文說明<textarea id="mc-note-zh-cn" maxlength="600" rows="2"${dis}>${esc(v.note_zh_cn||'')}</textarea></label>
+      <label class="mc-full">韓文說明<textarea id="mc-note-ko" maxlength="600" rows="2"${dis}>${esc(v.note_ko||'')}</textarea></label>` : ''}
       <label class="mc-full">中文說明<textarea id="mc-note" maxlength="600" rows="2"${dis}>${esc(v.note)}</textarea></label>
       <label class="mc-full">英文說明<textarea id="mc-note-en" maxlength="600" rows="2"${dis}>${esc(v.note_en)}</textarea></label>
       <label class="mc-full">日文說明<textarea id="mc-note-ja" maxlength="600" rows="2"${dis}>${esc(v.note_ja)}</textarea></label>
@@ -100,6 +104,7 @@ function mcEdit(it,host){
     if(!val('#mc-zh')){toast('請填中文品名');g('#mc-zh').focus();return;}
     if(val('#mc-price')===''){toast('請填售價');g('#mc-price').focus();return;}
     const body={zh:val('#mc-zh'),cat:catEl.value,price:Number(val('#mc-price')),emo:Number(val('#mc-emo')||0),points:Number(val('#mc-points')||0),en:val('#mc-en'),ja:val('#mc-ja'),note:val('#mc-note'),note_en:val('#mc-note-en'),note_ja:val('#mc-note-ja'),available_from:val('#mc-from'),available_to:val('#mc-to'),hours_from:val('#mc-hfrom'),hours_to:val('#mc-hto'),published:g('#mc-pub').checked,pos_only:g('#mc-posonly').checked};
+    if(g('#mc-zh-cn'))Object.assign(body,{zh_cn:val('#mc-zh-cn'),ko:val('#mc-ko'),note_zh_cn:val('#mc-note-zh-cn'),note_ko:val('#mc-note-ko')});
     if(val('#mc-sort')!=='')body.sort=Number(val('#mc-sort'));
     if(catEl.value==='COMBO')body.combo_text=g('#mc-combo').value;
     else{body.options_text=g('#mc-options').value;body.auto_options=g('#mc-auto').checked;}

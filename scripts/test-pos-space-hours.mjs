@@ -15,11 +15,11 @@ const catalog = (time, left = 1, reservedDay = true) => pos.stayCatalog({
   cfg, now:at(time), rows:[], blocked:[], reservedDay, left:Object.fromEntries(pass.HOURS.map(h => [h,left])),
 });
 
-function grid(data, reserved = false) {
+function grid(data, reserved = false, lang = 'zh-TW') {
   const ctx = vm.createContext({esc:String,num:String});
   vm.runInContext(script, ctx);
   const tickets = reserved ? data.reserved_plans : data.plans;
-  const html = ctx.stayTicketGrid(tickets, pos.STAY_ITEMS, '', data.now);
+  const html = ctx.stayTicketGrid(tickets, pos.STAY_ITEMS, '', data.now, lang);
   const doc = parseDocument(html);
   assert.equal(DomUtils.getElementsByTagName('details', doc.children).length, 0);
   const buttons = DomUtils.getElementsByTagName('button', doc.children);
@@ -41,6 +41,26 @@ test('二樓公開席與保留位都直接列八種時數，使用下次開放�
     assert.match(rows[5], /12 小時NT\$120022:00 開放/);
     assert.match(grid(catalog('23:59'), reserved)[0], /NT\$300明日 08:00 開放/);
     assert.match(grid(catalog('00:00'), reserved)[0], /NT\$30008:00 開放/);
+  }
+});
+
+test('五語時數表顯示可售、下次開放及售完，跨時段以實際下次入場時間計價', () => {
+  for (const [lang,unit,buy,opening,tomorrow,sold] of [
+    ['zh-TW',' 小時','可購買','18:00 開放','明日 06:00 開放','售完'],
+    ['zh-CN',' 小时','可购买','18:00 开放','明天 06:00 开放','售罄'],
+    ['en',' hrs','Available','Opens 18:00','Opens tomorrow 06:00','Sold out'],
+    ['ja','時間','購入可','18:00から入場可','明日 06:00から入場可','完売'],
+    ['ko','시간','구매 가능','18:00 입장 가능','내일 06:00 입장 가능','매진'],
+  ]) {
+    for (const reserved of [false,true]) {
+      const before = grid(catalog('17:59'),reserved,lang);
+      const after = grid(catalog('18:01'),reserved,lang);
+      assert.equal(before[0], '2' + unit + 'NT$400' + opening);
+      assert.equal(before[1], '4' + unit + 'NT$400' + buy);
+      assert.equal(after[0], '2' + unit + 'NT$400' + buy);
+      assert.equal(after[1], '4' + unit + 'NT$400' + tomorrow);
+      assert.equal(grid(catalog('20:00',0,false),reserved,lang)[7], '24' + unit + 'NT$1800' + sold);
+    }
   }
 });
 

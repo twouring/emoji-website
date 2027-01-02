@@ -50,7 +50,9 @@ for (const [slug, [host, color, venue]] of Object.entries(SITES)) {
       assert.ok(headEnd > 0 && html.slice(0, headEnd).includes(wwwHref), '頁首有 emoji.tw 連結');
       assert.ok(footStart > 0 && html.slice(footStart).includes(wwwHref), '頁尾有 emoji.tw 連結');
       assert.ok(!html.includes('bs-sisters'), '沒有姊妹品牌區塊');
-      assert.doesNotMatch(body, floors, '不寫樓層');
+      // Stay Square uses floor-specific check-in and ticket names.
+      const otherCopy = slug === 'stay-square' ? body.replace(/三樓自助機|三樓開放區|二樓專屬區|3F kiosk|3F Public Area|2F Private Area|3階のセルフ端末|3階開放エリア|2階専用エリア/g, '') : body;
+      assert.doesNotMatch(otherCopy, floors, '不寫樓層');
       assert.doesNotMatch(body.replace(/不提供住宿|not accommodation|宿泊施設ではありません|過夜或住宿|stay overnight|宿泊はできますか/g, ''), stay, '不寫住宿');
       if (slug === 'stay-square') assert.doesNotMatch(body, /膠囊|休憩席|capsule|カプセル|約書旅|Rest Book/i, '品牌服務不混用');
       assert.ok(!/style="/.test(html));
