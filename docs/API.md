@@ -699,6 +699,12 @@ POS 營業情境（KK 11/15，`lib/pos-space.js`）：讀取品牌的情境設�
 ### POST /api/admin/orders/space/enter
 掃碼確認入場（等等空間）。Body `{ token, venue?, seat?, operator_id? }`。開 0 元「會員入場」單並開始計時；二樓專屬區會籍（`assigned_*`）要帶 `seat`＝空的固定位（入場單號＝席號、`space.assigned=true`、不佔公共位容量，缺席號 400、使用中 409），其餘編 E01 起；待首次進場的會籍同時啟用、寫 `access_scans`。201 回 `{action:'entered',id,table,member,plan,activated,space_started}`。已在場內或有線上已付未入場 409、沒有會籍 403、容量滿 409。約書旅請走 `/space/checkin`。
 
+### POST /api/admin/orders/space/complete-prepaid
+
+限超級管理員且須有操作人員身分或管理 API 金鑰。僅在店家確認三樓半日票已用畢、漏刷進出時補登。適用等等空間舊版 4 小時與新版 6 小時的同一品項。
+提交 `{venue:"STAY", confirm_used:true, reason, entries:[{id,order_id,updated_at}]}`。原因限 200 字。逐筆提供未到場入場單 ID、對應原付款訂單 ID 和入場單的更新時間，每次 1 至 50 筆。須為線上已付、未退且無其他品項。重複或缺漏資料回 400，已處理、狀態或關聯有變動回 409，整批不寫入。
+成功回 `{ok:true,count,amount}`，金額為原實收合計。關閉指定入場單，記錄補登時間、操作人及原因。原始進出時間、會員權益、款項和發票均維持原狀。
+
 ### POST /api/admin/orders/sessions/:id/space/checkin
 等等空間二樓網路預約票採原購買時段，須早於到期且最多提早 15 分鐘到場。掃碼確認時重檢原單、權益、空位、預約與清潔狀態。
 會員 App 線上已付（`space.prepaid`）的入場單到場入場：開始計時（`in_at`＝現在）。靜讀室等需選擇席號的分類要帶 `{ seat }`，入場單號改成席號（訂單同步改桌號）。回 `{ ok, id, table, space_started }`；不是線上已付未入場的單 404、席位使用中 409。

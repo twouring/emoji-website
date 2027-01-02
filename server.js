@@ -10368,7 +10368,8 @@ app.post('/api/admin/orders/space/enter',auth,adminOnly,requireDb,wrap(async(req
 app.post('/api/admin/orders/space/complete-prepaid',auth,adminOnly,superOnly,requireDb,wrap(async(req,res)=>{
   const {venue,entries,reason,confirm_used}=req.body||{};
   if(venue!=='STAY'||pinVenue(req,venue)!=='STAY'||confirm_used!==true)return spaceErr(res,400,'請確認所選等等空間入場單均已用畢。');
-  const actor=actorOf(req.auth)||req.auth.email||req.auth.sub;
+  const actor=actorOf(req.auth);
+  if(!actor)return spaceErr(res,403,'請先確認操作人員身分。');
   try {
     const result=await require('./lib/stay-prepaid-completion').completePrepaid(pool,{entries,reason,actor});
     req.posLogDetail=`補登已使用完畢 ${result.count} 筆，${reason.trim()}（${entries.map(e=>e.id).join('、')}）`;
