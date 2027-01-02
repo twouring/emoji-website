@@ -73,7 +73,12 @@ h1,h2,h3{font-family:"Noto Serif TC",serif;font-weight:700;margin:0}
 .plan-group{padding:16px 0 4px}.plan-group h3{font-size:1.12rem}
 .plan-group ul{padding-left:1.25em;margin:8px 0 14px;color:var(--soft)}
 .plan-group .plan button{white-space:normal;max-width:10rem;padding:8px 12px}
-.plan-group summary{padding:12px 0;cursor:pointer}
+.plan-group [data-hourly-list]{display:grid;gap:6px;margin:14px 0 8px}
+.plan-group [data-hourly-list] button{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:8px;padding:8px 12px;line-height:1.35;text-align:left;font-variant-numeric:tabular-nums;border:1px solid #2b4064;border-radius:12px;color:#fff;background:#2b4064}
+.plan-group [data-hourly-list] button:disabled{opacity:1;cursor:default;color:var(--muted);background:var(--alt);border-color:var(--line)}
+.plan-group [data-rate]{text-align:right}
+.plan-group [data-status]{grid-column:1/-1;font-size:1rem}
+.plan-group [data-state=sold-out] [data-status]{color:#b3261e}
 #app-menu .menu-venue__title{display:none}
 #app-menu .menu-group__head{margin:22px 0 8px}
 #app-menu ul{list-style:none;padding:0;margin:0}
@@ -1077,10 +1082,13 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
       const offers=g.plans.filter(onSale);
       if(!offers.length)return '';
       const hourly=offers.every(p=>StayEntry.hourly.includes(p.id));
-      const rows=offers.map(p=>`<div class="plan"><span>${esc(p.label&&p.label!==g.title?p.label:planName(p.id))}</span><button type="button" data-plan="${esc(p.id)}">${esc(p.action)}</button></div>`).join('');
+      const rows=hourly?`<p class="hint">${esc(StayEntry.ui[LANG].cleaning)}</p>
+        <button class="btn" type="button" data-hourly aria-haspopup="dialog">${esc(StayEntry.ui[LANG].choose)}</button>
+        <div data-hourly-list>${offers.map(p=>`<button type="button" data-plan="${esc(p.id)}" disabled data-state="loading" aria-haspopup="dialog">
+        <b>${esc(StayEntry.duration(p.id,LANG))}</b><span data-rate>…</span><small data-status></small></button>`).join('')}</div>`:
+        offers.map(p=>`<div class="plan"><span>${esc(p.label&&p.label!==g.title?p.label:planName(p.id))}</span><button type="button" data-plan="${esc(p.id)}">${esc(p.action)}</button></div>`).join('');
       return `<section class="plan-group"><h3>${esc(g.title)}</h3><ul>${g.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
-        ${hourly?`<button class="btn solid" type="button" data-hourly aria-haspopup="dialog">${esc(StayEntry.ui[LANG].choose)}</button>
-        <details><summary>${esc(StayEntry.ui[LANG].rates)}</summary>${rows}</details>`:rows}</section>`;
+        ${rows}</section>`;
     }).join('')+`<p class="hint">${legalNote('buy')}</p>`;
   }
   // 訪客的「櫃檯」：進站先看方案與價格；右上保留登入入口給已有帳號的人
@@ -1093,6 +1101,7 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
     bindPlanButtons();
   }
   function bindPlanButtons(){
+    window.StayEntry?.bindHours(app,LANG);
     document.querySelectorAll('[data-hourly]').forEach(b=>b.onclick=()=>buyPlan('assigned_6h',b,null,true));
     document.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>buyPlan(b.dataset.plan,b));
   }
@@ -1183,9 +1192,17 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;accent-color:var(-
       lsSet(PEND,JSON.stringify({id,at:Date.now(),...selection}));
       toast(T.loginToBuy);tab='home';paint();return;
     }
-    if(btn)btn.disabled=true;
+    if(btn){btn.disabled=true;btn.setAttribute('aria-busy','true');}
     try{const d=await post('/api/me/plans/checkout',{plan:id,lang:LANG,...selection});location.href=d.url;}
-    catch(e){if(e.status===410){await refreshCatalog();paint();}toast(e.status===503?T.planFail:(e.message||T.netFail));if(btn)btn.disabled=false;}
+    catch(e){
+      if(e.status===410){await refreshCatalog();paint();}
+      toast(e.status===503?T.planFail:(e.message||T.netFail));
+      if(btn){
+        btn.removeAttribute('aria-busy');
+        btn.disabled=!!btn.dataset.state&&btn.dataset.state!=='available';
+        if(e.status===409&&ASG.includes(id))window.StayEntry?.bindHours(app,LANG);
+      }
+    }
   }
   // 訪客按購買→登入→回到 App 後自動接續付款（30 分鐘內有效，只接續一次）
   function resumePendingPlan(){

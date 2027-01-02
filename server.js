@@ -7017,10 +7017,10 @@ function brandReturnBase(body) {
 }
 // 會員摘要（子品牌站登入後顯示姓名與會籍狀態用；不含點數與活動）
 /* 二樓專屬區預約（KK 12/26）：選首次入場時段、查剩餘席位；預約全額付款，可轉讓、不可退費。 */
-function requestedStayEntry(plan, raw, lang, res) {
+function requestedStayEntry(plan, raw, lang, res, options) {
   try {
     const at = plan === 'assigned_month' ? new Date() : parseEntryAt(raw);
-    assertAssignedEntry(plan, at, new Date(), lang);
+    assertAssignedEntry(plan, at, new Date(), lang, options);
     return at;
   } catch (error) {
     if (error.status !== 400) throw error;
@@ -7031,10 +7031,12 @@ function requestedStayEntry(plan, raw, lang, res) {
 app.get('/api/stay/assigned', requireDb, wrap(async (req, res) => {
   const plan = String(req.query.plan || 'assigned_6h');
   if (!ASSIGNED_PLANS.includes(plan)) return res.status(400).json({ error: '未知方案。' });
-  const entryAt = requestedStayEntry(plan, req.query.entry_at, req.query.lang, res);
+  // Only the read-only list may preview a time when first entry is closed.
+  const preview = req.query.all === '1';
+  const entryAt = requestedStayEntry(plan, req.query.entry_at, req.query.lang, res, { preview });
   if (!entryAt) return;
   res.set('Cache-Control', 'no-store');
-  res.json(await stayOnline.quote(pool, plan, entryAt, MATTRESS_TWD, req.query.all === '1'));
+  res.json(await stayOnline.quote(pool, plan, entryAt, MATTRESS_TWD, preview));
 }));
 
 const stayMessage = (req, zh, en, ja) => req.body?.lang === 'ja' ? ja : req.body?.lang === 'en' ? en : zh;

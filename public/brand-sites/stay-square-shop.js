@@ -185,7 +185,11 @@
     if (mattress) body.mattress = true;
     if (window.EmojiTrack && amount > 0) EmojiTrack.checkout({ brand: 'STAY', kind: 'plan', item: plan, value: amount });
     api('/api/me/plans/checkout', body).then(function (j) { location.href = j.url; }, function (e) {
-      if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); if ($('[data-sq-next]')) $('[data-sq-next]').disabled = false; }
+      if (btn) {
+        btn.disabled = !!btn.dataset.state && btn.dataset.state !== 'available';
+        btn.removeAttribute('aria-busy');
+        if ($('[data-sq-next]')) $('[data-sq-next]').disabled = false;
+      }
       if (e.status === 401) return openLogin({ kind: 'plan', plan: plan, entry_at: entryAt || null, mattress: mattress || false });
       say(e.message, true);
     });
@@ -200,6 +204,7 @@
       onConfirm: function (quote, selected) { buy(selected, btn, quote.entry_at, quote.mattress, quote.amount); }
     });
   }
+  if (window.StayEntry && window.StayEntry.bindHours) window.StayEntry.bindHours(document, L);
   $$('[data-hourly]').forEach(function (b) {
     b.addEventListener('click', function () { askEntryThenBuy('assigned_6h', b, null, true); });
   });
@@ -207,7 +212,7 @@
     var until = b.getAttribute('data-until');
     if (until && new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10) > until) { b.closest('li').hidden = true; return; }
     b.addEventListener('click', function () {
-      if (b.getAttribute('data-placeholder') === 'true') return;
+      if (b.disabled || b.getAttribute('data-placeholder') === 'true') return;
       askEntryThenBuy(b.getAttribute('data-plan'), b);
     });
   });

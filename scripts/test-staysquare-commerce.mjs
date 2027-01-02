@@ -121,11 +121,16 @@ for (const dir of ['', 'en/', 'ja/']) {
     assert.ok(html.includes('data-sq-login') && html.includes('id="member"'));
     for (const plan of ['month', 'quarter', 'year', 'year_promo']) assert.ok(!html.includes(`data-plan="${plan}"`), plan + ' 已停售（KK 11/19）');
     assert.doesNotMatch(html.replace(/<[^>]+>/g, ' '), /會籍/, '會籍改稱方案（KK 11/19）');
-    for (const plan of ['day_4h', 'day_12h', ...hourlyPlans, 'assigned_month', 'resident']) {
+    for (const plan of ['day_4h', 'day_12h', 'assigned_month', 'resident']) {
       const m = html.match(new RegExp(`data-plan="${plan}"[^>]*>[^<]*NT\\$([\\d,]+)<`));
       assert.ok(m, plan);
       assert.equal(Number(m[1].replace(/,/g, '')), PLAN_PRICE_TWD[plan], plan + ' 價格');
     }
+    const rates = html.match(/class="sq-hourly"[^>]*>(.*?)<\/details>/s)?.[1];
+    const amounts = [...rates.matchAll(/NT\$([\d,]+)/g)].map(m => Number(m[1].replace(/,/g, '')));
+    const { ASSIGNED_PEAK_TWD } = require('../lib/assigned');
+    assert.deepEqual(amounts, hourlyPlans.flatMap(plan => [ASSIGNED_PEAK_TWD[plan], PLAN_PRICE_TWD[plan]]));
+    for (const plan of hourlyPlans) assert.ok(html.includes('data-plan="' + plan + '" data-price="' + PLAN_PRICE_TWD[plan] + '"'));
     html = fs.readFileSync(`public/brand-sites/${dir}stay-square-venue.html`, 'utf8');  // 包場表單在 /venue（KK 11/29）
     assert.ok(html.includes('<script src="/sso-client.js" defer></script>\n<script src="/brand-sites/stay-square-shop.js" defer></script>'));
     for (const [k, c] of Object.entries(STAY_CATERING)) assert.ok(html.includes(`value="${k}" data-soft="${c.soft}" data-alcohol="${c.alcohol}"`), k + ' 餐飲價與後端一致');
