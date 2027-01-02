@@ -40,6 +40,10 @@
 .sp-due{color:var(--danger);font-weight:700}
 .sp-free{border-style:dashed;color:var(--muted);justify-content:center;align-items:center;text-align:center}
 .sp-free .sp-left{color:var(--ink)}
+.sp-reserved,.sp-reserved-note{background:color-mix(in srgb,var(--venue,var(--accent)) 7%,var(--card));color:var(--ink)}
+.sp-reserved{align-items:center;justify-content:center;border-color:color-mix(in srgb,var(--venue,var(--accent)) 40%,var(--line))}
+.sp-reserved .sp-left{color:var(--venue,var(--accent))}
+.sp-reserved-note{border-inline-start:4px solid var(--venue,var(--accent));padding:10px 12px;border-radius:6px;margin:12px 0}
 /* 狀態：顏色＋文字並用（不只靠顏色）。ok 綠、soon 黃、grace 橘、over／stale 紅、unpaid 灰、left 藍 */
 .sp-ok{border-color:#2f8a57}.sp-ok .sp-pill{background:#e3f4ea;color:#1d5c39}
 .sp-soon{border-color:#b08900;background:#fff8d6}.sp-soon .sp-pill{background:#fff1b3;color:#5c4a00}

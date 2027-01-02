@@ -10115,9 +10115,13 @@ app.post('/api/admin/orders/space/entries',auth,adminOnly,requireDb,wrap(async(r
     return spaceErr(res,409,'已跨過票價時段，請重新選擇。');
   if(!it||it.space_role!=='plan'||posSpace.isStayUpgrade(it.id))return spaceErr(res,400,'請選一個入場方案。');
   const headcount=Math.floor(Number(req.body?.headcount||1));if(!(headcount>=1&&headcount<=20))return spaceErr(res,400,'人數須為 1–20。');
-  const needSeat=posSpace.seatRequired(cfg,v,it);   // 約書旅靜讀室、等等空間二樓專屬區（固定位，KK 12/28）
+  const reserved=req.body?.reserved===true;
+  if(reserved && (v!=='STAY'||!operator||!posSpace.isAssignedItemId(it.id)||it.id===posSpace.STAY_PLAN_ITEMS.assigned_month))
+    return spaceErr(res,400,'保留位限等等空間店員開立二樓單次票。');
+  const needSeat=posSpace.seatRequired(cfg,v,it)||reserved;
   let seat=needSeat?String(req.body?.seat||'').trim().toUpperCase():'';
-  if(needSeat&&!cfg.seats.includes(seat))return spaceErr(res,400,`「${tableOrders.MenuLib.CAT_LABEL[it.cat]?.zh||it.cat}」要選擇席號。`);
+  if(reserved&&!cfg.reserved_seats?.includes(seat))return spaceErr(res,400,'請重新選擇保留位。');
+  if(needSeat&&!reserved&&!cfg.seats.includes(seat))return spaceErr(res,400,`「${tableOrders.MenuLib.CAT_LABEL[it.cat]?.zh||it.cat}」要選擇席號。`);
   if(needSeat&&headcount!==1)return spaceErr(res,400,'需選位的方案一席一人，多人請分開入場。');
   const client=await pool.connect();
   try{await client.query('BEGIN');await client.query('SELECT pg_advisory_xact_lock(hashtext($1))',['space:'+v]);
@@ -10129,7 +10133,7 @@ app.post('/api/admin/orders/space/entries',auth,adminOnly,requireDb,wrap(async(r
         if(!seat||headcount!==1){await client.query('ROLLBACK');return spaceErr(res,409,'二樓須選擇單一座位。');}
         const now=Date.now(),unlimited=it.id===posSpace.STAY_PLAN_ITEMS.assigned_month;
         const end=unlimited?+assignedWindow('assigned_month',new Date(now)).end:now+posStay.validateTicket(it,now)*3600000;
-        await posCapacity.checkAssigned(client,{seat,now,end,unlimited});
+        await posCapacity.checkAssigned(client,{seat,now,end,unlimited},reserved);
       } else if(!isAssignedMenuItem(it.id)){
         const cap=hireOn?10:50, n=posSpace.occupancyOpen(open,{pending:true});
         if(n+headcount>cap){await client.query('ROLLBACK');return spaceErr(res,409,hireOn?`三樓開放區包場中，上限 10 人（目前 ${n} 人）。`:`三樓開放區已滿（上限 50 人，目前 ${n} 人）。`);}
@@ -10140,10 +10144,11 @@ app.post('/api/admin/orders/space/entries',auth,adminOnly,requireDb,wrap(async(r
     const table=seat||posSpace.nextEntryNo(used);if(!table){await client.query('ROLLBACK');return spaceErr(res,409,'入場單號已用完（E01–E99），請先讓離場的客人結清。');}
     const items=tableOrders.posAddLine([],menuAll,{item_id:it.id,qty:headcount,device_name:device?.label||'後台'});
     const limit=posSpace.checkLimit(items,cfg);if(limit){await client.query('ROLLBACK');return spaceErr(res,400,limit);}
-    const space={seat,headcount,in_at:null,out_at:null,
+    const space={seat,headcount,in_at:null,out_at:null,...(reserved&&{pos_reserved:true}),
       ...(v==='STAY'&&isAssignedMenuItem(it.id)?{stay_pass_v:2}:{})};
     const s=(await client.query('INSERT INTO table_sessions(id,table_no,opened_by_staff_id,opened_by_staff_name,party_votes,venue,items,space) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id,table_no,created_at',[uid('ts_'),table,operator?.id||null,operator?.name||null,JSON.stringify(tableOrders.partySetByPos({},headcount)),v,JSON.stringify(items),JSON.stringify(space)])).rows[0];
     await client.query('COMMIT');
+    if(reserved)req.posLogDetail='STAY 保留位 '+seat+' 開單';
     res.status(201).json({ok:true,id:s.id,table:s.table_no,seat,headcount,item:{id:it.id,zh:it.zh,price:it.price,minutes:it.space_minutes||0},amount:it.price*headcount});
   }catch(e){await client.query('ROLLBACK').catch(()=>{});if(e.status)return spaceErr(res,e.status,e.message);throw e;}finally{client.release();}
 }));
