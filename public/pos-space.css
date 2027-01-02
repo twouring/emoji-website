@@ -126,7 +126,10 @@
 .sp-clean{background:color-mix(in srgb,var(--venue,var(--accent)) 8%,var(--card));color:var(--ink)}
 .sp-clean .sp-left{font-size:1rem}
 .sp-clean:disabled,.sp-plan-opt:disabled{cursor:not-allowed;color:var(--muted)}
-.sp-more-hours{margin:12px 0}
-.sp-more-hours summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px}
-.sp-more-hours summary::before{content:'＋'}
-.sp-more-hours[open] summary::before{content:'−'}
+.op-card.sp-ticket-dialog{max-width:760px}
+.sp-ticket-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.sp-ticket{min-width:0;align-items:center;text-align:center;padding:8px 4px;line-height:1.4;font-variant-numeric:tabular-nums}
+.sp-ticket small{font-size:1rem;font-weight:600}
+.sp-ticket:disabled{background:color-mix(in srgb,var(--line) 25%,var(--card));opacity:1}
+.sp-ticket:enabled small{color:#196439}
+@media(max-width:700px){.sp-ticket-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

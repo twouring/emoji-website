@@ -169,82 +169,125 @@ function spaceBoardHtml(d){
     ${legacy.length ? `<h3 class="sp-sub">一般單 <small>切換情境前開的單，結清後照舊清桌</small></h3><div class="sp-grid">${legacy.map(s => `<button type="button" class="sp-card sp-unpaid${s.table === POS_TABLE ? ' on' : ''}" data-pos-table="${esc(s.table)}" aria-label="${esc(spaceSeatLabel(s.table))} 一般單"><span class="sp-head"><b class="sp-no">${esc(spaceSeatLabel(s.table))}</b><span class="pill sp-pill">一般單</span></span><span class="sp-plan">${Number(s.lines?.length || 0)} 項</span>${s.unpaid_amount ? `<span class="sp-due">待收 NT$${num(s.unpaid_amount)}</span>` : ''}</button>`).join('')}</div>` : ''}
     <p class="hint sp-rule">超時 ${Number(c.grace_min)} 分鐘內不收費，之後每 ${Number(c.unit_min)} 分鐘計 1 單位${c.max_hours ? `；連續使用上限 ${Number(c.max_hours)} 小時` : ''}。規則在「設定 → 營業情境」。</p></div>`;
 }
-function stayPlanReason(p){
-  if (p.reason === 'cleaning') {
-    const dateTime = new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',
-      hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(p.next);
-    return '配合清潔，' + dateTime + ' 開放';
-  }
-  return p.reason === 'duration' ? '超過時數上限' : '售完';
+// 入場時數一律依伺服器報價顯示。POS 裝置可能不是台灣時區。
+function stayOpeningLabel(next, now){
+  const local = ms => new Date(ms + 8 * 3600000).toISOString();
+  const at = local(next), today = local(now).slice(0, 10);
+  const prefix = at.startsWith(today) ? '' : at.startsWith(local(now + 86400000).slice(0, 10)) ? '明日 ' : spaceMd(next) + ' ';
+  return prefix + at.slice(11, 16) + ' 開放';
+}
+function stayTicketGrid(tickets, plans, pick, now){
+  if (!tickets.length) return '';
+  const buttons = tickets.map(t => {
+    const available = !t.reason && plans.some(p => p.id === t.id);
+    const scheduled = t.reason === 'cleaning' && Number.isFinite(t.next);
+    const price = scheduled ? t.nextPrice : t.price;
+    const status = available ? '可購買' : scheduled ? stayOpeningLabel(t.next, now)
+      : t.reason === 'duration' ? '超過時數上限' : t.reason === 'sold' ? '售完' : '暫停販售';
+    return `<button type="button" class="sp-plan-opt sp-ticket" data-plan="${esc(t.id)}" aria-pressed="${available && t.id === pick}" ${available ? '' : 'disabled'}>
+      <b>${Number(t.hours)} 小時</b>${Number.isFinite(price) ? `<span>NT$${num(price)}</span>` : ''}<small>${esc(status)}</small></button>`;
+  });
+  return `<h3 class="sp-sub">二樓專屬區</h3>
+    <p class="hint">配合每日 10:00–12:00、20:00–22:00 清潔，暫停販售的時數會標示下次開放時間和票價。週五及週六各自 18:00 至隔日 06:00 前入場為尖峰價。</p>
+    <div class="sp-ticket-grid">${buttons.join('')}</div>`;
 }
 /* 入場對話框：選方案（＋人數／席號）→ 回傳 {item_id,headcount,seat} 或 null */
-function pickSpacePlan({ seat = '', reserved = false, title = '入場', timedOnly = false, headcount: hc0 = 1, fixedHeadcount = false, upgradeId, space } = {}){
+function pickSpacePlan({ seat = '', reserved = false, title = '入場', timedOnly = false, headcount: hc0 = 1, fixedHeadcount = false, upgradeId, space, reload } = {}){
   return new Promise(resolve => {
-    const c = spaceCfg(), used = spaceSeatTaken();
-    if (reserved && (used.has(seat) || !spaceReservedSeats().some(r => r.seat === seat))) {
-      toast('保留位狀態已變動，請重新選位。');
-      return resolve(null);
-    }
-    const free = reserved ? [seat] : c.seats.filter(t => !used.has(t));
-    let plans = spacePlans(timedOnly ? upgradeId : null, reserved).filter(p => !timedOnly || p.space_minutes > 0);
-    const fixed = timedOnly && SCOPE === 'STAY' && (space?.fixed_upgrades || space?.assigned || space?.plans?.some(line => spaceAssignedId(line.item_id)));
-    const tickets = SCOPE === 'STAY' && !timedOnly ? (reserved ? c.stay_passes?.reserved_plans : c.stay_passes?.plans) || [] : [];
-    const unavailable = tickets.filter(t => t.reason && plans.some(p => p.id === t.id));
-    if (timedOnly && SCOPE === 'STAY') plans = plans.filter(p => fixed ? p.id === upgradeId : !spaceAssignedId(p.id));
-    plans = plans.filter(p => !unavailable.some(t => t.id === p.id));
-    const stay = timedOnly && SCOPE === 'STAY' && !fixed && space?.hourly_id;
-    const pending = stay && (space.hourly_pending || space.plans?.some(p => !p.paid));
-    const hour = stay && !pending && spaceOvertimeItem(null, space);
-    const upgrade = hour && plans.find(p => p.id === upgradeId);
-    const count = space?.hourly_count || 0;
-    const recommend = upgrade && count + Math.max(1, spaceLive(space).units || 0) >= 4;
-    if (hour) {
-      const single = { ...hour, space_minutes: 60 };
-      if (upgrade) {
-        const price = Math.max(0, upgrade.price - (space.hourly_credit || 0));
-        const full = { ...upgrade, price, space_minutes: 720 - space.plan_minutes };
-        plans = plans.filter(p => p !== upgrade);
-        plans.unshift(...(recommend ? [full, single] : [single, full]));
-      } else plans.unshift(single);
-    }
-    if (seat && !reserved) plans = plans.filter(p => spaceNeedSeat(p));   // 點空的固定位：只列要坐固定位的方案
-    if (fixed && !plans.length) {
-      toast('目前無符合清潔及時數限制的升級方案。');
-      return resolve(null);
-    }
-    let pick = plans[0]?.id || '', hc = hc0, st = free.includes(seat) ? seat : '';
+    let pick, hc = hc0, st = seat, refreshTimer, lastQuote;
     const ov = document.createElement('div'); ov.className = 'op-overlay'; document.body.appendChild(ov);
-    const done = v => { if (ov.parentNode) ov.parentNode.removeChild(ov); resolve(v); };
+    const done = v => { if (refreshTimer) clearTimeout(refreshTimer); ov.remove(); resolve(v); };
     const paint = () => {
-      const it = plans.find(p => p.id === pick), needSeat = (reserved || spaceNeedSeat(it)) && !timedOnly;
+      const c = spaceCfg(), used = spaceSeatTaken();
+      if (reserved && (used.has(seat) || !spaceReservedSeats().some(r => r.seat === seat))) {
+        toast('保留位狀態已變動，請重新選位。');
+        return done(null);
+      }
+      const free = reserved ? [seat] : c.seats.filter(t => !used.has(t));
+      if (!free.includes(st)) st = '';
+      let plans = spacePlans(timedOnly ? upgradeId : null, reserved).filter(p => !timedOnly || p.space_minutes > 0);
+      const fixed = timedOnly && SCOPE === 'STAY' && (space?.fixed_upgrades || space?.assigned || space?.plans?.some(line => spaceAssignedId(line.item_id)));
+      const tickets = SCOPE === 'STAY' && !timedOnly ? (reserved ? c.stay_passes?.reserved_plans : c.stay_passes?.plans) || [] : [];
+      if (timedOnly && SCOPE === 'STAY') plans = plans.filter(p => fixed ? p.id === upgradeId : !spaceAssignedId(p.id));
+      plans = plans.filter(p => !tickets.some(t => t.id === p.id && t.reason));
+      const stay = timedOnly && SCOPE === 'STAY' && !fixed && space?.hourly_id;
+      const pending = stay && (space.hourly_pending || space.plans?.some(p => !p.paid));
+      const hour = stay && !pending && spaceOvertimeItem(null, space);
+      const upgrade = hour && plans.find(p => p.id === upgradeId);
+      const count = space?.hourly_count || 0;
+      const recommend = upgrade && count + Math.max(1, spaceLive(space).units || 0) >= 4;
+      if (hour) {
+        const single = { ...hour, space_minutes: 60 };
+        if (upgrade) {
+          const price = Math.max(0, upgrade.price - (space.hourly_credit || 0));
+          const full = { ...upgrade, price, space_minutes: 720 - space.plan_minutes };
+          plans = plans.filter(p => p !== upgrade);
+          plans.unshift(...(recommend ? [full, single] : [single, full]));
+        } else plans.unshift(single);
+      }
+      if (seat && !reserved) plans = plans.filter(p => spaceNeedSeat(p));   // 點空的固定位：只列要坐固定位的方案
+      if (fixed && !plans.length) {
+        toast('目前無符合清潔及時數限制的升級方案。');
+        return done(null);
+      }
+      const others = plans.filter(p => !tickets.some(t => t.id === p.id));
+      const groups = [...new Set(others.map(p => p.cat))];
+      // 換時段或售完時不可自動改買別張票，需由店員重新選擇。
+      if (pick === undefined) pick = (seat && tickets.length ? plans.find(p => tickets.some(t => t.id === p.id)) : plans[0])?.id || '';
+      const it = plans.find(p => p.id === pick);
+      if (!it) pick = '';
+      const needSeat = !timedOnly && (reserved || !!seat || spaceNeedSeat(it));
       if (needSeat) hc = 1;
-      const groups = [...new Set(plans.map(p => p.cat))];
-      ov.innerHTML = `<div class="op-card sp-dialog" role="dialog" aria-label="${esc(title)}"><h2>${esc(title)}</h2>
+      const scroll = ov.querySelector('.sp-dialog')?.scrollTop || 0;
+      ov.innerHTML = `<div class="op-card sp-dialog${tickets.length ? ' sp-ticket-dialog' : ''}" role="dialog" aria-label="${esc(title)}"><h2>${esc(title)}</h2>
         ${reserved ? '<p class="sp-reserved-note">限現場單人入場。開單後仍不對外開放。</p>' : ''}
         ${pending ? '<p class="hint">先結清原票與加時費，即可再選超時 1 小時。</p>' : ''}
         ${upgrade ? `<p class="hint">${recommend ? '<b>建議升至 12 小時</b>，比逐時計費省。' : '從第 4 個計費小時起，建議升至 12 小時。'}${count ? `已加 ${count} 小時，每人可折抵 NT$${num(Math.min(space.hourly_credit, upgrade.price))}。` : ''}</p>` : ''}
-        ${tickets.length ? '<p class="hint">二樓每日 10:00–12:00、20:00–22:00 清潔。週五及週六各自 18:00 至隔日 06:00 前入場為尖峰價。</p>' : ''}
-        ${plans.length ? groups.map(g => `<h3 class="sp-sub">${esc(MenuLib.CAT_LABEL[g]?.zh || g)}</h3><div class="sp-plans">${plans.filter(p => p.cat === g).map(p => `<button type="button" class="sp-plan-opt" data-plan="${esc(p.id)}" aria-pressed="${p.id === pick}"><b>${esc(spaceShortName(p.zh))}</b><span>${p.price ? 'NT$' + num(p.price) : '0 元'}${p.space_minutes ? '' : '・不限時'}</span></button>`).join('')}</div>`).join('') : unavailable.length ? '<p class="a-empty">目前沒有可售時數。</p>' : '<p class="a-empty">這個品牌還沒有計時方案，請到後台菜單新增（space_role: plan）。</p>'}
-        ${unavailable.length ? `<details class="sp-more-hours"><summary>查看其他時數</summary><div class="sp-plans">${unavailable.map(t => `<button type="button" class="sp-plan-opt" disabled><b>${Number(t.hours)} 小時 · NT$${num(t.price)}</b><span>${esc(stayPlanReason(t))}</span></button>`).join('')}</div></details>` : ''}
+        ${stayTicketGrid(tickets, plans, pick, c.stay_passes?.now ?? Date.now())}
+        ${others.length ? groups.map(g => `<h3 class="sp-sub">${esc(MenuLib.CAT_LABEL[g]?.zh || g)}</h3><div class="sp-plans">${others.filter(p => p.cat === g).map(p => `<button type="button" class="sp-plan-opt" data-plan="${esc(p.id)}" aria-pressed="${p.id === pick}"><b>${esc(spaceShortName(p.zh))}</b><span>${p.price ? 'NT$' + num(p.price) : '0 元'}${p.space_minutes ? '' : '・不限時'}</span></button>`).join('')}</div>`).join('') : tickets.length ? '' : '<p class="a-empty">這個品牌還沒有計時方案，請到後台菜單新增（space_role: plan）。</p>'}
         ${!timedOnly && SCOPE === 'STAY' && it?.note ? `<p class="hint">${esc(it.note)} ${it.id === 'm_stay_space_member_entry' ? '' : spaceAreaButton(spaceAssignedId(it.id) ? 'private' : 'public')}</p>` : ''}
         ${needSeat && !reserved ? `<h3 class="sp-sub">席位</h3><div class="sp-plans">${free.map(t => `<button type="button" class="sp-plan-opt sp-seat-opt" data-seat="${esc(t)}" aria-pressed="${t === st}"><b>${esc(spaceSeatLabel(t))}</b></button>`).join('') || '<p class="a-empty">席位已滿</p>'}</div>` : ''}
-        ${!needSeat && !fixedHeadcount ? `<h3 class="sp-sub">人數</h3><div class="sp-hc-row"><button type="button" class="btn btn--ghost" data-hc="-1" aria-label="減少人數">−</button><b aria-live="polite">${hc} 位</b><button type="button" class="btn btn--ghost" data-hc="1" aria-label="增加人數">＋</button></div>` : ''}
+        ${it && !needSeat && !fixedHeadcount ? `<h3 class="sp-sub">人數</h3><div class="sp-hc-row"><button type="button" class="btn btn--ghost" data-hc="-1" aria-label="減少人數">−</button><b aria-live="polite">${hc} 位</b><button type="button" class="btn btn--ghost" data-hc="1" aria-label="增加人數">＋</button></div>` : ''}
         ${it && it.id === upgradeId ? `<p class="hint">升級後從原入場時間起算 ${Number(space?.upgrade_hours || 12)} 小時，僅補原票差額。</p>` : ''}
         ${it ? `<p class="sp-total">合計 <b>NT$${num(it.price * hc)}</b>${it.space_minutes ? `・${spaceDur(it.space_minutes)}` : '・不限時'}</p>` : ''}
         <div class="op-card-actions"><button type="button" class="btn btn--ghost" data-cancel>取消</button><button type="button" class="btn btn--solid" data-ok ${it && (!needSeat || st) ? '' : 'disabled'}>${timedOnly ? '延長' : '開入場單'}</button></div></div>`;
+      ov.querySelector('.sp-dialog').scrollTop = scroll;
       bindSpaceAreaButtons(ov);
-      ov.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => { pick = b.dataset.plan; paint(); });
+      ov.querySelectorAll('[data-plan]:not(:disabled)').forEach(b => b.onclick = () => { pick = b.dataset.plan; paint(); });
       ov.querySelectorAll('[data-seat]').forEach(b => b.onclick = () => { st = b.dataset.seat; paint(); });
       ov.querySelectorAll('[data-hc]').forEach(b => b.onclick = () => { hc = Math.min(20, Math.max(1, hc + Number(b.dataset.hc))); paint(); });
       ov.querySelector('[data-cancel]').onclick = () => done(null);
-      const ok = ov.querySelector('[data-ok]'); if (ok) ok.onclick = () => done({ item_id: pick, headcount: hc, seat: needSeat ? st : '', ...(reserved && {reserved:true}) });
+      const ok = ov.querySelector('[data-ok]');
+      if (it && !ok.disabled) ok.onclick = () => done({ item_id: pick, headcount: hc, seat: needSeat ? st : '', ...(reserved && {reserved:true}) });
     };
-    paint();
+    if (SCOPE !== 'STAY' || timedOnly) return paint();
+    // 看板輪詢會更新庫存及席位，原本開著的對話框也要採用同一份報價。
+    ov.classList.add('sp-stay-entry');
+    ov.refreshStayPlans = () => {
+      const c = spaceCfg(), quote = JSON.stringify([c.stay_passes, c.seats, [...spaceSeatTaken()]]);
+      if (lastQuote === quote) return;
+      lastQuote = quote;
+      paint();
+    };
+    ov.refreshStayPlans();
+    // 不等下次輪詢，於整點重取價格、可售時數與「明日」標示。
+    if (reload && ov.isConnected) {
+      const hour = 3600000;
+      const schedule = delay => {
+        refreshTimer = setTimeout(async () => {
+          if (!ov.isConnected) return;
+          await reload();
+          if (ov.isConnected) schedule(hour - Date.now() % hour + 100);
+        }, delay);
+      };
+      const now = Date.now(), quotedAt = spaceCfg().stay_passes?.now;
+      schedule(quotedAt + hour <= now ? 0 : hour - now % hour + 100);
+    }
   });
 }
 async function spaceEnter(seat, reload, reserved = false){
   const title = reserved ? `${spaceSeatLabel(seat)} 保留位` : seat ? `${spaceSeatLabel(seat)} 入場` : '入場';
-  const p = await pickSpacePlan({ seat, reserved, title }); if (!p) return;
+  const p = await pickSpacePlan({ seat, reserved, title, reload }); if (!p) return;
   return ensureOperator(async () => {
     try {
       const out = await api('/admin/orders/space/entries', { method: 'POST', body: { ...p, venue: SCOPE, operator_id: OPERATOR?.id } });
@@ -254,6 +297,7 @@ async function spaceEnter(seat, reload, reserved = false){
   });
 }
 function bindSpaceBoard(host, reload){
+  document.querySelectorAll('.sp-stay-entry').forEach(ov => ov.refreshStayPlans());
   bindSpaceAreaButtons(host);
   const en = host.querySelector('#sp-enter'); if (en) en.onclick = () => spaceEnter('', reload);
   const sc = host.querySelector('#sp-scan'); if (sc) sc.onclick = () => spaceScan(reload);
